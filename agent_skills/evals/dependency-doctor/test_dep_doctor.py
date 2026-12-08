@@ -210,6 +210,89 @@ def check_package_json(root):
     )
 
 
+def check_package_json_peer_dependencies(root):
+    manifest = root / "package.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "dependencies": {
+                    "dependency-dev-duplicate": "^1.0.0",
+                    "dependency-peer-duplicate": "^2.0.0",
+                    "three-section-duplicate": "^3.0.0",
+                },
+                "devDependencies": {
+                    "peer-dev-ranges": "^18.2.0",
+                    "peer-dev-pins": "18.3.1",
+                    "dependency-dev-duplicate": "^1.1.0",
+                    "three-section-duplicate": "^3.1.0",
+                },
+                "peerDependencies": {
+                    "peer-dev-ranges": "^18.0.0",
+                    "peer-dev-pins": "18.2.0",
+                    "dependency-peer-duplicate": "^2.1.0",
+                    "three-section-duplicate": "^3.2.0",
+                },
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    report = run_json(manifest)
+    duplicate_kinds = {"duplicate-constraint", "conflicting-constraints"}
+    check(
+        "peer and dev ranges are not duplicates",
+        finding_count(report, duplicate_kinds, "peer-dev-ranges") == 0,
+    )
+    check(
+        "peer and dev exact pins are not conflicts",
+        finding_count(report, duplicate_kinds, "peer-dev-pins") == 0,
+    )
+    check_finding(
+        report,
+        "duplicate-constraint",
+        "dependency-dev-duplicate",
+        "medium",
+        "one",
+    )
+    check_finding(
+        report,
+        "duplicate-constraint",
+        "dependency-peer-duplicate",
+        "medium",
+        "one",
+    )
+    check_finding(
+        report,
+        "duplicate-constraint",
+        "three-section-duplicate",
+        "medium",
+        "one",
+    )
+
+
+def check_package_name_punctuation(root):
+    manifest = root / "package.json"
+    manifest.write_text(json.dumps({"dependencies": {
+        "example-name": "1.0.0", "example.name": "2.0.0", "example_name": "3.0.0",
+        "@scope/another.name": "*",
+    }}), encoding="utf-8")
+    report = run_json(manifest)
+    check(
+        "distinct npm punctuation does not produce duplicate or conflicting constraints",
+        not any(item["kind"] in {"duplicate-constraint", "conflicting-constraints"}
+                for item in report["findings"]),
+        str(report["findings"]),
+    )
+    check("npm findings preserve the published name",
+          finding(report, "unpinned", "@scope/another.name") is not None)
+
+    requirements = root / "normalized-requirements.txt"
+    requirements.write_text("example.name==1.0.0\nexample_name==2.0.0\n", encoding="utf-8")
+    check("Python package aliases still share a normalized name",
+          finding(run_json(requirements), "conflicting-constraints", "example-name") is not None)
+
+
 def main():
     print("dependency-doctor eval:")
     with tempfile.TemporaryDirectory(prefix="dependency-doctor-eval-") as temp_dir:
@@ -220,6 +303,8 @@ def main():
         check_platform_markers(root)
         check_url_requirements(root)
         check_package_json(root)
+        check_package_json_peer_dependencies(root)
+        check_package_name_punctuation(root)
 
     print()
     passed = sum(CHECKS)

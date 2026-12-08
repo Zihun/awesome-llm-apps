@@ -24,6 +24,8 @@ st.set_page_config(
     layout="wide",
 )
 
+CLAUDE_MODEL = "claude-sonnet-5-5"
+
 
 @dataclass
 class Agent:
@@ -159,26 +161,30 @@ async def connect_mcp_servers(agent: Agent) -> tuple[AsyncExitStack, list[dict],
     all_tools = []
     session_map = {}
 
-    for srv_config in agent.mcp_servers:
-        env = {**os.environ}
-        if "env" in srv_config:
-            env.update(srv_config["env"])
+    try:
+        for srv_config in agent.mcp_servers:
+            env = {**os.environ}
+            if "env" in srv_config:
+                env.update(srv_config["env"])
 
-        params = StdioServerParameters(
-            command=srv_config["command"],
-            args=srv_config.get("args", []),
-            env=env,
-        )
+            params = StdioServerParameters(
+                command=srv_config["command"],
+                args=srv_config.get("args", []),
+                env=env,
+            )
 
-        stdio_transport = await stack.enter_async_context(stdio_client(params))
-        read_stream, write_stream = stdio_transport
-        session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
-        await session.initialize()
+            stdio_transport = await stack.enter_async_context(stdio_client(params))
+            read_stream, write_stream = stdio_transport
+            session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
+            await session.initialize()
 
-        result = await session.list_tools()
-        for tool in result.tools:
-            all_tools.append(mcp_tool_to_anthropic(tool))
-            session_map[tool.name] = session
+            result = await session.list_tools()
+            for tool in result.tools:
+                all_tools.append(mcp_tool_to_anthropic(tool))
+                session_map[tool.name] = session
+    except BaseException:
+        await stack.aclose()
+        raise
 
     return stack, all_tools, session_map
 
@@ -189,22 +195,25 @@ async def run_agent_async(client: Anthropic, agent: Agent, query: str, history: 
 
     if not agent.mcp_servers:
         response = client.messages.create(
-            model="claude-sonnet-4-20250514",
+            model=CLAUDE_MODEL,
             max_tokens=4096,
             system=agent.system_prompt,
             messages=messages,
+            thinking={"type": "between_tools"},
         )
-        return response.content[0].text
+        text_blocks = [b.text for b in response.content if b.type == "text"]
+        return "\n".join(text_blocks) if text_blocks else "No response generated."
 
     stack, tools, session_map = await connect_mcp_servers(agent)
 
     try:
         response = client.messages.create(
-            model="claude-sonnet-4-20250514",
+            model=CLAUDE_MODEL,
             max_tokens=4096,
             system=agent.system_prompt,
             messages=messages,
             tools=tools,
+            thinking={"type": "between_tools"},
         )
 
         # Agentic loop: handle tool calls until we get a final text response
@@ -235,6 +244,7 @@ async def run_agent_async(client: Anthropic, agent: Agent, query: str, history: 
                         "type": "tool_result",
                         "tool_use_id": tool_use.id,
                         "content": result_text,
+                        "is_error": bool(result.isError),
                     })
                 except Exception as e:
                     tool_results.append({
@@ -248,11 +258,12 @@ async def run_agent_async(client: Anthropic, agent: Agent, query: str, history: 
             messages.append({"role": "user", "content": tool_results})
 
             response = client.messages.create(
-                model="claude-sonnet-4-20250514",
+                model=CLAUDE_MODEL,
                 max_tokens=4096,
                 system=agent.system_prompt,
                 messages=messages,
                 tools=tools,
+                thinking={"type": "between_tools"},
             )
 
         # Extract final text

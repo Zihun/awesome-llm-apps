@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import uuid
 from typing import Any
 
@@ -52,6 +53,46 @@ def _edge_labels(edge_data: dict) -> tuple[str, str]:
     )
 
 
+def _weight(value: Any, default: int) -> int:
+    """Return an integer edge weight on the 1-3 scale the prompts describe.
+
+    Models sometimes answer with a string ("3") or an out-of-range number, and a
+    non-numeric value must not reach the graph renderer.
+    """
+    if isinstance(value, bool):
+        return default
+    try:
+        weight = int(float(value))
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return min(3, max(1, weight))
+
+
+def _additional_edges(records, label_to_id, existing_edges, default_label, default_weight):
+    """Keep one stable edge per directed, labelled relationship."""
+    identities = {(edge["source"], edge["target"], _label(edge, "label") or default_label)
+                  for edge in existing_edges}
+    additions = []
+    for record in records:
+        source_label, target_label = _edge_labels(record)
+        source = label_to_id.get(source_label.lower())
+        target = label_to_id.get(target_label.lower())
+        label = _label(record, "label") or default_label
+        identity = (source, target, label)
+        if source and target and identity not in identities:
+            additions.append({
+                "id": str(uuid.uuid4())[:8], "source": source, "target": target,
+                "label": label, "weight": _weight(record.get("weight"), default_weight),
+            })
+            identities.add(identity)
+    return additions
+
+
+def _upload_name(path: str) -> str:
+    """Drop only the generated ``<timestamp>-`` prefix from an upload filename."""
+    return re.sub(r"^\d+-", "", os.path.basename(path))
+
+
 @tool
 def extract_knowledge(runtime: ToolRuntime[Any]) -> Command:
     """Extract entities and relationships from uploaded documents or source code files. ALWAYS call this tool when the user adds files. Do not extract knowledge yourself."""
@@ -73,7 +114,7 @@ def extract_knowledge(runtime: ToolRuntime[Any]) -> Command:
             try:
                 with open(fpath, "r") as f:
                     content = f.read()
-                name = os.path.basename(fpath).split("-", 1)[-1] if "-" in os.path.basename(fpath) else os.path.basename(fpath)
+                name = _upload_name(fpath)
                 all_content += f"\n\n--- {name} ---\n{content}"
                 doc_names.append(name)
                 source_content.setdefault(name, content)
@@ -219,19 +260,8 @@ RULES:
             "sourceDocuments": doc_names,
         })
 
-    new_edges = []
-    for edge_data in _items(data, "edges"):
-        source_label, target_label = _edge_labels(edge_data)
-        src_id = label_to_id.get(source_label.lower())
-        tgt_id = label_to_id.get(target_label.lower())
-        if src_id and tgt_id:
-            new_edges.append({
-                "id": str(uuid.uuid4())[:8],
-                "source": src_id,
-                "target": tgt_id,
-                "label": edge_data.get("label", "related_to"),
-                "weight": edge_data.get("weight", 1),
-            })
+    new_edges = _additional_edges(
+        _items(data, "edges"), label_to_id, existing_edges, "related_to", 1)
 
     existing_docs = runtime.state.get("documents", [])
     existing_doc_names = {d["name"] for d in existing_docs}
@@ -283,7 +313,6 @@ def find_connections(runtime: ToolRuntime[Any]) -> Command:
             )]
         })
 
-    existing_pairs = {(e["source"], e["target"]) for e in existing_edges}
     node_descriptions = "\n".join(
         f"- {n['label']} ({n['type']}): {n['description']}" for n in nodes
     )
@@ -328,20 +357,8 @@ Focus on non-obvious connections. Prefer "contradicts", "extends", "causes" over
         })
 
     label_to_id = {n["label"].lower(): n["id"] for n in nodes}
-    new_edges = []
-    for edge_data in _items(data, "edges"):
-        source_label, target_label = _edge_labels(edge_data)
-        src_id = label_to_id.get(source_label.lower())
-        tgt_id = label_to_id.get(target_label.lower())
-        if src_id and tgt_id and (src_id, tgt_id) not in existing_pairs:
-            new_edges.append({
-                "id": str(uuid.uuid4())[:8],
-                "source": src_id,
-                "target": tgt_id,
-                "label": edge_data.get("label", "related_to"),
-                "weight": edge_data.get("weight", 1),
-            })
-            existing_pairs.add((src_id, tgt_id))
+    new_edges = _additional_edges(
+        _items(data, "edges"), label_to_id, existing_edges, "related_to", 1)
 
     return Command(update={
         "edges": existing_edges + new_edges,
@@ -481,19 +498,8 @@ Existing node labels: {json.dumps([n['label'] for n in nodes])}"""
                 "sourceDocuments": target.get("sourceDocuments", []),
             })
 
-    new_edges = []
-    for edge_data in _items(data, "sub_edges"):
-        source_label, target_label = _edge_labels(edge_data)
-        src_id = label_to_id.get(source_label.lower())
-        tgt_id = label_to_id.get(target_label.lower())
-        if src_id and tgt_id:
-            new_edges.append({
-                "id": str(uuid.uuid4())[:8],
-                "source": src_id,
-                "target": tgt_id,
-                "label": edge_data.get("label", "part_of"),
-                "weight": edge_data.get("weight", 2),
-            })
+    new_edges = _additional_edges(
+        _items(data, "sub_edges"), label_to_id, edges, "part_of", 2)
 
     return Command(update={
         "nodes": updated_nodes + new_nodes,
