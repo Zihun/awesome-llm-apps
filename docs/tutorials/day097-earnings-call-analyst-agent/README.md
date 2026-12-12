@@ -141,7 +141,7 @@ def adk_auth_mode() -> str:
     return "missing"
 ```
 
-`GOOGLE_API_KEY`(`GEMINI_API_KEY`도 별칭, `adk_runtime.py:76-78`)가 있거나 Vertex 플래그가 참이고 `GOOGLE_CLOUD_PROJECT`가 비어 있지 않으면 통과입니다. **값이 진짜인지는 보지 않습니다.** 거짓이면 앱이 조용히 물러납니다. 정체 추론은 휴리스틱으로(`research.py:90-91`), 뉴스와 분석 카드는 빈 목록으로(`research.py:169-170`, `agent.py:48-52`) 가고 오디오 전사만 예외를 던집니다(`youtube_ingest.py:151-154`). 키 없는 서버가 에러 없이 카드 0장짜리 "완료"를 내는 까닭입니다(Step 6). 키가 있어도 모델 호출이 실패하면 같은 모양이 됩니다(Step 5).
+`GOOGLE_API_KEY`(`GEMINI_API_KEY`도 별칭, `adk_runtime.py:76-78`)가 있거나 Vertex 플래그가 참이고 `GOOGLE_CLOUD_PROJECT`가 비어 있지 않으면 통과입니다. **값이 진짜인지는 보지 않습니다.** 거짓이면 앱이 조용히 물러납니다. 정체 추론은 휴리스틱으로(`research.py:90-91`), 뉴스와 분석 카드는 빈 목록으로(`research.py:169-170`, `agent.py:48-52`) 가고 오디오 전사만 예외를 던집니다(`youtube_ingest.py:152-155`). 키 없는 서버가 에러 없이 카드 0장짜리 "완료"를 내는 까닭입니다(Step 6). 키가 있어도 모델 호출이 실패하면 같은 모양이 됩니다(Step 5).
 
 `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/.env.example:1-4`
 
@@ -299,11 +299,11 @@ def fetch_transcript(video_id: str) -> list[TranscriptSegment]:
     ]
 ```
 
-`extract_video_id`(`youtube_ingest.py:52-73`)는 11자 ID나 `watch?v=`·`youtu.be`·`/live/`·`/embed/`·`/shorts/` URL만 받고 아니면 `ValueError`를 냅니다. 호스트 검사가 `endswith("youtube.com")`이라 `evilyoutube.com`도 통과합니다. oEmbed 요청이 실패하면 예외를 삼키고 제목을 "Untitled earnings call"로 두니(`youtube_ingest.py:76-95`) 제목이 없어도 파이프라인은 계속됩니다.
+`extract_video_id`(`youtube_ingest.py:53-74`)는 11자 ID나 `watch?v=`·`youtu.be`·`/live/`·`/embed/`·`/shorts/` URL만 받고 아니면 `ValueError`를 냅니다. 호스트 검사가 `endswith("youtube.com")`이라 `evilyoutube.com`도 통과합니다. oEmbed 요청이 실패하면 예외를 삼키고 제목을 "Untitled earnings call"로 두니(`youtube_ingest.py:77-96`) 제목이 없어도 파이프라인은 계속됩니다.
 
-자막은 위 발췌대로 옛 `get_transcript`를 먼저 시도하고 `AttributeError`면 새 `fetch`로 갑니다. `requirements.txt`가 `>=0.6.2`라 오늘은 1.2.4가 설치되고, 여기에는 `get_transcript`가 없어 언제나 둘째 경로입니다. 그런데 `fetch`가 던진 예외는 `except AttributeError:` 핸들러 **안에서** 난 것이라 같은 `try`의 `except Exception`에 잡히지 않습니다. "자막을 못 불렀다"는 친절한 `RuntimeError`(`youtube_ingest.py:119-122`)는 1.2.0 이상에서는 나올 수 없고 원래 예외가 나갑니다. 1.2.0 미만은 다릅니다. 1.0.3(`_api.py:268`)과 1.1.1(`_api.py:255`) 휠에는 폐기 예고된 `get_transcript`가 남아 있어 첫 경로가 돌고, 그 안의 실패는 `except Exception`이 잡아 이 `RuntimeError`가 나옵니다(두 휠을 받아 소스를 읽고, 같은 스텁으로 두 경우를 돌려 확인). `>=0.6.2`라 오래된 환경에는 1.2.0 미만이 남아 있을 수 있습니다. 서버는 어떤 예외든 잡아 오디오 전사로 넘어갑니다(`server.py:146`).
+자막은 위 발췌대로 옛 `get_transcript`를 먼저 시도하고 `AttributeError`면 새 `fetch`로 갑니다. `requirements.txt`가 `>=0.6.2`라 오늘은 1.2.4가 설치되고, 여기에는 `get_transcript`가 없어 언제나 둘째 경로입니다. 그런데 `fetch`가 던진 예외는 `except AttributeError:` 핸들러 **안에서** 난 것이라 같은 `try`의 `except Exception`에 잡히지 않습니다. "자막을 못 불렀다"는 친절한 `RuntimeError`(`youtube_ingest.py:120-123`)는 1.2.0 이상에서는 나올 수 없고 원래 예외가 나갑니다. 1.2.0 미만은 다릅니다. 1.0.3(`_api.py:268`)과 1.1.1(`_api.py:255`) 휠에는 폐기 예고된 `get_transcript`가 남아 있어 첫 경로가 돌고, 그 안의 실패는 `except Exception`이 잡아 이 `RuntimeError`가 나옵니다(두 휠을 받아 소스를 읽고, 같은 스텁으로 두 경우를 돌려 확인). `>=0.6.2`라 오래된 환경에는 1.2.0 미만이 남아 있을 수 있습니다. 서버는 어떤 예외든 잡아 오디오 전사로 넘어갑니다(`server.py:146`).
 
-`chunk_transcript`(`youtube_ingest.py:261-289`)는 조각을 `window_seconds`(서버는 42, 기본 45)를 넘기 전까지 묶습니다. 오디오 폴백 `transcribe_audio_with_adk`(`youtube_ingest.py:148-234`)는 YouTube 다운로드와 Gemini 호출이 필요해 이 문서에서 실행하지 않았습니다(흐름은 아래 시퀀스 그림). 같은 폴백을 한 함수로 묶은 `load_transcript`(`youtube_ingest.py:135-145`)는 서버가 부르지 않고 테스트만 부릅니다(소스 검색으로 확인).
+`chunk_transcript`(`youtube_ingest.py:267-295`)는 조각을 `window_seconds`(서버는 42, 기본 45)를 넘기 전까지 묶습니다. 오디오 폴백 `transcribe_audio_with_adk`(`youtube_ingest.py:149-235`)는 YouTube 다운로드와 Gemini 호출이 필요해 이 문서에서 실행하지 않았습니다(흐름은 아래 시퀀스 그림). 같은 폴백을 한 함수로 묶은 `load_transcript`(`youtube_ingest.py:136-146`)는 서버가 부르지 않고 테스트만 부릅니다(소스 검색으로 확인).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -424,7 +424,7 @@ def build_research_pack(
 
 정체 추론은 두 겹입니다. 정규식이 제목·채널·자막 앞 1,200자에서 티커(`(EXM)`, `NYSE: EXM`, `NASDAQ: EXM`)와 분기를 뽑고(`research.py:260-279`), 자격증명이 있으면 `identity_agent`의 답이 그 위에 덮어씁니다(`research.py:88-110`). 정규식은 괄호 안 대문자 1~5자를 전부 티커로 보므로 "Jane Doe (CFO)"의 `CFO`도 티커가 됩니다(아래 확인).
 
-티커가 나오면 `fetch_sec_documents`(`research.py:113-159`)가 SEC 티커 표(`lru_cache`로 한 번만)에서 CIK를 찾고 10-K·10-Q·8-K 각각 가장 최근 것 하나씩, 최대 셋의 URL을 만듭니다. 뉴스는 `market_news_agent`가 `google_search` 그라운딩으로 찾은 항목 중 URL이 있고 겹치지 않는 것만 남기며(`research.py:166-231`) 제목 끝이 ` - moomoo`·` - reddit`·` - stocktwits`인 것을 거릅니다(`research.py:234-237`). `google_search`가 `GoogleSearchTool` 객체라는 것은 [Day 017](../day017-adk-4-tool-using-agent/README.md) Step 2에서 확인했습니다. `notes`는 화면에 나오지 않고(`app.js`에 `notes` 참조가 없음 — 소스 검색으로 확인) 분석가 프롬프트의 `Notes:` 줄로만 갑니다(`agent.py:177-188`).
+티커가 나오면 `fetch_sec_documents`(`research.py:113-159`)가 SEC 티커 표(`lru_cache`로 한 번만)에서 CIK를 찾고 10-K·10-Q·8-K 각각 가장 최근 것 하나씩, 최대 셋의 URL을 만듭니다. 뉴스는 `market_news_agent`가 `google_search` 그라운딩으로 찾은 항목 중 URL이 있고 겹치지 않는 것만 남기며(`research.py:166-231`) 제목 끝이 ` - moomoo`·` - reddit`·` - stocktwits`인 것을 거릅니다(`research.py:234-237`). `google_search`가 `GoogleSearchTool` 객체라는 것은 [Day 017](../day017-adk-4-tool-using-agent/README.md) Step 2에서 확인했습니다. `notes`는 화면에 나오지 않고(`app.js`에 `notes` 참조가 없음 — 소스 검색으로 확인) 분석가 프롬프트의 `Notes:` 줄로만 갑니다(`agent.py:179-190`).
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -511,13 +511,13 @@ def generate_insights(
     return []
 ```
 
-자격증명이 없으면 곧바로 `[]`입니다(테스트가 못 박습니다 — `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/tests/test_core_contracts.py:213-226`). 청크는 `select_signal_chunks`(`agent.py:55-63`)가 고릅니다. 청크마다 `revenue`·`guidance`·`margin` 같은 스무 개 키워드가 나온 횟수와 숫자 8개당 1점(최대 6)으로 점수를 매기고(`agent.py:148-174`) 앞 네 청크에 3점을 더해 상위 64개를 시간순으로 되돌립니다. 키워드는 `lower.count(term)`이라 낱말 경계 없이 세므로 `ai`는 "remain" 안의 `ai`도 셉니다(소스로 확인, 더 해보기).
+자격증명이 없으면 곧바로 `[]`입니다(테스트가 못 박습니다 — `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/tests/test_core_contracts.py:213-226`). 청크는 `select_signal_chunks`(`agent.py:55-63`)가 고릅니다. 청크마다 `revenue`·`guidance`·`margin` 같은 열여덟 개 키워드가 나온 횟수, 낱말 경계로 세는 짧은 약어 다섯 개(`eps`·`ai`·`genai`·`openai`·`xai`, 복수형 `s` 허용)가 나온 횟수, 숫자 8개당 1점(최대 6)으로 점수를 매기고(`agent.py:148-176`) 앞 네 청크에 3점을 더해 상위 64개를 시간순으로 되돌립니다. 열여덟 개 키워드는 `lower.count(term)`이라 낱말 경계 없이 세지만, 원본이 커밋 `f41cb681`·`95dd67d8`에서 `ai`·`eps`를 `\b{term}s?\b` 정규식으로 옮겨 "said"·"remain"·"steps" 안의 글자는 더 이상 세지 않고 "OpenAI"·"xAI"·"AIs"는 셉니다(소스로 확인).
 
 모델은 프롬프트(`agent.py:77-110`)대로 `{"insights": [...]}` JSON만 돌려주어야 하고, 아래 발췌가 그 답을 받습니다. 소리 없이 물러나는 곳이 둘 있습니다.
 
 첫째는 모델 호출입니다(`agent.py:111-114`). 호출이 예외를 던지면(키나 프로젝트가 틀렸거나, 모델 이름이 폐기됐거나, 할당량이 찼거나) `except Exception: return []`가 삼켜 카드 0장이 됩니다. 응답이 JSON이 아니어도 `parse_json_object`가 `{}`를 돌려줘 결과가 같습니다. 문지기는 이미 통과한 뒤라 이때도 진단의 `analysis_engine`은 `adk`입니다(아래 확인과 Step 6). 정체 추론(`research.py:103-108`)과 뉴스 검색(`research.py:196-199`)의 모델 호출도 같은 식으로 삼켜져, 각각 휴리스틱 결과만, 빈 뉴스만 남습니다.
 
-둘째는 카드마다 pydantic 모델(`schemas.py:37-77`)로 검증하는 `except Exception: continue`(`agent.py:143-144`)입니다. 검증에 걸린 카드는 예외도 로그도 없이 사라집니다. 소스로 보면 `severity`가 `high`·`medium`·`low`가 아닌 것, `confidence`가 0~1 밖인 것, `mini_viz.rows`에 숫자가 든 것(문자열이어야 합니다), `citations`에 `label`이 없는 것, `start_time`이 숫자가 아닌 것이 여기서 버려집니다. 제목이나 인용문이 비었거나(`agent.py:145`) (에이전트, 반올림한 시각, 소문자 제목)이 같은 카드는(`agent.py:191-200`) 그 뒤에서 걸러집니다. 반대로 `agent`는 여섯 이름이 아니어도 통과합니다(`Union[AgentName, str]`).
+둘째는 카드마다 pydantic 모델(`schemas.py:37-77`)로 검증하는 `except Exception: continue`(`agent.py:143-144`)입니다. 검증에 걸린 카드는 예외도 로그도 없이 사라집니다. 소스로 보면 `severity`가 `high`·`medium`·`low`가 아닌 것, `confidence`가 0~1 밖인 것, `mini_viz.rows`에 숫자가 든 것(문자열이어야 합니다), `citations`에 `label`이 없는 것, `start_time`이 숫자가 아닌 것이 여기서 버려집니다. 제목이나 인용문이 비었거나(`agent.py:145`) (에이전트, 반올림한 시각, 소문자 제목)이 같은 카드는(`agent.py:193-202`) 그 뒤에서 걸러집니다. 반대로 `agent`는 여섯 이름이 아니어도 통과합니다(`Union[AgentName, str]`).
 
 `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/agent.py:111-145`
 
@@ -559,7 +559,7 @@ def generate_insights(
     return _dedupe_events([event for event in events if event.headline and event.quote])
 ```
 
-살아남은 카드의 시각은 모델이 준 값이 아니라 `_realign_event_times`(`agent.py:216-242`)가 자막 조각에 맞춰 다시 정합니다. `_best_quote_segment`(`agent.py:245-277`)가 인용문과 각 조각의 낱말 겹침·앞부분 일치·시각 차이 등으로 가장 좋은 조각을 고르면 카드의 시작이 그 조각 시작보다 0.35초 앞으로, 끝이 조각 끝으로 옮겨집니다. 점수가 0.22 미만이면 모델이 준 시각에서 가장 가까운 조각으로 갑니다.
+살아남은 카드의 시각은 모델이 준 값이 아니라 `_realign_event_times`(`agent.py:218-244`)가 자막 조각에 맞춰 다시 정합니다. `_best_quote_segment`(`agent.py:247-279`)가 인용문과 각 조각의 낱말 겹침·앞부분 일치·시각 차이 등으로 가장 좋은 조각을 고르면 카드의 시작이 그 조각 시작보다 0.35초 앞으로, 끝이 조각 끝으로 옮겨집니다. 점수가 0.22 미만이면 모델이 준 시각에서 가장 가까운 조각으로 갑니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -809,11 +809,11 @@ uv run --no-project python -m pytest -q
 20 passed in 0.70s
 ```
 
-20개가 모두 통과합니다. 테스트는 네트워크 함수와 ADK 호출을 `monkeypatch`로 바꿔 끼우며, DNS와 소켓을 막은 채 돌려도 통과했습니다.
+20개가 모두 통과합니다(이 출력은 원본이 `3741bf81`·`f41cb681`·`95dd67d8`에서 테스트 3개 — 잘못된 전사 구간 건너뛰기, `ai`·`eps` 낱말 경계 두 가지 — 를 더하기 전의 것이라, 지금은 23개가 될 것으로 보이지만 다시 돌려 보지 못했습니다). 테스트는 네트워크 함수와 ADK 호출을 `monkeypatch`로 바꿔 끼우며, DNS와 소켓을 막은 채 돌려도 통과했습니다.
 
 ## 요청 한 건이 흐르는 과정
 
-시간 경계를 따라 그림을 나눴습니다. 그림 순서가 시간 순서이고, 서버·모듈·외부 서비스 사이의 호출은 어느 그림에도 정확히 한 번씩, 원래 순서로 있습니다. 화살표가 제자리로 돌아오는 메시지는 그 모듈 안에서 도는 처리입니다. 단계마다 서버가 세션 저장소에 `status:`를 쓰고, 프런트엔드는 1.5초마다 폴링하지만 같은 메시지라 첫 폴링과 결과를 받는 마지막 폴링만 그렸습니다. 키가 있고 티커를 찾았을 때의 정상 경로라서, 모듈이 시작할 때 부르는 문지기는 `True`로 돌아오는 쪽만 그렸습니다. 문지기 호출은 모듈 네 곳(정체 추론 `research.py:90`, 뉴스 `research.py:169`, 분석 `agent.py:48`, 오디오 전사 `youtube_ingest.py:151`)과 서버 두 곳(`/health`, 결과 진단) 모두 그렸습니다. 실행기가 안에서 세션 서비스를 만드는 호출만은 시퀀스 대신 위 "ADK 에이전트 배선" 그림의 화살표가 맡습니다.
+시간 경계를 따라 그림을 나눴습니다. 그림 순서가 시간 순서이고, 서버·모듈·외부 서비스 사이의 호출은 어느 그림에도 정확히 한 번씩, 원래 순서로 있습니다. 화살표가 제자리로 돌아오는 메시지는 그 모듈 안에서 도는 처리입니다. 단계마다 서버가 세션 저장소에 `status:`를 쓰고, 프런트엔드는 1.5초마다 폴링하지만 같은 메시지라 첫 폴링과 결과를 받는 마지막 폴링만 그렸습니다. 키가 있고 티커를 찾았을 때의 정상 경로라서, 모듈이 시작할 때 부르는 문지기는 `True`로 돌아오는 쪽만 그렸습니다. 문지기 호출은 모듈 네 곳(정체 추론 `research.py:90`, 뉴스 `research.py:169`, 분석 `agent.py:48`, 오디오 전사 `youtube_ingest.py:152`)과 서버 두 곳(`/health`, 결과 진단) 모두 그렸습니다. 실행기가 안에서 세션 서비스를 만드는 호출만은 시퀀스 대신 위 "ADK 에이전트 배선" 그림의 화살표가 맡습니다.
 
 ### 1. 화면 열기와 요청 접수
 
@@ -846,7 +846,7 @@ Analyze를 누르면 프런트엔드가 진행 막대를 4%로 올리고 `POST`�
 <details>
 <summary>자막이 없을 때 — 오디오 전사(그림 4장)</summary>
 
-자막 요청이 실패하면 서버가 32%로 올리고 `transcribe_audio_with_adk`를 스레드에서 부릅니다. 이 함수는 먼저 실행기의 문지기를 확인하고(`youtube_ingest.py:151`, 거짓이면 예외를 던집니다) 34%를 알립니다. 스레드의 `on_progress` 콜백은 서버의 `_set_status_from_thread`(`server.py:207-210`)로 세션 상태를 갱신합니다.
+자막 요청이 실패하면 서버가 32%로 올리고 `transcribe_audio_with_adk`를 스레드에서 부릅니다. 이 함수는 먼저 실행기의 문지기를 확인하고(`youtube_ingest.py:152`, 거짓이면 예외를 던집니다) 34%를 알립니다. 스레드의 `on_progress` 콜백은 서버의 `_set_status_from_thread`(`server.py:207-210`)로 세션 상태를 갱신합니다.
 
 ![오디오 전사 시작](diagrams/extra-audio-start.svg)
 
@@ -938,8 +938,8 @@ yt-dlp가 오디오를 받고 이 PC의 ffmpeg가 300초 조각으로 자릅니�
 
 ## 더 해보기
 
-- 인용문 검증기를 붙여 보세요. `_generate_with_adk`가 카드를 만든 뒤(`agent.py:120-145`) `_normalize_text`(`agent.py:288-289`)로 정규화한 인용문이 자막 전체에 있는지 보고, 없으면 카드를 버리거나 `confidence`를 낮춥니다. Step 5의 가짜 응답으로 "자막에 없는 문장" 카드가 사라지는지 확인합니다.
-- `agent._chunk_signal_score('We remain calm')`이 몇 점인지 찍어 보고 0이 아니면 왜인지 찾아보세요(`agent.py:148-174`의 `count`). 낱말 경계를 지키게 고친 뒤 점수를 비교합니다.
+- 인용문 검증기를 붙여 보세요. `_generate_with_adk`가 카드를 만든 뒤(`agent.py:120-145`) `_normalize_text`(`agent.py:290-291`)로 정규화한 인용문이 자막 전체에 있는지 보고, 없으면 카드를 버리거나 `confidence`를 낮춥니다. Step 5의 가짜 응답으로 "자막에 없는 문장" 카드가 사라지는지 확인합니다.
+- `agent._chunk_signal_score('We remain calm')`이 이제 0점인지, `'AI and OpenAI'`는 몇 점인지 찍어 보세요(`agent.py:148-176` — 원본이 `ai`·`eps`를 낱말 경계로 고쳤습니다). 남은 열여덟 개 키워드(`lower.count`, 예: `margin`이 "margins"·"marginal"에도 걸림) 가운데 낱말 경계가 필요한 것이 더 있는지 찾아보고, 고친 뒤 점수를 비교합니다.
 - `_is_low_quality_news_title`(`research.py:234-237`)은 제목 끝의 ` - reddit` 같은 접미사만 봅니다. 모델이 `source: 'Reddit'`만 채우고 제목에는 붙이지 않으면 어떻게 될까요? Step 5처럼 `research`의 `has_adk_credentials`와 `run_adk_agent_text`를 바꿔 끼우고 `research.fetch_adk_grounded_news('EXM', 'Example Corp')`를 불러 확인한 뒤 `source`도 보게 고쳐 보세요.
 
 ## 다음 날 예고
