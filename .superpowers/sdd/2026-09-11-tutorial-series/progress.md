@@ -8,6 +8,19 @@ Started: 2026-09-11, BASE for Task 1 = 1c91855
 
 ## ▶ 재개 지점 (항상 이 절을 먼저 읽는다 · 볼륨이 끝날 때마다 갱신)
 
+**멈춤 지점 (2026-12-12) — upstream 병합 두 번(fd4225ef·67e01054) 푸시, 10-31~12-12 다섯 번 동기화(355커밋)를 튜토리얼에 반영, Day 169~172 추가(진도 172/172), 푸시함. 전체 check 통과(문제 0), sync-audit HEAD 기준 영향 0, npm test 58/58. 남은 일 없음 — 새 일은 사용자 지시를 받고.**
+- 병합(사용자 요청 "루트 스트림과의 컨필릭트 해결, 루트로는 PR 못 함"): 12-08 `fd4225ef`(143커밋, `.gitignore`만 충돌 → 포크 판 + upstream 새 항목), 12-12 `67e01054`(160커밋, `web_scraping_ai_agent` 세 파일 충돌 → 포크의 Windows 이벤트 루프·스크레이퍼 셋·"모델이 본 것" 펼침 + upstream `gpt-6.2-sol`·`build_graph_config`; upstream `test_openai_model.py` 12개 통과). 둘 다 바로 origin에 fast-forward 푸시.
+- 기준 `7c2cadac`(10-22 검증) → sync-audit 영향 120일, 처음 check 433건. 인용 자동 이동 `7e3aa6ed`(695개; 스크립트 `remap-citations.mjs`는 이 폴더에 로컬. 줄 끝이 섞인 README는 줄마다 보존 — 처음엔 파일 하나의 줄 끝으로 써서 70개를 되돌림).
+- 업데이트 팩 13개(sonnet, 리뷰 없음, 동시 4): 내가 날마다 경로·check·사실 표본을 보고 일차별 커밋 118개(`… follows upstream 8d0e5935`; 019·052는 고칠 것 없음). 진짜 출력 대신 코드에서 따진 출력·옛 측정은 문서에 표시하고 아래 로그의 unverified에 적음.
+- 빈틈(팩 6이 찾음): 자동 이동은 전체 경로 인용만 고쳤다 → 파일 이름만 쓴 인용 7개(`50872b40`), 본문 "N행/N줄" 238곳 중 20곳(`e3e4215b`). 팩 8부터 브리프 2b단계. check는 이런 표기를 보지 않는다.
+- Day 169~172(task-38): 계획 `6a323936`(Take Back Your TV는 볼륨 19 끝, Notary·Open Capture·Dependency Upgrade Advisor는 새 볼륨 20~22; 시리즈 마무리 168 → 172). 작성 `6e713ce4`·`f6fd95fb`·`2aae41f8`·`a76944c8` → 리뷰(opus) 1회: 170 blocker 2(훅 설정을 `CLAUDE_CONFIG_DIR`로 씀, 거부된 LAB이 같은 블록의 쓰기를 못 막음) — 세 날 공통 고침 `[ "$_ok" = 1 ] || unset LAB` → 고침 `44180af4`(169, 내가)·`50fcc2a1`·`c8b50005`·`d72743c0`. 날짜 바로잡기 `3436467a`(내 브리프가 "12-08·12-12"라 잘못 줌: TV·Advisor는 11-16, Notary·Open Capture는 12-12).
+- 다시 재기(task-39, 원본 변경으로 독자 실험이 깨진 11일, 상자에서 새 실습 폴더로): 068·108·121·101·103(Responses API 가짜 서버), 120(agno ZoomTools — **모델에 `get_access_token` 도구가 노출됨**, `agno/tools/zoom.py:44`), 122(ADK 2.16.1에선 옛 덮어쓰기 결함 재현 안 됨), 138·139(음성: mp3 파일 없음, 바이트 반환), 166·168(실행 없이 고친 스크립트 — 166은 그대로 맞았고 168은 실제 출력으로). 068 새 결함: `requirements.txt`에 bs4가 없어 URL 읽기가 조용히 "Found 0 documents".
+- 다시 재지 않고 표시만 남긴 날: 130·134·136·137·147·148·156 등(코드에서 따진 출력, 독자 명령은 그대로 돎). 날마다 목록은 맨 아래 "2026-12-12 — upstream 8d0e5935 반영 로그".
+- 실행 상자 v20(세션 스크래치 `…\scratchpad\v20`, 세션이 끝나면 사라질 수 있음): `safe.sh <상자> <명령>` — `env -i`, 상자별 HOME·TEMP·설정 폴더, node `--import` 가드·python `sitecustomize` 가드(루프백만, 이미 LISTENING인 포트·11434 거부, 대역 밖 listen 거부, 금지 실행 파일), PATH 앞 shim(npm·claude·gh·powershell·브라우저 거부, curl 루프백만, uv는 상자 venv만), selftest 26항목. 세션 중 고친 것: worker thread 우회(GuardedWorker), `execFile`의 `util.promisify.custom` 보존(Open Capture `doctor`가 ready:no였음).
+- 사고·일탈: 진짜 API·진짜 Ollama·바깥에 닿은 실행 0(상자 guard.log는 selftest와 의도한 192.0.2.1 단언뿐). 작은 일탈: 상자 밖 `python3 --version` 류 여러 번(버전만, 몇 번은 자동 모드가 거부), README·d2에 `sed -i`(역슬래시 없음), 백그라운드 읽기 전용 `find /` 1회(내가 멈춤), 상자 안 `python -c` 3회, 상자 밖 루프백 curl 2회. 위험 삭제(`rm` 와일드카드·`pkill -f`)는 거부되고 우회 없음.
+- 내 실수: 진행률을 팩 4부터 2일씩 많게 말함(32+8을 42로) → 사용자에게 바로잡음. 위 날짜 브리프 잘못.
+- 하위 에이전트 토큰 약 547만: 업데이트 팩 326만, 새 4일 작성·고침 100만, 리뷰 34만, 줄 번호 정리 13만, 다시 재기 75만.
+
 **멈춤 지점 (2026-10-22) — upstream 동기화(8493058) 반영 끝, Day 168 Excaliflow(볼륨 19) 추가, 푸시함(진도 168/168). 전체 check 문제 0건, sync-audit 계획 차이 0. 남은 일 없음 — 새 일은 사용자 지시를 받고.**
 - 동기화: 사용자가 GitHub에서 upstream을 포크로 병합(8493058, 기준 25dbce91)하고 pull. 원본 커밋 26개(PR 12). sync-audit로 영향 11일 + 계획 밖 새 앱 1(excaliflow), 전체 check 39건.
 - Task 35(영향 큼, 고침 sonnet → 내가 표적 확인, opus 리뷰 없음): 083 18278ae(search_web·가짜 Firecrawl), 069 d39a904·90ee071(few-shot·판정·웹 폴백·재채점 33=66% → 23=46%, 새 블록에 LITELLM_LOCAL_MODEL_COST_MAP=True), 099 904c860(ast 해석기·승인 EOF·모델 오류·OPENAI_MODEL).
@@ -1834,3 +1847,112 @@ Task 37: 리뷰 168 (opus, a2babd7, rv168 48800~) dispatched → review-168.md.
 Task 37: 리뷰 168 DONE — ❌ I9·M10. 문서 그대로 따라 하면 127.0.0.1만, 바깥 0, 블록 10개 걷기 정상, 마무리 표 days.json과 같음. I1 가드 listen: 주소 끼우는 한 줄을 빼도 문법이 맞아 모든 인터페이스에 열리는데 기록엔 127.0.0.1(rec.mjs로 확인), I2 가드 connect가 정규화 배열의 주소를 못 봄(127.0.0.2로 net.connect·http.get·fetch가 ECONNREFUSED까지 감), I3 저장·불러오기 모양 같다 틀림(versionNonce, index.html:2947), I4 펄스는 HUD 단추, I5 verify.js 인용 431-461, I6 Step 1 출력 폭, I7 Step 5 `>> mocks.js` 상대 경로, I8 그림 관계 빠짐·sequence localStorage 배우 접음, I9 "19개 중 12개"(내가 넣은 문장) — 스펙 셈법 9개, 다른 셈법 10·14, 12는 안 나옴. M1 `GET /%00`에 서버 죽음 등. 상자 guard.log 8줄. 일탈: bash -c 안 rm -f가 위험 삭제 검사에 거부(우회 안 함).
   내 판단: I9는 셈법에 달린 수 → 숫자를 못 박지 말고 "셈법에 따라 9~14개"로.
 Task 37: 168 fix round 1 dispatched (SendMessage affabdc).
+
+## 2026-12-12 — upstream 8d0e5935 반영 로그 (컨트롤러 작업 기록 그대로, 영어)
+
+
+- remap 7e3aa6ed (695 citations moved; check 433 -> 175). plan 6a323936 (Days 169-172, vols 19-22).
+
+## pack 2 (026-039) — committed 13aa9195..5bc45f45, check 통과 each, 216k tokens
+- unverified: 027 L691 gpt-6-luna with RunConfig (no key); 036 L78 import-check output "ok" not rerun, Step 4 check block kept as old OpenAIChat measurement (labeled), Step 6 output measured with old `lang` param (labeled), Step 1 install versions predate agno>=3.1.2 (labeled); 038 ddgs error output kept as past measurement (labeled); 039 Step 3 output from config literal, Step 6 reuse from code reading.
+- deviation: ran `python3 --version` once outside any box (no app code). Rule tightened in later packs.
+- note: e7610f17 message says gpt-5.6-terra, code uses gpt-6-luna (027).
+
+## pack 1 (001-022) — committed, check 통과 each, 258k tokens. day019 needed no edit.
+- unverified: 002 L48 install versions measured before langchain-openai/langchain-community pins; Steps 3-5 assume model_instance works on scrapegraphai 2.2.4 (upstream comment says 1.76) — but upstream's own tests passed 12/12 on root .venv scrapegraphai 2.2.4 (controller ran them during the merge); Step 3 check now a pure-Python reproduction. 005 new Step 6 output derived from code (README says not run). 007 `thinking=` on browser-use ChatAnthropic unconfirmed for pinned 0.13.8 (root venv has 0.9.7). 017 install versions/ImportError text from old requirements (labeled), Step 3 output not rerun.
+
+## pack 3 (043-057) — committed, check 통과 each, 304k tokens. day052 needed no edit.
+- unverified: 043 L77 install log old, L282/284 old AttributeError, L226 llm line hand-edited; 044 L210 llm line hand-edited; 048 Step 1 install, Step 4 accumulation, Step 6 reruns measured on old code (labeled), L215 chromadb via langchain_chroma unchecked; 049 install/ImportError old (labeled); 051 cost estimate on old pricing, 48-package note; 053 Step 2 llm line hand-edited, new Claude ids untested; 055 new fallback not run (no GGUF); 057 install logs old, ALL IMPORTS OK not rerun, and ddgs vs langchain-community==0.3.12 DuckDuckGoSearchRun (may still import duckduckgo_search) unchecked — not mentioned in README.
+- deviation: started a broad `find /` (read-only), stopped it with TaskStop. Rule tightened from pack 7 on.
+
+## pack 4 (059-066) — committed, check 통과 each, 169k tokens
+- unverified (all labeled in READMEs as not re-run / past measurement): 059 import output, package counts, test_graph_answers.py; 060 package count, ALL IMPORTS OK, embed_query count (derived); 061 new Step 4/5/6 script outputs derived from code (labeled "다시 실행해 확인하지는 않았습니다"), package count; 062/064 fixed requirements not re-run; 063 Step 4 stub-run output kept from 7c2cadac (seed change may alter it); 065 Step 4 output from old read() run; 066 "Ran 15 tests" from def count (old "Ran 11" kept, labeled).
+- deviation: one `sed -i` on day061 sequence.d2 (Edit-only rule), later overwritten with Write. Assigned files only.
+
+## pack 7 (098-105) — committed, check 통과 each, 312k tokens
+- unverified: 098 "252 packages" install count (ddgs unpinned now) L15/64/112/1123, `/` 200 + bundle outputs L132-139 need a self-built web/build; 100 cost estimate on gpt-4 prices (labeled); 101 fake-server outputs L462/486/488/576/578/629 are Chat Completions based but app now calls /v1/responses (notice added in Step 4), agno 3.1.1 version output, OpenAIResponses key reading checked only in agno 2.3.2; 103 L701-705 roles output and two_loops.py results (same Responses issue, notice in Step 7), check_local_tools.py outputs derived from code, cost estimate old; 105 Step 3/6/7 new failure outputs derived from code, Step 1 versions.
+- deviation: `sed -i` (no backslashes) on .d2 labels and citation numbers in 098/100/101/103/105; Write over existing day105 extra-failure.d2. Assigned files only.
+- FOLLOW-UP NEEDED (re-measure in v20 sandbox): days whose fake OpenAI server speaks Chat Completions but the app moved to OpenAIResponses (ce1c3ea1 et al.): 101, 103; check also 036, 068, 108, 121 when their packs report.
+
+## pack 6 (084-099) — committed, check 통과 each, 361k tokens
+- FOUND GAP: bare citations (`file.py:N`, "N행", "N줄") were not remapped by 7e3aa6ed (full-path only). Pack 6 renumbered its own by hand (089,092,093,094,095,097,099). Brief step 2b added for packs 8+. Already-committed packs 1-4,7 (and 5 running) need a bare-citation sweep.
+- unverified: 084 old-code reproductions kept as history, new claude call not run, cost estimate; 086 old ImportError repro; 087 Step 3 output derived; 088 L160 derived; 093 L257 "900.0 sqft" derived; 094 SyntaxWarning outputs old; 095 install output old; 097 L812 "20 passed" (code suggests 23, note added); 099 L247-250, fake-reply outputs ~1017-1025, model lines, utcnow line numbers derived.
+- deviation: one `sed -i` on day087 overview.d2 label.
+- bare sweep: 7 bare refs moved in 053/060 (50872b40); 1 AMBIG agent.py:13-15 (day015 L427); 200 prose N행/N줄 refs listed in work/_BARE_PROSE.txt for a cleanup agent (packs 1-4,7 days).
+
+## pack 5 (067-082) — committed, check 통과 each, 204k tokens
+- unverified: 067 Step 2 `sources=0 chunks=0` read from code, package count; 068 OpenAIResponses import output, 74 pkgs/agno 3.0.11 pre-pin, Step 5/6 outputs old code (labeled); 070 failed-upload behaviour inferred, install versions from 8-line reqs; 073 real mem0 `mem['memory']` unchecked; 074 new config through mem0 0.1.29 not run, first-blocker repro not redone; 077 session-reuse test not run; 079 constructed-OK output, grep output, ImportError resolution not reproduced; 080 new default model not called, Step 1/7 keyless checks predate OPENAI_MODEL; 082 new exception display inferred.
+- deviation: `sed -i` on day068 sequence.d2 and day077 README (no backslashes). It left a read-only `find / -maxdepth 6` running in background (task bwqveuad3); controller stopped it.
+- Responses-API follow-up list: add 068.
+
+## Day 169 written — committed 6e713ce4, check 통과, 1992 words/95 min (21.0), 157k tokens
+- deviation: typed `python - 2>/dev/null` once (waited on stdin, TaskStop'd; nothing read/written). No sandbox needed.
+- review pending (batch review of 169-172).
+
+## Day 170 written — committed f6fd95fb, check 통과, 1781 words/100 min (17.8), 240k tokens
+- box d170: selftest 21/21; guard.log 49 = 21 selftest + 28 reader-probe 192.0.2.1 blocks only.
+- deviation: `python3 --version` outside safe.sh once (Python 3.14.2). Env file changed to put lab venv on PATH (notary run uses cmd.exe 'python'), proj rebuilt; noted in 문제 해결.
+- review note: reader `uv venv --python 3.12` may download a managed Python if none installed — consider UV_PYTHON_DOWNLOADS=never.
+
+## pack 8 (106-115) — committed, check 통과 each, 113k tokens
+- unverified: 106 closed-port output old validator format, pytest "3 passed" (now 5 tests), fake-server model names from code; 107 Step 7 AppTest results not re-run; 108 fake_openai.py + Step 4-7 outputs Chat Completions (notices added), Step 1 ModuleNotFoundError old; 109 Step 3 tone/silent outputs old, Step 5 counts; 111 check5 last line derived; 112/113/114 old-requirements outputs; 115 Step 5-7 fake-server outputs model name swapped only.
+- deviation: none (one failed Edit on a typo path).
+- Responses-API follow-up list: add 108.
+
+## Day 172 written — committed a76944c8, check 통과, 2239 words/110 min (20.4), 291k tokens
+- box d172: selftest twice 0 FAIL; guard.log 21 (selftest only). 12 reader blocks replayed in fresh lab; outputs match (tool-trail order varies, stated).
+- wrap table recounted = days.json (13,21,4,8,24,7,34,15,7,3,4,7,2,2,2,8,2,4,2,1,1,1 = 172).
+- deviation: host `python -V` and `python3 --version` outside safe.sh (versions only). Harness blocked one `rm -f rec/*`.
+- unverified/own choice: DeepWiki tool param names repoName/question invented (docs give none; README says so).
+
+## Day 171 written — committed 2aae41f8, check 통과, 2817 words/160 min (17.6), 242k tokens
+- box d171: selftest start+end 21/21; 2 extra lines during guard-line-removal test (box guard caught); no denied commands.
+- cli-mcp.test.mjs 14/15 with --test-skip-pattern=cdp-recorder (1 fail: Windows symlink EPERM). media-engine/security-hardening tests not run (call listCaptureSources).
+- deviation: `python3 --version` outside safe.sh once. Difficulty set ★★☆ (skeleton ★☆☆), 160 min (skeleton 60).
+- SANDBOX FIX: v20 nodeguard dropped execFile's util.promisify.custom (doctor said ready:no). Controller fixed guard() to keep a guarded promisify.custom; promisify-check PASS/PASS, selftest 21/21.
+
+## pack 9 (117-126) — committed, check 통과 each, 342k tokens
+- unverified: 117 71-package install and ddgs ImportError from old reqs; 119 fake-server `temperature= None` lines, extract.py output, `_tokenize` output derived; 0.2 claims and <0.12 pin ModuleNotFoundError not re-measured; 120 import_check/tool_check outputs and Step 6-7 measured on old phi ZoomTool (notices added), strfalse ValueError and 401 message derived; 121 all Step 3-6 fake-server outputs OpenAIChat-era (notices added); 122 Step 5/6 old tools (Step 6 patch now a no-op, noted); 124 output_rows timeline and DB-failure experiments old; 126 duplicate-id troubleshooting from source.
+- deviation: one `sed -i` on day119 (citation range).
+- Re-measure follow-up list: add 121 (Responses), 120 (phi->agno ZoomTools changes Steps 3/6/7 substantially), 122 (Step 5/6 obsolete).
+
+## pack 11 (139-147) — committed, check 통과 each, 91k tokens
+- unverified: 139 Step 4 output and Step 6 outputs [1]-[4] old code (notice L859); reader commands L965-970 still use speech_tour.mp3 which tts() no longer writes; 140 "59 tests" from def count (Ran 55 kept); 141 Step 7 grep output from code; 142 Step 5 outputs old form behaviour; 146 kill() grep output from HEAD rg; 147 saver_test output old, tree_to_jsx.py sample hand-edited.
+- deviation: `python3 --version` attempted (denied by auto-mode, not run); created+removed /tmp/f.txt; no-op `sed -i /dev/null`.
+- Re-measure follow-up list: add 139 (reader commands reference speech_tour.mp3 no longer produced), 147 (tree_to_jsx port).
+
+## pack 12 (148-159) — committed, check 통과 each, 351k tokens
+- unverified: 148 Step 3 live output derived by hand (5->3 stories), subline output pre-fix; 149 "16 passed" and coverage (now 23 tests); 151 llm.log lines from constants, cost; 154/155 trigger output "(7 skills)" (now 8); 156 PASS 23/23 and 2b count (42 counted from source), trace_git.py helper changed to c[4] without a run, Step 7 real-repo outputs stale; 157 AttributeError output pre-fix, PASS 66/66, Step 4/5 outputs; 159 --redact outputs and PASS 16/16 pre-fix.
+- deviation: piped check/render through tail (each showed 통과).
+- Re-measure follow-up list: add 148 (Step 3 derived), 156 (helper edited unrun).
+- Day 170 review fixes committed 50fcc2a1: 2 blockers + 2 should-fix + 4 nits fixed; rejected-LAB test passed; probe-failure branch reasoned only; guard.log 57 = 21 selftest + 36 probe blocks.
+- Day 171 review fixes committed c8b50005: 2 should-fix + 7 nits; rejected-LAB test passed; doctor ready:yes on fixed sandbox; guard.log 21.
+
+## pack 10 (130-138) — committed, check 통과 each, 301k tokens
+- unverified: 130 Step 6 outputs and Step 5 server-log assistant keys old; 131 .ics output old (no UID/DTSTAMP); 132 leak_test, boom is_error, anth.log old, claude-sonnet-5-5 + between_tools on anthropic 1.13.0 unconfirmed; 134 Step 8 table/outputs old, toolcheck/agentcheck last lines derived (assumes Outcome.result() "1-0"); 135 "125 packages"; 136 Step 7 retry outputs, 404 output, probe.py, thinking tokens old, keyprobe/board_check derived; 137 Step 5 twice output old (expects 3 points now); 138 embed calls=2, tts-pcm removal, mp3 count, make_scratch diff all derived, 123 packages.
+- deviation: python --version attempted, denied by auto-mode.
+- Re-measure follow-up list: add 130, 134, 136, 137, 138 (outputs derived from code).
+- Day 172 review fixes committed d72743c0: 5 should-fix + 5 nits; rejected-LAB test passed; guard.log 21. New days 169-172 review round complete.
+- prose sweep committed e3e4215b: 20/238 changed in 12 days; 068/101 handed to R1/R2; day036 L296 flag was a false alarm (HEAD 159-179 correct). 133k tokens.
+
+## pack 13 (160-168) — committed, check 통과 each (controller re-ran all 9), 236k tokens
+- unverified: 160 47-assertion block (now 55), trigger output 7 skills, fm.py/signals outputs derived, install size 108,838 (HEAD ~112,179); 161 /api/examples list and lint count derived; 162 tests 13 not re-run; 163 tests 56 derived; 165 Step 5 [missing]/[html502]/[down] outputs from 7c2cadac (notice); 166 Step 2 grep, 404 line, Step 6 render.mjs harness outputs derived — harness code edited unrun; 167 grep outputs derived; 168 big upstream rewrite: Step 1 PASS lines, Step 3 probe sizes/%00 crash, Step 4 grep, Step 6 flow output (hand-traced), Step 7 save bytes, Step 2 guard experiments vs old no-host listen, probe flow/save modes rewritten unrun (loadTemplate gone).
+- deviation: `python -`/`python3 -V` attempted, denied; a /tmp write attempt denied; one check piped to tail (1 line).
+- Re-measure follow-up: add 166, 168 (reader code rewritten without a run) -> group R4 in box d169.
+
+## R4 re-measure (166, 168) — committed, 159k tokens
+- 166 all outputs matched derived text; 168 real outputs replace derived ones; guard experiments redone. Remaining unverified: Electron/preload, npm test (166); browser drawing/export, test-ai-proxy.cjs, non-loopback bind, symlink case (168).
+- d169 guard.log 24 = 21 selftest + old-port listen block + listen-rewrite + 192.0.2.1 connect block (experiments). deviation: sed -i on own scratch file.
+
+## R3 re-measure (138, 139) — committed, 295k tokens
+- real outputs for 138 Steps 1-7 and 139 Steps 4-6; fake_openai.py lock fix (139). Remaining: Python 3.13.3 values (box has 3.12.10; labeled), AppTest button-click rerun (138). guard.log 21. deviation: venv python instead of blocked uv run; ports moved to 48000-48002; sed -i on own scratch file. LAB/192.0.2.1 pattern not added (the docs never had it).
+
+## R2 re-measure (101, 103, 120, 122) — committed, 149k tokens
+- Responses fake servers for 101/103; 120 finding: agno ZoomTools exposes get_access_token to the model (agno/tools/zoom.py:44, confirmed by controller); 122 on ADK 2.16.1, old overwrite bug not reproduced.
+- remaining unverified: telemetry counts/Streamlit stats (101), proxy log/telemetry/AppTest timing/old stuck-task internals (103), PowerShell lines, real model calling get_access_token, real Zoom/Gmail/OpenAI (120), thought parts, real Gemini image, adk web list, telemetry socket experiment kept at 2.12.0 (122).
+- guard.log 21. deviation: `python -c 1` twice via safe.sh, `python3 --version` outside safe.sh once, 2 loopback curls outside safe.sh, venv python instead of uv run. LAB/guard pattern not added (legacy docs).
+
+## R1 re-measure (068, 108, 121) — committed, 145k tokens
+- 068 finding: requirements.txt lacks bs4 -> URL load silently 'Found 0 documents'. 108 fake server takes Responses+Chat. 121 call counts unchanged.
+- remaining unverified: real gpt-6.2-sol answers, real blog parse, browser streamlit, search quality beyond hash embeddings (068); 7070 stats receiver measured via 47912 redirect, real model/Exa, PowerShell lines (108); real Ollama delegation, Qdrant cloud, PowerShell, browser UI, pricing (121).
+- guard.log 21; denied pkill -f and wildcard rm (not retried). deviation: sed -i once on day068 L183, `python -c 'x'` once.
