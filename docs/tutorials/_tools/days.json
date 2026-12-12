@@ -1342,5 +1342,37 @@
     "title": "✏️ Excaliflow - Hand-Drawn Diagrams with Live Animated Flows",
     "path": "advanced_llm_apps/excaliflow",
     "slug": "excaliflow"
+  },
+  {
+    "day": 169,
+    "vol": 19,
+    "volLabel": "🛠️ 독립 앱·도구",
+    "title": "📺 Take Back Your TV",
+    "path": "advanced_llm_apps/take-back-your-tv",
+    "slug": "take-back-your-tv"
+  },
+  {
+    "day": 170,
+    "vol": 20,
+    "volLabel": "🧩 Agent Skills (추가분)",
+    "title": "🧾 Notary",
+    "path": "agent_skills/notary",
+    "slug": "notary"
+  },
+  {
+    "day": 171,
+    "vol": 21,
+    "volLabel": "🔌 코딩 에이전트 플러그인",
+    "title": "🎬 Open Capture",
+    "path": "plugins/open-capture",
+    "slug": "open-capture"
+  },
+  {
+    "day": 172,
+    "vol": 22,
+    "volLabel": "♾️ MCP AI Agents (추가분)",
+    "title": "📦 Dependency Upgrade Advisor",
+    "path": "mcp_ai_agents/dependency_upgrade_advisor",
+    "slug": "dependency-upgrade-advisor"
   }
 ]

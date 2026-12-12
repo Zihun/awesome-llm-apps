@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-원본 README의 새 절 "🛠️ Standalone Apps & Tools"에 들어 있는 손그림 다이어그램 도구를 따라 봅니다. 같은 절의 Needle과 Ripple은 [볼륨 17](../day162-needle/README.md)에서 이미 다뤘으니, 이 절에서 남은 앱이 Excaliflow입니다. 이 날은 2026-10-22의 upstream 동기화로 계획에 더해졌고, 그래서 볼륨 19는 하루짜리이고 시리즈는 여기서 끝납니다.
+원본 README의 새 절 "🛠️ Standalone Apps & Tools"에 들어 있는 손그림 다이어그램 도구를 따라 봅니다. 같은 절의 Needle과 Ripple은 [볼륨 17](../day162-needle/README.md)에서 이미 다뤘으니, 이 절에서 남은 앱이 Excaliflow입니다. 이 날은 2026-10-22의 upstream 동기화로 계획에 더해졌습니다. 같은 절에 나중에 들어온 Take Back Your TV는 다음 날(Day 169)에 다룹니다.
 
 먼저 밝힐 것이 있습니다. **이 앱은 LLM을 부르지 않습니다.** 모델도 에이전트도 키도 없는, `awesome-llm-apps` 안의 그림 도구입니다. AI 에이전트나 RAG 파이프라인 같은 구조를 Excalidraw 같은 손그림 캔버스에 그리고, 화살표 위로 알갱이가 흘러가게 하는 것이 전부입니다. 구성은 `index.html` 5,803줄(화면, 그림 엔진, 애니메이션이 한 파일), `server.js` 92줄(Node 내장 모듈만 쓰는 정적 서버), `verify.js` 523줄(`npm test`)입니다. `package.json`에 `dependencies`가 없습니다.
 
@@ -552,32 +552,6 @@ RAG 템플릿 하나가 `localStorage`에 약 1만 바이트입니다(위 출력
 - `.excaliflow` 파일의 `flowSpeed`를 `5/11`(약 0.4545)로 고쳐 가져오고(단추에는 없지만 가져오기는 0.2~5를 받습니다) Step 7의 4번 계산을 다시 해 보세요. 4초가 알갱이 주기의 정수배가 되는 속도에서만 영상이 이어집니다. 영상이 실제로 이어 보이는지는 브라우저에서 만들어 보며 확인합니다.
 - 빈 장면이 아니라 템플릿 `RAG Pipeline`을 불러 `.excaliflow` 파일로 내보낸 뒤 `elements`와 `tabs[0].elements`의 중복을 직접 확인하고, 한쪽만 고쳐 가져오면 어느 쪽이 이기는지 `restoreWorkspaceData`(`4751`)와 `importExcalidrawJson`(`5124`)로 따라가 보세요.
 
-## 시리즈 마무리
+## 다음 날 예고
 
-168일은 19개 볼륨입니다. 일차 범위와 일수는 `docs/tutorials/_tools/days.json`의 `vol`·`volLabel`에서 센 것입니다.
-
-| 볼륨 | 일차 | 일수 |
-|---|---|---|
-| 1 🌱 Starter AI Agents | 1–13 | 13 |
-| 2 🧑‍🏫 Crash Courses | 14–34 | 21 |
-| 3 🌱 Starter AI Agents (추가분) | 35–38 | 4 |
-| 4 💬 Chat with X | 39–46 | 8 |
-| 5 📀 RAG | 47–70 | 24 |
-| 6 💾 LLM Apps with Memory | 71–77 | 7 |
-| 7 🚀 Advanced AI Agents | 78–111 | 34 |
-| 8 🤝 Multi-agent Teams | 112–126 | 15 |
-| 9 ♾️ MCP AI Agents | 127–133 | 7 |
-| 10 🎮 Autonomous Game-Playing | 134–136 | 3 |
-| 11 🗣️ Voice AI Agents | 137–140 | 4 |
-| 12 🖼️ Generative UI | 141–147 | 7 |
-| 13 🛰️ Always-on Agents | 148–149 | 2 |
-| 14 🎯 LLM Optimization | 150–151 | 2 |
-| 15 🔧 LLM Fine-tuning | 152–153 | 2 |
-| 16 🧩 Agent Skills | 154–161 | 8 |
-| 17 🔎 AI 브라우저 도구 | 162–163 | 2 |
-| 18 🧪 기타 LLM 앱 | 164–167 | 4 |
-| 19 🛠️ 독립 앱·도구 | 168 | 1 |
-
-처음 읽는다면 [공통 사전 준비](../README.md#공통-사전-준비-한-번만)를 한 번 하고 [Day 1 · xAI Finance Agent](../day001-xai-finance-agent/README.md)에서 시작하세요. 코드 한 파일로 에이전트가 무엇인지 보는 날입니다. 처음 계획(스펙)은 볼륨 안을 작은 앱부터 놓는 것이었지만, 2026-10-22 동기화 뒤의 앱을 줄로 세어 보면, 무엇을 세느냐에 따라 달라 약 9개(스펙 부록 A처럼 `.py`·`.ts`·`.tsx`·`.js`·`.jsx`만 세었을 때)에서 약 14개(모든 파일을 세었을 때) 사이이지만 여러 볼륨이 그 순서가 아닙니다. 그러니 볼륨 안의 순서보다 볼륨 순서(학습 난이도)를 따라가세요. 프레임워크를 체계적으로 배우고 싶다면 볼륨 2의 첫날 [Day 14 · Google ADK Crash Course · 1_starter_agent](../day014-adk-1-starter-agent/README.md)가 입구입니다. 로컬 모델만으로 해 보고 싶다면 볼륨 5의 [Day 47 · 🦙 Local RAG Agent](../day047-local-rag-agent/README.md)가 있습니다.
-
-이 시리즈의 문서는 키가 드는 바깥 서비스를 부르지 않았습니다(Day 100 무렵부터는 많은 날이 가짜 서버로 배선을 확인했습니다). 각 문서가 **실행한 것과 소스로만 읽은 것**을 갈라 적었으니, 따라 하기 전에 그 구분을 먼저 보세요. 볼륨 16~19는 스킬 묶음, 브라우저 확장, 여러 모양의 작은 앱, 그리고 모델 없이 도는 그림 도구를 다룹니다.
+[Day 169 · 📺 Take Back Your TV](../day169-take-back-your-tv/README.md) — 같은 "🛠️ Standalone Apps & Tools" 절에 나중에 들어온 앱으로, 볼륨 19의 두 번째 날입니다. 코드는 한 줄도 없고 `agent.md` 한 파일이 코딩 에이전트에게 ADB로 안드로이드 TV를 정리하는 순서를 시킵니다. 시리즈 마무리는 Day 172로 옮겼습니다.

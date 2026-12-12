@@ -1,6 +1,6 @@
-# awesome-llm-apps 167일 튜토리얼 시리즈 설계
+# awesome-llm-apps 172일 튜토리얼 시리즈 설계
 
-작성일: 2026-09-11 · 상태: 검토 대기 · 대상 리포: Zihun/awesome-llm-apps (upstream Shubhamsaboo/awesome-llm-apps 2026-09-10 동기화 기준, 병합 커밋 `edcdc65`. 최근 동기화: 2026-10-05, 병합 커밋 `82201be`. 절차는 루트 `UPSTREAM_SYNC.md`)
+작성일: 2026-09-11 · 상태: 검토 대기 · 대상 리포: Zihun/awesome-llm-apps (upstream Shubhamsaboo/awesome-llm-apps 2026-09-10 동기화 기준, 병합 커밋 `edcdc65`. 최근 동기화: 2026-12-12, 병합 커밋 `67e01054`. 절차는 루트 `UPSTREAM_SYNC.md`)
 
 ## 1. 목적과 범위
 
@@ -10,7 +10,7 @@
 
 - README 목록 116개 항목 중 외부 리포 링크 2개(Openwork, OpenSource Voice Dictation Agent)는 코드가 이 리포에 없으므로 제외한다. 로드맵에 링크만 남긴다.
 - AI Agent Framework Crash Course 2개는 레슨 단위로 풀어 21일(Google ADK 10, OpenAI Agents SDK 11)로 다룬다.
-- 합계 **167일**. 전체 일정은 부록 A에 있다. (2026-09-21에 133일에서 164일로 확장: 업스트림이 더한 앱 2개와, 상위 README에 실리지 않아 최초 계획에서 빠졌던 앱 29개. Day 1–21은 이미 작성되어 번호를 고정했으므로 추가분은 22일차 이후에만 들어간다. 2026-10-05에 167일로 확장: 업스트림 동기화로 상위 README에 새로 실린 Thinking Out Loud·Ripple과, README에는 있었으나 계획에서 빠져 있던 First Reader. 폴더가 아직 없는 Day 154 이후에만 끼웠으므로 Day 1–153의 번호와 폴더명은 그대로다.)
+- 합계 **172일**. 전체 일정은 부록 A에 있다. (2026-09-21에 133일에서 164일로 확장: 업스트림이 더한 앱 2개와, 상위 README에 실리지 않아 최초 계획에서 빠졌던 앱 29개. Day 1–21은 이미 작성되어 번호를 고정했으므로 추가분은 22일차 이후에만 들어간다. 2026-10-05에 167일로 확장: 업스트림 동기화로 상위 README에 새로 실린 Thinking Out Loud·Ripple과, README에는 있었으나 계획에서 빠져 있던 First Reader. 폴더가 아직 없는 Day 154 이후에만 끼웠으므로 Day 1–153의 번호와 폴더명은 그대로다. 2026-10-22에 168일로 확장: 상위 README의 새 절 "🛠️ Standalone Apps & Tools"에 실린 Excaliflow를 새 볼륨 19로. 2026-12-12에 172일로 확장: 그 사이 동기화로 상위 README에 새로 실린 앱 4개. 모든 일차의 폴더가 이미 있어 번호를 끼울 자리가 없으므로, 같은 절인 Take Back Your TV는 마지막 볼륨 19 끝에 붙이고, 나머지 셋은 원본 절마다 새 볼륨 20–22로 만들었다.)
 
 **대상 독자.** Python 기초와 터미널 사용이 가능하고, LLM 앱 개발은 처음인 개발자. Node.js가 필요한 볼륨(Generative UI)은 해당 일차에서 설치부터 안내한다.
 
@@ -285,7 +285,7 @@ docs/tutorials/
 | D2 렌더러 프로세스가 끝나지 않아 자동화가 멈춤 | 렌더 스크립트는 `process.exit`, 테스트는 `--test-force-exit`, 출력은 파이프 대신 파일로 |
 | API 비용 | 문서에 대략치를 적고 로컬 모델 대안이 있는 앱은 함께 안내 |
 
-## 부록 A. 전체 일정 (167일)
+## 부록 A. 전체 일정 (172일)
 
 일차 번호와 폴더명은 여기서 고정한다. 코드 규모는 정렬 근거로 쓴 `.py/.ts/.tsx/.js/.jsx` 줄 수 합계다.
 이 표는 `docs/tutorials/_tools/days.json`에서 생성한다 — 둘이 어긋나면 `days.json`이 옳다.
@@ -546,3 +546,28 @@ docs/tutorials/
 | 165 | 📄 Resume & Job Matcher | `advanced_llm_apps/resume_job_matcher` | `day165-resume-job-matcher` | 93 |
 | 166 | ThinkPath Chatbot  🧠 | `advanced_llm_apps/thinkpath_chatbot_app` | `day166-thinkpath-chatbot-app` | 348 |
 | 167 | Cursor Ai Experiments | `advanced_llm_apps/cursor_ai_experiments` | `day167-cursor-ai-experiments` | 323 |
+
+### 볼륨 19. 🛠️ 독립 앱·도구 (Day 168–169, 2일)
+
+| Day | 앱 | 원본 경로 | 폴더 | 코드 규모(줄) |
+|---|---|---|---|---|
+| 168 | ✏️ Excaliflow - Hand-Drawn Diagrams with Live Animated Flows | `advanced_llm_apps/excaliflow` | `day168-excaliflow` | 1067 |
+| 169 | 📺 Take Back Your TV | `advanced_llm_apps/take-back-your-tv` | `day169-take-back-your-tv` | 0 |
+
+### 볼륨 20. 🧩 Agent Skills (추가분) (Day 170, 1일)
+
+| Day | 앱 | 원본 경로 | 폴더 | 코드 규모(줄) |
+|---|---|---|---|---|
+| 170 | 🧾 Notary | `agent_skills/notary` | `day170-notary` | 427 |
+
+### 볼륨 21. 🔌 코딩 에이전트 플러그인 (Day 171, 1일)
+
+| Day | 앱 | 원본 경로 | 폴더 | 코드 규모(줄) |
+|---|---|---|---|---|
+| 171 | 🎬 Open Capture | `plugins/open-capture` | `day171-open-capture` | 0 (소스가 모두 `.mjs`라 이 셈법에 안 잡힘. `.mjs`는 18392줄) |
+
+### 볼륨 22. ♾️ MCP AI Agents (추가분) (Day 172, 1일)
+
+| Day | 앱 | 원본 경로 | 폴더 | 코드 규모(줄) |
+|---|---|---|---|---|
+| 172 | 📦 Dependency Upgrade Advisor | `mcp_ai_agents/dependency_upgrade_advisor` | `day172-dependency-upgrade-advisor` | 307 |

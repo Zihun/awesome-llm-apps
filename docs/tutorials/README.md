@@ -1,4 +1,4 @@
-# awesome-llm-apps 168일 튜토리얼
+# awesome-llm-apps 172일 튜토리얼
 
 이 리포에 있는 앱을 하루에 하나씩, 처음부터 끝까지 따라 만드는 시리즈입니다. 하루 분량은 날마다 머리말에 예상 소요로 적혀 있고(40~260분, 가운데 값 100분), 매 일차는 완성 아키텍처와 각 단계의 시스템 구성을 D2 다이어그램으로 보여 줍니다. 볼륨 순서는 학습 난이도를 기준으로 정했습니다.
 
@@ -53,9 +53,9 @@ uv run --no-project python <엔트리 파일>
 
 README에 실려 있지만 코드가 외부 리포에 있는 두 항목은 링크만 남깁니다: [Openwork](https://github.com/accomplish-ai/coworker), [OpenSource Voice Dictation Agent](https://github.com/akshayaggarwal/wispr-flow-clone).
 
-## 168일 일정
+## 172일 일정
 
-진도: 168 / 168일 완료
+진도: 168 / 172일 완료
 
 ### 볼륨 1. 🌱 Starter AI Agents (Day 1–13, 13일)
 
@@ -314,9 +314,28 @@ README에 실려 있지만 코드가 외부 리포에 있는 두 항목은 링�
 | ✅ | [Day 166](day166-thinkpath-chatbot-app/README.md) | ThinkPath Chatbot  🧠 | [advanced_llm_apps/thinkpath_chatbot_app](../../advanced_llm_apps/thinkpath_chatbot_app/) |
 | ✅ | [Day 167](day167-cursor-ai-experiments/README.md) | Cursor Ai Experiments | [advanced_llm_apps/cursor_ai_experiments](../../advanced_llm_apps/cursor_ai_experiments/) |
 
-### 볼륨 19. 🛠️ 독립 앱·도구 (Day 168–168, 1일)
+### 볼륨 19. 🛠️ 독립 앱·도구 (Day 168–169, 2일)
 
 | 완료 | 일차 | 앱 | 원본 앱 |
 |---|---|---|---|
 | ✅ | [Day 168](day168-excaliflow/README.md) | ✏️ Excaliflow - Hand-Drawn Diagrams with Live Animated Flows | [advanced_llm_apps/excaliflow](../../advanced_llm_apps/excaliflow/) |
+| ⬜ | [Day 169](day169-take-back-your-tv/README.md) | 📺 Take Back Your TV | [advanced_llm_apps/take-back-your-tv](../../advanced_llm_apps/take-back-your-tv/) |
+
+### 볼륨 20. 🧩 Agent Skills (추가분) (Day 170–170, 1일)
+
+| 완료 | 일차 | 앱 | 원본 앱 |
+|---|---|---|---|
+| ⬜ | [Day 170](day170-notary/README.md) | 🧾 Notary | [agent_skills/notary](../../agent_skills/notary/) |
+
+### 볼륨 21. 🔌 코딩 에이전트 플러그인 (Day 171–171, 1일)
+
+| 완료 | 일차 | 앱 | 원본 앱 |
+|---|---|---|---|
+| ⬜ | [Day 171](day171-open-capture/README.md) | 🎬 Open Capture | [plugins/open-capture](../../plugins/open-capture/) |
+
+### 볼륨 22. ♾️ MCP AI Agents (추가분) (Day 172–172, 1일)
+
+| 완료 | 일차 | 앱 | 원본 앱 |
+|---|---|---|---|
+| ⬜ | [Day 172](day172-dependency-upgrade-advisor/README.md) | 📦 Dependency Upgrade Advisor | [mcp_ai_agents/dependency_upgrade_advisor](../../mcp_ai_agents/dependency_upgrade_advisor/) |
 

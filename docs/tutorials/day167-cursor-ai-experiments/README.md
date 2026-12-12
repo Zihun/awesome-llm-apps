@@ -623,4 +623,4 @@ netstat -ano | grep -E "127.0.0.1:($PORT_OLLAMA|$PORT_LMS|$PORT_NOMODEL) .*LISTE
 
 ## 다음 날 예고
 
-[Day 168 · ✏️ Excaliflow - Hand-Drawn Diagrams with Live Animated Flows](../day168-excaliflow/README.md) — 볼륨 19 "🛠️ 독립 앱·도구"의 하나뿐인 날이자 시리즈의 마지막 날입니다. 원본 `advanced_llm_apps/excaliflow`는 2026-10-15에 원본 저장소에 더해진 손그림 다이어그램 앱입니다. LLM을 부르지 않고, 의존성 없는 Node 서버(`server.js` 92줄)와 화면 한 장(`index.html` 5,803줄), 시험(`verify.js` 523줄)으로 이루어져 있습니다. 시리즈 마무리는 그날로 옮겼습니다.
+[Day 168 · ✏️ Excaliflow - Hand-Drawn Diagrams with Live Animated Flows](../day168-excaliflow/README.md) — 볼륨 19 "🛠️ 독립 앱·도구"를 여는 날입니다. 원본 `advanced_llm_apps/excaliflow`는 2026-10-15에 원본 저장소에 더해진 손그림 다이어그램 앱입니다. LLM을 부르지 않고, 의존성 없는 Node 서버(`server.js` 92줄)와 화면 한 장(`index.html` 5,803줄), 시험(`verify.js` 523줄)으로 이루어져 있습니다. 시리즈 마무리는 Day 172로 옮겼습니다.
