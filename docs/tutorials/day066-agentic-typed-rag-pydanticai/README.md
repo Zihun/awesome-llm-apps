@@ -28,7 +28,7 @@ Day 047부터 이 볼륨이 반복해 온 "청크 → 임베딩 → 검색 → �
 | 임베딩 백엔드 (`rag.py`: `HashingEmbeddingBackend`/`OpenAIEmbeddingBackend`) | 청크·질의를 벡터로 변환 — OpenAI 키가 있으면 API, 없으면 로컬 해싱 | `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:191-244` |
 | 벡터 저장소 (`InMemoryVectorStore`) | NumPy 코사인 유사도 검색, 세션 동안만 사는 인메모리 인덱스 | `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:247-345` |
 | 타입 RAG 에이전트 (`agent.py`: `rag_agent` + `retrieve` 도구) | Pydantic AI `Agent`. `retrieve` 도구로만 근거를 모으고 `Answer`로 구조화 출력 | `rag_tutorials/agentic_typed_rag_pydanticai/agent.py:103-149` |
-| 검색 게이트·인용 검증 (`agent.py`: `answer_question`/`validate_grounded_answer`) | 모델 호출 전 사전 검색으로 거절을 결정하고, 응답 후 인용 원문을 대조 | `rag_tutorials/agentic_typed_rag_pydanticai/agent.py:178-243` |
+| 검색 게이트·인용 검증 (`agent.py`: `answer_question`/`validate_grounded_answer`) | 모델 호출 전 사전 검색으로 거절을 결정하고, 응답 후 인용 원문을 대조 | `rag_tutorials/agentic_typed_rag_pydanticai/agent.py:178-244` |
 | OpenAI 임베딩 API | `text-embedding-3-small` 임베딩 생성(OpenAI 모드일 때만) | 코드 없음 (외부 서비스) |
 | 답변 모델 API (OpenAI 또는 Anthropic) | `Answer` 스키마에 맞춘 구조화 출력 생성 | 코드 없음 (외부 서비스) |
 
@@ -36,7 +36,7 @@ Day 047부터 이 볼륨이 반복해 온 "청크 → 임베딩 → 검색 → �
 
 ### Step 1. 환경 만들기와 핵심 파일 지도
 
-**목적.** 4개 파일(`rag.py`·`agent.py`·`app.py`·`test_typed_rag.py`, 합쳐서 1,225줄)의 역할을 훑고, 격리된 환경에 고정된 의존성 7개를 설치해 모든 import가 통과하는지 확인합니다.
+**목적.** 4개 파일(`rag.py`·`agent.py`·`app.py`·`test_typed_rag.py`, 합쳐서 1,288줄 — `7c2cadac` 시점에는 1,225줄)의 역할을 훑고, 격리된 환경에 고정된 의존성 7개를 설치해 모든 import가 통과하는지 확인합니다.
 
 **할 일.**
 
@@ -125,7 +125,7 @@ def chunk_text(
     return chunks
 ```
 
-기본값은 단어 180개 창에 30개 겹침(`DEFAULT_CHUNK_SIZE`/`DEFAULT_CHUNK_OVERLAP`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:21-22`)입니다. PDF는 페이지별로 이 함수를 거친 뒤 `p{페이지번호}:c{순번}` 형식의 청크 ID를 받습니다(`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:361-378`).
+기본값은 단어 180개 창에 30개 겹침(`DEFAULT_CHUNK_SIZE`/`DEFAULT_CHUNK_OVERLAP`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:21-22`)입니다. PDF는 페이지별로 이 함수를 거친 뒤 `{파일명}:p{페이지번호}:c{순번}:{해시}` 형식의 청크 ID를 받습니다(`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:361-378`). 끝의 해시는 `_document_chunks`(157-171행)가 페이지 텍스트의 SHA-256 앞 12자를 붙인 것으로, 원본이 `5b526413`에서 추가했습니다 — `7c2cadac` 시점에는 `…:c{순번}`까지만 있어 같은 이름의 PDF를 두 번 올리면 청크 ID가 겹쳐 인용이 엉뚱한 청크를 가리킬 수 있었습니다. 같은 텍스트는 같은 해시를 받으므로 결정성은 유지됩니다(소스와 새 테스트 이름으로 확인, 실행하지 않음).
 
 ```python
 async def ingest_pdf(store: InMemoryVectorStore, source: str, data: bytes) -> int:
@@ -616,7 +616,7 @@ async def answer_question(
 
 `preflight`는 `retrieve` 도구와 똑같은 `retrieve_evidence` 함수를 에이전트 밖에서 먼저 호출합니다 — 즉 질문마다 이 검색이 최소 두 번(사전 1회 + 도구 1회) 일어납니다. 사전 검색 점수가 문턱(`min_relevance`, 사이드바 기본 0.20)을 못 넘으면 `rag_agent.run` 자체를 호출하지 않고 즉시 거절합니다. 문턱을 넘어 모델이 실행된 뒤에는 `validate_grounded_answer`가 두 가지를 추가로 검사합니다 — 도구를 정말 호출했는지, 그리고 인용이 저장된 청크 원문에 실제로 있는지입니다.
 
-`rag_tutorials/agentic_typed_rag_pydanticai/agent.py:178-217`
+`rag_tutorials/agentic_typed_rag_pydanticai/agent.py:178-218`
 
 ```python
 def _valid_citations(answer: Answer, deps: RagDependencies) -> list[Citation]:
@@ -656,12 +656,13 @@ def validate_grounded_answer(
         return Answer.insufficient_evidence(preflight.top_score)
 
     citations = _valid_citations(answer, deps)
-    if not citations:
+    # Dropping a bad citation does not remove its unsupported claim from text.
+    if not citations or len(citations) != len(answer.citations):
         return Answer.insufficient_evidence(preflight.top_score)
     return answer.model_copy(update={"citations": citations})
 ```
 
-`_valid_citations`는 공백을 하나로 접고 대소문자를 지운(`_normalize_quote`) 뒤, 인용이 8자 이상이면서 해당 `source`·`chunk_id`로 찾은 청크 원문 안에 실제로 있는지 대조합니다 — 모델이 출처와 ID는 맞게 베끼고 인용문만 지어내면 그 인용은 조용히 빠지고, 남은 인용이 하나도 없으면 전체가 거절로 바뀝니다.
+`_valid_citations`는 공백을 하나로 접고 대소문자를 지운(`_normalize_quote`) 뒤, 인용이 8자 이상이면서 해당 `source`·`chunk_id`로 찾은 청크 원문 안에 실제로 있는지 대조합니다 — 모델이 출처와 ID는 맞게 베끼고 인용문만 지어내면 그 인용은 걸러집니다. `7c2cadac` 시점에는 걸러진 인용만 조용히 빠지고 남은 인용이 하나라도 있으면 답이 그대로 나갔지만, 원본이 `5b526413`에서 이를 고쳐 지금은 인용이 **하나라도** 걸러지면(`len(citations) != len(answer.citations)`, 216행) 전체가 거절로 바뀝니다 — 인용을 빼도 그 인용이 받치던 주장은 답변 본문에 남기 때문입니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -865,10 +866,10 @@ Uvicorn server started on localhost:61236
 
 **할 일.**
 
-`rag_tutorials/agentic_typed_rag_pydanticai/test_typed_rag.py:216-255`
+`rag_tutorials/agentic_typed_rag_pydanticai/test_typed_rag.py:239-285`
 
 ```python
-    def test_forged_citation_forces_refusal(self):
+    def test_any_forged_citation_forces_refusal(self):
         from pydantic_ai import models
         from pydantic_ai.models.test import TestModel
 
@@ -881,46 +882,53 @@ Uvicorn server started on localhost:61236
         )
         chunk = store.chunks[0]
         deps = RagDependencies(store=store, min_relevance=0.2, top_k=3)
-        model = TestModel(
-            call_tools=["retrieve"],
-            custom_output_args={
-                "text": "The allowance is one hundred dollars.",
-                "citations": [
-                    {
-                        "source": chunk.source,
-                        "chunk_id": chunk.chunk_id,
-                        "quoted_span": "one hundred dollars per day",
-                    }
-                ],
-                "confidence": 0.95,
-                "answered": True,
-            },
-        )
-        previous = models.ALLOW_MODEL_REQUESTS
-        models.ALLOW_MODEL_REQUESTS = False
-        try:
-            with rag_agent.override(model=model):
-                answer = self.run_async(
-                    answer_question("What is the daily meal allowance?", deps)
+        valid = {
+            "source": chunk.source,
+            "chunk_id": chunk.chunk_id,
+            "quoted_span": "seventy dollars per day",
+        }
+        forged = {
+            "source": chunk.source,
+            "chunk_id": chunk.chunk_id,
+            "quoted_span": "Taxi reimbursement is unlimited",
+        }
+        for citations in ([forged], [valid, forged]):
+            with self.subTest(citations=citations):
+                model = TestModel(
+                    call_tools=["retrieve"],
+                    custom_output_args={
+                        "text": "Meals are seventy dollars per day, and taxis are unlimited.",
+                        "citations": citations,
+                        "confidence": 0.95,
+                        "answered": True,
+                    },
                 )
-        finally:
-            models.ALLOW_MODEL_REQUESTS = previous
+                previous = models.ALLOW_MODEL_REQUESTS
+                models.ALLOW_MODEL_REQUESTS = False
+                try:
+                    with rag_agent.override(model=model):
+                        answer = self.run_async(
+                            answer_question("What is the daily meal allowance?", deps)
+                        )
+                finally:
+                    models.ALLOW_MODEL_REQUESTS = previous
 
-        self.assertFalse(answer.answered)
-        self.assertEqual([], answer.citations)
+                self.assertFalse(answer.answered)
+                self.assertEqual([], answer.citations)
+                self.assertNotIn("taxis are unlimited", answer.text)
 ```
 
-`TestModel(call_tools=["retrieve"], custom_output_args={...})`는 실제 LLM 대신 "이 도구를 부르고 이 값을 최종 출력으로 내라"는 각본을 따르는 가짜 모델입니다. `rag_agent.override(model=model)`로 전역 에이전트의 모델만 일시적으로 바꾸고, `models.ALLOW_MODEL_REQUESTS = False`로 진짜 네트워크 요청이 나가면 그 자리에서 예외가 나도록 막아 둡니다. 이 테스트는 원문에 없는 인용("one hundred dollars per day"는 저장된 "seventy dollars per day"에 없음)을 모델이 우겨도 Step 6의 `_valid_citations`가 걸러 거절로 바뀌는 것을 확인합니다.
+`TestModel(call_tools=["retrieve"], custom_output_args={...})`는 실제 LLM 대신 "이 도구를 부르고 이 값을 최종 출력으로 내라"는 각본을 따르는 가짜 모델입니다. `rag_agent.override(model=model)`로 전역 에이전트의 모델만 일시적으로 바꾸고, `models.ALLOW_MODEL_REQUESTS = False`로 진짜 네트워크 요청이 나가면 그 자리에서 예외가 나도록 막아 둡니다. 이 테스트는 원문에 없는 인용("Taxi reimbursement is unlimited"는 저장된 "The meal allowance is seventy dollars per day."에 없음)을 모델이 우겨도 Step 6의 `_valid_citations`가 걸러 거절로 바뀌는 것을 확인하고, `5b526413`부터는 진짜 인용 하나가 함께 있는 경우(`[valid, forged]`)에도 거절로 바뀌어 위조된 주장("taxis are unlimited")이 답변 본문에 남지 않는지(`assertNotIn`)까지 확인합니다. 7c2cadac 시점에는 이 테스트 이름이 `test_forged_citation_forces_refusal`이었고 위조 인용 하나만 시험했습니다.
 
 ![Step 8까지의 구성](diagrams/step8.svg)
 
-**확인.** 전체 스위트 11개를 실행해 모두 통과하는지 확인합니다.
+**확인.** 전체 스위트를 실행해 모두 통과하는지 확인합니다. `7c2cadac` 시점에는 11개였고, `5b526413`이 같은 이름 PDF의 청크 ID 구분·결정성 테스트 2개와 HTML 표·블록 경계 테스트 2개를 더해 지금은 15개입니다(`def test_` 개수로 확인, 실행은 하지 않았습니다).
 
 ```bash
 uv run --no-project python test_typed_rag.py
 ```
 
-직접 확인한 출력(마지막 세 줄, 여러 번 재현하는 동안 걸린 시간은 0.17~0.97초 사이에서 매번 달랐습니다 — 한 예):
+11개 시점에 직접 확인한 출력(지금의 15개로 다시 실행해 확인하지는 않았습니다. 마지막 세 줄, 여러 번 재현하는 동안 걸린 시간은 0.17~0.97초 사이에서 매번 달랐습니다 — 한 예):
 
 ```
 ----------------------------------------------------------------------
@@ -946,10 +954,10 @@ OK
 - [ ] `InMemoryVectorStore.add_chunks`가 청크 전체를 한 번의 임베딩 호출로 배치 처리하고, 답한 질문마다 질의 임베딩이 두 번(사전+도구) 나간다는 것을 직접 확인했다
 - [ ] `Answer` 모델이 "답했는데 인용 없음"과 "신뢰도 범위 초과"를 거부한다는 것을 직접 확인했다
 - [ ] 사전 검색이 문턱을 못 넘으면 `rag_agent.run` 자체가 호출되지 않고 거절된다는 것을 `ALLOW_MODEL_REQUESTS = False`로 직접 확인했다
-- [ ] 인용의 `quoted_span`이 저장된 청크 원문과 8자 이상 일치해야 살아남는다는 것을 이해했다
+- [ ] 인용의 `quoted_span`이 저장된 청크 원문과 8자 이상 일치해야 살아남고, 인용 하나라도 걸러지면 답 전체가 거절로 바뀐다는 것을 이해했다
 - [ ] 키가 하나도 없어도 Streamlit 화면이 예외 없이 뜨고, `ANTHROPIC_API_KEY`만 있으면 공급자가 자동으로 Anthropic이 된다는 것을 `AppTest`로 직접 확인했다
 - [ ] `.env`를 만들고 `uv run --no-project streamlit run app.py`로 앱이 실제로 뜬다는 것을 확인했다(키 없이도 화면은 뜨고, 질문할 때만 키가 필요하다)
-- [ ] `TestModel`로 도구 호출·위조 인용 거절을 포함한 11개 테스트가 `ALLOW_MODEL_REQUESTS = False`에서도 예외 없이 통과한다는 것을 직접 확인했다
+- [ ] `TestModel`로 도구 호출·위조 인용 거절을 포함한 테스트 스위트(15개)가 `ALLOW_MODEL_REQUESTS = False`에서도 예외 없이 통과한다는 것을 직접 확인했다
 
 ## 문제 해결
 
