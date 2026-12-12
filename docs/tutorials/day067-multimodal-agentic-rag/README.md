@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-오늘은 텍스트·URL·PDF·이미지·오디오·비디오를 한 벡터 공간에 넣고, 그 공간을 3D로 직접 들여다보면서 질문에 근거 있는 답을 받는 앱을 다룹니다. 지금까지 이 볼륨의 RAG 앱 스무 개 중 열여덟 개는 Streamlit이었지만(grep으로 직접 확인, Day 047의 AgentOS·Day 056의 CLI는 예외), 오늘은 처음으로 Python FastAPI 백엔드와 React+Vite 프런트엔드가 별도 프로세스로 갈라집니다. 백엔드의 `MultimodalRagStore`(`rag_store.py` 507줄짜리 파일 전체, 클래스 자체는 118행부터)는 Gemini Embedding 2로 여섯 가지 모달리티를 임베딩하고 코사인 유사도로 검색한 뒤, 진짜 PCA 라이브러리 대신 사인·코사인으로 시드를 잡은 자체 거듭제곱 반복(power iteration)으로 768차원 벡터를 3D 좌표로 눌러 담습니다(Step 2, 소스로 확인) — 프런트엔드는 그 좌표를 three.js로 그려 소스와 질의를 떠다니는 점으로 보여줍니다(Step 6). 답변은 Google ADK 에이전트가 만드는데, `/ask`가 검색을 딱 한 번만 실행하고 그 결과 패킷을 UI의 인용 패널과 에이전트의 도구 응답에 동시에 흘려보내는 구조라 두 화면이 서로 다른 근거로 답하는 일이 없습니다(Step 4). 807줄짜리 이 백엔드는 `requirements.txt` 7줄이 빠짐없이 설치되고 오늘의 google-adk 2.10.0에서도 코드의 키워드 인자가 전부 그대로 통한다는 것을 직접 확인했습니다(Step 1) — 그래서 이번 문서가 찾은 진짜 결함은 의존성 문제가 아니라 상태 문제입니다: 소스를 추가할 때 임베딩이 끝나기도 전에 소스 목록에 먼저 등록해 버리는 순서 때문에, 키가 없거나 임베딩이 실패하면 청크 0개짜리 "고아 소스"가 화면에 남습니다(직접 재현, Step 2). 완성하면 브라우저 탭 두 개(백엔드 8897, 프런트엔드 5177)를 오가며 소스를 넣고 3D 공간에서 그 점들이 어떻게 흩어지는지 확인하게 됩니다. 아래는 완성된 아키텍처입니다.
+오늘은 텍스트·URL·PDF·이미지·오디오·비디오를 한 벡터 공간에 넣고, 그 공간을 3D로 직접 들여다보면서 질문에 근거 있는 답을 받는 앱을 다룹니다. 지금까지 이 볼륨의 RAG 앱 스무 개 중 열여덟 개는 Streamlit이었지만(grep으로 직접 확인, Day 047의 AgentOS·Day 056의 CLI는 예외), 오늘은 처음으로 Python FastAPI 백엔드와 React+Vite 프런트엔드가 별도 프로세스로 갈라집니다. 백엔드의 `MultimodalRagStore`(`rag_store.py` 513줄짜리 파일 전체, 클래스 자체는 117행부터)는 Gemini Embedding 2로 여섯 가지 모달리티를 임베딩하고 코사인 유사도로 검색한 뒤, 진짜 PCA 라이브러리 대신 사인·코사인으로 시드를 잡은 자체 거듭제곱 반복(power iteration, 곱셈 부분만 NumPy)으로 768차원 벡터를 3D 좌표로 눌러 담습니다(Step 2, 소스로 확인) — 프런트엔드는 그 좌표를 three.js로 그려 소스와 질의를 떠다니는 점으로 보여줍니다(Step 6). 답변은 Google ADK 에이전트가 만드는데, `/ask`가 검색을 딱 한 번만 실행하고 그 결과 패킷을 UI의 인용 패널과 에이전트의 도구 응답에 동시에 흘려보내는 구조라 두 화면이 서로 다른 근거로 답하는 일이 없습니다(Step 4). 820줄짜리 이 백엔드는 (문서를 쓸 당시) `requirements.txt` 7줄이 빠짐없이 설치되고 오늘의 google-adk 2.10.0에서도 코드의 키워드 인자가 전부 그대로 통한다는 것을 직접 확인했습니다(Step 1) — 그래서 이 문서가 처음 찾은 진짜 결함은 의존성 문제가 아니라 상태 문제였습니다: 소스를 추가할 때 임베딩이 끝나기도 전에 소스 목록에 먼저 등록해 버리는 순서 때문에, 키가 없거나 임베딩이 실패하면 청크 0개짜리 "고아 소스"가 화면에 남았습니다(당시 직접 재현, Step 2). 원본이 PR #1366에서 이 순서를 고쳐, 지금은 임베딩을 모두 마친 뒤에야 소스와 청크를 한꺼번에 등록합니다. 완성하면 브라우저 탭 두 개(백엔드 8897, 프런트엔드 5177)를 오가며 소스를 넣고 3D 공간에서 그 점들이 어떻게 흩어지는지 확인하게 됩니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -25,7 +25,7 @@
 | 사용자 | 소스 추가, 질문 입력 | 코드 없음 (브라우저) |
 | 소스·Q&A UI (`App.tsx`) | 텍스트/URL/파일 탭으로 소스 등록, 질문 전송, 답변·인용·트레이스 렌더링 | `rag_tutorials/multimodal_agentic_rag/frontend/src/App.tsx:430-467` |
 | 3D 임베딩 뷰 (`VectorSpace`) | three.js로 소스·질의 포인트를 PCA 3D 공간에 그리고 hover로 하이라이트 | `rag_tutorials/multimodal_agentic_rag/frontend/src/App.tsx:187-398` |
-| FastAPI 서버 (`server.py`) | 라우팅, CORS, URL SSRF 가드, ADK 실행 오케스트레이션 | `rag_tutorials/multimodal_agentic_rag/backend/server.py:36-51` |
+| FastAPI 서버 (`server.py`) | 라우팅, CORS, URL SSRF 가드, ADK 실행 오케스트레이션 | `rag_tutorials/multimodal_agentic_rag/backend/server.py:36-52` |
 | `MultimodalRagStore` (`rag_store.py`) | 청크·임베딩·코사인 검색·PCA 투영을 관리하는 인메모리 저장소 | `rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:119-133` |
 | Google ADK 에이전트 (`agent.py`) | 검색 결과를 근거로 답을 생성하는 코디네이터, 도구 2개 보유 | `rag_tutorials/multimodal_agentic_rag/backend/agentic_rag_agent/agent.py:17-40` |
 | Gemini API | 임베딩(`gemini-embedding-2`)과 생성(`gemini-3-flash-preview`) | 코드 없음 (외부 서비스) |
@@ -34,7 +34,7 @@
 
 ### Step 1. 환경 만들기 — 키 하나, 두 갈래로 쓰인다
 
-**목적.** 격리된 가상환경에 백엔드 `requirements.txt` 7줄을 설치하고, `GOOGLE_API_KEY` 없이도 모든 import와 컴파일이 통과하는지, 그리고 서버가 키의 부재를 어디서 어떻게 감지하는지 확인합니다.
+**목적.** 격리된 가상환경에 백엔드 `requirements.txt`를 설치하고, `GOOGLE_API_KEY` 없이도 모든 import와 컴파일이 통과하는지, 그리고 서버가 키의 부재를 어디서 어떻게 감지하는지 확인합니다.
 
 **할 일.**
 
@@ -48,7 +48,7 @@ uv pip install -r requirements.txt
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트 `.venv`를 쓰므로, 이후 모든 `uv run` 명령에는 `--no-project`를 붙입니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/requirements.txt:1-7`
+`rag_tutorials/multimodal_agentic_rag/backend/requirements.txt:1-8`
 
 ```text
 fastapi>=0.115.0
@@ -58,9 +58,10 @@ google-adk>=1.0.0
 python-multipart>=0.0.7
 beautifulsoup4>=4.12.0
 httpx>=0.27.0
+numpy>=1.26.0
 ```
 
-버전 지정이 하나도 고정(`==`)이 아니라 전부 하한(`>=`)입니다. 직접 설치하면(`uv pip list` 기준) 이 7줄이 50개 패키지로 풀리고, 그중 **google-adk 2.10.0**과 **google-genai 2.25.0**이 오늘의 최신입니다. `requirements.txt`에 없는 패키지가 빠져서 막히는 일은 없었습니다 — Day 062는 최상단 `import bs4` 때문에 Step 1의 import 자체가 막혔고, Day 057은 Step 1의 import는 통과했지만 `pypdf`가 지연 import되는 Step 3(문서 적재)에서 막혔던 것과 다릅니다.
+버전 지정이 하나도 고정(`==`)이 아니라 전부 하한(`>=`)입니다. 마지막 `numpy` 줄은 원본이 PR #1460에서 PCA 곱셈을 NumPy로 옮기며 더한 것입니다. 이 문서를 쓸 당시에는 위 8줄에서 `numpy`를 뺀 7줄이었고, 직접 설치하면(`uv pip list` 기준) 그 7줄이 50개 패키지로 풀렸으며, 그중 **google-adk 2.10.0**과 **google-genai 2.25.0**이 오늘의 최신입니다. `requirements.txt`에 없는 패키지가 빠져서 막히는 일은 없었습니다 — Day 062는 최상단 `import bs4` 때문에 Step 1의 import 자체가 막혔고, Day 057은 Step 1의 import는 통과했지만 `pypdf`가 지연 import되는 Step 3(문서 적재)에서 막혔던 것과 다릅니다.
 
 이 앱은 Python 백엔드에 필요한 것을 전부 이 한 파일에 담았고, ADK를 가져오지 못하거나 키가 없을 때 무엇이 달라지는지는 서버 시작 코드 자체가 미리 검사해 둡니다.
 
@@ -133,7 +134,7 @@ SETUP_ERROR: GOOGLE_API_KEY is required for Gemini Embedding 2 and the ADK answe
 
 ### Step 2. 멀티모달 저장소 — 청크·임베딩·검색·3D 투영 (`rag_store.py`)
 
-**목적.** `MultimodalRagStore`가 텍스트를 어떻게 청크로 나누고, 모달리티별로 임베딩 경로를 어떻게 가르며, 검색과 3D 투영을 어떻게 계산하는지 확인합니다. 그리고 소스 추가 실패가 왜 청크 0개짜리 고아를 남기는지 직접 재현합니다.
+**목적.** `MultimodalRagStore`가 텍스트를 어떻게 청크로 나누고, 모달리티별로 임베딩 경로를 어떻게 가르며, 검색과 3D 투영을 어떻게 계산하는지 확인합니다. 그리고 소스 추가가 실패하면 왜 청크 0개짜리 고아가 남지 않는지(과거 버전에서는 남았습니다) 등록 순서로 확인합니다.
 
 **할 일.** 텍스트는 170단어씩, 35단어를 겹치며 잘립니다 — 단 전체가 170단어 이하면 겹침 없이 통째로 청크 1개가 됩니다.
 
@@ -188,9 +189,9 @@ def _chunk_text(text: str) -> list[str]:
             raise
 ```
 
-인라인 임베딩이 실패했을 때 PDF·비디오·오디오는 File API로 재시도하지만 **이미지는 재시도 없이 그대로 예외를 다시 던집니다** — `except Exception:` 블록의 조건문에 `image/`가 없기 때문입니다(소스로 확인). File API 경로(`_embed_uploaded_file`, 149-187행)는 최대 90초(2초 간격 폴링)까지 처리 상태를 기다리고, 임베딩이 끝나면 업로드했던 파일을 `finally`에서 지웁니다 — 앱 자체 README의 "Media files uploaded through the Gemini File API are cleaned up after embedding"는 이 부분과 정확히 일치합니다.
+인라인 임베딩이 실패했을 때 PDF·비디오·오디오는 File API로 재시도하지만 **이미지는 재시도 없이 그대로 예외를 다시 던집니다** — `except Exception:` 블록의 조건문에 `image/`가 없기 때문입니다(소스로 확인). File API 경로(`_embed_uploaded_file`, 151-189행)는 최대 90초(2초 간격 폴링)까지 처리 상태를 기다리고, 임베딩이 끝나면 업로드했던 파일을 `finally`에서 지웁니다 — 앱 자체 README의 "Media files uploaded through the Gemini File API are cleaned up after embedding"는 이 부분과 정확히 일치합니다.
 
-**이 File API 경로는 Windows에서 열리지 않을 가능성이 높습니다.** `_embed_uploaded_file`은 `tempfile.NamedTemporaryFile(suffix=suffix, delete=True)`로 임시 파일을 연 채로(149-160행) 그 파일명을 `client.files.upload(file=temp_file.name, …)`에 넘기는데, google-genai 2.25.0은 이 경로를 문자열로 받으면 내부에서 다시 `open(file_path, 'rb')`로 **같은 경로를 한 번 더** 엽니다(소스로 확인 — google-genai 2.25.0 패키지의 `files.py` 645행이 `os.fspath(file)`을 넘기고, `_api_client.py` 1864행이 `with open(file_path, 'rb') as file:`을 실행). Windows는 `delete=True`로 이미 열려 있는 파일을 경로로 다시 여는 것을 보통 거부합니다 — 이 앱 코드와 똑같은 패턴만 떼어 이 컴퓨터(Windows)에서 직접 재현했습니다.
+**이 File API 경로는 Windows에서 열리지 않을 가능성이 높습니다.** `_embed_uploaded_file`은 `tempfile.NamedTemporaryFile(suffix=suffix, delete=True)`로 임시 파일을 연 채로(151-162행) 그 파일명을 `client.files.upload(file=temp_file.name, …)`에 넘기는데, google-genai 2.25.0은 이 경로를 문자열로 받으면 내부에서 다시 `open(file_path, 'rb')`로 **같은 경로를 한 번 더** 엽니다(소스로 확인 — google-genai 2.25.0 패키지의 `files.py` 645행이 `os.fspath(file)`을 넘기고, `_api_client.py` 1864행이 `with open(file_path, 'rb') as file:`을 실행). Windows는 `delete=True`로 이미 열려 있는 파일을 경로로 다시 여는 것을 보통 거부합니다 — 이 앱 코드와 똑같은 패턴만 떼어 이 컴퓨터(Windows)에서 직접 재현했습니다.
 
 ```bash
 uv run --no-project python -c "
@@ -255,9 +256,9 @@ def _blend_vectors(primary: list[float], secondary: list[float], secondary_weigh
             matches = sorted(source_matches.values(), key=lambda item: item["score"], reverse=True)[:top_k]
 ```
 
-3D 좌표는 scikit-learn 같은 라이브러리 없이, 사인·코사인으로 시드를 잡은 후보 벡터를 24회 거듭제곱 반복(power iteration)으로 다듬어 첫 세 주성분을 근사하는 자체 구현입니다 — 매번 같은 데이터에 같은 결과를 내는 결정적 계산이라 재실행해도 점이 흔들리지 않습니다.
+3D 좌표는 scikit-learn 같은 라이브러리 없이, 사인·코사인으로 시드를 잡은 후보 벡터를 24회 거듭제곱 반복(power iteration)으로 다듬어 첫 세 주성분을 근사하는 자체 구현입니다 — 반복 안의 행렬·벡터 곱만 NumPy `einsum`이 맡고(원본 PR #1460), 24회라는 반복 횟수와 알고리즘은 그대로입니다. 매번 같은 데이터에 같은 결과를 내는 결정적 계산이라 재실행해도 점이 흔들리지 않습니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:213-232`
+`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:215-235`
 
 ```python
     def _pca_projection(self, vectors: dict[str, list[float]]) -> dict[str, dict[str, float]]:
@@ -271,6 +272,7 @@ def _blend_vectors(primary: list[float], secondary: list[float], secondary_weigh
 
         means = [sum(row[index] for row in rows) / len(rows) for index in range(self.dimensions)]
         centered = [[row[index] - means[index] for index in range(self.dimensions)] for row in rows]
+        centered_matrix = np.asarray(centered, dtype=np.float64)
         components: list[list[float]] = []
 
         for component_index in range(3):
@@ -282,68 +284,73 @@ def _blend_vectors(primary: list[float], secondary: list[float], secondary_weigh
             candidate = _normalize(_orthogonalize(candidate, components))
 ```
 
+중심화한 행들을 `np.asarray`로 한 번 배열로 바꿔 두고, 이어지는 24회 반복에서는 `np.einsum("ij,j->i", …)`로 점수를, `np.einsum("ij,i->j", …)`로 다음 후보를 구합니다 — 차원×차원 공분산 행렬을 만들지 않고도 같은 곱을 하되 파이썬 이중 루프를 피하는 변경입니다(원본 PR #1460).
+
 소스가 하나뿐이면 그 점은 무조건 원점(0,0,0)입니다 — 위 함수의 `if len(rows) == 1:` 때문입니다. 소스를 하나만 넣고 3D 뷰를 열면 점이 정중앙에 멈춰 있는 것은 버그가 아니라 이 분기 그대로입니다.
 
-이제 오늘의 핵심 결함입니다. `add_text_source`는 소스 메타데이터를 **임베딩을 시작하기 전에** 이미 `self.sources`에 등록합니다.
+이제 소스 등록 순서입니다. 이 문서를 처음 쓸 때의 핵심 결함이 여기 있었습니다 — 예전 `add_text_source`는 소스 메타데이터를 **임베딩을 시작하기 전에** `self.sources`에 먼저 등록했습니다. 원본이 PR #1366에서 이를 고쳤고, PR #1460이 임베딩 대기 동안 락을 쥐지 않도록 다듬어서 지금 코드는 이렇습니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:297-328`
+`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:299-334`
 
 ```python
     def add_text_source(self, title: str, text: str, modality: str = "text", seed: bool = False) -> RackSource:
-        with self._lock:
-            source_id = uuid.uuid4().hex[:10]
-            chunks = _chunk_text(text)
-            if not chunks:
-                raise ValueError("Source text is empty.")
+        source_id = uuid.uuid4().hex[:10]
+        chunks = _chunk_text(text)
+        if not chunks:
+            raise ValueError("Source text is empty.")
 
-            source = RackSource(
-                id=source_id,
-                title=title.strip() or f"{modality.title()} source",
+        source = RackSource(
+            id=source_id,
+            title=title.strip() or f"{modality.title()} source",
+            modality=modality,
+            summary=_clean_text(text)[:220],
+            chunks=len(chunks),
+        )
+        pending_chunks = []
+        for index, chunk_text in enumerate(chunks):
+            vector = self._embed_text(chunk_text, "task: retrieval document")
+            chunk = RackChunk(
+                id=f"{source_id}-{index + 1}",
+                source_id=source_id,
+                title=source.title,
                 modality=modality,
-                summary=_clean_text(text)[:220],
-                chunks=len(chunks),
+                text=chunk_text,
+                vector=vector,
+                metadata={"chunk_index": index + 1},
             )
-            self.sources.append(source)
+            pending_chunks.append(chunk)
 
-            for index, chunk_text in enumerate(chunks):
-                vector = self._embed_text(chunk_text, "task: retrieval document")
-                chunk = RackChunk(
-                    id=f"{source_id}-{index + 1}",
-                    source_id=source_id,
-                    title=source.title,
-                    modality=modality,
-                    text=chunk_text,
-                    vector=vector,
-                    metadata={"chunk_index": index + 1},
-                )
-                self.chunks.append(chunk)
+        with self._lock:
+            # Publish only after every embedding succeeds, so failed requests
+            # cannot leave partial evidence in the retrieval store.
+            self.sources.append(source)
+            self.chunks.extend(pending_chunks)
 
             if not seed:
                 self._emit("source_added", {"source_id": source_id, "title": source.title, "chunks": len(chunks)})
             return source
 ```
 
-`self.sources.append(source)`(311행)가 임베딩 루프(313-314행)보다 먼저 실행되므로, 첫 청크의 `_embed_text` 호출이 예외를 던지면(키가 없을 때, 또는 Gemini API가 일시적으로 실패할 때) `source`는 이미 목록에 들어간 뒤이고 `self.chunks`에는 아무것도 쌓이지 않습니다. 반면 `add_file_source`(330-370행)는 순서가 반대입니다 — 미디어와 주석 임베딩(335·337행)이 **먼저** 끝난 뒤에야 `self.sources.append`가 나옵니다.
+임베딩 루프(313-324행)는 락 밖에서 `pending_chunks`에만 청크를 쌓고, 락을 잡은 뒤(326행)에야 `self.sources.append(source)`와 `self.chunks.extend(pending_chunks)`(329-330행)를 한꺼번에 실행합니다. 그래서 `_embed_text` 호출이 어느 청크에서든 예외를 던지면(키가 없을 때, 또는 Gemini API가 일시적으로 실패할 때) 저장소에는 소스도 청크도 하나도 들어가지 않습니다. 임베딩을 기다리는 동안 락을 쥐지 않으니 그 사이 다른 요청(상태 확인, 스냅샷, 삭제)이 막히지도 않습니다. `add_file_source`(336-376행)는 처음부터 임베딩을 먼저 끝내던 쪽이었는데, 지금은 미디어·주석 임베딩(340·342행)과 `RackSource`·`RackChunk` 조립까지 전부 락 밖에서 마치고 372행의 `with self._lock:`부터 등록합니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:330-338`
+`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:336-343`
 
 ```python
     def add_file_source(self, title: str, data: bytes, mime_type: str, notes: str = "") -> RackSource:
-        with self._lock:
-            modality = self._modality_from_mime(mime_type)
-            source_id = uuid.uuid4().hex[:10]
-            display_text = _clean_text(notes) or f"{title} ({mime_type}) embedded natively in Gemini Embedding 2."
-            media_vector, embedding_path = self._embed_file(data, mime_type, title, display_text)
-            annotation_text = _clean_text(f"{title}. {display_text}")
-            annotation_vector = self._embed_text(annotation_text, "task: retrieval document")
-            vector = _blend_vectors(media_vector, annotation_vector)
+        modality = self._modality_from_mime(mime_type)
+        source_id = uuid.uuid4().hex[:10]
+        display_text = _clean_text(notes) or f"{title} ({mime_type}) embedded natively in Gemini Embedding 2."
+        media_vector, embedding_path = self._embed_file(data, mime_type, title, display_text)
+        annotation_text = _clean_text(f"{title}. {display_text}")
+        annotation_vector = self._embed_text(annotation_text, "task: retrieval document")
+        vector = _blend_vectors(media_vector, annotation_vector)
 ```
 
-이 순서 문제는 파일 소스에는 없지만, **URL 소스는 `/sources/url`이 결국 `add_text_source(title, text, "url")`을 그대로 부르므로(`server.py:174`) 텍스트 소스와 똑같이 고아가 남습니다** — 실제 네트워크 요청 없이 `httpx.AsyncClient.get`만 가짜로 바꿔 직접 확인했습니다: `POST /sources/url -> 400 {'detail': 'Could not ingest URL: GOOGLE_API_KEY is required for Gemini Embedding 2.'}` 뒤에도 `('example.com/doc', 'url', 1)`이 소스 목록에 남고 실제 청크는 0개였습니다. 이어서 눈에 띄는 것 하나 더 — `add_text_source`의 `seed: bool = False` 매개변수는 함수 안에서 `if not seed:`(297행)로 이벤트 기록 여부만 가르는데, 호출부 어디에서도 `seed=True`를 넘기지 않습니다(grep으로 직접 확인). 있으나 마나 한 매개변수라는 뜻입니다.
+**URL 소스도 같은 보장을 받습니다.** `/sources/url`이 결국 `add_text_source(title, text, "url")`을 그대로 부르므로(`server.py:181`) 임베딩이 실패하면 아무것도 등록되지 않습니다. 이 문서를 쓸 당시에는 `POST /sources/url -> 400 {'detail': 'Could not ingest URL: GOOGLE_API_KEY is required for Gemini Embedding 2.'}` 뒤에도 `('example.com/doc', 'url', 1)`이 소스 목록에 남고 실제 청크는 0개인 것을 직접 확인했는데, 고쳐진 코드에서는 다시 재현하지 않았습니다. 눈에 띄는 것 하나 더 — `add_text_source`의 `seed: bool = False` 매개변수는 함수 안에서 `if not seed:`(332행)로 이벤트 기록 여부만 가르는데, 백엔드 앱 코드(테스트 제외)의 호출부 어디에서도 `seed=True`를 넘기지 않습니다(grep으로 직접 확인). 새로 생긴 테스트 파일만 이 값을 씁니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
-**확인.** 키 없이 `add_text_source`를 직접 호출해 고아 소스가 정말 생기는지 재현합니다.
+**확인.** 키 없이 `add_text_source`를 직접 호출해 고아 소스가 남지 않는지 확인합니다.
 
 ```bash
 uv run --no-project python -c "
@@ -357,11 +364,11 @@ print('sources=%d chunks=%d' % (len(store.sources), len(store.chunks)))
 "
 ```
 
-직접 확인한 출력:
+고쳐진 코드를 소스로 읽어 낸 출력입니다(이번에는 실행하지 않았습니다). 임베딩이 락 안의 등록보다 먼저 예외를 던지므로 `sources`와 `chunks`가 모두 0이어야 합니다. 이 문서를 쓸 당시(고치기 전 코드)에는 마지막 줄이 `sources=1 chunks=0`이었습니다.
 
 ```
 add_text_source raised: GOOGLE_API_KEY is required for Gemini Embedding 2.
-sources=1 chunks=0
+sources=0 chunks=0
 ```
 
 ### Step 3. FastAPI 서버 — 라우팅과 URL 안전장치 (`server.py`)
@@ -532,7 +539,7 @@ def inspect_embedding_space() -> dict:
 
 파일 맨 끝의 `root_agent = build_agent()`는 인자 없이 불려 이 진짜 함수를 그대로 쓰므로, ADK CLI(`adk web`/`adk run`)로 이 모듈을 직접 열면 매번 새로 검색합니다. 그런데 `/ask`를 처리하는 `_run_adk_agent`는 `root_agent`를 전혀 쓰지 않고, 요청마다 같은 이름의 **다른** 함수를 새로 만들어 넘깁니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/server.py:112-136`
+`rag_tutorials/multimodal_agentic_rag/backend/server.py:113-143`
 
 ```python
 async def _run_adk_agent(question: str, retrieval: dict[str, Any]) -> str:
@@ -546,23 +553,29 @@ async def _run_adk_agent(question: str, retrieval: dict[str, Any]) -> str:
     request_agent = build_agent(retrieve_relevant_context)
     request_runner = Runner(agent=request_agent, app_name=APP_NAME, session_service=session_service)
     session = await session_service.create_session(app_name=APP_NAME, user_id=USER_ID)
-    content = genai_types.Content(
-        role="user",
-        parts=[genai_types.Part(text=f"Question: {question}\nUse the retrieval tool result for this exact question.")],
-    )
-    final_text = ""
-    async for event in request_runner.run_async(
-        user_id=USER_ID,
-        session_id=session.id,
-        new_message=content,
-    ):
-        text = _event_text(event)
-        if text:
-            final_text = text
-    return final_text
+    try:
+        content = genai_types.Content(
+            role="user",
+            parts=[genai_types.Part(text=f"Question: {question}\nUse the retrieval tool result for this exact question.")],
+        )
+        final_text = ""
+        async for event in request_runner.run_async(
+            user_id=USER_ID,
+            session_id=session.id,
+            new_message=content,
+        ):
+            text = _event_text(event)
+            if text:
+                final_text = text
+        return final_text
+    finally:
+        # A request owns a fresh session; later requests never reuse it.
+        await session_service.delete_session(
+            app_name=APP_NAME, user_id=USER_ID, session_id=session.id
+        )
 ```
 
-이 지역 함수는 이름과 매개변수 모양(`query`, `top_k`)은 진짜 도구와 같지만, 실제로는 인자를 전혀 쓰지 않고 `/ask` 핸들러가 **이미 계산해 둔** `retrieval` 딕셔너리를 그대로 돌려줍니다(118행). `/ask`는 이 값을 먼저 `RAG_STORE.search`로 한 번 구한 뒤(Step 2) UI의 인용 패널에도 그대로 보내고, 에이전트에게도 "도구 호출 결과"로 위장해 같은 값을 줍니다 — 그래서 에이전트가 실제로 몇 번을 검색하든, 다른 질의어로 다시 검색하려 하든 결과는 항상 화면과 같습니다. 두 함수의 독스트링도 다릅니다("Retrieve the most relevant..." 대 "Return the exact retrieval packet...") — 같은 도구 이름 뒤에 완전히 다른 동작이 숨어 있는 셈입니다.
+이 지역 함수는 이름과 매개변수 모양(`query`, `top_k`)은 진짜 도구와 같지만, 실제로는 인자를 전혀 쓰지 않고 `/ask` 핸들러가 **이미 계산해 둔** `retrieval` 딕셔너리를 그대로 돌려줍니다(119행). `/ask`는 이 값을 먼저 `RAG_STORE.search`로 한 번 구한 뒤(Step 2) UI의 인용 패널에도 그대로 보내고, 에이전트에게도 "도구 호출 결과"로 위장해 같은 값을 줍니다 — 그래서 에이전트가 실제로 몇 번을 검색하든, 다른 질의어로 다시 검색하려 하든 결과는 항상 화면과 같습니다. 두 함수의 독스트링도 다릅니다("Retrieve the most relevant..." 대 "Return the exact retrieval packet...") — 같은 도구 이름 뒤에 완전히 다른 동작이 숨어 있는 셈입니다. 요청마다 새 세션을 만드는 것은 그대로지만, 원본이 PR #1366에서 `try`/`finally`를 더해 응답을 마치거나 실패한 뒤에는 그 세션을 `delete_session`으로 지웁니다 — 요청이 쌓여도 `InMemorySessionService`에 세션이 남아 늘어나지 않습니다.
 
 키가 없어 `run_async`(실제 Gemini 생성 호출)는 이 문서에서 실행하지 않습니다. 대신 에이전트와 Runner가 키 없이도 **생성까지만**은 문제없이 되는지 확인합니다.
 
@@ -787,10 +800,9 @@ npm run dev -- --port 5177
 
 ## 실행 체크리스트
 
-- [ ] `uv venv && uv pip install -r requirements.txt`로 백엔드 의존성 7줄이 50개 패키지로 풀리고 google-adk 2.10.0이 설치되는 것을 확인했다
+- [ ] `uv venv && uv pip install -r requirements.txt`로 백엔드 의존성이 설치되고 google-adk 2.10.0이 깔리는 것을 확인했다(문서를 쓸 당시 7줄이 50개 패키지로 풀렸고, 지금은 `numpy` 한 줄이 더해졌다)
 - [ ] `GOOGLE_API_KEY` 없이도 모든 import와 `py_compile`이 통과하고, `/health`가 200과 `"status": "setup_required"`를 반환하는 것을 직접 확인했다
-- [ ] `add_text_source`가 임베딩 실패 시에도 소스를 먼저 등록해 청크 0개짜리 고아 소스를 남긴다는 것을 직접 재현했고, `/sources/url`도 같은 함수를 불러 URL 소스에서도 같은 문제가 난다는 것을 확인했다
-- [ ] `add_file_source`는 반대로 임베딩을 먼저 끝낸 뒤에만 소스를 등록한다는 차이를 소스로 확인했다
+- [ ] `add_text_source`와 `add_file_source`가 모두 임베딩을 락 밖에서 끝낸 뒤에만 소스와 청크를 한꺼번에 등록하므로, 임베딩이 실패해도 청크 0개짜리 고아 소스가 남지 않는다는 것을 소스로 확인했다(`/sources/url`도 같은 함수를 부른다)
 - [ ] Windows에서 `NamedTemporaryFile(delete=True)`로 연 파일을 경로로 다시 열면 `PermissionError`가 난다는 것을 직접 재현했고, 이것이 File API 업로드 경로(오디오·비디오·큰 파일)를 막을 수 있다는 것을 소스로 확인했다
 - [ ] `_validate_fetch_url`이 localhost·사설 IP를 막고 http/https가 아닌 스킴도 거부한다는 것을 직접 확인했다
 - [ ] `build_agent()`와 `Runner`/`InMemorySessionService`가 키 없이도 생성까지는 성공한다는 것을 확인했고, 실제 생성 호출(`run_async`)은 실행하지 않았다
@@ -802,7 +814,7 @@ npm run dev -- --port 5177
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `GOOGLE_API_KEY` 없이 소스를 추가하면 400 오류가 뜨는데, 그 소스가 새로고침(또는 다음 성공한 요청) 뒤에 정상 항목처럼 목록에 나타난다 | `add_text_source`가 `self.sources.append(source)`를 임베딩 루프보다 먼저 실행해서, 첫 청크 임베딩이 실패해도 소스 메타데이터는 이미 등록된 뒤이기 때문(직접 확인, Step 2). 실패한 그 요청 자체는 `setSpace`를 부르지 못해 화면이 바로 갱신되지는 않고(소스로 확인, `App.tsx:499-507`), 목록 행에는 애초에 청크 수가 표시되지 않으며, 저장된 레코드의 `chunks` 필드는 0이 아니라 청크 예정 개수(보통 1)를 그대로 적는다(직접 확인, `/space` 응답) | 리포 코드는 고치지 않는 것이 이 시리즈의 방침. 남은 고아 소스는 UI의 휴지통 버튼(`DELETE /sources/{id}`, 정상 동작)으로 지운다 — URL 소스도 같은 문제가 있다(Step 2) |
+| `GOOGLE_API_KEY` 없이 소스를 추가하면 400 오류가 뜬다 | 임베딩이 `_require_client()`에서 예외를 던져 요청이 400으로 끝남. 예전에는 이때 소스가 이미 등록돼 새로고침 뒤 정상 항목처럼 보이는 고아(청크 0개)가 남았지만, 원본이 PR #1366에서 등록 순서를 고쳐 지금은 아무것도 남지 않는다(소스로 확인, Step 2). 실패한 요청은 `setSpace`를 부르지 못해 화면도 그대로다(소스로 확인, `App.tsx:499-507`) | `GOOGLE_API_KEY`를 설정하고 서버를 다시 띄운다. 이 문서를 쓸 당시의 구버전 코드를 쓰고 있어 고아 소스가 남았다면 UI의 휴지통 버튼(`DELETE /sources/{id}`)으로 지운다 |
 | 질문을 보내면 답 대신 500 Internal Server Error만 뜬다 | `/ask`가 `RAG_STORE.search` 호출을 try/except로 감싸지 않아서, 키가 아예 없으면 `_require_client()`의 `RuntimeError`가 그대로 올라감(직접 확인, Step 3). 키가 틀린 경우는 Gemini API 호출 자체가 실패하며 다른 예외가 나겠지만 키가 없어 이 문서에서는 확인하지 못함 | `GOOGLE_API_KEY`가 설정됐고 올바른지 서버 콘솔 로그로 확인 |
 | "Agent Trace" 패널에 항상 똑같은 3줄만 뜨고 실제로 어떤 도구가 몇 번 호출됐는지 알 수 없다 | `/ask`가 반환하는 `trace`는 ADK 실행 이벤트를 읽어 만든 것이 아니라 서버가 매번 같은 문구로 구성하는 고정 요약(소스로 확인, Step 4·5) | 리포 코드는 고치지 않는 것이 방침. 실제 도구 호출을 보려면 `_run_adk_agent`의 `event` 루프에서 `event.get_function_calls()`를 직접 로그로 남겨본다 |
 | localhost나 사설 IP로 URL 소스를 추가하면 항상 거부된다 | `_validate_fetch_url`이 `ALLOW_PRIVATE_URLS=true`가 아닌 한 loopback·사설·링크로컬·예약 대역을 전부 막음(직접 확인, Step 3) | 로컬 테스트가 꼭 필요하면 `ALLOW_PRIVATE_URLS=true` 환경변수를 설정(프로덕션에는 SSRF 위험이 있어 권장하지 않음) |
@@ -810,8 +822,8 @@ npm run dev -- --port 5177
 
 ## 더 해보기
 
-- `_run_adk_agent`의 `event` 루프(`rag_tutorials/multimodal_agentic_rag/backend/server.py:128-132`)에서 `event.get_function_calls()`를 모아 실제 도구 호출 로그를 `/ask` 응답에 실어보고, 지금의 고정 3줄 트레이스와 비교해보기
-- `add_text_source`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:297-328`)를 `add_file_source`처럼 임베딩을 전부 끝낸 뒤에만 `self.sources.append`하도록 고쳐, 임베딩 실패 시 고아 소스가 더 이상 남지 않는지 확인해보기
+- `_run_adk_agent`의 `event` 루프(`rag_tutorials/multimodal_agentic_rag/backend/server.py:130-137`)에서 `event.get_function_calls()`를 모아 실제 도구 호출 로그를 `/ask` 응답에 실어보고, 지금의 고정 3줄 트레이스와 비교해보기
+- `add_text_source`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:299-334`)의 `seed` 매개변수는 앱 코드가 쓰지 않고 테스트만 씁니다. 청크마다 `_embed_text`를 한 번씩 순서대로 부르는 루프(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:313-324`)와 함께 보고, 청크가 많은 긴 문서에서 임베딩 호출을 묶어 보내면 어떻게 달라질지 생각해보기
 - `_embed_file`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:191-213`)의 인라인 실패 폴백 조건에 `image/`를 추가해, 큰 이미지도 File API로 자동 전환되는지 실험해보기
 - `_embed_uploaded_file`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:151-189`)의 `NamedTemporaryFile(suffix=suffix, delete=True)`를 `delete=False`로 바꾸고 업로드가 끝난 뒤 `finally`에서 `os.unlink`로 직접 지우도록 고쳐, Windows에서도 File API 경로(오디오·비디오 업로드)가 실제로 동작하는지 확인해보기
 
