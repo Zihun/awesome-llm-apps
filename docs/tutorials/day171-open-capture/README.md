@@ -71,7 +71,7 @@
 
 **목적.** 플러그인의 사본을 만들고, 이 문서의 모든 `node`가 바깥에 닿지 못하게 가드를 겁니다. 그 위에서 `doctor`가 ffmpeg와 인코더를 알아보는지 봅니다.
 
-**할 일.** 저장소 루트에서 시작합니다. `LAB`은 저장소 밖의 새 폴더로, **공백이 없는** 자기 절대 경로로 바꿉니다. 블록은 `LAB`이 비었거나 자리 표시 값 그대로이거나 절대 경로가 아니거나 공백이 있거나 `.claude`·`.agents` 같은 에이전트 설정 폴더(또는 `CLAUDE_CONFIG_DIR`) 아래이면 폴더를 하나도 만들지 않고 멈춥니다(대소문자는 가리지 않습니다). 환경 파일은 HOME·USERPROFILE·APPDATA·CLAUDE_CONFIG_DIR·TEMP를 이 폴더로 돌리고, 이 플러그인의 설정 폴더 `OPEN_CAPTURE_CONFIG_DIR`도 폴더 안으로 둡니다. 그래야 `prefs`가 진짜 `~/.config`를 건드리지 않습니다. 프록시 변수를 지우고 `NO_PROXY`를 루프백으로 둡니다. 마지막 두 줄이 중요합니다. `NODE_OPTIONS`의 `--import`가 가드를 **이 셸이 띄우는 모든 node**에 먼저 걸고(가드 파일이 없으면 node가 뜨지 않습니다), `oc`가 플러그인 CLI의 줄임 명령입니다.
+**할 일.** 저장소의 부모 폴더에서 시작합니다(블록이 `cd awesome-llm-apps`로 들어갑니다). `LAB`은 저장소 밖의 새 폴더로, **공백이 없는** 자기 절대 경로로 바꿉니다. 블록은 `LAB`이 비었거나 자리 표시 값 그대로이거나 절대 경로가 아니거나 공백이 있거나 `.claude`·`.agents` 같은 에이전트 설정 폴더(또는 `CLAUDE_CONFIG_DIR`) 아래이면 폴더를 하나도 만들지 않고 멈춥니다(대소문자는 가리지 않습니다). 멈출 때는 `LAB` 변수도 지웁니다. 그래서 뒤 블록의 `"${LAB:?}/…"` 줄이 그 자리에서 실패하고, 거부된 자리에는 폴더도 파일도 생기지 않습니다. 환경 파일은 HOME·USERPROFILE·APPDATA·CLAUDE_CONFIG_DIR·TEMP를 이 폴더로 돌리고, 이 플러그인의 설정 폴더 `OPEN_CAPTURE_CONFIG_DIR`도 폴더 안으로 둡니다. 그래야 `prefs`가 진짜 `~/.config`를 건드리지 않습니다. 프록시 변수를 지우고 `NO_PROXY`를 루프백으로 둡니다. 마지막 두 줄이 중요합니다. `NODE_OPTIONS`의 `--import`가 가드를 **이 셸이 띄우는 모든 node**에 먼저 걸고(가드 파일이 없으면 node가 뜨지 않습니다), `oc`가 플러그인 CLI의 줄임 명령입니다.
 
 ```bash
 cd awesome-llm-apps
@@ -116,9 +116,10 @@ export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import=file:///$LABW/guard
 oc() { node "$APPW/src/cli/index.mjs" "$@"; }   # open-capture CLI
 EOF
 [ "$_ok" = 1 ] && source "$LAB/env.sh" && cd "$LAB/work"
+[ "$_ok" = 1 ] || unset LAB             # 점검에서 걸렸으면 LAB을 지운다: 뒤 블록의 "${LAB:?}/…" 줄이 모두 그 자리에서 실패한다
 ```
 
-가드 `guard.mjs`는 세 가지를 막고 하나를 단언합니다. 첫째, `Socket#connect`와 `fetch`가 루프백(`127.0.0.1`·`localhost`·`::1`) 밖으로 나가는 것을 막습니다. 둘째, 자식 프로세스를 막습니다. `powershell`·`gh`·`glab`·`curl`·`npm`·`claude`·`codex`·브라우저 같은 프로그램은 이름으로 거부하고, `ffmpeg`·`ffprobe`는 `gdigrab`·`x11grab`·`avfoundation` 같은 캡처 장치나 `desktop`·`title=` 입력, `http://` 같은 네트워크 주소가 인자에 있으면 거부합니다. 셋째, 파일이 뜨자마자 예약 주소 `192.0.2.1`로 `net.connect`와 `fetch`를, 화면 캡처 입력과 `gh`를 일부러 시도해서 **넷 다 막히지 않으면 node가 그 자리에서 죽게** 합니다. ffmpeg 줄은 `-version`을 함께 줘서, 가드가 빠져도 ffmpeg가 입력을 열기 전에 끝납니다(ffmpeg의 일반 동작이며 이 문서가 가드 없이 시험해 보지는 않았습니다). 넷째, 막은 시도를 `lab-guard.log`에 적습니다. 파일이 길어 보이지만 앞의 둘은 위 환경 파일이 이미 지키는 규칙을 코드로 한 번 더 확인하는 것입니다. 이 가드는 이 문서가 만든 것으로 원본 플러그인에는 없습니다.
+가드 `guard.mjs`는 두 가지를 막고, 막히는지 단언하고, 막은 것을 적습니다. 첫째, `Socket#connect`와 `fetch`가 루프백(`127.0.0.1`·`localhost`·`::1`) 밖으로 나가는 것을 막습니다. 둘째, 자식 프로세스를 막습니다. `powershell`·`gh`·`glab`·`curl`·`npm`·`claude`·`codex`·브라우저 같은 프로그램은 이름으로 거부하고, `ffmpeg`·`ffprobe`는 `gdigrab`·`x11grab`·`avfoundation` 같은 캡처 장치나 `desktop`·`title=` 입력, `http://` 같은 네트워크 주소가 인자에 있으면 거부합니다. 그리고 파일이 뜨자마자 예약 주소 `192.0.2.1`로 `net.connect`와 `fetch`를, 화면 캡처 입력과 `gh`를 일부러 시도해서 **넷 다 막히지 않으면 node가 그 자리에서 죽게** 합니다. ffmpeg 줄은 `-version`을 함께 줘서, 가드가 빠져도 ffmpeg가 입력을 열기 전에 끝납니다(ffmpeg의 일반 동작이며 이 문서가 가드 없이 시험해 보지는 않았습니다). 마지막으로, 막은 시도를 `lab-guard.log`에 적습니다. 연결과 자식 프로세스를 실제로 막는 것은 이 가드이고, 환경 파일은 홈·임시·설정 폴더와 프록시 변수만 돌립니다. 환경 파일만 불러서는 바깥이 막히지 않습니다. 이 가드는 이 문서가 만든 것으로 원본 플러그인에는 없습니다.
 
 ```bash
 cat > "${LAB:?}/guard.mjs" <<'EOF'
@@ -223,7 +224,7 @@ ready: yes
 
 가드의 줄을 빼 보면 어떻게 되는지도 작성자가 따로 재 봤습니다. 이 시험은 독자 명령이 아니고, 작성자의 상자에는 바깥 가드가 한 겹 더 있었다는 점을 먼저 밝힙니다. 연결을 막는 줄만 빼자 node가 `가드가 막지 않았습니다 (net.connect)`로 죽었고, 자식 프로세스를 막는 줄을 빼자 상자의 가드가 먼저 막아 node가 죽었으며(독자에게는 위 `mustBlock`이 같은 일을 합니다), `guard.mjs` 파일을 치우자 node는 `ERR_MODULE_NOT_FOUND`로 시작하지 않았습니다. 어느 쪽이든 앱이 도는 데까지 가지 않습니다.
 
-**가드를 쓰는 이유가 하나 더 있습니다.** 플러그인은 `execFile`을 `promisify`로 감싸 씁니다(`plugins/open-capture/src/media/ffmpeg.mjs:11`). 작성자의 첫 가드는 `execFile`을 그냥 덮어써서 이 모양이 사라졌고, `doctor`가 `ready: no`와 모든 인코더 `false`를 냈습니다. ffmpeg가 있는데도 그렇게 나옵니다. 위 가드가 `promisify.custom`을 되살려 두는 것이 그 때문입니다. 나중에 가드를 직접 고치다 `ready: no`가 나오면 이 줄을 먼저 보세요.
+**가드를 쓰는 이유가 하나 더 있습니다.** 플러그인은 `execFile`을 `promisify`로 감싸 씁니다(`plugins/open-capture/src/media/ffmpeg.mjs:11`). 작성자의 실습 상자에 있던 가드가 처음에 `execFile`을 그냥 덮어써서 이 모양이 사라졌고(그 가드는 뒤에 고쳐졌습니다), `doctor`가 `ready: no`와 모든 인코더 `false`를 냈습니다. ffmpeg가 있는데도 그렇게 나옵니다. 위 가드가 `promisify.custom`을 되살려 두는 것이 그 때문입니다. 나중에 가드를 직접 고치다 `ready: no`가 나오면 이 줄을 먼저 보세요.
 
 ### Step 2. 등록 파일 일곱 개와 스킬 여섯 개를 읽는다
 
@@ -349,9 +350,9 @@ function assertNoExtraProperties(toolName, args) {
     }
 ```
 
-`capture_screenshot`·`capture_record`도 같은 꼴입니다. 그래서 서버를 띄워 `tools/list`만 받는 동안은 녹화 코드가 한 줄도 실행되지 않습니다. 이 문서는 이 도구 셋을 **부르지 않았습니다.**
+`capture_screenshot`·`capture_record`도 같은 꼴입니다. 그래서 서버를 띄워 `tools/list`만 받는 동안은 녹화 함수가 하나도 실행되지 않습니다(`doctor`·`render` 쪽 모듈이 `recorder.mjs`를 정적으로 불러오는 경우는 있지만 함수가 실행되지는 않습니다). 이 문서는 이 도구 셋을 **부르지 않았습니다.**
 
-**할 일.** 서버를 띄우고 말을 거는 클라이언트를 만듭니다. 호출하는 도구는 화면과 무관한 것(`capture_assess_pr`, 자동 캡처 설정 읽기·쓰기)과 일부러 실패하게 만든 호출 셋입니다. 설정은 `OPEN_CAPTURE_CONFIG_DIR` 덕에 실습 폴더 안에 씁니다.
+**할 일.** 서버를 띄우고 말을 거는 클라이언트를 만듭니다. 호출하는 도구는 화면과 무관한 것(`capture_assess_pr`, 자동 캡처 설정 읽기·쓰기)과 일부러 실패하게 만든 호출 넷(도구 셋은 `isError`, method 하나는 -32601)입니다. 설정은 `OPEN_CAPTURE_CONFIG_DIR` 덕에 실습 폴더 안에 씁니다.
 
 ```bash
 cat > "${LAB:?}/mcp.mjs" <<'EOF'
@@ -870,13 +871,13 @@ comparison.webm: 644x224 @ 10fps, 4800ms, codec=vp9, pix_fmt=yuv420p, audio_stre
 Error: Cannot mix PNG image and video inputs in stitch. Provide two PNGs (for a PNG output) or two videos (for a video output).
 ```
 
-범위 밖 사각형(`x=300`에 폭 100이면 400으로 320을 넘습니다)은 조용히 잘리지 않고 **예외로 멈추고**, 출력 파일은 만들어지지 않습니다. 캡션 자리에 겹친 두 번째 가리기도 3600픽셀 전부 마스크 색이라 캡션 글자가 위에 남지 않습니다. 가리기가 마지막에 그려지기 때문입니다. Before/After 그림은 678×237이고 영상은 644×224입니다. 폭은 두 입력을 나란히 놓고 그 사이에 구분선과 머리띠를 더한 크기입니다. 이 문서는 붙여 만든 그림을 열어 보지는 않았습니다. 붙이기와 머리띠를 그리는 코드는 `plugins/open-capture/src/compositor/annotate.mjs:175-336`에 있고, 이 문서는 소스로만 읽었습니다.
+범위 밖 사각형(`x=300`에 폭 100이면 400으로 320을 넘습니다)은 조용히 잘리지 않고 **예외로 멈추고**, 출력 파일은 만들어지지 않습니다. 캡션 자리에 겹친 두 번째 가리기도 3600픽셀 전부 마스크 색이라 캡션 글자가 위에 남지 않습니다. 가리기가 마지막에 그려지기 때문입니다. Before/After 그림은 678×237이고 영상은 644×224입니다. 폭은 두 입력에 여백과 사이 간격을 더한 것이고 높이는 입력에 여백과 머리띠를 더한 것입니다. 이 문서는 붙여 만든 그림을 열어 보지는 않았습니다. 붙이기와 머리띠를 그리는 코드는 `plugins/open-capture/src/compositor/annotate.mjs:175-336`에 있고, 이 문서는 소스로만 읽었습니다.
 
 ### Step 7. PR 판정과 설정을 돌리고, 녹화 쪽은 소스로 읽는다
 
 **목적.** 에이전트가 PR 앞에서 "영상을 제안할까"를 어떻게 정하는지 돌려 보고, 이 문서가 돌리지 않은 녹화 경로를 소스로 짚습니다. 마지막으로 이 플러그인의 시험을 일부 돌립니다.
 
-**읽기(소스로 확인).** PR 판정 `assessPrVisualChange`는 모델을 부르지 않는 **규칙 분류기**입니다. 변경 파일 경로가 UI 파일 패턴(`.tsx`·`.css`·`.html`·Swift·Kotlin·Dart·XAML 등)이면서 시험·스토리·생성물 경로가 아니거나, 제목·본문에 UI 용어가 있으면 `visual`입니다. "(no UI changes)" 같은 부정문이 있으면 파일이 있어도 `non_visual`입니다. 확신은 단계로 정해집니다. 파일과 키워드가 모두 있으면 0.9(파일 둘 이상이면 0.95), 파일만 있으면 0.78(0.85), 키워드만이면 0.56(0.68)입니다(`plugins/open-capture/src/mcp/pr-heuristics.mjs:326-452`). 그 결과에 저장된 설정을 짝지어 최종 행동을 정합니다.
+**읽기(소스로 확인).** PR 판정 `assessPrVisualChange`는 모델을 부르지 않는 **규칙 분류기**입니다. 변경 파일 경로가 UI 파일 패턴(`.tsx`·`.css`·`.html`·Swift·Kotlin·Dart·XAML 등)이면서 시험·스토리·생성물 경로가 아니거나, 제목·본문에 UI 용어가 있으면 `visual`입니다. "(no UI changes)" 같은 부정문이 있으면 파일이 있어도 `non_visual`입니다. 확신은 단계로 정해집니다. 파일과 키워드가 모두 있으면 0.9(파일 둘 이상이면 0.95), 파일만 있으면 0.78(0.85), 키워드만이면 0.56(키워드 둘 이상이면 0.68)입니다(`plugins/open-capture/src/mcp/pr-heuristics.mjs:326-452`). 그 결과에 저장된 설정을 짝지어 최종 행동을 정합니다.
 
 `plugins/open-capture/src/mcp/pr-heuristics.mjs:292-302`
 
@@ -971,7 +972,7 @@ export async function startCapture(page, dir, options = {}) {
   }
 ```
 
-그 페이지에서 CDP `Page.startScreencast`로 PNG 프레임을 받고(`plugins/open-capture/src/helpers/cdp-recorder.mjs:675-681`), 사용자의 신뢰된 입력 이벤트만 기록합니다. 비밀번호·토큰 같은 이름이 든 입력 칸은 글자를 남기지 않는 "protected" 타이핑으로 처리하는 식별자 목록이 있습니다(`plugins/open-capture/src/helpers/cdp-recorder.mjs:197-199`). 이 문서는 이 경로를 돌려 보지 않았고, 이 시험 이름들은 소스에서 읽은 것입니다.
+그 페이지에서 CDP `Page.startScreencast`로 PNG 프레임을 받고(`plugins/open-capture/src/helpers/cdp-recorder.mjs:675-681`), 사용자의 신뢰된 입력 이벤트만 기록합니다. 비밀번호·토큰 같은 이름이 든 입력 칸은 글자를 남기지 않는 "protected" 타이핑으로 처리하는 식별자 목록이 있습니다(`plugins/open-capture/src/helpers/cdp-recorder.mjs:197-199`). 이 문서는 이 경로를 돌려 보지 않았고, 이 식별자 목록은 소스에서 읽은 것입니다.
 
 **할 일.** 마지막으로 플러그인 자신의 시험을 돌립니다. 시험 여덟 파일 가운데 `cli-mcp.test.mjs`(734줄)만, 녹화 시험 묶음은 뺍니다. 시험이 `src/`를 직접 불러 쓰므로 이 사본의 코드를 확인하는 것입니다.
 
@@ -1010,7 +1011,7 @@ node --test --test-skip-pattern="cdp-recorder" "${APPW:?}/tests/cli-mcp.test.mjs
 - [ ] `LAB`을 저장소 밖의 공백 없는 절대 경로로 정했고 Step 1 첫 블록이 멈추지 않았다
 - [ ] `oc doctor`가 `ready: yes`를 냈고 `lab-guard.log`에 가드 자신의 네 종류 줄만 있다
 - [ ] `manifests.mjs`가 등록 파일 일곱과 스킬 여섯을 찍었다
-- [ ] MCP 클라이언트가 도구 15개를 받았고 실패 호출 셋이 `isError`와 -32601로 왔다
+- [ ] MCP 클라이언트가 도구 15개를 받았고 실패 호출 넷이 왔다(도구 셋은 `isError`, method 하나는 -32601)
 - [ ] `recording.webm`이 640x360 @ 30fps, 8000ms로 나왔다
 - [ ] `validate`가 `story=4700ms, frames=48`을 냈고 망가뜨린 다섯 사본이 모두 거부됐다
 - [ ] `redact-check.mjs`의 마지막 행이 `0, 0`이다(둘 다 켠 경우)
