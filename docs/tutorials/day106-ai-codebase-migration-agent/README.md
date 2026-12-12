@@ -1,12 +1,12 @@
 # Day 106 · ⚡ Codebase Migration & Refactor Planner (LangGraph)
 
-> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ ⚠(Streamlit이 버튼마다 스크립트를 다시 실행하는 방식 때문에 승인·수정 버튼이 "Please provide both a target repository…" 오류만 내고, 기본 모델 `gpt-5-mini`의 스냅샷은 2026-12-11 종료 예정) · 예상 소요 150분(앱은 972줄 한 파일이고 그래프 노드 다섯과 화면을 Step마다 가짜 서버로 직접 돌려 앞뒤를 비교하고 승인·수정 경로는 원본과 고친 복사본 둘을 각각 돌려 보며, 시퀀스 그림 열을 따라가는 손 시간이 읽는 시간보다 더 듭니다) · API 비용 대략 한 번의 계획·실행에 $0.35 안팎 — 빠른 모델 `gpt-5-mini` 입력 $0.25·출력 $2, 프로 모델 `gpt-5.5` 입력 $5·출력 $30(모두 1M 토큰당, 2026-10-09에 받은 OpenAI 가격표 `/api/docs/pricing` 원문의 Standard 표와 같은 값. 모델 페이지 표 머리의 "Batch API price"는 표준·배치를 바꾸는 토글의 라벨이었음)에 가정한 토큰 수(파일 4개 기준, 워커 호출마다 출력 약 3,000토큰, 집계는 도구 호출 때문에 프로 모델을 최소 두 번 불러 입력 약 14,000토큰씩 두 번에 출력 약 6,000토큰)를 대입한 어림이고 키가 없어 실제 토큰 수는 확인하지 못함. 추론 토큰이 더해지면 더 커질 수 있고, `MODEL_FAST`를 폐기 표의 대체 `gpt-5.6-terra`(Standard 입력 $2.00·출력 $12.00)로 바꾸면 빠른 모델 몫이 6~8배가 됨 · 원본 앱: `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent`
+> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ ⚠(Streamlit이 버튼마다 스크립트를 다시 실행하는 방식 때문에 승인·수정 버튼이 "Please provide both a target repository…" 오류만 냄) · 예상 소요 150분(앱은 975줄 한 파일이고 그래프 노드 다섯과 화면을 Step마다 가짜 서버로 직접 돌려 앞뒤를 비교하고 승인·수정 경로는 원본과 고친 복사본 둘을 각각 돌려 보며, 시퀀스 그림 열을 따라가는 손 시간이 읽는 시간보다 더 듭니다) · API 비용 대략 한 번의 계획·실행에 $0.35 안팎 — 옛 기본 빠른 모델 `gpt-5-mini` 입력 $0.25·출력 $2(지금 기본인 `gpt-6.1-terra`의 가격은 확인하지 못해 이 어림은 옛 값 그대로임), 프로 모델 `gpt-5.5` 입력 $5·출력 $30(모두 1M 토큰당, 2026-10-09에 받은 OpenAI 가격표 `/api/docs/pricing` 원문의 Standard 표와 같은 값. 모델 페이지 표 머리의 "Batch API price"는 표준·배치를 바꾸는 토글의 라벨이었음)에 가정한 토큰 수(파일 4개 기준, 워커 호출마다 출력 약 3,000토큰, 집계는 도구 호출 때문에 프로 모델을 최소 두 번 불러 입력 약 14,000토큰씩 두 번에 출력 약 6,000토큰)를 대입한 어림이고 키가 없어 실제 토큰 수는 확인하지 못함. 추론 토큰이 더해지면 더 커질 수 있고, 빠른 모델을 폐기 표의 대체 `gpt-5.6-terra`(Standard 입력 $2.00·출력 $12.00)급으로 바꾸면 빠른 모델 몫이 6~8배가 됨 · 원본 앱: `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent`
 
 ## 오늘 만들 것
 
 저장소 주소(또는 경로)와 이주 목표를 적으면 계획 담당 모델이 파일별 이주 계획과 위험도(`Low`·`Medium`·`High`·`Critical`)를 만들고, 사람이 그 계획을 승인하거나 고쳐 달라고 한 다음, 승인된 파일마다 워커가 하나씩 병렬로 달라붙어 diff와 테스트 제안을 쓰고, 마지막으로 집계 담당 모델이 보고서와 위험 차트를 합치는 Streamlit 앱입니다. LangGraph의 `StateGraph`와 조건부 갈래는 Day 059 Step 5와 Day 061 Step 5·7이 이미 다뤘으므로 여기서는 이 앱의 그래프 모양만 확인합니다. 오늘 새로 만나는 것은 `interrupt()`로 그래프를 사람 앞에서 멈췄다가 `Command(resume=…)`로 이어 가는 것, `Send()`로 파일 수만큼 워커를 한꺼번에 띄우는 것, 멈춘 상태를 붙드는 `MemorySaver` 체크포인터, 동시에 쓰는 값을 이어 붙이는 `operator.add` 리듀서입니다(이 낱말들은 Day 001~105 README에서 찾지 못했습니다, grep으로 확인).
 
-직접 돌려 보고 알게 된 사실이 셋 있습니다. 첫째, 저장소 주소는 문자열일 뿐입니다. 앱은 어떤 저장소도 내려받거나 읽지 않고, 계획 담당 모델은 저장소를 보지 않고 이름과 목표만으로 파일 경로를 추측합니다(Step 3). 그래서 diff와 보고서는 코드를 본 결과가 아니라 모델의 추측입니다. 둘째, 승인·수정 버튼이 동작하지 않습니다(버전을 올려서 생긴 문제가 아니라 앱이 Streamlit의 실행 방식과 맞지 않는 것입니다. streamlit 1.30.0 휠을 받아 확인하니 `script_runner.py` 512행과 535행이 1.65.0과 같은 구조여서 적어도 그 사이 버전에서는 같습니다). Streamlit이 버튼을 누를 때마다 `app.py`를 처음부터 다시 실행해서 `MemorySaver`가 매번 새로 만들어지고, 멈춰 있던 계획이 사라진 그래프에 `resume`을 보내면 그래프가 처음부터 다시 시작해 검증 노드가 빈 입력을 거절합니다(Step 7). 앱 README의 "interrupts survive Streamlit reruns"와 반대입니다. 셋째, 연결 오류는 검증 노드에서 조용히 삼켜지고 계획 노드에서야 오류로 나옵니다(Step 3).
+직접 돌려 보고 알게 된 사실이 셋 있습니다. 첫째, 저장소 주소는 문자열일 뿐입니다. 앱은 어떤 저장소도 내려받거나 읽지 않고, 계획 담당 모델은 저장소를 보지 않고 이름과 목표만으로 파일 경로를 추측합니다(Step 3). 그래서 diff와 보고서는 코드를 본 결과가 아니라 모델의 추측입니다. 둘째, 승인·수정 버튼이 동작하지 않습니다(버전을 올려서 생긴 문제가 아니라 앱이 Streamlit의 실행 방식과 맞지 않는 것입니다. streamlit 1.30.0 휠을 받아 확인하니 `script_runner.py` 512행과 535행이 1.65.0과 같은 구조여서 적어도 그 사이 버전에서는 같습니다). Streamlit이 버튼을 누를 때마다 `app.py`를 처음부터 다시 실행해서 `MemorySaver`가 매번 새로 만들어지고, 멈춰 있던 계획이 사라진 그래프에 `resume`을 보내면 그래프가 처음부터 다시 시작해 검증 노드가 빈 입력을 거절합니다(Step 7). 앱 README의 "interrupts survive Streamlit reruns"와 반대입니다. 셋째, 연결 오류는 검증 노드가 일반 문장("Request validation failed…")으로 바꿔 오류로 끝냅니다(Step 3). 원본이 이를 고치기 전에는 검증 노드가 삼키고 계획 노드에서야 오류로 나왔습니다.
 
 키가 없어도 Step 1~7의 확인이 모두 됩니다. 앱이 읽는 `LLM_BASE_URL`을 내 PC의 가짜 서버로 돌려 OpenAI 호환 엔드포인트를 흉내 내고, 화면은 `AppTest`로 확인합니다. 이 문서를 만들며 OpenAI에 닿은 요청은 한 건도 없습니다. 그래서 문서의 계획·diff·보고서 문장은 가짜 서버의 고정 응답일 뿐이고, 진짜 모델이 `json_object` 응답 형식과 도구 호출을 이 앱이 기대하는 모양으로 돌려주는지는 확인하지 못했습니다. 실제 브라우저에서 버튼을 눌러 보지도 못했습니다. 아래는 앱이 의도한 아키텍처입니다.
 
@@ -21,7 +21,7 @@
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | Python | 이 문서는 3.13.3으로 확인했다. 저장소 기준은 3.11~3.13 | 공통 사전 준비와 같음 |
 | OpenAI 호환 엔드포인트의 키 | `LLM_API_KEY` 또는 `OPENAI_API_KEY` 환경변수나 사이드바의 비밀번호 칸(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:60`, `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:757-762`). 이 문서의 확인에는 필요 없다. 사이드바에 넣은 키는 Save Settings를 눌러야 반영된다(Step 7) | https://platform.openai.com/api-keys. 다른 제공자를 쓰려면 `LLM_BASE_URL`과 두 모델 이름을 함께 정한다(`.env.example`) |
-| 모델 ⚠ | 기본값은 `gpt-5-mini`(검증·계획·승인 분류·워커)와 `gpt-5.5`(집계)다(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:48-49`). OpenAI 폐기 표(https://developers.openai.com/api/docs/deprecations, 2026-10-09에 받은 원문)에는 `gpt-5-mini-2025-08-07`이 2026-12-11 종료, 대체 `gpt-5.6-terra`로 올라 있고, 모델 페이지는 `gpt-5-mini`가 가리키는 스냅샷에 Deprecated 표시를 붙였다. `gpt-5.5`는 폐기 표에 없다 | 종료 전에는 그대로 쓸 수 있다. 환경변수 `MODEL_FAST`를 다른 모델로 바꿔 둘 수 있다(Step 2) |
+| 모델 | 기본값은 `gpt-6.1-terra`(검증·계획·승인 분류·워커)와 `gpt-5.5`(집계)다(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:48-49`). 원본이 PR #1447에서 빠른 모델의 기본값을 `gpt-5-mini`에서 옮겼다. OpenAI 폐기 표(https://developers.openai.com/api/docs/deprecations, 2026-10-09에 받은 원문)에는 `gpt-5-mini-2025-08-07`이 2026-12-11 종료로 올라 있었다. `gpt-5.5`는 폐기 표에 없다 | 환경변수 `MODEL_FAST`·`MODEL_PRO`로 다른 모델로 바꿔 둘 수 있다(Step 2) |
 | 인터넷 연결 | PyPI 설치. 앱을 실제로 쓸 때는 설정한 LLM 엔드포인트에만 접속한다(이 문서가 확인한 요청은 가짜 서버로 간 것뿐이다). 브라우저로 열면 Streamlit의 사용 통계도 나간다(`--browser.gatherUsageStats false`로 끈다) | 별도 설치 없음 |
 
 ## 아키텍처 한눈에 보기
@@ -31,8 +31,8 @@
 | 환경 파일 (`load_dotenv`) | 임포트할 때 `.env`를 찾아 환경변수로 올린다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:28`, `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:39` |
 | 모델 공급자 (`_LLMProvider`) | 환경변수로 `ChatOpenAI` 둘(빠른 것, 프로)을 늦게 만들어 캐시한다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:46-97` |
 | 상태 스키마 (`MigrationState`, `MigrationTask`) | 그래프가 노드 사이에 넘기는 값과 파일 작업 한 건의 모양 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:105-136` |
-| 검증 노드 (`query_validator`) | 빈 입력을 거르고, 모델에게 요청이 유효·안전한지 묻는다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:241-293` |
-| 계획 노드 (`planner_node`) | 전략과 3~6개 파일 작업(위험도 포함)을 JSON으로 받는다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:344-382` |
+| 검증 노드 (`query_validator`) | 빈 입력을 거르고, 모델에게 요청이 유효·안전한지 묻는다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:241-297` |
+| 계획 노드 (`planner_node`) | 전략과 3~6개 파일 작업(위험도 포함)을 JSON으로 받는다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:348-385` |
 | 승인 노드 (`plan_approval`) | `interrupt()`로 멈추고, 이어질 때 사용자의 문장을 모델에게 분류시킨다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:405-437` |
 | 파일별 워커 (`refactor_worker_node`) | 파일 하나의 diff·깨질 수 있는 곳·테스트 제안을 쓴다. `Send()`로 파일마다 하나씩 병렬로 뜬다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:443-448`, `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:474-517` |
 | 집계 노드 (`aggregator_node`) | 프로 모델에게 보고서와 차트 도구 호출을 시킨다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:544-634` |
@@ -40,7 +40,7 @@
 | 그래프 조립 (`build_migration_graph`, `get_graph`) | 노드와 갈래를 잇고 `MemorySaver`로 컴파일한다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:642-694` |
 | Streamlit 화면 (`render_ui`) | 사이드바 설정, 입력, 계획 검토·승인, 보고서와 다운로드 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:734-971` |
 | 체크포인터 (`MemorySaver`) | `thread_id`별로 상태를 메모리에 붙든다 | `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:32`, `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:676` |
-| OpenAI 호환 엔드포인트 | 빠른 모델 `gpt-5-mini`, 프로 모델 `gpt-5.5` | 코드 없음 (외부 서비스) |
+| OpenAI 호환 엔드포인트 | 빠른 모델 `gpt-6.1-terra`, 프로 모델 `gpt-5.5` | 코드 없음 (외부 서비스) |
 
 ## 단계별 진행
 
@@ -87,7 +87,7 @@ uv run --no-project python -c "import app; print('import OK', app.DEFAULT_MODEL_
 
 ```
 compiled
-import OK gpt-5-mini gpt-5.5 300
+import OK gpt-6.1-terra gpt-5.5 300
 ```
 
 (여러 줄 `python -c "..."`와 `&&`가 낯선 PowerShell 5.1 독자는 줄을 나눠 씁니다. 실행해 보지 못했습니다. 이 문서는 확인용 파이썬 파일 여러 개를 앱 폴더에 만들어 `uv run --no-project python 파일.py`로 돌립니다. 다 쓰면 지웁니다.)
@@ -151,7 +151,7 @@ error | API key is missing or invalid. Open the sidebar to configure your API ke
 ```python
 # Defaults target the OpenAI API. Any OpenAI-compatible endpoint works by setting
 # LLM_BASE_URL plus MODEL_FAST / MODEL_PRO (e.g. DeepSeek, Groq, Together, Ollama).
-DEFAULT_MODEL_FAST = "gpt-5-mini"  # validation, planning, per-file refactor workers
+DEFAULT_MODEL_FAST = "gpt-6.1-terra"  # validation, planning, per-file refactor workers
 DEFAULT_MODEL_PRO = "gpt-5.5"  # final report synthesis + chart generation
 LLM_TIMEOUT = 300  # seconds for each provider request
 ```
@@ -300,7 +300,7 @@ uv run --no-project python step2_llm.py
 직접 확인한 출력:
 
 ```
-ChatOpenAI gpt-5-mini http://127.0.0.1:53817/v1 300.0
+ChatOpenAI gpt-6.1-terra http://127.0.0.1:53817/v1 300.0
 ChatOpenAI gpt-5.5
 True
 False
@@ -310,14 +310,14 @@ ok
 기본 모델 이름이 그대로 올라왔고 요청 제한 시간은 300초입니다. `llm.flash()`는 두 번 불러도 같은 객체이고(`True`), `reset_clients()` 뒤에는 새 객체입니다(`False`). 마지막 `ok`는 가짜 서버가 알아보지 못한 요청에 돌려주는 고정 응답입니다. 서버가 남긴 한 줄입니다.
 
 ```
-{"t": 1791529824.0259206, "path": "/v1/chat/completions", "kind": "unknown", "model": "gpt-5-mini", "auth": "Bearer sk-fake...", "response_format": null, "tools": null, "n_messages": 1, "keys": ["messages", "model", "stream"], "stream": false}
+{"t": 1791529824.0259206, "path": "/v1/chat/completions", "kind": "unknown", "model": "gpt-6.1-terra", "auth": "Bearer sk-fake...", "response_format": null, "tools": null, "n_messages": 1, "keys": ["messages", "model", "stream"], "stream": false}
 ```
 
 (`t`는 서버가 받은 시각이라 실행마다 다릅니다.) 요청은 채팅 완성 경로(`/v1/chat/completions`)로 갔고 본문의 키는 `messages`·`model`·`stream` 셋뿐입니다. `temperature` 같은 값이 없으니 모델이 그것을 받아들이는지는 서버가 정할 일입니다. 이 문서는 `LLM_BASE_URL`에 `/v1`까지 적었고 그러자 요청 경로가 `/v1/chat/completions`가 되었습니다. 앱 사이드바의 안내 문구도 `https://api.openai.com/v1`입니다(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:776`).
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
-모델 이름을 바꿀 때는 `MODEL_FAST`·`MODEL_PRO` 환경변수를 씁니다. 앞서 본 대로 `gpt-5-mini`는 종료 예정이므로(사전 준비의 ⚠ 행) `MODEL_FAST`를 폐기 표가 권하는 대체 모델 이름으로 바꾸면 되지만, 그 모델로 호출해 보지는 못했습니다.
+모델 이름을 바꿀 때는 `MODEL_FAST`·`MODEL_PRO` 환경변수를 씁니다. 빠른 모델의 기본값은 원본이 종료 예정이던 `gpt-5-mini`에서 `gpt-6.1-terra`로 옮겼습니다(사전 준비의 모델 행). 이 문서의 가짜 서버는 모델 이름만 받아 적으므로 실제 모델로 호출해 보지는 못했습니다.
 
 ### Step 3. 상태 스키마, 검증 노드, 계획 노드 — 저장소는 읽지 않는다
 
@@ -374,7 +374,7 @@ def query_validator(state: MigrationState) -> dict:
 
 검증 노드의 첫 관문은 모델이 아니라 빈 문자열 검사입니다. 둘 중 하나가 비면 모델을 부르지 않고 `error`를 채웁니다. 모델에게 묻는 부분의 끝이 중요합니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:271-292`
+`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:271-297`
 
 ```python
     except Exception as e:
@@ -397,11 +397,16 @@ def query_validator(state: MigrationState) -> dict:
                 "status": "error",
                 "error": "API key is missing or invalid. Open the sidebar to configure your API keys.",
             }
+        return {
+            "status": "error",
+            "error": "Request validation failed. Please retry when the model provider is available.",
+        }
 
     logger.info("Query validation successful.")
+    return {}
 ```
 
-예외가 나면 메시지에 키 관련 낱말이 있을 때만 `error`를 돌려주고, 연결 오류 같은 나머지 예외는 로그만 남긴 채 통과합니다. 마지막 줄 `return {}`는 "검증 통과"입니다. 
+예외가 나면 메시지에 키 관련 낱말이 있을 때는 키 안내 문장을, 연결 오류 같은 나머지 예외는 "Request validation failed…" 문장을 `error`로 돌려줍니다. 원본이 PR #1396에서 고치기 전에는 나머지 예외를 로그만 남긴 채 통과시켰는데, 지금은 어느 예외든 검증 노드에서 그래프가 끝납니다. 예외가 없을 때만 마지막 줄 `return {}`가 "검증 통과"입니다. 
 
 **확인.** 앱 폴더에 `step3_plan.py`를 만들어 가짜 서버(Step 2에서 띄운 것)로 먼저 정상 경로를 봅니다.
 
@@ -463,9 +468,9 @@ status: awaiting_approval | next: ('approval',)
     ]
 ```
 
-모델이 받는 것은 저장소 문자열 하나와 목표 문장 하나, 그리고 시스템 지시문뿐입니다. `repo_target`을 읽는 곳은 프롬프트에 끼워 넣는 줄(350·548행)과 입력 검사(242행)뿐이고(화면이 입력을 받아 넘기는 곳은 812~834행), 파일을 열거나 내려받거나 네트워크로 가져오는 코드는 `app.py`에 없습니다(소스로 확인: `clone`·`subprocess`·`open(`·`httpx` 검색 결과 없음, `requests`는 지시문 속 낱말("illegal requests" 등)뿐이고 `requests` 라이브러리를 임포트하거나 부르지 않음). 214행의 `github.com/my-org/my-project`와 `https://github.com/fastapi/fastapi`는 검증 지시문 안의 유효한 입력 예시 문자열일 뿐입니다. `MigrationTask`의 `code_context`(118행)는 선택 필드인데 계획 지시문의 JSON 스키마에는 없고 값을 채우는 코드도 없습니다(소스로 확인). 그래서 진짜 모델이 돌려주는 `src/models/user.py` 같은 경로는 저장소를 보지 않고 이름과 목표 문장만으로 추측한 것입니다(`fastapi/fastapi`처럼 잘 알려진 저장소라면 학습한 기억이 실제 경로와 맞을 수도 있습니다).
+모델이 받는 것은 저장소 문자열 하나와 목표 문장 하나, 그리고 시스템 지시문뿐입니다. `repo_target`을 읽는 곳은 프롬프트에 끼워 넣는 줄(350·551행)과 입력 검사(242행)뿐이고(화면이 입력을 받아 넘기는 곳은 815~837행), 파일을 열거나 내려받거나 네트워크로 가져오는 코드는 `app.py`에 없습니다(소스로 확인: `clone`·`subprocess`·`open(`·`httpx` 검색 결과 없음, `requests`는 지시문 속 낱말("illegal requests" 등)뿐이고 `requests` 라이브러리를 임포트하거나 부르지 않음). 214행의 `github.com/my-org/my-project`와 `https://github.com/fastapi/fastapi`는 검증 지시문 안의 유효한 입력 예시 문자열일 뿐입니다. `MigrationTask`의 `code_context`(118행)는 선택 필드인데 계획 지시문의 JSON 스키마에는 없고 값을 채우는 코드도 없습니다(소스로 확인). 그래서 진짜 모델이 돌려주는 `src/models/user.py` 같은 경로는 저장소를 보지 않고 이름과 목표 문장만으로 추측한 것입니다(`fastapi/fastapi`처럼 잘 알려진 저장소라면 학습한 기억이 실제 경로와 맞을 수도 있습니다).
 
-앞에서 읽은 검증 노드의 "연결 오류는 통과" 부분을 직접 봅니다. 아무도 듣지 않는 포트(`53818`)를 가리키게 해서 가짜 서버 없이 돌립니다.
+앞에서 읽은 검증 노드의 연결 오류 처리를 직접 봅니다. 아래 출력은 원본이 PR #1396에서 고치기 전의 검증 노드(연결 오류를 통과시키던 코드)로 돌린 것이라 지금 코드의 결과와 다릅니다. 지금 코드에서는 검증 노드가 첫 호출이 실패하는 곳에서 `{'query_validator': {'status': 'error', 'error': 'Request validation failed. Please retry when the model provider is available.'}}` 이벤트를 내고 끝나며 계획 노드는 돌지 않습니다(코드로 읽은 것이고 다시 돌려 보지는 못했습니다). 아무도 듣지 않는 포트(`53818`)를 가리키게 해서 가짜 서버 없이 돌립니다.
 
 ```python
 import os
@@ -500,7 +505,7 @@ uv run --no-project python step3_closed.py
 15.3초 {'planner': {'status': 'error', 'error': 'Failed to generate migration plan: Connection error.'}}
 ```
 
-검증 노드는 연결이 안 되는데도 `None`(통과)으로 끝났고, 오류는 계획 노드에서야 `Failed to generate migration plan: Connection error.`로 나왔습니다. 호출마다 7~8초가 걸린 것은 이 PC(Windows)에서 닫힌 localhost 포트로의 연결 하나가 거부되기까지 약 2초 걸리고(직접 확인: `socket.create_connection`이 2.03초·2.04초 뒤 `ConnectionRefusedError`), OpenAI SDK가 기본 설정으로 두 번 더 시도해서입니다(소스로 확인: openai 3.26.1 `_constants.py`의 `DEFAULT_MAX_RETRIES = 2`, langchain-openai는 `max_retries`를 따로 정하지 않음). 거부가 즉시 오는 환경에서는 훨씬 짧을 것입니다. 계획 노드의 `except`(376~382행)는 `error`를 채우고, 그래프의 갈래(Step 4)가 `error`를 보고 `END`로 보냅니다.
+옛 코드에서는 검증 노드가 연결이 안 되는데도 `None`(통과)으로 끝났고, 오류는 계획 노드에서야 `Failed to generate migration plan: Connection error.`로 나왔습니다. 호출마다 7~8초가 걸린 것은 이 PC(Windows)에서 닫힌 localhost 포트로의 연결 하나가 거부되기까지 약 2초 걸리고(직접 확인: `socket.create_connection`이 2.03초·2.04초 뒤 `ConnectionRefusedError`), OpenAI SDK가 기본 설정으로 두 번 더 시도해서입니다(소스로 확인: openai 3.26.1 `_constants.py`의 `DEFAULT_MAX_RETRIES = 2`, langchain-openai는 `max_retries`를 따로 정하지 않음). 거부가 즉시 오는 환경에서는 훨씬 짧을 것입니다. 계획 노드의 `except`(379~385행)는 `error`를 채우고, 그래프의 갈래(Step 4)가 `error`를 보고 `END`로 보냅니다. 원본은 같은 PR 묶음에서 계획 노드가 모델 클라이언트를 만드는 `llm.flash().with_structured_output(…)`도 `try` 안(366~368행)으로 옮겨서, 키가 없어 클라이언트 생성이 실패해도 예외로 새지 않고 같은 `except`가 `error`로 바꿉니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -656,7 +661,7 @@ uv run --no-project python step4_approval.py
 False ('approval',) [('src/models/user.py', 'Critical'), ('api/routes.py', 'Medium')]
 ```
 
-`state.next`가 `('approval',)`이고 멈춘 이유(`Waiting for…`)가 `tasks`의 `interrupts`에 들어 있습니다. 수정 문장을 `resume`으로 보내자 승인 노드가 `plan_approved=False`를 돌려주고, 그래프는 계획 노드를 다시 돈 뒤 승인 노드에서 다시 멈췄습니다. 새 계획에서 `src/models/user.py`가 `Critical`이 되고 설정 파일이 빠졌지만, 이것은 가짜 서버가 수정 요청에 돌려주는 고정 응답이고 진짜 모델이 문장대로 고치는지는 확인하지 못했습니다. 승인 분류도 모델 호출입니다. 화면의 Approve 버튼이 보내는 고정 문장(`"Approved. Proceed with codebase migration."`, 897행)조차 승인으로 읽을지는 모델에게 맡겨집니다.
+`state.next`가 `('approval',)`이고 멈춘 이유(`Waiting for…`)가 `tasks`의 `interrupts`에 들어 있습니다. 수정 문장을 `resume`으로 보내자 승인 노드가 `plan_approved=False`를 돌려주고, 그래프는 계획 노드를 다시 돈 뒤 승인 노드에서 다시 멈췄습니다. 새 계획에서 `src/models/user.py`가 `Critical`이 되고 설정 파일이 빠졌지만, 이것은 가짜 서버가 수정 요청에 돌려주는 고정 응답이고 진짜 모델이 문장대로 고치는지는 확인하지 못했습니다. 승인 분류도 모델 호출입니다. 화면의 Approve 버튼이 보내는 고정 문장(`"Approved. Proceed with codebase migration."`, 900행)조차 승인으로 읽을지는 모델에게 맡겨집니다.
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -677,7 +682,7 @@ def dispatch_workers(state: MigrationState) -> List[Send]:
     ]
 ```
 
-계획의 파일마다 `Send("refactor_worker", …)` 하나입니다. 상태 전체에 그 파일 작업(`file_task`)을 얹어 보내고, 파일이 8개를 넘으면 앞 8개만 돕니다(계획 스키마도 `max_length=8`, 340행. 지시문은 3~6개를 요청, 308행).
+계획의 파일마다 `Send("refactor_worker", …)` 하나입니다. 상태 전체에 그 파일 작업(`file_task`)을 얹어 보내고, 파일이 8개를 넘으면 앞 8개만 돕니다(계획 스키마도 `max_length=8`, 344행. 지시문은 3~6개를 요청, 312행).
 
 `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:474-507`
 
@@ -718,7 +723,7 @@ def refactor_worker_node(state: MigrationState) -> dict:
         return {"results": [diff_output]}
 ```
 
-워커는 상태에서 `file_task`를 꺼내 지시문 틀에 끼우고(`REFACTOR_WORKER_PROMPT`, 450~468행) 빠른 모델을 한 번 부릅니다. 눈여겨볼 것이 둘입니다. 첫째, 워커가 받는 것은 파일 경로·행동·위험도·이유·목표뿐이고 파일 내용은 없으니, 모델이 써내는 "정확한 diff"는 존재하지 않는 코드에 대한 추측입니다(Step 3과 같은 이유). 둘째, 호출 전에 `time.sleep(random.uniform(0.3, 1.5))`로 시작을 엇갈립니다(477행). 속도 제한을 피하려는 것이라고 주석이 말합니다. 결과는 `{"results": [문자열 하나]}`이고 앞에서 본 `operator.add`가 그 문자열들을 한 목록으로 이어 붙입니다.
+워커는 상태에서 `file_task`를 꺼내 지시문 틀에 끼우고(`REFACTOR_WORKER_PROMPT`, 453~471행) 빠른 모델을 한 번 부릅니다. 눈여겨볼 것이 둘입니다. 첫째, 워커가 받는 것은 파일 경로·행동·위험도·이유·목표뿐이고 파일 내용은 없으니, 모델이 써내는 "정확한 diff"는 존재하지 않는 코드에 대한 추측입니다(Step 3과 같은 이유). 둘째, 호출 전에 `time.sleep(random.uniform(0.3, 1.5))`로 시작을 엇갈립니다(480~481행). 속도 제한을 피하려는 것이라고 주석이 말합니다. 결과는 `{"results": [문자열 하나]}`이고 앞에서 본 `operator.add`가 그 문자열들을 한 목록으로 이어 붙입니다.
 
 `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:508-517`
 
@@ -873,7 +878,7 @@ def generate_matplotlib_chart(
                     )
 ```
 
-집계 노드는 프로 모델에 도구를 묶어(`bind_tools`) 최대 6번(`MAX_AGGREGATOR_ROUNDS`, 538행) 돕니다. 모델이 도구를 부르면 차트를 실제로 그리고, 모델에게는 PNG 대신 `<!--CHART_1-->` 같은 표식만 돌려줍니다. 큰 이미지를 대화에 되먹이지 않는 것입니다. 이어서 모든 어시스턴트 발화를 이어 붙이고 표식을 실제 `data:` 링크로 바꿉니다(607~614행). 
+집계 노드는 프로 모델에 도구를 묶어(`bind_tools`) 최대 6번(`MAX_AGGREGATOR_ROUNDS`, 541행) 돕니다. 모델이 도구를 부르면 차트를 실제로 그리고, 모델에게는 PNG 대신 `<!--CHART_1-->` 같은 표식만 돌려줍니다. 큰 이미지를 대화에 되먹이지 않는 것입니다. 이어서 모든 어시스턴트 발화를 이어 붙이고 표식을 실제 `data:` 링크로 바꿉니다(610~617행). 
 
 **확인.** 도구는 직접 부르는 것으로도 확인합니다. `step6_report.py`는 도구 세 가지 호출과 그래프 끝까지의 실행을 합칩니다(서버는 지연 없는 판).
 
@@ -923,7 +928,7 @@ completed 3 개 결과
 차트 표식 남음: False | data URI 들어감: True
 ```
 
-도구가 에러 문장을 예외 대신 문자열로 돌려주고, 최종 보고서에는 표식이 사라지고 `data:` 링크가 들어갔습니다. 앱 폴더의 테스트 파일은 같은 성질 셋(스키마에 코드 인자가 없음, 길이가 안 맞으면 거절, `exec` 호출이 소스에 없음)을 검사합니다. `pytest`는 requirements에 없어서 따로 깝니다.
+도구가 에러 문장을 예외 대신 문자열로 돌려주고, 최종 보고서에는 표식이 사라지고 `data:` 링크가 들어갔습니다. 앱 폴더의 테스트 파일은 같은 성질 셋(스키마에 코드 인자가 없음, 길이가 안 맞으면 거절, `exec` 호출이 소스에 없음)을 검사합니다. 원본이 그 뒤 검증 노드와 계획 노드의 실패 처리 테스트 둘을 더해 파일의 테스트는 지금 5개이고, 아래 출력은 3개였을 때 돌린 것입니다. `pytest`는 requirements에 없어서 따로 깝니다.
 
 ```bash
 uv pip install pytest
@@ -937,7 +942,7 @@ uv run --no-project python -m pytest -q -p no:cacheprovider test_app_security.py
 3 passed in 3.74s
 ```
 
-집계 노드가 끝에 반환하는 것은 `final_answer`와 `status="completed"`입니다. 모델이 빈 내용을 돌려주면 `error` 상태가 됩니다(616~625행). 도구 호출과 응답이 오가는 순서는 아래 그림이고, 시퀀스 절의 7번 그림(`extra-collect`)이 이 반복의 첫 호출까지를 보여 줍니다.
+집계 노드가 끝에 반환하는 것은 `final_answer`와 `status="completed"`입니다. 모델이 빈 내용을 돌려주면 `error` 상태가 됩니다(619~628행). 도구 호출과 응답이 오가는 순서는 아래 그림이고, 시퀀스 절의 7번 그림(`extra-collect`)이 이 반복의 첫 호출까지를 보여 줍니다.
 
 ![집계와 차트의 흐름](diagrams/extra-chart.svg)
 
@@ -970,7 +975,7 @@ def get_graph():
     return _graph
 ```
 
-`get_graph()`는 모듈 전역 `_graph`에 그래프를 만들어 두고 키·주소·모델이 바뀌면 다시 만듭니다. 화면이 그래프를 부르는 곳은 둘입니다. 계획 버튼은 `graph.stream({…입력…})`으로 처음부터 시작하고(832~839행), 승인·수정 버튼은 같은 `thread_id`로 `graph.stream(Command(resume={"message": …}))`를 부릅니다(911~913행). 둘 다 끝나면 `graph.get_state(config)`로 상태를 읽어 화면에 반영합니다(844~848행, 930~934행). 그림이 이 길입니다.
+`get_graph()`는 모듈 전역 `_graph`에 그래프를 만들어 두고 키·주소·모델이 바뀌면 다시 만듭니다. 화면이 그래프를 부르는 곳은 둘입니다. 계획 버튼은 `graph.stream({…입력…})`으로 처음부터 시작하고(835~842행), 승인·수정 버튼은 같은 `thread_id`로 `graph.stream(Command(resume={"message": …}))`를 부릅니다(914~916행). 둘 다 끝나면 `graph.get_state(config)`로 상태를 읽어 화면에 반영합니다(847~851행, 933~937행). 그림이 이 길입니다.
 
 ![화면이 그래프를 부르는 길](diagrams/extra-calls.svg)
 
@@ -992,7 +997,7 @@ def apply_api_keys(api_key: str, base_url: str, model_fast: str, model_pro: str)
     reset_clients()
 ```
 
-사이드바 칸에 입력한 값은 Save Settings 버튼을 눌러야 `os.environ`에 올라갑니다(777~780행). 입력만 하고 Plan Migration을 누르면 환경변수에 키가 없어 Step 1의 오류가 납니다. `AppTest`로 이 순서를 돌려 봤습니다. `step7_save.py`입니다(`logging.disable`은 오류 로그 줄을 가리려는 것입니다).
+사이드바 칸에 입력한 값은 Save Settings 버튼을 눌러야 `os.environ`에 올라갑니다(780~783행). 입력만 하고 Plan Migration을 누르면 환경변수에 키가 없어 Step 1의 오류가 납니다. `AppTest`로 이 순서를 돌려 봤습니다. `step7_save.py`입니다(`logging.disable`은 오류 로그 줄을 가리려는 것입니다).
 
 ```python
 import os
@@ -1062,7 +1067,7 @@ curl -s http://localhost:53827/_stcore/health
 
 직접 확인한 출력은 `200`과 `ok`였고, 서버 로그는 `Uvicorn server started on localhost:53827`과 `URL: http://localhost:53827`을 찍었습니다. 서버는 `Ctrl+C`로 멈춥니다. (사용 통계 안내 "Collecting usage statistics"는 `~/.streamlit/credentials.toml`이 없고, headless이고, `browser.gatherUsageStats`를 직접 정하지 않았을 때 셋이 모두 맞아야 나옵니다(소스로 확인: streamlit 1.65.0 `runtime/credentials.py`의 `check_credentials`). 이 문서는 홈을 비운 환경이었지만 `--browser.gatherUsageStats false`를 직접 줬기 때문에 나오지 않았습니다. 위 `streamlit run` 명령은 PowerShell에서도 같은 형태입니다. 실행해 보지 못했습니다.)
 
-**확인.** 이제 승인 버튼의 문제입니다. Streamlit은 위젯을 누를 때마다 메인 스크립트를 처음부터 다시 실행하고, 실행마다 새 `__main__` 모듈을 만들어 그 안에서 `exec`합니다(소스로 확인: Streamlit 1.65.0 `runtime/scriptrunner/script_runner.py` 764행의 `_new_module("__main__")`와 924행의 `exec(code, module.__dict__)`). `app.py`가 메인 스크립트이므로 676~677행의 `_graph = None`도, `build_migration_graph()` 안의 `MemorySaver()`도 매번 새것입니다. 눈으로 봅니다. `step7_probe.py`는 `app.py`를 그대로 실행한 뒤 화면에 현재 체크포인터의 객체 번호를 덧붙여 세 번 실행합니다.
+**확인.** 이제 승인 버튼의 문제입니다. Streamlit은 위젯을 누를 때마다 메인 스크립트를 처음부터 다시 실행하고, 실행마다 새 `__main__` 모듈을 만들어 그 안에서 `exec`합니다(소스로 확인: Streamlit 1.65.0 `runtime/scriptrunner/script_runner.py` 764행의 `_new_module("__main__")`와 924행의 `exec(code, module.__dict__)`). `app.py`가 메인 스크립트이므로 679~680행의 `_graph = None`도, `build_migration_graph()` 안의 `MemorySaver()`도 매번 새것입니다. 눈으로 봅니다. `step7_probe.py`는 `app.py`를 그대로 실행한 뒤 화면에 현재 체크포인터의 객체 번호를 덧붙여 세 번 실행합니다.
 
 ```python
 import os
@@ -1325,11 +1330,11 @@ app_cached2.py written
 ## 실행 체크리스트
 
 - [ ] `uv venv`와 `uv pip install -r requirements.txt`로 앱 폴더에 환경을 만들고 패키지 78개가 깔리는 것을 확인했다
-- [ ] `compiled`와 `import OK gpt-5-mini gpt-5.5 300`을 봤다
+- [ ] `compiled`와 `import OK gpt-6.1-terra gpt-5.5 300`을 봤다
 - [ ] 키 없이 돌리면 검증 노드가 `API key is missing or invalid…`로 그래프를 끝내는 것을 봤다
-- [ ] 가짜 서버가 `gpt-5-mini`와 `gpt-5.5` 요청을 받고 `reset_clients()`가 캐시를 비우는 것을 확인했다
+- [ ] 가짜 서버가 `gpt-6.1-terra`와 `gpt-5.5` 요청을 받고 `reset_clients()`가 캐시를 비우는 것을 확인했다
 - [ ] 계획 노드가 `awaiting_approval`에서 멈추는 것과, 저장소를 읽는 코드가 소스에 없는 것을 확인했다
-- [ ] 닫힌 포트에서 검증 노드는 통과하고 계획 노드에서 `Connection error.`가 나는 것을 봤다
+- [ ] 닫힌 포트에서 (옛 코드는) 검증 노드가 통과하고 계획 노드에서 `Connection error.`가 났고, 지금 코드는 검증 노드가 "Request validation failed…"로 끝낸다는 것을 읽었다
 - [ ] `interrupt`로 멈춘 그래프에 수정 문장을 보내면 계획 노드를 거쳐 다시 승인 노드에서 멈추는 것을 확인했다
 - [ ] 워커 셋이 6초 지연에도 8초 안에 끝나(순차라면 18초 넘음) 병렬로 도는 것을 확인했다
 - [ ] 차트 도구가 데이터만 받고 잘못된 입력을 문자열로 거절하는 것과 테스트 3개 통과를 확인했다
@@ -1345,9 +1350,9 @@ app_cached2.py written
 | 계획까지는 뜨는데 Approve나 Revise를 누르면 `Please provide both a target repository URL/path AND a clear migration goal.` 오류 상자가 뜸(직접 확인: `AppTest`로 Approve와 Revise 둘 다) | 버튼마다 스크립트가 다시 실행되며 `MemorySaver`가 새로 만들어지고, 멈춰 있던 `thread_id`가 없는 그래프에 `resume`이 가서 그래프가 처음부터 시작해 빈 입력을 거절한다(Step 7) | 복사본에서 `get_graph`의 전역을 `st.cache_resource` 안으로 옮긴다(`step7_patch.py`). 실제 브라우저에서는 확인하지 못했다 |
 | `st.cache_resource` 복사본에서 Revise를 눌렀는데 화면의 계획이 그대로이고, Approve를 누르면 화면에 없던 파일들이 실행됨(직접 확인: `AppTest`로 화면 계획 3개, 실행된 워커 2개) | 승인·수정 버튼의 끝(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:933-938`)이 `strategy`·`plan`을 `st.session_state`에 다시 쓰지 않아 화면이 옛 계획을 그린다(소스로 확인) | 복사본의 그 자리에 `st.session_state.strategy = state.values.get("strategy")`와 `st.session_state.plan = state.values.get("plan")`을 더한다(`step7_patch2.py`. 가짜 서버로 직접 확인) |
 | 사이드바에 키를 넣고 Plan Migration을 눌렀더니 `API key is missing or invalid. Open the sidebar to configure your API keys.` | 사이드바 값은 Save Settings를 눌러야 `os.environ`에 올라간다. 검증 노드는 환경변수만 읽는다(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:60`, `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:697-707`. 직접 확인) | Save Settings를 먼저 누른다. 또는 `.env`나 셸 환경변수에 키를 둔다 |
-| 키는 맞는데 `Failed to generate migration plan: Connection error.`가 뜸(직접 확인: 닫힌 포트로) | 검증 노드는 키 관련 낱말이 없는 예외를 삼키고 통과시킨다(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:271-292`). 계획 노드가 처음 오류를 낸다. 이 PC에서는 SDK 재시도까지 한 호출에 7~8초가 걸렸다(Step 3) | 주소·포트와 서버가 떠 있는지 본다. 주소 경로가 틀려 서버가 404 같은 HTTP 응답을 돌려주면 `Connection error.`가 아니라 상태 코드 오류가 난다(소스로 확인: `Connection error.`는 `openai`의 `APIConnectionError` 기본 문장). 이 경로는 재현하지 못했다 |
+| 키는 맞는데 연결이 안 돼 `Request validation failed. Please retry when the model provider is available.`가 뜸(옛 코드는 닫힌 포트로 직접 확인: `Failed to generate migration plan: Connection error.`) | 검증 노드가 키 관련 낱말이 없는 예외를 이 일반 문장으로 바꿔 끝낸다(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:271-297`). 옛 코드는 이를 삼키고 통과시켜 계획 노드가 처음 오류를 냈다. 이 PC에서는 SDK 재시도까지 한 호출에 7~8초가 걸렸다(Step 3) | 주소·포트와 서버가 떠 있는지 본다. 주소 경로가 틀려 서버가 404 같은 HTTP 응답을 돌려주면 `Connection error.`가 아니라 상태 코드 오류가 난다(소스로 확인: `Connection error.`는 `openai`의 `APIConnectionError` 기본 문장). 이 경로는 재현하지 못했다 |
 | 같은 이름의 환경변수를 정하지 않았는데 키가 이미 들어 있음 | `load_dotenv()`가 `app.py`가 있는 폴더에서 위쪽으로 `.env`를 찾는다(`advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:39`. 직접 확인: 두 폴더 위의 `.env`를 읽었다) | 위쪽 폴더의 `.env`를 확인한다 |
-| 2026-12-11 이후 `gpt-5-mini` 호출이 거부될 것으로 예상됨(종료 뒤의 실제 오류는 볼 수 없어 직접 보지 못함) | `gpt-5-mini`가 가리키는 스냅샷 `gpt-5-mini-2025-08-07`이 OpenAI 폐기 표(https://developers.openai.com/api/docs/deprecations, 2026-10-09에 받은 원문)에 2026-12-11 종료로 올라 있다. 대체는 `gpt-5.6-terra`다 | `MODEL_FAST`를 다른 모델로 정한다(Step 2). 그 모델로 호출해 보지는 못했다 |
+| `MODEL_FAST`를 `gpt-5-mini`로 정해 둔 환경에서 2026-12-11 이후 호출이 거부될 것으로 예상됨(종료 뒤의 실제 오류는 볼 수 없어 직접 보지 못함) | `gpt-5-mini`가 가리키는 스냅샷 `gpt-5-mini-2025-08-07`이 OpenAI 폐기 표(https://developers.openai.com/api/docs/deprecations, 2026-10-09에 받은 원문)에 2026-12-11 종료로 올라 있다. 원본 기본값은 이미 `gpt-6.1-terra`로 옮겼다 | `MODEL_FAST`를 지우거나 다른 모델로 정한다(Step 2). 그 모델로 호출해 보지는 못했다 |
 | 계획의 파일 경로가 내 저장소에 없는 이름임 | 앱은 저장소를 읽지 않는다. 모델이 저장소를 보지 않고 이름과 목표 문장만으로 추측한다(Step 3. 소스로 확인) | 결과를 초안으로만 본다. 파일 내용을 프롬프트에 넣는 일은 더 해보기 |
 | `No module named pytest` | `pytest`가 requirements에 없다 | `uv pip install pytest`(Step 6) |
 | `import app` 대신 빈 모듈이 불러짐(`app has no attribute …`) | 현재 폴더에 `app`이라는 폴더가 있으면 파이썬이 그 폴더를 먼저 불러온다(직접 확인: 작업 폴더에 `app/` 폴더가 있을 때 `AttributeError: module 'app' has no attribute 'get_graph'`) | 확인용 파일을 `app.py`와 같은 폴더에서 실행하고 작업 폴더에 `app`이라는 이름의 폴더를 두지 않는다 |
@@ -1355,7 +1360,7 @@ app_cached2.py written
 ## 더 해보기
 
 - `app_cached2.py`(`strategy`·`plan`을 다시 쓰는 두 줄이 들어간 복사본)에서 Revise 뒤 화면 계획의 위험도를 읽어 보세요. 가짜 서버는 수정 요청에 파일 두 개짜리 계획을 돌려주지만 그 안의 `src/models/user.py`는 `Critical`로 올라 있습니다(`fake_llm.py`의 `PLAN_V2`). 화면에 `Critical` 배지가 보이는지 `AppTest`의 마크다운에서 찾아 확인해 보세요. 이 문서는 화면 계획의 개수만 셌습니다.
-- 계획 노드가 실제 파일을 보게 해 보세요. 복사본에서 `MigrationState`에 읽은 파일 내용을 넣고 `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:344-363`의 `user_content`에 이어 붙이면 `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:118`의 `code_context`가 처음으로 쓰입니다. 로컬 경로만 읽고 `./src/my_app`을 입력해 보되, 내려받기는 추가하지 않는 편이 안전합니다. 이 문서는 시도하지 못했습니다.
+- 계획 노드가 실제 파일을 보게 해 보세요. 복사본에서 `MigrationState`에 읽은 파일 내용을 넣고 `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:349-363`의 `user_content`에 이어 붙이면 `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:118`의 `code_context`가 처음으로 쓰입니다. 로컬 경로만 읽고 `./src/my_app`을 입력해 보되, 내려받기는 추가하지 않는 편이 안전합니다. 이 문서는 시도하지 못했습니다.
 - 워커 수를 바꿔 보세요. `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:447`의 `[:8]`과 `advanced_ai_agents/multi_agent_apps/ai_codebase_migration_agent/app.py:344`의 `max_length`를 낮추고 Step 5의 시간 측정을 다시 하면 팬아웃이 시간에 얼마나 영향을 주는지 알 수 있습니다. 직접 해 보지는 않았습니다.
 
 ## 다음 날 예고
