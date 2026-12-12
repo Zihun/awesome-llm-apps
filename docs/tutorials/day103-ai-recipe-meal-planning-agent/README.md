@@ -1,6 +1,6 @@
 # Day 103 · 🍽️ AI Recipe & Meal Planning Agent
 
-> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★☆ · 예상 소요 110분(Step마다 확인 스크립트를 저장해 돌리고, 가짜 모델 서버를 띄운 터미널을 하나 더 쓰며 끝까지 한 번 돌리고, 이어 묻기 실험(6초 대기)과 headless 확인까지 손으로 해 보는 시간에 그림 열두 장을 읽는 시간이 더해집니다) · API 비용 대략 질문 10건에 $0.1 안팎 — 이 값은 옛 모델 `gpt-5-mini`의 입력 $0.25·출력 $2(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-5-mini, 2026-10-05 확인)로 어림한 것이고 지금 쓰는 `gpt-6.1-terra`의 가격은 확인하지 못했으며, 요청 본문이 3~6천 자라 질문 하나에 입력이 수천 토큰이지만 추론 토큰은 키가 없어 확인하지 못했고, Spoonacular는 무료 플랜 하루 50포인트(https://spoonacular.com/food-api/pricing, 2026-10-05 확인), 이 문서의 가짜 서버 실험은 무료 · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent`
+> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★☆ · 예상 소요 130분(Step마다 확인 스크립트를 저장해 돌리고, 가짜 모델 서버를 띄운 터미널을 하나 더 쓰며 끝까지 한 번 돌리고, 이어 묻기 실험(6초 대기)과 headless 확인까지 손으로 해 보는 시간에 그림 열두 장을 읽는 시간이 더해집니다) · API 비용 대략 질문 10건에 $0.1 안팎 — 이 값은 옛 모델 `gpt-5-mini`의 입력 $0.25·출력 $2(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-5-mini, 2026-10-05 확인)로 어림한 것이고 지금 쓰는 `gpt-6.1-terra`의 가격은 확인하지 못했으며, 요청 본문이 3~6천 자라 질문 하나에 입력이 수천 토큰이지만 추론 토큰은 키가 없어 확인하지 못했고, Spoonacular는 무료 플랜 하루 50포인트(https://spoonacular.com/food-api/pricing, 2026-10-05 확인), 이 문서의 가짜 서버 실험은 무료 · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent`
 
 ## 오늘 만들 것
 
@@ -17,7 +17,7 @@
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
-| Python | 이 저장소의 기준은 3.11~3.13이다. 이 문서는 3.13.3으로 확인했다 | 공통 사전 준비와 같음 |
+| Python | 이 저장소의 기준은 3.11~3.13이다. 이 문서는 3.12.10으로 확인했다 | 공통 사전 준비와 같음 |
 | OpenAI API 키 | `gpt-6.1-terra` 호출(Responses API). 키가 없으면 화면이 오류 한 줄만 그리고 멈춘다(Step 6, 직접 확인). 키 없이 따라 하려면 Step 7의 가짜 서버를 쓴다 | https://platform.openai.com/ 가입 후 발급 |
 | Spoonacular API 키(선택) | 레시피 검색·영양 분석. 없으면 두 도구가 오류 dict를 돌려줄 뿐 앱은 뜬다(Step 3). 무료 플랜은 하루 50포인트·초당 1요청(공식 가격 페이지, 2026-10-05 확인) | https://spoonacular.com/food-api 가입 후 발급 |
 | 인터넷 연결 | PyPI 설치, 그리고 앱이 OpenAI·Spoonacular·DuckDuckGo와 agno 익명 통계 서버(`os-api.agno.com`)에 접속하고, 브라우저로 열면 Streamlit의 사용 통계도 나간다(agno 통계는 Day 047 Step 5와 같은 사실이고 Step 7에서 다룬다. Streamlit 쪽은 Day 054와 Day 063이 확인했고 `--browser.gatherUsageStats false`로 끈다) | 별도 설치 없음 |
@@ -70,7 +70,7 @@ requests
 ddgs
 ```
 
-여섯 줄입니다. 원본이 f97d96c0에서 `agno`를 `>=3.1.2`로 올리고 `openai>=1.106.0`을 넣었고(agno 3.1.2의 `openai` extra와 같은 하한), 9898f1e7에서 `duckduckgo-search`를 `ddgs`로 바꿨습니다. 이 문서를 만든 2026-10-05에는 옛 `requirements.txt`(`agno>=2.2.10`, `duckduckgo-search`)로 **streamlit 1.65.0**, **agno 3.1.1**, duckduckgo-search 8.1.1 등이 받아졌습니다(직접 확인, Python 3.13.3). 문법은 통과합니다.
+여섯 줄입니다. 원본이 f97d96c0에서 `agno`를 `>=3.1.2`로 올리고 `openai>=1.106.0`을 넣었고(agno 3.1.2의 `openai` extra와 같은 하한), 9898f1e7에서 `duckduckgo-search`를 `ddgs`로 바꿨습니다. 2026-12-12에 지금의 `requirements.txt`로 새 환경에 설치하니 **streamlit 1.68.0**, **agno 3.3.3**, openai 3.67.0, ddgs 9.16.1 등이 받아졌습니다(직접 확인, Python 3.12.10). 이 문서를 처음 만든 2026-10-05에는 옛 `requirements.txt`(`agno>=2.2.10`, `duckduckgo-search`)로 streamlit 1.65.0, agno 3.1.1, duckduckgo-search 8.1.1 등이 받아졌습니다. 문법은 통과합니다.
 
 ```bash
 uv run --no-project python -m py_compile ai_recipe_meal_planning_agent.py && echo compiled
@@ -87,13 +87,13 @@ ImportError: `openai` not installed. Please install using `pip install openai`
 ImportError: `ddgs` not installed. Please install using `pip install ddgs`
 ```
 
-앞의 것은 agno의 모델 클래스가 OpenAI SDK를 따로 요구하는데 옛 `requirements.txt`에 `openai`가 없어서였고(agno 3.1.1 메타데이터의 `openai` extra, 소스로 확인), 뒤의 것은 `DuckDuckGoTools`가 상속하는 `WebSearchTools`(`agno/tools/websearch.py`)가 `ddgs`를 가져오는데 옛 requirements의 `duckduckgo-search`는 `duckduckgo_search`라는 다른 모듈을 제공해서였습니다(소스로 확인). 같은 원인을 Day 001 Step 1과 Day 038 Step 1이 이미 다뤘습니다. 지금의 `requirements.txt`는 두 패키지를 모두 담고 있으니 설치만으로 아래 import가 통과할 것입니다.
+앞의 것은 agno의 모델 클래스가 OpenAI SDK를 따로 요구하는데 옛 `requirements.txt`에 `openai`가 없어서였고(agno 3.1.1 메타데이터의 `openai` extra, 소스로 확인), 뒤의 것은 `DuckDuckGoTools`가 상속하는 `WebSearchTools`(`agno/tools/websearch.py`)가 `ddgs`를 가져오는데 옛 requirements의 `duckduckgo-search`는 `duckduckgo_search`라는 다른 모듈을 제공해서였습니다(소스로 확인). 같은 원인을 Day 001 Step 1과 Day 038 Step 1이 이미 다뤘습니다. 지금의 `requirements.txt`는 두 패키지를 모두 담고 있어 설치만으로 아래 import가 통과합니다.
 
 ```bash
 uv run --no-project python -c "from agno.models.openai import OpenAIResponses; from agno.tools.duckduckgo import DuckDuckGoTools; print('import ok')"
 ```
 
-(옛 설치에서는 `uv pip install openai ddgs`로 채운 뒤 openai 3.24.0과 ddgs 9.16.0이 받아졌고, 같은 줄이 `OpenAIChat`으로 `import ok`를 찍었습니다. 새 `requirements.txt`로는 설치해 보지 못했습니다.)
+(2026-12-12에 새 환경에서 이 줄이 `import ok`를 찍는 것을 직접 확인했습니다. 옛 설치에서는 `uv pip install openai ddgs`로 채운 뒤 같은 줄이 `OpenAIChat`으로 `import ok`를 찍었습니다.)
 
 ```
 import ok
@@ -125,7 +125,7 @@ SPOONACULAR_API_KEY = os.getenv("SPOONACULAR_API_KEY")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 ```
 
-`load_dotenv()`에 경로를 주지 않으면 python-dotenv는 **이 줄을 실행한 파일이 있는 폴더**에서 시작해 위쪽 폴더로 올라가며 처음 만나는 `.env`를 읽습니다(직접 확인: 스크립트로 돌리면 작업 폴더가 달라도 앱 폴더의 `.env`가 읽혔고, 앱 폴더에 없이 한 칸 위에만 두어도 읽혔습니다). 단 `python -c`나 대화형 셸처럼 파일 없이 실행하면 현재 작업 폴더에서 시작합니다(python-dotenv 1.2.4의 `find_dotenv`, 직접 확인). 상위 폴더에 다른 프로젝트의 `.env`가 있으면 그 키가 조용히 쓰인다는 뜻입니다. 셸에 이미 있는 환경변수는 `.env`가 덮어쓰지 않습니다(직접 확인). 두 상수는 값이 없으면 `None`이고, `OPENAI_API_KEY` 상수는 화면의 키 게이트(Step 6)만 씁니다 — 모델 호출의 인증은 agno의 `OpenAIResponses`가 환경변수를 직접 읽습니다(`agno/models/openai/responses.py`, 설치된 agno 2.3.2에서 `getenv("OPENAI_API_KEY")`를 확인했고 3.1.2는 읽어 보지 못했습니다. 옛 `OpenAIChat`은 3.1.1의 `chat.py`로 확인). `SPOONACULAR_API_KEY`는 두 Spoonacular 도구만 씁니다.
+`load_dotenv()`에 경로를 주지 않으면 python-dotenv는 **이 줄을 실행한 파일이 있는 폴더**에서 시작해 위쪽 폴더로 올라가며 처음 만나는 `.env`를 읽습니다(직접 확인: 스크립트로 돌리면 작업 폴더가 달라도 앱 폴더의 `.env`가 읽혔고, 앱 폴더에 없이 한 칸 위에만 두어도 읽혔습니다). 단 `python -c`나 대화형 셸처럼 파일 없이 실행하면 현재 작업 폴더에서 시작합니다(python-dotenv 1.2.4의 `find_dotenv`, 직접 확인). 상위 폴더에 다른 프로젝트의 `.env`가 있으면 그 키가 조용히 쓰인다는 뜻입니다. 셸에 이미 있는 환경변수는 `.env`가 덮어쓰지 않습니다(직접 확인). 두 상수는 값이 없으면 `None`이고, `OPENAI_API_KEY` 상수는 화면의 키 게이트(Step 6)만 씁니다 — 모델 호출의 인증은 agno의 `OpenAIResponses`가 환경변수를 직접 읽습니다(`agno/models/openai/responses.py`의 `_get_client_params`가 `api_key`가 비어 있으면 `getenv("OPENAI_API_KEY")`를 부르는 것을 설치된 agno 3.3.3 소스로 확인). `SPOONACULAR_API_KEY`는 두 Spoonacular 도구만 씁니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
@@ -429,7 +429,7 @@ days=14 요청: 7일치만 나열, days 필드 = 7
 첫 안내 문구: ⚠️ Consider adding healthy snacks to meet calorie needs
 ```
 
-vegetarian 식단에는 메뉴 21개 가운데 닭이나 연어가 하나도 없고, `vegan`과 `keto`는 같은 오류 dict를 받습니다. 14일을 달라 해도 7일치가 나오고 `days` 필드도 7입니다. 이 출력은 위 코드에서 따라 나오는 값입니다(옛 코드에서는 vegetarian 식단 21개 중 6개가 닭이나 연어였고, 시드를 2만 번 바꿔도 닭·연어 없는 식단이 나오지 않았으며, 14일 요청은 `days` 필드가 14로 남았습니다. 모두 직접 확인한 옛 결과입니다). 새 코드로 스크립트를 돌려 보지는 못했습니다.
+vegetarian 식단에는 메뉴 21개 가운데 닭이나 연어가 하나도 없고, `vegan`과 `keto`는 같은 오류 dict를 받습니다. 14일을 달라 해도 7일치가 나오고 `days` 필드도 7입니다. 이 출력은 2026-12-12에 새 코드로 직접 돌려 얻은 것입니다(옛 코드에서는 vegetarian 식단 21개 중 6개가 닭이나 연어였고, 시드를 2만 번 바꿔도 닭·연어 없는 식단이 나오지 않았으며, 14일 요청은 `days` 필드가 14로 남았습니다. 이 셋은 직접 확인한 옛 결과로 이번에 다시 재지 않았습니다).
 
 ### Step 5. 에이전트 조립 — `create_agent`
 
@@ -607,21 +607,23 @@ uv run --no-project python ui_check.py
 
 **목적.** 키 없이 가짜 모델 서버로 질문 한 건을 끝까지 돌려 도구 호출 루프와 요청 본문을 보고, 이어 묻기 문제를 재현하고, 앱을 띄우는 명령과 agno 통계를 확인합니다.
 
-**할 일.** 주의: 이 Step의 가짜 서버와 출력은 앱이 `gpt-5-mini`를 Chat Completions(`/v1/chat/completions`, 본문의 `messages`)로 부르던 때의 것입니다. 원본이 f97d96c0에서 `OpenAIResponses`와 `gpt-6.1-terra`로 옮겨 지금 앱은 `/v1/responses`를 부르고 본문에 `messages` 대신 Responses 형식의 `input`이 오므로, 아래 서버는 그대로는 요청을 처리하지 못하고 응답도 Responses 형식이어야 합니다. 서버를 그렇게 고쳐 다시 돌려 보지는 못해서 아래 서버 코드, `roles`·`tools` 출력과 이어 묻기 실험의 결과는 옛 요청 기준 그대로 둡니다. 먼저 가짜 서버입니다. 진짜 API처럼 연결을 재사용하는(HTTP/1.1 keep-alive) 서버로, 무슨 질문이든 `estimate_costs`를 부르라고 답하고 도구 결과를 받으면 최종 답을 돌려줍니다. `fake_openai.py`로 저장해 한 터미널에서 띄워 둡니다.
+**할 일.** 먼저 가짜 서버입니다. 앱이 `OpenAIResponses`로 부르는 `/v1/responses`의 요청과 응답 형식을 따릅니다. 요청 본문에는 `messages` 대신 `input` 항목 목록이 오고, 응답은 `output` 항목 목록입니다. 도구 호출은 `function_call` 항목, 최종 답은 `message` 항목입니다. 응답 모양은 설치된 openai SDK의 `Response` 모델과 agno `OpenAIResponses`가 읽는 필드를 소스로 보고 맞췄습니다. 모델 id가 `gpt-6`으로 시작하면 agno가 추론 모델로 보고 도구 결과를 보내는 둘째 요청에 앞 대화를 다시 싣지 않고 `previous_response_id`로 앞 응답을 가리킵니다(agno 3.3.3 `responses.py`, 소스로 확인). 진짜 API처럼 연결을 재사용하는(HTTP/1.1 keep-alive) 서버로, 무슨 질문이든 `estimate_costs`를 부르라고 답하고 도구 결과를 받으면 최종 답을 돌려줍니다. `fake_openai.py`로 저장해 한 터미널에서 띄워 둡니다. 포트는 인자로 바꿀 수 있고 기본은 47952입니다.
 
 ```python
 import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 47952
 
 
-def completion(message, finish_reason):
+def response(output):
+    # Responses API 응답: 최종 답변이면 message 항목, 도구 호출이면 function_call 항목을 output 에 담는다
     return {
-        "id": "chatcmpl-fake", "object": "chat.completion", "created": 0, "model": "gpt-5-mini",
-        "choices": [{"index": 0, "message": message, "finish_reason": finish_reason}],
-        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+        "id": "resp_fake", "object": "response", "created_at": 0, "status": "completed", "model": "gpt-6.1-terra",
+        "output": output, "parallel_tool_calls": True, "tool_choice": "auto", "tools": [],
+        "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2,
+                  "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}},
     }
 
 
@@ -633,17 +635,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        roles = [m["role"] for m in body["messages"]]
-        print("요청 roles =", roles, "| tools =", len(body.get("tools", [])), flush=True)
-        if roles[-1] == "tool":
-            print("  tool 메시지 =", body["messages"][-1]["content"][:70], flush=True)
-            message, reason = {"role": "assistant", "content": "가짜 모델의 최종 답변"}, "stop"
+        items = body["input"]  # Responses API는 messages 대신 input 항목 목록을 받는다
+        kinds = [i.get("role") or i.get("type") for i in items]
+        print("요청 path =", self.path, "| input =", kinds, "| tools =", len(body.get("tools", [])),
+              "| previous_response_id =", body.get("previous_response_id"), flush=True)
+        if kinds[-1] == "function_call_output":
+            print("  도구 결과 =", items[-1]["output"][:70], flush=True)
+            output = [{"type": "message", "id": "msg_1", "role": "assistant", "status": "completed",
+                       "content": [{"type": "output_text", "text": "가짜 모델의 최종 답변", "annotations": []}]}]
         else:
             args = {"ingredients": ["pasta", "tomatoes", "cheese", "basil"], "servings": 4}
-            call = {"id": "call_1", "type": "function",
-                    "function": {"name": "estimate_costs", "arguments": json.dumps(args)}}
-            message, reason = {"role": "assistant", "content": None, "tool_calls": [call]}, "tool_calls"
-        data = json.dumps(completion(message, reason)).encode()
+            output = [{"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "estimate_costs",
+                       "status": "completed", "arguments": json.dumps(args)}]
+        data = json.dumps(response(output)).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
@@ -684,11 +688,11 @@ asyncio.run(main())
 ```
 
 ```bash
-OPENAI_API_KEY=sk-fake OPENAI_BASE_URL=http://127.0.0.1:8765/v1 AGNO_TELEMETRY=false uv run --no-project python ask_agent.py
+OPENAI_API_KEY=sk-fake OPENAI_BASE_URL=http://127.0.0.1:47952/v1 AGNO_TELEMETRY=false uv run --no-project python ask_agent.py
 ```
 
 ```powershell
-$env:OPENAI_API_KEY="sk-fake"; $env:OPENAI_BASE_URL="http://127.0.0.1:8765/v1"; $env:AGNO_TELEMETRY="false"
+$env:OPENAI_API_KEY="sk-fake"; $env:OPENAI_BASE_URL="http://127.0.0.1:47952/v1"; $env:AGNO_TELEMETRY="false"
 uv run --no-project python ask_agent.py
 ```
 
@@ -704,15 +708,15 @@ uv run --no-project python ask_agent.py
 가짜 서버 터미널에는 다음이 찍힙니다.
 
 ```
-요청 roles = ['developer', 'user'] | tools = 6
-요청 roles = ['developer', 'user', 'assistant', 'tool'] | tools = 6
-  tool 메시지 = {'total_cost': 15.96, 'cost_per_serving': 3.99, 'servings': 4, 'breakd
-요청 roles = ['developer', 'user'] | tools = 6
-요청 roles = ['developer', 'user', 'assistant', 'tool'] | tools = 6
-  tool 메시지 = {'total_cost': 15.96, 'cost_per_serving': 3.99, 'servings': 4, 'breakd
+요청 path = /v1/responses | input = ['developer', 'user'] | tools = 6 | previous_response_id = None
+요청 path = /v1/responses | input = ['function_call_output'] | tools = 6 | previous_response_id = resp_fake
+  도구 결과 = {'total_cost': 15.96, 'cost_per_serving': 3.99, 'servings': 4, 'breakd
+요청 path = /v1/responses | input = ['developer', 'user'] | tools = 6 | previous_response_id = None
+요청 path = /v1/responses | input = ['function_call_output'] | tools = 6 | previous_response_id = resp_fake
+  도구 결과 = {'total_cost': 15.96, 'cost_per_serving': 3.99, 'servings': 4, 'breakd
 ```
 
-질문 한 건에 모델 요청이 두 번 갑니다. 첫 요청은 `developer` 지시문과 질문, 도구 여섯 개이고, 모델이 `estimate_costs`를 부르라고 답하면 agno가 **내 컴퓨터에서** 그 함수를 실행해(15.96, Step 4의 값) 결과를 `tool` 메시지로 붙여 다시 보냅니다. 도구 결과는 JSON이 아니라 파이썬 dict의 문자열이라 작은따옴표로 갑니다. 그리고 둘째 질문 "What did I ask you first?"의 첫 요청에도 역할은 `developer`와 `user`뿐입니다. 첫 질문이 모델에 가지 않았으니 앱은 대화를 기억하지 못합니다.
+질문 한 건에 모델 요청이 두 번 갑니다. 첫 요청은 `developer` 지시문과 질문, 도구 여섯 개이고, 모델이 `estimate_costs`를 부르라고 답하면 agno가 **내 컴퓨터에서** 그 함수를 실행해(15.96, Step 4의 값) 결과를 `function_call_output` 항목으로 담아 `previous_response_id`와 함께 다시 보냅니다. 이 둘째 요청은 앞 대화를 다시 싣지 않고 id만 가리키며(진짜 OpenAI는 저장된 응답을 그 id로 찾습니다), 이 가짜 서버는 응답을 저장하지 않고 id만 찍어 줍니다. 도구 결과는 JSON이 아니라 파이썬 dict의 문자열이라 작은따옴표로 갑니다. 그리고 둘째 질문 "What did I ask you first?"의 첫 요청에도 `input`은 `developer`와 `user`뿐이고 `previous_response_id`도 없습니다. 첫 질문이 모델에 가지 않았으니 앱은 대화를 기억하지 못합니다.
 
 이제 이어 묻기를 재현합니다. 아래 스크립트를 `two_loops.py`로 저장합니다. 앱이 하는 방식 그대로 턴마다 새 이벤트 루프를 만들어 질문을 보내고 질문마다 8초 제한을 겁니다. 첫 질문 뒤 6초를 쉬고 둘째를 보낸 다음, 바로 이어서 셋째를 보냅니다.
 
@@ -743,7 +747,7 @@ print("바로 이어서 3번째 질문:", turn("hello once more"))
 ```
 
 ```bash
-OPENAI_API_KEY=sk-fake OPENAI_BASE_URL=http://127.0.0.1:8765/v1 AGNO_TELEMETRY=false uv run --no-project python two_loops.py
+OPENAI_API_KEY=sk-fake OPENAI_BASE_URL=http://127.0.0.1:47952/v1 AGNO_TELEMETRY=false uv run --no-project python two_loops.py
 ```
 
 ```powershell
@@ -758,7 +762,7 @@ uv run --no-project python two_loops.py
 바로 이어서 3번째 질문: 8초가 지나도 답이 오지 않았다
 ```
 
-6초 쉰 뒤의 둘째 질문은 답이 왔고, 바로 이어 보낸 셋째 질문만 답이 오지 않았습니다. 원인은 연결 재사용 쪽으로 좁혀졌습니다. 연결을 매번 닫는 HTTP/1.0 서버로 같은 실험을 하거나 같은 이벤트 루프를 계속 쓰면 셋째도 답이 옵니다(직접 확인). 멈춘 순간 대기 중인 태스크는 `httpcore2` 2.13.1의 요청 본문 전송에서 `anyio` 4.15.1의 `send`를 기다리고 있었고, openai 3.24.0 연결 풀이 유휴 연결을 보관하는 시간은 5.0초입니다(`keepalive_expiry`, 직접 확인). 둘째 질문이 만든 연결을 5초 안에 셋째 질문이 재사용하는데, 그 연결을 만든 루프와 지금 루프가 달라 쓰기가 끝나지 않는 것으로 보입니다. 이 멈춤은 영원하지 않습니다. SDK의 기본 제한시간은 600초이고 기본 재시도는 2회인데(openai 3.24.0의 `openai/_constants.py`, 소스로 확인), 제한시간을 3초로 줄여 보니 3.4초 만에 답이 왔습니다(직접 확인). 기본값이면 약 10분 뒤에 답이 올 것입니다(600초는 기다려 보지 않았습니다). `AppTest`로 앱을 이어 돌려도 0.5초 간격이면 90초가 지나도 둘째 턴이 끝나지 않았고 6.5초 간격이면 바로 끝났습니다(직접 확인). 실제 OpenAI 서버가 5초보다 먼저 연결을 닫으면 생기지 않을 수 있는데, 이 문서는 실제 서버에서 확인하지 못했습니다.
+6초 쉰 뒤의 둘째 질문은 답이 왔고, 바로 이어 보낸 셋째 질문만 답이 오지 않았습니다. 원인은 연결 재사용 쪽으로 좁혀졌습니다. 연결을 매번 닫는 HTTP/1.0 서버로 같은 실험을 하거나 같은 이벤트 루프를 계속 쓰면 셋째도 답이 옵니다(직접 확인). 이 결과는 2026-12-12에 Responses 형식으로 바꾼 가짜 서버(openai 3.67.0, httpcore2 2.18.1, anyio 4.16.0)에서 다시 같게 나왔습니다. 유휴 연결을 보관하는 시간은 `httpx2`의 `Limits.keepalive_expiry` 기본값 5.0초이고(소스로 확인), 멈춘 순간 대기 중인 태스크가 무엇을 기다렸는지는 옛 버전(openai 3.24.0, httpcore2 2.13.1, anyio 4.15.1)에서만 보았고 이번에는 다시 보지 않았습니다(그때는 요청 본문 전송에서 `anyio`의 `send`를 기다리고 있었습니다). 둘째 질문이 만든 연결을 5초 안에 셋째 질문이 재사용하는데, 그 연결을 만든 루프와 지금 루프가 달라 쓰기가 끝나지 않는 것으로 보입니다. 이 멈춤은 영원하지 않습니다. SDK의 기본 제한시간은 600초이고 기본 재시도는 2회인데(openai 3.67.0의 `openai/_constants.py`, 소스로 확인), 모델에 `timeout=3`을 주고 같은 순서로 돌려 보니 셋째 질문이 3.5초 만에 답을 받았습니다(직접 확인, 2026-12-12). 기본값이면 약 10분 뒤에 답이 올 것입니다(600초는 기다려 보지 않았습니다). `AppTest`로 앱을 이어 돌려도 0.5초 간격이면 90초가 지나도 둘째 턴이 끝나지 않았고 6.5초 간격이면 바로 끝났습니다(옛 버전에서 직접 확인, 이번에는 다시 재지 않았습니다). 실제 OpenAI 서버가 5초보다 먼저 연결을 닫으면 생기지 않을 수 있는데, 이 문서는 실제 서버에서 확인하지 못했습니다.
 
 앱을 띄우는 명령은 다음 한 줄이고 브라우저에서 `http://localhost:8501`을 엽니다. 위 가짜 서버를 켜 둔 채 위의 환경변수 세 개를 걸고 같은 명령을 실행하면 키 없이 브라우저에서 질문해 볼 수 있습니다.
 
@@ -766,17 +770,17 @@ uv run --no-project python two_loops.py
 uv run --no-project streamlit run ai_recipe_meal_planning_agent.py
 ```
 
-화면 없이 서버가 뜨는지만 보려면 `--server.headless true --server.address localhost`를 붙입니다(주소를 지정하지 않고 headless로 띄우면 Streamlit이 외부 IP를 알아내려고 요청을 보낸다는 Day 086 Step 7의 확인과 같은 이유입니다). 임의의 높은 포트(58115)로 직접 확인했더니 Streamlit 1.65.0에서 `/_stcore/health`가 `200 ok`를 돌려주었고, 나가려는 요청을 기록만 하는 프록시를 걸어도 아무 기록이 남지 않았습니다. 서버만 띄운 경우의 이야기이고, 브라우저로 열면 Streamlit이 사용 통계를 내보냅니다(Day 054와 Day 063이 확인했습니다). 콘솔 첫 줄 `Collecting usage statistics…`는 `~/.streamlit/credentials.toml`이 없는 PC에서 `browser.gatherUsageStats`를 따로 정하지 않았을 때만 나옵니다(Streamlit 1.65.0의 `streamlit/runtime/credentials.py`로 확인했고, 그 파일을 두고 띄우면 줄이 빠지는 것도 직접 확인했습니다). 끄려면 `--browser.gatherUsageStats false`를 더합니다.
+화면 없이 서버가 뜨는지만 보려면 `--server.headless true --server.address localhost`를 붙입니다(주소를 지정하지 않고 headless로 띄우면 Streamlit이 외부 IP를 알아내려고 요청을 보낸다는 Day 086 Step 7의 확인과 같은 이유입니다). 높은 포트(47954)로 직접 확인했더니 Streamlit 1.68.0에서 `/_stcore/health`가 `200 ok`를 돌려주었습니다(2026-12-12). 2026-10-05(Streamlit 1.65.0)에는 나가려는 요청을 기록만 하는 프록시를 걸어도 아무 기록이 남지 않았는데, 이번 확인은 바깥 접속을 막는 상자 안에서 돌려 그 프록시 실험은 다시 하지 않았습니다. 서버만 띄운 경우의 이야기이고, 브라우저로 열면 Streamlit이 사용 통계를 내보냅니다(Day 054와 Day 063이 확인했습니다). 콘솔 첫 줄 `Collecting usage statistics…`는 `~/.streamlit/credentials.toml`이 없는 PC에서 `browser.gatherUsageStats`를 따로 정하지 않았을 때만 나옵니다(Streamlit 1.65.0의 `streamlit/runtime/credentials.py`로 확인했고, 그 파일을 두고 띄우면 줄이 빠지는 것도 직접 확인했습니다). 끄려면 `--browser.gatherUsageStats false`를 더합니다.
 
-agno의 익명 사용 통계는 Day 047 Step 5가 이미 다뤘습니다. `agent.run()`이 성공할 때마다 실행 메타데이터를 보내고 `AGNO_TELEMETRY=false`로 끈다는 것인데, 이 앱이 쓰는 `arun()`도 같은 경로입니다(agno 3.1.1의 `agno/agent/_run.py`로 확인: 비동기 실행 끝에서 `alog_agent_telemetry`가 불립니다). 이 호출은 이벤트를 큐에 넣고 바로 돌아오며 실제 POST는 `agno-telemetry` 데몬 스레드가 따로 보냅니다(`agno/api/api.py`, 소스로 확인). 통계 주소를 내 컴퓨터의 수신기로 바꿔 돌려 보니 성공한 `arun`마다 `POST /telemetry/runs`가 한 건씩 왔고, 401로 실패한 실행과 `AGNO_TELEMETRY=false`인 실행에서는 오지 않았습니다. 본문은 `agent_id`, 모델 provider·이름·id, `has_tools` 같은 구성 정보이고 질문·답변은 없었습니다(직접 확인). 기본 주소는 `https://os-api.agno.com`이고(`agno/api/settings.py`, 소스로 확인), 요청을 거절하는 프록시를 걸자 `CONNECT os-api.agno.com:443` 한 건이 도착했습니다(직접 확인, 아무것도 나가지 않았습니다).
+agno의 익명 사용 통계는 Day 047 Step 5가 이미 다뤘습니다. `agent.run()`이 성공할 때마다 실행 메타데이터를 보내고 `AGNO_TELEMETRY=false`로 끈다는 것인데, 이 앱이 쓰는 `arun()`도 같은 경로입니다(agno 3.3.3의 `agno/agent/_run.py`로 확인: 비동기 실행 끝에서 `alog_agent_telemetry`가 불립니다). 이 호출은 이벤트를 큐에 넣고 바로 돌아오며 실제 POST는 `agno-telemetry` 데몬 스레드가 따로 보냅니다(`agno/api/api.py`, 소스로 확인). (이어지는 수신기 실험은 2026-10-05의 agno 3.1.1에서 한 것이고 이번에는 다시 재지 않았습니다.) 통계 주소를 내 컴퓨터의 수신기로 바꿔 돌려 보니 성공한 `arun`마다 `POST /telemetry/runs`가 한 건씩 왔고, 401로 실패한 실행과 `AGNO_TELEMETRY=false`인 실행에서는 오지 않았습니다. 본문은 `agent_id`, 모델 provider·이름·id, `has_tools` 같은 구성 정보이고 질문·답변은 없었습니다(직접 확인). 기본 주소는 `https://os-api.agno.com`이고(`agno/api/settings.py`, 소스로 확인), 요청을 거절하는 프록시를 걸자 `CONNECT os-api.agno.com:443` 한 건이 도착했습니다(직접 확인, 아무것도 나가지 않았습니다).
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
-**확인.** `ask_agent.py`의 출력과 가짜 서버의 역할 목록이 위와 같은지, `two_loops.py`에서 셋째 질문만 답이 오지 않는지 봅니다. 끝나면 가짜 서버를 `Ctrl+C`로 끄고 PowerShell이라면 환경변수를 지웁니다.
+**확인.** `ask_agent.py`의 출력과 가짜 서버의 `input` 목록이 위와 같은지, `two_loops.py`에서 셋째 질문만 답이 오지 않는지 봅니다. 끝나면 가짜 서버를 `Ctrl+C`로 끄고 PowerShell이라면 환경변수를 지웁니다.
 
 ## 요청 한 건이 흐르는 과정
 
-사용자가 "닭고기로 만들 수 있는 건강한 저녁"을 물었고 모델이 `search_recipes`를 한 번만 고르는 경우의 예입니다. 첫 그림에서 질문은 `chat_input`으로 들어와 화면이 메시지 목록에 붙이고 질문 말풍선을 그린 뒤, 세션에서 꺼낸 에이전트의 `arun`을 새 이벤트 루프에서 부릅니다. 에이전트는 지시문·질문·도구 스키마 여섯 개를 모델에 보내고, 모델은 도구를 부르라는 `tool_calls`로 답합니다.
+사용자가 "닭고기로 만들 수 있는 건강한 저녁"을 물었고 모델이 `search_recipes`를 한 번만 고르는 경우의 예입니다. 첫 그림에서 질문은 `chat_input`으로 들어와 화면이 메시지 목록에 붙이고 질문 말풍선을 그린 뒤, 세션에서 꺼낸 에이전트의 `arun`을 새 이벤트 루프에서 부릅니다. 에이전트는 지시문·질문·도구 스키마 여섯 개를 모델에 보내고, 모델은 도구를 부르라는 `function_call` 항목으로 답합니다.
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
@@ -784,7 +788,7 @@ agno의 익명 사용 통계는 Day 047 Step 5가 이미 다뤘습니다. `agent
 
 ![2: 레시피 검색 도구의 Spoonacular 호출](diagrams/extra-search.svg)
 
-셋째 그림에서 에이전트는 결과를 `tool` 메시지로 모델에 다시 보내 최종 답변을 받고, 성공한 실행이므로 통계 이벤트를 큐에 넣은 뒤(실제 POST는 agno의 데몬 스레드가 따로 보냅니다, Day 047 Step 5) 화면에 답변을 넘깁니다. 화면은 답변을 말풍선으로 그린 뒤 메시지 목록에 붙입니다. 모델이 다른 도구를 골랐다면 둘째 그림이 달라집니다. 영양 분석은 `complexSearch` 한 번, 비용·식단은 외부 호출 없는 로컬 계산, 웹 검색은 DuckDuckGo 검색이 됩니다.
+셋째 그림에서 에이전트는 결과를 `function_call_output` 항목으로 모델에 다시 보내 최종 답변을 받고, 성공한 실행이므로 통계 이벤트를 큐에 넣은 뒤(실제 POST는 agno의 데몬 스레드가 따로 보냅니다, Day 047 Step 5) 화면에 답변을 넘깁니다. 화면은 답변을 말풍선으로 그린 뒤 메시지 목록에 붙입니다. 모델이 다른 도구를 골랐다면 둘째 그림이 달라집니다. 영양 분석은 `complexSearch` 한 번, 비용·식단은 외부 호출 없는 로컬 계산, 웹 검색은 DuckDuckGo 검색이 됩니다.
 
 ![3: 최종 답변과 화면 갱신](diagrams/extra-reply.svg)
 
@@ -796,7 +800,7 @@ agno의 익명 사용 통계는 Day 047 Step 5가 이미 다뤘습니다. `agent
 - [ ] `check_local_tools.py`로 느슨한 이름 맞춤, vegetarian 식단에 닭·연어가 없는 것, vegan·keto가 오류 dict를 받는 것, 7일 제한을 확인했다
 - [ ] `check_agent.py`로 도구 5개·함수 6개와 `add_history_to_context=False`, 도구 스키마를 확인했다
 - [ ] `ui_check.py`로 키 없는 화면(오류 한 줄, 입력창 없음)과 키 있는 화면을 확인했다
-- [ ] 가짜 서버로 `ask_agent.py`를 돌려 요청이 두 번이고 `tool` 메시지가 붙으며, 둘째 질문에 이력이 없는 것을 확인했다
+- [ ] 가짜 서버로 `ask_agent.py`를 돌려 요청이 두 번이고 둘째 요청에 `function_call_output`이 붙으며, 둘째 질문에 이력이 없는 것을 확인했다
 - [ ] `two_loops.py`로 6초 쉰 뒤의 둘째 질문은 답이 오고 바로 이어 보낸 셋째 질문만 답이 오지 않는 것을 확인했다
 - [ ] 확인이 끝나 가짜 서버를 끄고 환경변수(`OPENAI_API_KEY`·`OPENAI_BASE_URL`·`AGNO_TELEMETRY`)를 지웠다
 - [ ] (키가 있다면) 앱을 띄워 실제 질문을 하나 보내고 터미널의 DEBUG 로그에서 도구 호출을 확인했다
