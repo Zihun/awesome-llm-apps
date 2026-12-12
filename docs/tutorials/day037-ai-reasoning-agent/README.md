@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-이 폴더는 이 시리즈에서 가장 작습니다 — 파이썬 코드가 두 파일에 걸쳐 31줄뿐입니다(`reasoning_agent.py` 19줄, `local_ai_reasoning_agent.py` 12줄. 편집기·GitHub 기준 개행 보정 값이고, 두 파일 다 마지막 줄에 개행이 없어 `wc -l`은 각각 하나씩 적게 셉니다 — 직접 확인). 두 파일은 사실 같은 아이디어입니다: `agno`의 `Agent`에 채팅 모델 하나를 물려 실행하는 것. 다른 것은 그 모델이 어디서 도는가뿐입니다. `reasoning_agent.py`는 OpenAI의 호스팅 모델(`gpt-4o-mini` 일반 에이전트와 `gpt-4o` + 추론 옵션 에이전트)을 나란히 비교하고, `local_ai_reasoning_agent.py`는 API 키 없이 **독자 자신의 기계**에서 도는 Ollama의 `qwq:32b`를 씁니다. `requirements.txt`는 단 네 줄(`agno`, `ollama`, `fastapi`, `uvicorn`)인데, 31줄짜리 코드 어디에도 `fastapi`나 `uvicorn`을 직접 import하는 줄은 없습니다(Step 5에서 grep으로 확인) — 죽은 의존성처럼 보이지만 그렇지 않습니다. 그리고 이 문서를 준비하며 실제로 설치해 실행해 보니, 두 파일 다 지금 받아지는 agno(무버전고정 기준 3.0.10)에서는 그대로 동작하지 않았습니다: `reasoning_agent.py`는 `Agent(..., reasoning=True, ...)`가 `TypeError`로 즉시 멈추고(그 불리언 플래그가 사라졌습니다), `local_ai_reasoning_agent.py`는 `from agno.playground import ...`부터 `ModuleNotFoundError`가 납니다(그 모듈 자체가 없어졌습니다). 51줄짜리 원본 README가 코드 31줄보다 긴 이유를 그대로 믿는 대신, 이 문서는 그 코드가 지금도 설명대로 동작하는지부터 확인합니다 — 두 경로가 정확히 어디서 멈추는지, 무엇으로 바뀌었는지, 그리고 로컬 모델을 실제로 받으면 디스크와 메모리에 무엇이 드는지까지가 오늘의 범위입니다.
+이 폴더는 이 시리즈에서 가장 작습니다 — 파이썬 코드가 두 파일에 걸쳐 31줄뿐입니다(`reasoning_agent.py` 19줄, `local_ai_reasoning_agent.py` 12줄. 편집기·GitHub 기준 개행 보정 값이고, 두 파일 다 마지막 줄에 개행이 없어 `wc -l`은 각각 하나씩 적게 셉니다 — 직접 확인). 두 파일은 사실 같은 아이디어입니다: `agno`의 `Agent`에 채팅 모델 하나를 물려 실행하는 것. 다른 것은 그 모델이 어디서 도는가뿐입니다. `reasoning_agent.py`는 OpenAI의 호스팅 모델(`gpt-4o-mini` 일반 에이전트와 `gpt-4o` + 추론 옵션 에이전트)을 나란히 비교하고, `local_ai_reasoning_agent.py`는 API 키 없이 **독자 자신의 기계**에서 도는 Ollama의 `qwq:32b`를 씁니다. `requirements.txt`는 다섯 줄(`agno`, `ollama`, `fastapi`, `uvicorn`, 그리고 원본이 fca51f9c에서 `reasoning_agent.py`가 직접 import하는 `rich`를 명시하려고 더한 줄)인데, 31줄짜리 코드 어디에도 `fastapi`나 `uvicorn`을 직접 import하는 줄은 없습니다(Step 5에서 grep으로 확인) — 죽은 의존성처럼 보이지만 그렇지 않습니다. 그리고 이 문서를 준비하며 실제로 설치해 실행해 보니, 두 파일 다 지금 받아지는 agno(무버전고정 기준 3.0.10)에서는 그대로 동작하지 않았습니다: `reasoning_agent.py`는 `Agent(..., reasoning=True, ...)`가 `TypeError`로 즉시 멈추고(그 불리언 플래그가 사라졌습니다), `local_ai_reasoning_agent.py`는 `from agno.playground import ...`부터 `ModuleNotFoundError`가 납니다(그 모듈 자체가 없어졌습니다). 51줄짜리 원본 README가 코드 31줄보다 긴 이유를 그대로 믿는 대신, 이 문서는 그 코드가 지금도 설명대로 동작하는지부터 확인합니다 — 두 경로가 정확히 어디서 멈추는지, 무엇으로 바뀌었는지, 그리고 로컬 모델을 실제로 받으면 디스크와 메모리에 무엇이 드는지까지가 오늘의 범위입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -22,7 +22,7 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | CLI로 `reasoning_agent.py` 실행, 또는 브라우저로 로컬 웹 UI 접속 | 코드 없음 |
-| `requirements.txt` | agno·ollama·fastapi·uvicorn 네 줄 — 실제로는 이것만으로 모자람(Step 1) | `starter_ai_agents/ai_reasoning_agent/requirements.txt:1-4` |
+| `requirements.txt` | agno·ollama·fastapi·uvicorn·rich 다섯 줄 — 실제로는 이것만으로 모자람(Step 1) | `starter_ai_agents/ai_reasoning_agent/requirements.txt:1-5` |
 | 추론 비교 스크립트 (`reasoning_agent.py`) | 일반 에이전트(`gpt-4o-mini`)와 추론 에이전트(`gpt-4o`)의 응답을 나란히 비교 | `starter_ai_agents/ai_reasoning_agent/reasoning_agent.py:1-19` |
 | OpenAI API | `gpt-4o-mini`·`gpt-4o` 채팅 완성 수행 | 코드 없음 (외부 서비스) |
 | Playground 웹 서버 (`local_ai_reasoning_agent.py`) | 로컬 Ollama 에이전트를 감싸 브라우저로 서빙 — 이 이름 자체가 agno 3.0.10에서는 사라짐(Step 3) | `starter_ai_agents/ai_reasoning_agent/local_ai_reasoning_agent.py:1-12` |
@@ -30,7 +30,7 @@
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — `requirements.txt` 네 줄로는 모자란다
+### Step 1. 환경 만들기 — `requirements.txt` 다섯 줄로도 모자란다
 
 **목적.** 격리된 가상환경에 이 앱의 의존성을 설치하고, 두 스크립트가 실제로 무엇을 더 요구하는지 직접 확인합니다.
 
@@ -46,16 +46,17 @@ uv pip install -r requirements.txt
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-`starter_ai_agents/ai_reasoning_agent/requirements.txt:1-4`
+`starter_ai_agents/ai_reasoning_agent/requirements.txt:1-5`
 
 ```text
 agno
 ollama
 fastapi
 uvicorn
+rich
 ```
 
-(4줄, 마지막 줄에 개행이 없어 `wc -l`은 3으로 셉니다.) 이 문서를 작성하며 설치했을 때는 **agno 3.0.10**, **ollama(파이썬 클라이언트) 0.6.2**, **fastapi 0.141.1**, **uvicorn 0.53.0**이 받아졌습니다(직접 확인 — 넷 다 버전 고정이 없어 2026-09-22 기준 최신입니다). `py_compile`은 둘 다 통과합니다.
+(5줄, 마지막 줄까지 개행이 있어 `wc -l`도 5입니다. 이 문서를 쓸 때는 `rich` 줄이 없는 4줄이었고 마지막 줄에 개행이 없어 `wc -l`이 3이었습니다.) 이 문서를 작성하며 설치했을 때는 **agno 3.0.10**, **ollama(파이썬 클라이언트) 0.6.2**, **fastapi 0.141.1**, **uvicorn 0.53.0**이 받아졌습니다(직접 확인 — 넷 다 버전 고정이 없어 2026-09-22 기준 최신입니다). `py_compile`은 둘 다 통과합니다.
 
 ```bash
 uv run --no-project python -m py_compile reasoning_agent.py local_ai_reasoning_agent.py && echo compiled
@@ -83,7 +84,7 @@ uv run --no-project python -c "from agno.agent import Agent; from agno.models.ol
 ImportError: `openai` not installed. Please install using `pip install openai`
 ```
 
-같은 오류입니다. agno 3.0.10의 `agno.models.ollama` 패키지는 `Ollama` 클래스만이 아니라 `OllamaResponses`(Ollama의 OpenAI 호환 `/v1/responses` 엔드포인트용 클래스)도 함께 import하는데, 이 클래스가 `agno.models.openai.open_responses`를 거쳐 결국 `openai` 패키지를 요구합니다(소스로 확인, agno 3.0.10의 `agno/models/ollama/__init__.py`와 `agno/models/ollama/responses.py`) — `local_ai_reasoning_agent.py`는 `Ollama`만 쓰고 `OllamaResponses`는 쓰지 않는데도, 패키지 초기화 자체가 이를 강제합니다. `requirements.txt` 네 줄에는 `openai`가 없고, agno 자신도 `openai`를 필수가 아니라 선택 extra로만 선언해 두어(직접 확인 아래) 자동으로 딸려오지 않습니다.
+같은 오류입니다. agno 3.0.10의 `agno.models.ollama` 패키지는 `Ollama` 클래스만이 아니라 `OllamaResponses`(Ollama의 OpenAI 호환 `/v1/responses` 엔드포인트용 클래스)도 함께 import하는데, 이 클래스가 `agno.models.openai.open_responses`를 거쳐 결국 `openai` 패키지를 요구합니다(소스로 확인, agno 3.0.10의 `agno/models/ollama/__init__.py`와 `agno/models/ollama/responses.py`) — `local_ai_reasoning_agent.py`는 `Ollama`만 쓰고 `OllamaResponses`는 쓰지 않는데도, 패키지 초기화 자체가 이를 강제합니다. `requirements.txt`에는 `openai`가 없고, agno 자신도 `openai`를 필수가 아니라 선택 extra로만 선언해 두어(직접 확인 아래) 자동으로 딸려오지 않습니다.
 
 ```bash
 uv run --no-project python -c "
