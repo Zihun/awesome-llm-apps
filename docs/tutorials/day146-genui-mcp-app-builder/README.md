@@ -1,6 +1,6 @@
 # Day 146 · 🛠️ AI MCP App Builder
 
-> 볼륨 12 🖼️ Generative UI · 난이도 ★★★ · 예상 소요 250분(원본은 추적 파일 21,782줄이지만 코드는 7,275줄이고 이 문서는 요청 경로 하나만 따라갑니다. 그래도 서드파티 패키지 열한 개를 받아 해시를 맞추고 읽고, 내가 쓴 Node 스크립트 셋을 저장해 돌려 보고, 그림 쉰세 장을 오가며 소스와 맞대 읽는 시간이 본문 낱말 수보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(OpenAI·E2B·Excalidraw 어디에도 요청을 보내지 않았고, 바깥 접속은 npm 레지스트리에서 공개 압축 파일을 받는 것뿐입니다. 진짜 키로 원본을 쓸 때의 어림은 사전 준비의 표) · 원본 앱: `generative_ui_agents/ai-mcp-app-builder`
+> 볼륨 12 🖼️ Generative UI · 난이도 ★★★ · 예상 소요 250분(원본은 추적 파일 21,972줄이지만 코드는 7,464줄이고 이 문서는 요청 경로 하나만 따라갑니다. 그래도 서드파티 패키지 열한 개를 받아 해시를 맞추고 읽고, 내가 쓴 Node 스크립트 셋을 저장해 돌려 보고, 그림 쉰세 장을 오가며 소스와 맞대 읽는 시간이 본문 낱말 수보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(OpenAI·E2B·Excalidraw 어디에도 요청을 보내지 않았고, 바깥 접속은 npm 레지스트리에서 공개 압축 파일을 받는 것뿐입니다. 진짜 키로 원본을 쓸 때의 어림은 사전 준비의 표) · 원본 앱: `generative_ui_agents/ai-mcp-app-builder`
 
 ## 오늘 만들 것
 
@@ -69,7 +69,7 @@ Node는 출력을 UTF-8로 찍습니다. cmd.exe 같은 cp949 터미널에서는
 | 테스트 칩 | 화면 행동 하나 더(`show_mcp_test_prompts`). 에이전트가 준 JSON으로 클릭 칩을 그림 | `generative_ui_agents/ai-mcp-app-builder/apps/web/app/components/McpTestPromptsAction.tsx:69-106` |
 | 도구 호출 카드 | 모든 도구 호출을 카드로 그림. `restart_server` 카드에는 다운로드 버튼 | `generative_ui_agents/ai-mcp-app-builder/apps/web/app/components/ToolCallRenderer.tsx:196-252` |
 | 에이전트 경로 | Mastra 에이전트, 백엔드 도구 여덟, 지침, AG-UI 어댑터, `ACTIVITY_SNAPSHOT` 미들웨어 | `generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/mastra-agent/route.ts:1-920` |
-| E2B 제공자 | 샌드박스 만들기·파일·명령·다운로드 묶음 만들기·주소 만들기 | `generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:17-194` |
+| E2B 제공자 | 샌드박스 만들기·파일·명령·다운로드 묶음 만들기·주소 만들기 | `generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:17-189` |
 | 서버 읽기 경로 | MCP 서버에 붙어 도구·위젯 HTML·자원 목록을 읽어 돌려줌 | `generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/mcp-introspect/route.ts:58-206` |
 | 도구 설정 저장소 | 읽어 온 도구와 위젯 HTML을 브라우저 `localStorage`에 둠 | `generative_ui_agents/ai-mcp-app-builder/apps/web/app/hooks/useToolConfigStore.ts:231-493` |
 | 사이드바 미리보기 | 위젯 HTML을 `srcDoc` iframe에 띄우고 `postMessage`로 호스트 노릇을 함 | `generative_ui_agents/ai-mcp-app-builder/apps/web/app/components/McpAppPreview.tsx:5-204` |
@@ -103,12 +103,12 @@ git ls-files | grep -E '\.(ts|tsx|mjs)$' | grep -v '\.agent/' | xargs wc -l | ta
 ```
 
 ```text
- 21782 total
+ 21972 total
  13388 total
-  7275 total
+  7464 total
 ```
 
-(직접 확인한 출력입니다. 줄 수가 달라 보이면 마지막 줄에 개행이 없는 파일 때문이니, 편집기에서 보는 숫자와 한두 줄 어긋날 수 있습니다.) 이 앱이 21,782줄이라는 숫자의 10분의 6이 넘는 13,388줄은 코딩 에이전트용 지침 문서입니다. 앱 코드는 `apps/web`(5,751줄), `apps/mcp-use-server`(814줄), `apps/threejs-server`(710줄)입니다. 7,275줄에는 `.mjs` 세 파일 153줄이 들어 있어서, `.mjs`를 빼고 `.ts`·`.tsx`·`.js`·`.jsx`만 세면 Day 145의 다음 날 예고가 적은 7,122줄이 됩니다. 다음은 Node 버전입니다. 앱 README는 "Node.js 20+"라고 하는데, 잠금 파일이 적은 `@mastra/core`와 `@mastra/mcp`의 `engines`는 다릅니다.
+(직접 확인한 출력입니다. 줄 수가 달라 보이면 마지막 줄에 개행이 없는 파일 때문이니, 편집기에서 보는 숫자와 한두 줄 어긋날 수 있습니다.) 이 앱이 21,972줄이라는 숫자의 10분의 6이 넘는 13,388줄은 코딩 에이전트용 지침 문서입니다. 앱 코드는 `apps/web`(5,940줄), `apps/mcp-use-server`(814줄), `apps/threejs-server`(710줄)입니다. 7,464줄에는 `.mjs` 다섯 파일 347줄(원본이 시험 둘을 더하기 전에는 세 파일 153줄)이 들어 있어서, `.mjs`를 빼고 `.ts`·`.tsx`·`.js`·`.jsx`만 세면 Day 145의 다음 날 예고가 적은 7,117줄이 됩니다. 다음은 Node 버전입니다. 앱 README는 "Node.js 20+"라고 하는데, 잠금 파일이 적은 `@mastra/core`와 `@mastra/mcp`의 `engines`는 다릅니다.
 
 ```bash
 grep -n -A2 -E "^  '@mastra/(core|mcp)@[0-9.]+':$" pnpm-lock.yaml | grep -v resolution
@@ -637,7 +637,7 @@ const SANDBOX_TIMEOUT_MS = 60 * 60 * 1000;
       : await Sandbox.create({ timeoutMs: SANDBOX_TIMEOUT_MS });
 ```
 
-README는 `E2B_REPO_URL`의 기본값이 `mcp-use-server-template` 저장소 주소라고 하지만 코드의 기본값은 위에서 보듯 CopilotKit 모노레포이고 `.env.example`도 같은 주소입니다(`generative_ui_agents/ai-mcp-app-builder/.env.example:12-13`, 주석은 기본값이 `mcp-use-server-template`이라 하고 바로 아래 값이 CopilotKit 주소입니다). 템플릿이 없으면 코드는 복제한 폴더 루트에서 `npm install`과 `npm run dev`를 돌리는데(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:35-62`), 그 모노레포 루트가 지침이 전제하는 `index.ts`와 `tools/` 구조를 갖는지 이 문서는 확인하지 못했습니다. 템플릿을 쓰는 길이 이 앱이 설계한 경로입니다.
+README는 `E2B_REPO_URL`의 기본값이 `mcp-use-server-template` 저장소 주소라고 하지만 코드의 기본값은 위에서 보듯 CopilotKit 모노레포이고 `.env.example`도 같은 주소입니다(`generative_ui_agents/ai-mcp-app-builder/.env.example:12-13`, 주석은 기본값이 `mcp-use-server-template`이라 하고 바로 아래 값이 CopilotKit 주소입니다). 템플릿이 없으면 코드는 복제한 폴더 루트에서 `npm install`과 `npm run dev`를 돌리는데(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:36-61`), 그 모노레포 루트가 지침이 전제하는 `index.ts`와 `tools/` 구조를 갖는지 이 문서는 확인하지 못했습니다. 템플릿을 쓰는 길이 이 앱이 설계한 경로입니다.
 
 샌드박스가 만들어지면 이 앱은 MCP 주소를 만듭니다. 앱은 먼저 `betaGetMcpUrl`이 있으면 쓰고 없으면 포트 3109의 공개 주소를 만듭니다.
 
@@ -724,7 +724,7 @@ grep -n 'needsFollowUp\|followUp !== false' pkgs/core-1.54.1/package/dist/index.
 
 (직접 확인한 출력입니다.) 그래서 화면 행동을 부를 때마다 에이전트 경로로 요청이 한 번 더 갑니다. 요청마다 Step 2의 준비를 처음부터 다시 합니다.
 
-샌드박스를 끄는 쪽도 봅니다. `Sandbox.kill()`은 클론·설치가 실패했을 때(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:41`, `52`)와 `stop` 메서드 안(`83`)에만 있고, `stop`을 부르는 곳은 없습니다.
+샌드박스를 끄는 쪽도 봅니다. `Sandbox.kill()`은 `provision`이 만드는 도중 실패했을 때(클론·설치 실패 등, `catch` 안의 `generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:74`)와 `stop` 메서드 안(`87`)에만 있고, `stop`을 부르는 곳은 없습니다. 원본이 이를 고치기 전에는 클론·설치 실패 두 곳에만 `kill()`이 있어서 그 밖의 실패(서버 주소 얻기 등)에는 샌드박스가 남았습니다.
 
 ```bash
 cd <저장소>/generative_ui_agents/ai-mcp-app-builder
@@ -733,33 +733,32 @@ grep -rn 'kill()' apps/web/app apps/web/lib
 ```
 
 ```text
-apps/web/lib/workspace/e2b.ts:41:        await sandbox.kill();
-apps/web/lib/workspace/e2b.ts:52:        await sandbox.kill();
-apps/web/lib/workspace/e2b.ts:83:    await sandbox.kill();
+apps/web/lib/workspace/e2b.ts:74:      await sandbox.kill().catch(() => {});
+apps/web/lib/workspace/e2b.ts:87:    await sandbox.kill();
 ```
 
-(직접 확인한 출력입니다. 첫 `grep`은 아무것도 찾지 못합니다.) 성공해서 쓰는 샌드박스는 60분 수명이 다할 때까지 살아 있습니다.
+(옛 코드에서 직접 확인한 출력을 지금 코드의 `rg -n -F 'kill()'` 결과에 맞춰 적었습니다. 첫 `grep`은 아무것도 찾지 못합니다.) 성공해서 쓰는 샌드박스는 60분 수명이 다할 때까지 살아 있습니다.
 
-끝으로 다운로드 도구입니다. 샌드박스에서 `tar`를 만들기 전에 `node_modules`·`dist`·`.agent`를 지웁니다.
+끝으로 다운로드 도구입니다. `tar`를 만들 때 `node_modules`·`dist`·`.agent`를 `--exclude`로 뺍니다. 원본이 이를 고치기 전에는 `tar`를 만들기 전에 샌드박스에서 이 폴더들을 지웠습니다.
 
-`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:148-159`
+`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:152-163`
 
 ```ts
   async prepareDownload(workspaceId: string): Promise<{ downloadUrl: string }> {
     const sandbox = await Sandbox.connect(workspaceId);
-    // Strip heavy dirs, then archive with tar (GNU zip is often missing → exit 127 on `zip`).
-    const clean = await sandbox.commands.run(
-      `cd ${WORKSPACE_PATH} && rm -rf node_modules dist .agent`,
-      { timeoutMs: 120_000 },
+    // Exclude runtime folders from the archive without changing the live sandbox.
+    const archive = await sandbox.commands.run(
+      `cd /home/user && rm -f workspace.tar.gz workspace.zip && tar --exclude=workspace/node_modules --exclude=workspace/dist --exclude=workspace/.agent -czf workspace.tar.gz workspace`,
+      { timeoutMs: 5 * 60_000 },
     );
-    if (clean.exitCode !== 0) {
+    if (archive.exitCode !== 0) {
       throw new Error(
-        `Failed to prepare workspace for download: ${clean.stderr || clean.stdout || "unknown error"}`,
+        `Archive failed (exit ${archive.exitCode}): ${archive.stderr || archive.stdout || "is tar available?"}`,
       );
     }
 ```
 
-이 도구는 "살아 있는" 샌드박스에서 같은 폴더를 지웁니다. 다운로드한 뒤 같은 샌드박스에서 `restart_server`가 `npm run dev`를 다시 돌리면 `node_modules`가 없는 폴더에서 도는 것입니다. 이 앱이 이 경우를 처리하는 코드는 찾지 못했습니다. 실제로 실패하는지는 실행하지 못해 모릅니다.
+이 도구는 "살아 있는" 샌드박스의 폴더를 지우지 않고 압축 파일에서만 뺍니다. 그래서 다운로드한 뒤 같은 샌드박스에서 `restart_server`가 `npm run dev`를 다시 돌려도 `node_modules`는 그대로 있습니다. 원본이 이를 고치기 전에는 이 폴더들이 샌드박스에서 지워져 이후 `restart_server`가 `node_modules`가 없는 폴더에서 도는 문제가 있었습니다(실행해 보지 못해 실제로 실패하는지는 모릅니다).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -1525,7 +1524,7 @@ export async function POST(req: NextRequest) {
     const message = err instanceof Error ? err.message : String(err);
 ```
 
-`workspaceId`는 요청이 주는 문자열이고, 이 서버가 `E2B_API_KEY`로 그 샌드박스에 붙어 명령을 돌립니다. 앱은 호출한 사람이 그 샌드박스의 주인인지 묻지 않습니다. 게다가 ID를 미리 알 필요도 없습니다. `workspace/provision`은 본문의 `name` 하나만 받아 샌드박스를 만들고 `workspaceId`가 든 결과를 그대로 돌려주므로(`generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/workspace/provision/route.ts:8-15`, `generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:67-72`), 이 서버에 닿는 사람은 `provision`으로 새 샌드박스를 만들고 돌아온 ID로 `exec`까지 이어 갈 수 있는 모양입니다. `/api/mastra-agent`도 인증 없이 독자의 `OPENAI_API_KEY`로 에이전트(백엔드 도구 여덟 포함)를 돌립니다. 닿는 범위는 서버가 열린 범위입니다. `render.yaml`의 `web` 서비스로 공개 주소에 띄우면 인터넷이고, 독자 PC의 `pnpm dev`는 Next 문서의 `-H` 기본값이 `0.0.0.0`이어서 같은 Wi-Fi·LAN의 누구나입니다. 그리고 만들어진 샌드박스를 앱은 끄지 않으므로(Step 3) 한 번 만들 때마다 최대 60분 수명의 과금이 남습니다. 모두 소스로 읽었고 실행해 보지 못했습니다. 이 외에 시험하지 않은 추정도 하나 있습니다. 라우트가 `req.json()`으로 본문을 읽고 Fetch의 `Body.json()`은 `Content-Type`을 따지지 않으므로, 다른 웹사이트가 사전 확인 없는 `text/plain` POST로 `localhost`의 이 경로를 부를 수 있는 모양입니다. 브라우저의 로컬 네트워크 접근 정책이 이것을 막는지는 모릅니다. 서버가 요청이 준 주소에 접속하는 길도 셋입니다. 본문의 `endpoint`(`mcp-introspect`·`call-tool`)와 헤더의 `x-mcp-servers`(`mastra-agent`)입니다. 서버와 같은 망의 내부 주소도 목적지가 될 수 있습니다(시험하지 않았습니다).
+`workspaceId`는 요청이 주는 문자열이고, 이 서버가 `E2B_API_KEY`로 그 샌드박스에 붙어 명령을 돌립니다. 앱은 호출한 사람이 그 샌드박스의 주인인지 묻지 않습니다. 게다가 ID를 미리 알 필요도 없습니다. `workspace/provision`은 본문의 `name` 하나만 받아 샌드박스를 만들고 `workspaceId`가 든 결과를 그대로 돌려주므로(`generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/workspace/provision/route.ts:8-15`, `generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:66-71`), 이 서버에 닿는 사람은 `provision`으로 새 샌드박스를 만들고 돌아온 ID로 `exec`까지 이어 갈 수 있는 모양입니다. `/api/mastra-agent`도 인증 없이 독자의 `OPENAI_API_KEY`로 에이전트(백엔드 도구 여덟 포함)를 돌립니다. 닿는 범위는 서버가 열린 범위입니다. `render.yaml`의 `web` 서비스로 공개 주소에 띄우면 인터넷이고, 독자 PC의 `pnpm dev`는 Next 문서의 `-H` 기본값이 `0.0.0.0`이어서 같은 Wi-Fi·LAN의 누구나입니다. 그리고 만들어진 샌드박스를 앱은 끄지 않으므로(Step 3) 한 번 만들 때마다 최대 60분 수명의 과금이 남습니다. 모두 소스로 읽었고 실행해 보지 못했습니다. 이 외에 시험하지 않은 추정도 하나 있습니다. 라우트가 `req.json()`으로 본문을 읽고 Fetch의 `Body.json()`은 `Content-Type`을 따지지 않으므로, 다른 웹사이트가 사전 확인 없는 `text/plain` POST로 `localhost`의 이 경로를 부를 수 있는 모양입니다. 브라우저의 로컬 네트워크 접근 정책이 이것을 막는지는 모릅니다. 서버가 요청이 준 주소에 접속하는 길도 셋입니다. 본문의 `endpoint`(`mcp-introspect`·`call-tool`)와 헤더의 `x-mcp-servers`(`mastra-agent`)입니다. 서버와 같은 망의 내부 주소도 목적지가 될 수 있습니다(시험하지 않았습니다).
 
 그다음은 요청 한 건이 닿는 바깥입니다. 위 Step들에서 읽은 것을 표로 모읍니다.
 
@@ -1601,7 +1600,7 @@ NEXT_TELEMETRY_DISABLED=1 COPILOTKIT_TELEMETRY_DISABLED=true NEXT_PUBLIC_DEFAULT
 
 ![모델 호출](diagrams/extra-model.svg)
 
-셋째 장은 샌드박스 만들기입니다. 이 도구의 설명은 템플릿이 있으면 약 3초라고 하는데(`generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/mastra-agent/route.ts:414-415`) 이 문서는 재지 못했습니다. 템플릿이 없으면 복제와 설치와 서버 시작이 이어지고(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:35-62`) 그 기다림은 코드에서 2분·15분의 상한을 둡니다.
+셋째 장은 샌드박스 만들기입니다. 이 도구의 설명은 템플릿이 있으면 약 3초라고 하는데(`generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/mastra-agent/route.ts:414-415`) 이 문서는 재지 못했습니다. 템플릿이 없으면 복제와 설치와 서버 시작이 이어지고(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:36-61`) 그 기다림은 코드에서 2분·15분의 상한을 둡니다.
 
 ![샌드박스 만들기](diagrams/extra-provision.svg)
 
@@ -1756,9 +1755,9 @@ NEXT_TELEMETRY_DISABLED=1 COPILOTKIT_TELEMETRY_DISABLED=true NEXT_PUBLIC_DEFAULT
 | 첫 요청에서 모델 오류가 날 수도 있음(예상, 무시될 수도 있음) | `route.ts:838`의 `reasoningEffort: "minimal"`이 모델 페이지의 `gpt-5.5` 목록에 없음. `@ai-sdk/openai`는 시스템 메시지의 `providerOptions`를 읽지 않아 Mastra가 호출 수준으로 올리지 않으면 무시됨(확인함. Mastra 쪽은 못 읽음) | 오류가 나면 그 줄을 지우거나 `low`로 |
 | 앱을 지으라고 했는데 한참 걸리거나 지침과 안 맞는 폴더가 나옴(예상) | `E2B_TEMPLATE`이 없어 CopilotKit 모노레포를 복제하는 경로로 감(`.env.example:13`, 확인함. 폴더 구조는 못 봄) | 템플릿을 굽거나(`build.dev.ts`, 이 문서는 안 함) `E2B_REPO_URL`을 `mcp-use-server-template` 저장소로(앱 README도 이름만 대고 주소는 주지 않습니다. 이 문서는 주소를 확인하지 못했습니다) |
 | 사이드바에 Excalidraw가 계속 보임 | 클라이언트 기본값이 Excalidraw이고, 서버 `DEFAULT_MCP_SERVERS=[]`는 다시 Excalidraw로 돌아감(`mcp-defaults.ts:29`, 확인함) | `NEXT_PUBLIC_DEFAULT_MCP_SERVERS=[]` |
-| 다운로드 뒤 `restart_server`가 실패(예상) | 다운로드가 살아 있는 샌드박스의 `node_modules`·`dist`를 지움(`e2b.ts:152`, 확인함. 그 뒤 실패는 못 봄) | `exec` 도구로 샌드박스에서 `npm install`을 시키거나 새 샌드박스로 |
+| 다운로드 뒤 `restart_server`가 실패(옛 코드에서 예상) | 원본이 고치기 전의 다운로드는 살아 있는 샌드박스의 `node_modules`·`dist`를 지웠음. 지금은 `tar --exclude`로 압축 파일에서만 뺌(`e2b.ts:156`, 소스로 확인. 옛 코드의 실패는 못 봄) | 지금의 원본이라면 해당 없음. 옛 코드라면 `exec` 도구로 샌드박스에서 `npm install`을 시키거나 새 샌드박스로 |
 | 서버가 둘인데 같은 이름의 도구가 한 칸에 겹침(예상) | 도구 설정 저장소의 키가 도구 이름뿐(`useToolConfigStore.ts`, 확인함. 실제 화면은 못 봄) | 서버마다 도구 이름을 달리 |
-| `npm run test:download-kit`이 파일을 못 찾음 | `package.json`이 가리키는 `apps/web/test/` 폴더가 저장소에 없음 | 직접 확인했습니다(`ls apps/web/test`가 "No such file"). 그 스크립트는 쓸 수 없음 |
+| `npm run test:download-kit`이 파일을 못 찾음 | `package.json`이 가리키는 `test/test-download-full-kit.mjs`(와 `test:e2b-download`의 `test-e2b-download.mjs`)가 저장소에 없음. `apps/web/test/`에는 `test:workspace-export`용 `test-workspace-export.mjs`와 `test-workspace-provision.mjs` 둘만 있음 | 소스로 확인했습니다(`git ls-files`). 앞의 두 스크립트는 쓸 수 없음 |
 
 ## 더 해보기
 
