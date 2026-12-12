@@ -4,7 +4,7 @@ shape: sequence_diagram
 사용자: 사용자 { class: person }
 ui: Streamlit UI { class: ours }
 movie_producer: MovieProducer { class: ours }
-gemini: Gemini 2.5 Flash { class: ext }
+gemini: Gemini 3.5 Flash Lite { class: ext }
 
 movie_producer -> gemini: 도구 결과(캐스팅 제안)
 gemini -> movie_producer: 요약된 영화 컨셉 텍스트
