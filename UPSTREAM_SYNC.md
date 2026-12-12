@@ -163,3 +163,9 @@ npm test
 | 2026-09-10 | 로컬 merge | `edcdc65` | 설계 문서의 기준점 | 시리즈 시작 전 |
 | 2026-09-21 | 웹 Sync fork + pull | `2eae68a`, `02b7970` | Needle, LLM Panel Agent Team(신규), Insurance Claim Live Agent Team 개편 | 작성된 Day 1–20 영향 없음. 계획 133 → 164일 |
 | 2026-10-05 | 로컬 merge | `82201be` | Ripple(신규), agent_skills registry·lint·CI, Self-Improving Agent Skills 모델 선택, Insurance Claim 라이브 아바타, TinyFish 스폰서 배너 | 작성된 Day 1–99 영향 없음. 계획 164 → 167일(Thinking Out Loud, First Reader, Ripple) |
+| 2026-10-21 | 웹 Sync fork + pull | `8493058a` | 38커밋. Excaliflow(신규, "Standalone Apps & Tools" 절), beifong 수정 | 계획 167 → 168일(Day 168, 볼륨 19, `f71e823d`). 전체 점검 0건(`7c2cadac`) |
+| 2026-10-31 | 웹 Sync fork + pull | `e3e4a94a` | 2커밋. ai_agent_governance 수정 | 아래 12-12 행에서 함께 반영 |
+| 2026-11-06 | 웹 Sync fork + pull | `5b0fc9e9` | 22커밋. 폐기된 OpenAI 모델 교체(`e7610f17`), bare except 정리(#1285), 여러 앱 버그 수정 | 아래 12-12 행에서 함께 반영 |
+| 2026-11-16 | 웹 Sync fork + pull | `c922d320` | 28커밋. Take Back Your TV, Dependency Upgrade Advisor(신규) | 아래 12-12 행에서 함께 반영 |
+| 2026-12-08 | 로컬 merge | `fd4225ef` | 143커밋. EOL 의존성 교체(google-genai·ddgs, `d302add4`), 빠진 직접 의존성 선언(`fca51f9c`), 폐기된 Claude 모델 교체, 다수 버그 수정. `.gitignore` 충돌만 해결(포크 판 유지 + upstream 새 항목 추가) | 아래 12-12 행에서 함께 반영 |
+| 2026-12-12 | 로컬 merge | `67e01054` | 160커밋. Notary·Open Capture(신규), 12-11 종료 OpenAI 모델에서 gpt-6.x·Responses API로 이동(`ce1c3ea1`), gemini-2.5-flash 교체, 다수 버그 수정. `web_scraping_ai_agent` 세 파일 충돌 해결(포크의 Windows·OpenAI/Gemini 확장 + upstream의 `gpt-6.2-sol` 모델 설정; upstream 시험 12개 통과) | 10-31~12-12 다섯 번, 355커밋을 한 번에 반영. 영향 120일: 인용 695개 자동 이동(`7e3aa6ed`), 일차별 갱신 118커밋, 본문 줄 번호 20곳. 계획 168 → 172일(Day 169–172 작성·리뷰). 원본이 크게 바뀐 11일은 샌드박스에서 다시 잼 |
