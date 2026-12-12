@@ -6,7 +6,7 @@
 
 오늘부터 15일간 이어지는 "🤝 Multi-agent Teams" 볼륨을 엽니다. 지난 볼륨에도 에이전트가 여럿 나오는 앱은 많았습니다. agno의 `Team`은 Day 079(영화 제작, 멤버 둘)가 처음이었고 Day 081·089·109·110이 이어 썼으며, Day 108은 `Team` 없이 단계 함수가 에이전트 넷을 차례로 불렀고, Day 105는 폴더 이름(`multi_agent_apps`)과 달리 LLM `Agent`가 하나뿐이었습니다(각 날 README로 확인). 오늘의 `finance_agent_team.py`는 `Team`을 가장 작게 만나는 날입니다. 편집기 기준 45줄(마지막 줄에 개행이 없어 `wc -l`은 44)에 웹 검색 `Agent`, 주가 `Agent`, 둘을 묶는 `Team`, 팀을 서버로 올리는 AgentOS가 전부입니다. 앞 날들과 다른 점은 둘입니다. 하나는 AgentOS에 `agents=`가 아니라 `teams=[...]`를 넘긴다는 것입니다(Day 001·078은 `agents=`였고, 이 저장소에서 `AgentOS(…teams=…)`를 쓰는 파이썬 파일은 이 앱 하나입니다, 여러 줄 grep으로 확인). 다른 하나는 멤버 둘에는 `db=db`가 있는데 팀에는 `db`가 없다는 점입니다.
 
-직접 돌려 보고 알게 된 것이 넷입니다. 첫째, `requirements.txt`를 그대로 설치하면 import 셋이 막히고, 그것을 풀어도 오늘 설치되는 agno 3.1.2에서는 `YFinanceTools(include_tools=[...])`가 `ValueError`를 내서 서버가 뜨기도 전에 죽습니다(Step 1·3). 둘째, 팀 리더의 코드에는 지시문이 한 줄도 없는데 agno가 `delegate_task_to_member` 도구 하나를 쥐여 주고, 리더·멤버 둘이 각자 `gpt-4o`를 부릅니다(Step 4·6). 셋째, 질문 한 건에 모델 호출이 일곱 번 일어났습니다(가짜 서버의 대본으로, Step 6). 넷째, 앱 README는 "Persistent storage of agent interactions using SQLite"를 기능으로 내세우지만 `agents.db`에는 표가 하나도 생기지 않고, 같은 `session_id`로 다시 물어도 앞 질문이 모델에 가지 않습니다(Step 7).
+직접 돌려 보고 알게 된 것이 넷입니다. 첫째, `requirements.txt`를 그대로 설치하면 import 셋이 막히고(원본이 PR #1381에서 `duckduckgo-search`를 `ddgs`로 바꿔 지금은 `ddgs` 몫이 없습니다), 그것을 풀어도 오늘 설치되는 agno 3.1.2에서는 `YFinanceTools(include_tools=[...])`가 `ValueError`를 내서 서버가 뜨기도 전에 죽습니다(Step 1·3). 둘째, 팀 리더의 코드에는 지시문이 한 줄도 없는데 agno가 `delegate_task_to_member` 도구 하나를 쥐여 주고, 리더·멤버 둘이 각자 `gpt-4o`를 부릅니다(Step 4·6). 셋째, 질문 한 건에 모델 호출이 일곱 번 일어났습니다(가짜 서버의 대본으로, Step 6). 넷째, 앱 README는 "Persistent storage of agent interactions using SQLite"를 기능으로 내세우지만 `agents.db`에는 표가 하나도 생기지 않고, 같은 `session_id`로 다시 물어도 앞 질문이 모델에 가지 않습니다(Step 7).
 
 이 문서는 OpenAI·Yahoo Finance·DuckDuckGo·Agno 통계 서버에 요청을 보내지 않고, 모두 내 PC의 대역으로 확인합니다. 가짜 서버의 답은 대본이라 어떤 금융 판단의 근거도 아니고, 앱 코드와 앱 README 어디에도 투자 조언이 아니라는 고지는 없습니다(grep으로 확인). 아래는 완성된 아키텍처입니다. 화살표 하나하나가 어느 부품 사이인지는 "아키텍처 한눈에 보기"의 그림 둘이 보여 줍니다.
 
@@ -78,12 +78,12 @@ uv pip install -r requirements.txt
 ```text
 openai
 agno>=2.2.10
-duckduckgo-search
+ddgs
 yfinance
 sqlalchemy
 ```
 
-2026-10-09에 63개가 설치됐고 agno 3.1.2, openai 3.26.1, yfinance 1.7.0, sqlalchemy 2.1.4가 포함됩니다(직접 확인). `agno>=2.2.10`에는 상한이 없어 오늘의 최신판이 풀립니다. 설치는 되지만 앱이 쓰는 모듈 셋은 import에서 막힙니다.
+2026-10-09에 옛 요구 파일(`duckduckgo-search`)로 63개가 설치됐고 agno 3.1.2, openai 3.26.1, yfinance 1.7.0, sqlalchemy 2.1.4가 포함됩니다(직접 확인. 지금 요구 파일은 `duckduckgo-search` 줄만 `ddgs`로 바뀌어 패키지 수는 다시 세지 않았습니다). `agno>=2.2.10`에는 상한이 없어 오늘의 최신판이 풀립니다. 설치는 되지만 앱이 쓰는 모듈 둘(옛 요구 파일에서는 셋)은 import에서 막힙니다.
 
 **확인.**
 
@@ -96,7 +96,7 @@ uv run --no-project python -c "import agno.os"
 
 (PowerShell 5.1에는 `&&`가 없으므로 첫 줄은 `uv run --no-project python -m py_compile finance_agent_team.py; if ($?) { echo compiled }`로 씁니다. 실행해 보지 못했습니다.)
 
-직접 확인한 출력(각 명령의 마지막 줄)입니다.
+직접 확인한 출력(각 명령의 마지막 줄)입니다. 옛 요구 파일(`duckduckgo-search`)로 설치한 환경의 출력이라, 지금 요구 파일에는 `ddgs`가 있어 셋째 줄(`ddgs`)은 나지 않을 것입니다(다시 돌려 보지는 못했습니다).
 
 ```text
 compiled
@@ -105,7 +105,7 @@ ImportError: `ddgs` not installed. Please install using `pip install ddgs`
 ModuleNotFoundError: No module named 'fastapi'
 ```
 
-`py_compile`은 문법만 보므로 통과합니다. 빠진 것은 `greenlet`(SQLite 저장소), `ddgs`(agno가 실제로 부르는 검색 패키지, `agno/tools/websearch.py` 첫머리의 `from ddgs import DDGS`를 소스로 확인 — `requirements.txt`의 `duckduckgo-search`는 설치돼도 이 앱에서 쓰이지 않습니다), `fastapi`(서버)입니다. agno의 extra 셋이 이 셋과 `uvicorn`·`python-multipart`까지 한 번에 가져옵니다(agno 3.1.2 메타데이터로 확인).
+`py_compile`은 문법만 보므로 통과합니다. 빠진 것은 `greenlet`(SQLite 저장소), `ddgs`(agno가 실제로 부르는 검색 패키지, `agno/tools/websearch.py` 첫머리의 `from ddgs import DDGS`를 소스로 확인 — 옛 `requirements.txt`의 `duckduckgo-search`는 설치돼도 이 앱에서 쓰이지 않았고, 지금은 `ddgs`가 요구 파일에 있습니다), `fastapi`(서버)입니다. agno의 extra 셋이 이 셋과 `uvicorn`·`python-multipart`까지 한 번에 가져옵니다(agno 3.1.2 메타데이터로 확인).
 
 ```bash
 uv pip install "agno[os,sqlite,ddg]"
@@ -568,7 +568,7 @@ Finance Agent와 같은 확인이 한 번 더 있습니다.
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `import agno.db.sqlite`에서 `ImportError: The SQLAlchemy asyncio module requires that the Python 'greenlet' library` | `requirements.txt`의 `sqlalchemy`는 asyncio 확장에 필요한 `greenlet`을 가져오지 않는다 | `uv pip install "agno[os,sqlite,ddg]"` |
-| `import agno.tools.duckduckgo`에서 ``ImportError: `ddgs` not installed`` | agno 3.1.2의 검색 도구는 `ddgs`를 import하는데 `requirements.txt`는 `duckduckgo-search`만 적었다 | 같은 명령 |
+| `import agno.tools.duckduckgo`에서 ``ImportError: `ddgs` not installed`` | agno 3.1.2의 검색 도구는 `ddgs`를 import하는데 옛 `requirements.txt`는 `duckduckgo-search`만 적었다(원본이 PR #1381에서 `ddgs`로 바꿨다) | 최신 요구 파일을 쓴다. 옛 파일이면 같은 명령 |
 | `import agno.os`에서 `ModuleNotFoundError: No module named 'fastapi'` | 서버 계층의 `fastapi`·`uvicorn`·`python-multipart`가 빠졌다 | 같은 명령 |
 | `import finance_agent_team`에서 `ValueError: Included tool(s) not present in the toolkit: ...` | agno 2.5.3 이후 `YFinanceTools`는 함수를 플래그로 켜고, `include_tools`는 켜진 것만 거른다 | 복사본 26행에 `enable_*=True` 셋을 더하거나 `agno==2.5.2`로 고정(Step 3) |
 | 팀에 같은 `session_id`로 다시 물어도 앞 질문을 모른다. `agents.db`는 생겼는데 표가 없다 | 팀의 멤버는 세션을 DB에 저장하지 않고(`agno/agent/_session.py`의 `save_session`) 팀에는 `db`가 없다. 파일은 멤버 실행 뒤 approvals 표를 찾느라 생긴다 | `Team(..., db=db, add_history_to_context=True)`를 넣어 본다. `db=db`만으로는 리더가 앞 질문을 받지 못한다(더 해보기) |
