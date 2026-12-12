@@ -1,6 +1,6 @@
 # Day 142 · 🪙 AI Financial Coach Agent
 
-> 볼륨 12 🖼️ Generative UI · 난이도 ★★★ ⚠ 앱과 앱 README 어디에도 "금융 조언이 아니다"라는 고지가 없고(소스 검색으로 확인, Step 7), 원본의 `npm run dev:agent`는 에이전트 서버를 모든 네트워크 인터페이스(`0.0.0.0`)에 열고(Step 2), `npm install`은 설치 통계를 보내는 스크립트를 포함해 세 개의 설치 스크립트를 실행합니다(Step 6) · 예상 소요 185분(앱은 약 2,400줄이고 Node 쪽은 소스로만 읽지만, 스크립트 아홉을 직접 저장해 돌리고 서버 기록과 화면 쪽 소스를 맞대어 보고 시퀀스 그림 여덟 장을 훑는 손 시간이 본문 읽는 시간에 더해집니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다. 실제 Google API는 한 번도 부르지 않았습니다). 진짜 키로 전체 검토 한 번은 모델 호출 네 번에 요청 본문이 약 2만 2천 자였고, 어림으로 $0.05 이하입니다(⚠ 추정, 사전 준비) · 원본 앱: `generative_ui_agents/ai-financial-coach-agent`
+> 볼륨 12 🖼️ Generative UI · 난이도 ★★★ ⚠ 앱과 앱 README 어디에도 "금융 조언이 아니다"라는 고지가 없고(소스 검색으로 확인, Step 7), 원본의 `npm run dev:agent`는 에이전트 서버를 모든 네트워크 인터페이스(`0.0.0.0`)에 열고(Step 2), `npm install`은 설치 통계를 보내는 스크립트를 포함해 세 개의 설치 스크립트를 실행합니다(Step 6) · 예상 소요 185분(앱은 약 2,700줄이고 Node 쪽은 소스로만 읽지만, 스크립트 아홉을 직접 저장해 돌리고 서버 기록과 화면 쪽 소스를 맞대어 보고 시퀀스 그림 여덟 장을 훑는 손 시간이 본문 읽는 시간에 더해집니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다. 실제 Google API는 한 번도 부르지 않았습니다). 진짜 키로 전체 검토 한 번은 모델 호출 네 번에 요청 본문이 약 2만 2천 자였고, 어림으로 $0.05 이하입니다(⚠ 추정, 사전 준비) · 원본 앱: `generative_ui_agents/ai-financial-coach-agent`
 
 ## 오늘 만들 것
 
@@ -10,7 +10,7 @@
 
 이 문서는 파이썬 쪽만 돌렸습니다. Next.js 쪽(`src/`)은 `npm install`·`npx`·`next`를 하나도 실행하지 않고 소스로만 읽었습니다(Day 124가 `client/`를 같은 방식으로 읽었습니다). 읽은 CopilotKit·AG-UI 패키지는 npm 레지스트리의 압축 파일을 `curl`로 받아 풀기만 했고(앱 `package-lock.json`의 무결성 값과 여섯 개 모두 일치), 실행하지 않았습니다. 브라우저 화면은 한 번도 띄우지 않았으므로 카드가 실제로 어떻게 보이는지는 보여 드리지 못합니다. 화면이 보내는 요청은 `ask.py`가 대신 만들어 보냅니다. 모델 자리에는 `127.0.0.1`의 가짜 서버가 있고, 그 답은 모두 제가 쓴 대본입니다. 그래서 실제 모델이 도구를 어떻게 고르는지, 분석이 얼마나 쓸모 있는지는 확인하지 못했고 문서의 숫자는 어떤 재정 판단의 근거도 아닙니다. 이 문서를 만들며 앱 코드가 Google이나 CopilotKit·Next.js 통계 서버로 보낸 요청은 한 건도 없습니다. 파이썬의 연결과 이름 조회를 기록해 루프백이 아니면 막는 감시를 걸고 돌렸고, 기록 26건이 모두 `127.0.0.1`이었습니다. 셸에 `HTTP_PROXY` 같은 프록시 변수를 걸고(주소는 루프백에 세운 기록용 프록시) 같은 순서로 따라 했을 때도 그 프록시로 간 요청은 0건이었습니다.
 
-직접 돌려 보고 알게 된 특이점이 여덟입니다. 첫째, 앱은 코치가 분석 뒤에 "한두 문장으로 핵심을 짚는다"고 지시하지만 분석 도구에 `skip_summarization=True`가 걸려 있어 그 문장은 나오지 않습니다(Step 5). 둘째, 코치는 사용자의 프로필을 프롬프트로 받지 않고 전문 에이전트만 받습니다(Step 4·5). 셋째, 화면의 폼에서 고친 값이 매 요청마다 서버의 세션 상태를 덮어씁니다(Step 5). 넷째, 프로필을 고쳐도 옛 분석 결과는 지워지지 않아 다음 분석의 프롬프트에 그대로 들어갑니다(Step 5). 다섯째, 화면이 보내는 도구 목록은 이 에이전트에서 무시됩니다(Step 5). 여섯째, 서버를 껐다 켠 뒤 같은 대화로 말하면 첫 요청에서 모델 호출이 세 번 일어납니다(Step 7). 일곱째, 서버는 인증이 없고 `0.0.0.0`에 열립니다(Step 2·7). 여덟째, `fixtures/`와 `docker-compose.test.yml`은 이 앱의 재정 데이터가 아니라 템플릿 저장소의 테스트 설정 조각입니다(Step 7). 아래는 완성된 아키텍처입니다.
+직접 돌려 보고 알게 된 특이점이 여덟입니다. 첫째, 앱은 코치가 분석 뒤에 "한두 문장으로 핵심을 짚는다"고 지시하지만 분석 도구에 `skip_summarization=True`가 걸려 있어 그 문장은 나오지 않습니다(Step 5). 둘째, 코치는 사용자의 프로필을 프롬프트로 받지 않고 전문 에이전트만 받습니다(Step 4·5). 셋째, 화면의 폼에서 고친 값이 매 요청마다 서버의 세션 상태를 덮어씁니다(Step 5). 넷째, 원본이 고치기 전에는 프로필을 고쳐도 옛 분석 결과가 지워지지 않아 다음 분석의 프롬프트에 그대로 들어갔습니다. 지금은 화면의 폼과 프로필 도구가 실제로 프로필이 바뀐 때 보고서 셋을 `null`로 비웁니다(Step 5). 다섯째, 화면이 보내는 도구 목록은 이 에이전트에서 무시됩니다(Step 5). 여섯째, 서버를 껐다 켠 뒤 같은 대화로 말하면 첫 요청에서 모델 호출이 세 번 일어납니다(Step 7). 일곱째, 서버는 인증이 없고 `0.0.0.0`에 열립니다(Step 2·7). 여덟째, `fixtures/`와 `docker-compose.test.yml`은 이 앱의 재정 데이터가 아니라 템플릿 저장소의 테스트 설정 조각입니다(Step 7). 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -35,7 +35,7 @@ export PYTHONIOENCODING=utf-8
 $env:PYTHONIOENCODING = "utf-8"
 ```
 
-**앱이 쓰는 모델이 아직 살아 있는지(2026-10-16).** `gemini-3.5-flash`가 네 곳에 박혀 있습니다(`generative_ui_agents/ai-financial-coach-agent/agent/main.py`의 170·193·216·462행). Google 공식 문서 셋을 WebFetch로 읽었습니다. 이 도구는 페이지를 글로 바꾸고 작은 모델이 질문에 답하는 것이라 표 행을 그대로 복사한 것은 아닙니다.
+**앱이 쓰는 모델이 아직 살아 있는지(2026-10-16).** `gemini-3.5-flash`가 네 곳에 박혀 있습니다(`generative_ui_agents/ai-financial-coach-agent/agent/main.py`의 171·194·217·469행). Google 공식 문서 셋을 WebFetch로 읽었습니다. 이 도구는 페이지를 글로 바꾸고 작은 모델이 질문에 답하는 것이라 표 행을 그대로 복사한 것은 아닙니다.
 
 | 문서 | `gemini-3.5-flash`에 대한 내용 |
 |---|---|
@@ -49,7 +49,7 @@ $env:PYTHONIOENCODING = "utf-8"
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 화면 (`page.tsx`) | `CopilotSidebar` 채팅, Profile·Report 탭, `useCoAgent`로 에이전트 상태를 읽고 쓰고, 도구 호출마다 알림 알약을 그린다 | `generative_ui_agents/ai-financial-coach-agent/src/app/page.tsx:20-262` |
+| 화면 (`page.tsx`) | `CopilotSidebar` 채팅, Profile·Report 탭, `useCoAgent`로 에이전트 상태를 읽고 쓰고, 도구 호출마다 알림 알약을 그린다 | `generative_ui_agents/ai-financial-coach-agent/src/app/page.tsx:20-263` |
 | 도구 알림 알약 | 진행 중이면 돌아가는 표시, 끝나면 ✅와 요약 | `generative_ui_agents/ai-financial-coach-agent/src/components/tool-status-card.tsx:1-41` |
 | 프로필 폼 | 소득·부양가족·지출 아홉 칸·빚 목록을 고쳐 에이전트 상태에 쓴다 | `generative_ui_agents/ai-financial-coach-agent/src/components/financial-form.tsx:18-173` |
 | 카드 셋 | 예산(도넛 차트), 저축(비상금), 빚 상환(눈사태·눈덩이·비교 탭) | `generative_ui_agents/ai-financial-coach-agent/src/components/budget-analysis-card.tsx:1-229`, `generative_ui_agents/ai-financial-coach-agent/src/components/savings-strategy-card.tsx:1-108`, `generative_ui_agents/ai-financial-coach-agent/src/components/debt-reduction-card.tsx:1-265` |
@@ -57,7 +57,7 @@ $env:PYTHONIOENCODING = "utf-8"
 | 런타임 라우트 | 화면의 요청을 받아 `HttpAgent`로 파이썬 서버에 전달한다. 주소는 `AGENT_URL`, 기본 `http://localhost:8000/` | `generative_ui_agents/ai-financial-coach-agent/src/app/api/copilotkit/route.ts:1-33`, `generative_ui_agents/ai-financial-coach-agent/src/app/layout.tsx:1-27` |
 | 출력 스키마·상태 배관 | 전문 에이전트 셋의 결과 모양과 `financial_data`를 프롬프트에 넣는 콜백 | `generative_ui_agents/ai-financial-coach-agent/agent/main.py:22-163` |
 | 전문 에이전트 셋·파이프라인 | 예산·저축·빚. `output_key`로 상태에 결과를 쓴다. 셋을 차례로 돌리는 `SequentialAgent` | `generative_ui_agents/ai-financial-coach-agent/agent/main.py:169-247` |
-| 프로필 도구 | 별칭 표(`rent`→`Housing` 등)와 `update_financial_data` | `generative_ui_agents/ai-financial-coach-agent/agent/main.py:249-418` |
+| 프로필 도구 | 별칭 표(`rent`→`Housing` 등)와 `update_financial_data` | `generative_ui_agents/ai-financial-coach-agent/agent/main.py:250-425` |
 | `AgentTool` 래핑·코치 | 분석 에이전트를 도구로 감싸고(`skip_summarization=True`) 코치의 지시문과 에이전트 | `generative_ui_agents/ai-financial-coach-agent/agent/main.py:428-480` |
 | AG-UI 엔드포인트·서버 실행 | `ADKAgent`를 `POST /`에 달고, `/health`, 직접 실행하면 `0.0.0.0:8000` | `generative_ui_agents/ai-financial-coach-agent/agent/main.py:483-514` |
 | 설치·실행 스크립트 | `npm run dev`가 화면과 에이전트를 함께 띄운다. `postinstall`이 파이썬 환경까지 만든다 | `generative_ui_agents/ai-financial-coach-agent/package.json:5-13`, `generative_ui_agents/ai-financial-coach-agent/scripts/run-agent.sh:1-10`, `generative_ui_agents/ai-financial-coach-agent/scripts/setup-agent.sh:1-6` |
@@ -76,7 +76,7 @@ $env:PYTHONIOENCODING = "utf-8"
 
 ![AgentTool·파이프라인·에이전트](diagrams/extra-agents.svg)
 
-상태는 쓰는 곳이 여럿이고 읽는 곳은 분석 에이전트입니다. 요청이 올 때 `input.state`로 덮어쓰이고, 프로필 도구가 `financial_data`를 쓰고, 분석 에이전트가 각자 `output_key` 항목을 쓰고, 프롬프트에 주입하려고 읽습니다.
+상태는 쓰는 곳이 여럿이고 읽는 곳은 분석 에이전트입니다. 요청이 올 때 `input.state`로 덮어쓰이고, 프로필 도구가 `financial_data`를 쓰고(프로필이 실제로 바뀌었으면 보고서 셋을 `None`으로 비웁니다), 분석 에이전트가 각자 `output_key` 항목을 쓰고, 프롬프트에 주입하려고 읽습니다.
 
 ![세션 상태의 쓰기와 읽기](diagrams/extra-state.svg)
 
@@ -581,7 +581,7 @@ Respond strictly using the BudgetAnalysis schema.""",
 )
 ```
 
-콜백이 만드는 것은 `financial_data`와 앞 에이전트들의 결과를 읽기 좋게 이어 붙인 글입니다. 저축 에이전트는 `["budget_analysis"]`를, 빚 에이전트는 `["budget_analysis", "savings_strategy"]`를 받고 예산 에이전트는 아무것도 받지 않습니다(`generative_ui_agents/ai-financial-coach-agent/agent/main.py`의 187·210·238행). 콜백은 이 글을 시스템 지시문 **앞에** 붙입니다.
+콜백이 만드는 것은 `financial_data`와 앞 에이전트들의 결과를 읽기 좋게 이어 붙인 글입니다. 저축 에이전트는 `["budget_analysis"]`를, 빚 에이전트는 `["budget_analysis", "savings_strategy"]`를 받고 예산 에이전트는 아무것도 받지 않습니다(`generative_ui_agents/ai-financial-coach-agent/agent/main.py`의 188·211·239행). 콜백은 이 글을 시스템 지시문 **앞에** 붙입니다.
 
 `generative_ui_agents/ai-financial-coach-agent/agent/main.py:139-163`
 
@@ -1004,7 +1004,7 @@ uv run --no-project python summarize.py fake.jsonl 6
 
 (직접 확인) 일곱째 줄이 코치의 호출이고, 그 뒤 세 줄이 전문 에이전트입니다. 코치는 이 턴에 모델을 **한 번만** 불렀습니다. 함수 결과를 받은 뒤 다시 부르는 요청이 없습니다. `AgentTool(skip_summarization=True)`가 도구 결과를 최종 응답으로 취급해 흐름을 끝내기 때문입니다(Step 3). 코치의 지시문이 말하는 "분석 도구 뒤에 한두 문장으로 핵심을 짚는다"(`generative_ui_agents/ai-financial-coach-agent/agent/main.py:462`)는 이 설정과 맞지 않아 지켜질 수 없습니다. 반대로 프로필 도구는 `skip_summarization`이 없어서 Step 4처럼 한 문장 답이 옵니다.
 
-세 에이전트가 상태를 받는 것도 보입니다. 모두 `상태주입=O`이고 소득 8000.0이 들어 있습니다. 저축은 예산 결과(`예산=3100.0`)를, 빚은 예산과 저축을 받습니다(`generative_ui_agents/ai-financial-coach-agent/agent/main.py`의 187·210·238행에 적힌 키 목록 그대로). 내용 수가 1·2·3으로 늘어나는 것은 `SequentialAgent`가 한 세션 안에서 앞 에이전트의 응답을 기록으로 이어 받기 때문입니다. 코치의 내용 수는 13으로, 앞선 턴들의 도구 호출과 결과가 쌓인 값입니다. 상태에 쓰인 결과를 봅니다.
+세 에이전트가 상태를 받는 것도 보입니다. 모두 `상태주입=O`이고 소득 8000.0이 들어 있습니다. 저축은 예산 결과(`예산=3100.0`)를, 빚은 예산과 저축을 받습니다(`generative_ui_agents/ai-financial-coach-agent/agent/main.py`의 188·211·239행에 적힌 키 목록 그대로). 내용 수가 1·2·3으로 늘어나는 것은 `SequentialAgent`가 한 세션 안에서 앞 에이전트의 응답을 기록으로 이어 받기 때문입니다. 코치의 내용 수는 13으로, 앞선 턴들의 도구 호출과 결과가 쌓인 값입니다. 상태에 쓰인 결과를 봅니다.
 
 ```bash
 uv run --no-project python show_state.py st.json
@@ -1019,7 +1019,7 @@ debt_reduction {"total_debt": 5800.0, "debts": [{"name": "Student Loan", "amount
 
 대본이 계산한 값입니다. 빚 상환은 눈사태(이율 높은 것 먼저)와 눈덩이(잔액 작은 것 먼저)를 나란히 냅니다. `debt-reduction-card.tsx`의 비교 탭은 `a.total_interest <= s.total_interest`로 더 나은 쪽을 고릅니다(`generative_ui_agents/ai-financial-coach-agent/src/components/debt-reduction-card.tsx:195`).
 
-이제 특이점을 재현합니다. 첫째는 **화면의 폼이 서버 상태를 덮어쓰는 것**입니다. 화면은 폼에서 고친 값을 `setState({ ...(state ?? {}), financial_data: next })`로 에이전트 상태에 쓰고(`generative_ui_agents/ai-financial-coach-agent/src/app/page.tsx:182`), 상태는 매 요청의 `state`로 서버에 갑니다. ag-ui-adk는 요청마다 `input.state`로 세션 상태를 덮어씁니다(ag-ui-adk 0.5.0의 `adk_agent.py` `_run_adk_in_background`, 소스로 확인). 폼을 흉내 내는 `edit_state.py`를 저장하고 소득을 9,000으로 고친 뒤 예산만 청합니다.
+이제 특이점을 재현합니다. 첫째는 **화면의 폼이 서버 상태를 덮어쓰는 것**입니다. 화면은 폼에서 고친 값을 `setState(updateFinancialProfile(state, next))`로 에이전트 상태에 쓰고(`generative_ui_agents/ai-financial-coach-agent/src/app/page.tsx:183`), 상태는 매 요청의 `state`로 서버에 갑니다. ag-ui-adk는 요청마다 `input.state`로 세션 상태를 덮어씁니다(ag-ui-adk 0.5.0의 `adk_agent.py` `_run_adk_in_background`, 소스로 확인). `updateFinancialProfile`(`generative_ui_agents/ai-financial-coach-agent/src/lib/profile-state.ts:23-40`)은 프로필이 실제로 바뀌었으면 `budget_analysis`·`savings_strategy`·`debt_reduction`을 `null`로 함께 보냅니다. 원본이 이를 고치기 전에는 `{ ...(state ?? {}), financial_data: next }`로 `financial_data`만 바꿔 보냈습니다. 아래 `edit_state.py`는 그 옛 폼처럼 `financial_data`만 고치므로 보고서를 비우지 않는 요청의 서버 쪽 동작을 보여 줍니다. 폼을 흉내 내는 `edit_state.py`를 저장하고 소득을 9,000으로 고친 뒤 예산만 청합니다.
 
 ```bash
 cat > edit_state.py <<'PY'
@@ -1068,7 +1068,7 @@ uv run --no-project python summarize.py fake.jsonl 10
 12 budget  보냄=json                   직전=text             내용수= 1 지시문= 1281자 상태주입=O 소득=9000.0 예산=None 도구=0개 키=fake-k
 ```
 
-(직접 확인) 예산 에이전트가 받은 소득이 8000이 아니라 9000.0입니다. 채팅으로 말하지 않고 폼에서만 고친 값이 모델의 프롬프트에 닿았습니다. 둘째는 **옛 분석이 남는 것**입니다. 이번에는 집세를 3,000으로 고치고 빚만 청합니다.
+(직접 확인) 예산 에이전트가 받은 소득이 8000이 아니라 9000.0입니다. 채팅으로 말하지 않고 폼에서만 고친 값이 모델의 프롬프트에 닿았습니다. 둘째는 **옛 분석이 남는 것**입니다(원본이 폼과 프로필 도구에서 보고서를 비우도록 고치기 전의 동작이고, 아래 요청은 비우지 않는 상태를 보내므로 서버는 그대로 남깁니다). 이번에는 집세를 3,000으로 고치고 빚만 청합니다.
 
 ```bash
 uv run --no-project python edit_state.py st.json Housing 3000
@@ -1098,7 +1098,7 @@ uv run --no-project python summarize.py fake.jsonl 12
 14 debt    보냄=json                   직전=text             내용수= 1 지시문= 2620자 상태주입=O 소득=9000.0 예산=3100.0 도구=0개 키=fake-k
 ```
 
-(직접 확인) 빚 에이전트의 프롬프트에 `예산=3100.0`이 들어갔습니다. 집세가 3,000인 지금 지출 합계는 3,700인데, 상태에 남은 옛 예산 분석(2,400+700)이 그대로 주입된 것입니다. 앱의 어디에서도 `budget_analysis`를 지우거나 낡았다고 표시하는 코드가 없습니다(`main.py`와 `page.tsx`를 `budget_analysis`로 찾으면 쓰기·읽기뿐, 소스로 확인). 화면의 Report 탭도 같은 옛 값을 계속 보여 줍니다. 셋째는 **화면이 보내는 도구 목록이 무시되는 것**입니다. 화면의 `useCopilotAction({ available: "remote" })`는 CopilotKit 1.56.4에서 프런트엔드 도구로 등록됩니다(`@copilotkit/react-core`의 `useCopilotAction`, 소스로 확인). 그러면 같은 이름의 도구가 `tools`로 서버에 올 수 있습니다. 이름이 겹치는 도구 둘을 `tools`에 실어 보내 봅니다.
+(직접 확인) 빚 에이전트의 프롬프트에 `예산=3100.0`이 들어갔습니다. 집세가 3,000인 지금 지출 합계는 3,700인데, 상태에 남은 옛 예산 분석(2,400+700)이 그대로 주입된 것입니다. 원본이 고치기 전에는 앱의 어디에서도 `budget_analysis`를 지우거나 낡았다고 표시하는 코드가 없었습니다(`main.py`와 `page.tsx`를 `budget_analysis`로 찾으면 쓰기·읽기뿐이었음). 지금은 `update_financial_data`가 프로필이 바뀐 때 `budget_analysis`·`savings_strategy`·`debt_reduction`을 `None`으로 만들고(`main.py:416-419`) 폼의 `updateFinancialProfile`도 같은 일을 하므로, 이 값이 주입되는 것은 비우지 않는 상태가 서버에 오는 경우뿐입니다. 이 실험은 그 옛 동작을 재현한 것이고 지금 코드의 서버를 다시 돌려 보지는 않았습니다. 셋째는 **화면이 보내는 도구 목록이 무시되는 것**입니다. 화면의 `useCopilotAction({ available: "remote" })`는 CopilotKit 1.56.4에서 프런트엔드 도구로 등록됩니다(`@copilotkit/react-core`의 `useCopilotAction`, 소스로 확인). 그러면 같은 이름의 도구가 `tools`로 서버에 올 수 있습니다. 이름이 겹치는 도구 둘을 `tools`에 실어 보내 봅니다.
 
 ```bash
 ASK_TOOLS='[{"name":"update_financial_data","description":"","parameters":{"type":"object","properties":{}}},{"name":"BudgetAnalysisAgent","description":"","parameters":{"type":"object","properties":{}}}]' uv run --no-project python ask.py http://127.0.0.1:54048/ st.json "Hello, what can you do?"
@@ -1203,7 +1203,7 @@ const runtime = new CopilotRuntime({
   }, [running, hasReport]);
 ```
 
-읽으면 두 가지가 보입니다. 이 효과는 "실행이 끝났고 보고서가 하나라도 있다"만 보므로, 보고서가 이미 있는 상태에서 프로필 도구만 부른 턴이 끝나도 Report 탭으로 넘어갑니다. 또 "Analyze My Finances" 버튼은 메시지를 직접 만들어 채팅에 보냅니다(`generative_ui_agents/ai-financial-coach-agent/src/app/page.tsx:154-162`). 문구가 `FullAnalysisPipeline`이라는 도구 이름을 담고 있어 코치가 그 도구를 고르기 쉽게 합니다. 실제 모델이 어떻게 고르는지는 확인하지 못했습니다.
+읽으면 두 가지가 보입니다. 이 효과는 "실행이 끝났고 보고서가 하나라도 있다"만 보므로, 보고서가 이미 있는 상태에서 프로필을 바꾸지 않는 도구 호출만 한 턴이 끝나도 Report 탭으로 넘어갑니다(원본이 고치기 전에는 프로필을 바꾼 턴도 그랬습니다. 지금은 프로필이 실제로 바뀌면 보고서가 비워져 `hasReport`가 거짓이 되므로 넘어가지 않습니다. 코드로 읽은 판단이고 화면은 띄우지 않았습니다). 또 "Analyze My Finances" 버튼은 메시지를 직접 만들어 채팅에 보냅니다(`generative_ui_agents/ai-financial-coach-agent/src/app/page.tsx:154-162`). 문구가 `FullAnalysisPipeline`이라는 도구 이름을 담고 있어 코치가 그 도구를 고르기 쉽게 합니다. 실제 모델이 어떻게 고르는지는 확인하지 못했습니다.
 
 화면이 서버에 요청하는 길은 이렇습니다. 브라우저는 `/api/copilotkit`에 요청하고, 라우트의 CopilotKit 런타임 1.56.4(`createCopilotEndpointSingleRoute`)가 에이전트를 복제해 메시지와 상태를 얹어 `HttpAgent`로 파이썬 서버를 부릅니다(`@copilotkit/runtime`의 `handle-run.ts`, 소스로 확인). 파이썬 서버의 이벤트는 같은 SSE로 브라우저까지 이어집니다.
 
@@ -1412,7 +1412,7 @@ netstat -ano | grep LISTEN | grep -E "127.0.0.1:(51397|54048|52611) " || echo "�
 - [ ] `check_tools.py`가 별칭 합치기·범주 바뀜·중복 빚·이름 삭제를 보여 줍니다(Step 4).
 - [ ] 프로필 한 턴이 `TOOL_CALL_START update_financial_data`·`STATE_DELTA`·`RUN_FINISHED`를 돌려주고 `fake.jsonl`이 두 줄입니다(Step 4).
 - [ ] 전체 검토에서 코치 호출이 하나이고 `TEXT_MESSAGE_*`가 없으며 상태에 분석 항목 셋이 생깁니다(Step 5).
-- [ ] 폼에서 고친 소득 9000이 예산 에이전트의 프롬프트에 닿고, 집세를 고친 뒤에도 빚 에이전트의 `예산`이 3100.0으로 남습니다(Step 5).
+- [ ] 폼에서 고친 소득 9000이 예산 에이전트의 프롬프트에 닿고, 보고서를 비우지 않는 상태로는 집세를 고친 뒤에도 빚 에이전트의 `예산`이 3100.0으로 남습니다(Step 5, 폼은 고친 뒤 보고서를 `null`로 비웁니다).
 - [ ] `tools`로 보낸 도구 둘이 있어도 코치의 선언은 다섯입니다(Step 5).
 - [ ] 키 없는 서버가 `RUN_ERROR`를 돌려주고 가짜 서버 기록의 줄 수가 요청 앞뒤로 같습니다(Step 7).
 - [ ] 재시작 뒤 같은 대화의 첫 요청에 모델 호출이 세 번 일어납니다(Step 7).
@@ -1428,7 +1428,7 @@ netstat -ano | grep LISTEN | grep -E "127.0.0.1:(51397|54048|52611) " || echo "�
 | 분석을 청했는데 채팅에 문장이 없고 알약만 뜸 | `AgentTool(skip_summarization=True)`가 도구 결과를 최종 응답으로 끝냄(Step 5) | 정상 동작입니다. 코치의 요약 문장을 원하면 `generative_ui_agents/ai-financial-coach-agent/agent/main.py:431-434`의 인자를 바꿔야 합니다(이 문서는 시험하지 못했습니다) |
 | 프로필·지출을 고쳤는데 카드와 다음 분석이 옛 값을 씀 | 옛 `budget_analysis` 등이 상태에 남아 다음 프롬프트에 주입됨(Step 5) | 고친 뒤 전체 검토를 다시 청합니다. 앱에는 낡은 결과를 지우는 길이 없습니다 |
 | 서버를 껐다 켠 뒤 첫 말에 알약이 다시 뜨고 호출이 늘어남 | 세션이 메모리뿐이라 ag-ui-adk가 화면이 보낸 기록을 다시 처리함(Step 7) | 서버를 껐다 켠 뒤에는 브라우저를 새로 고쳐 대화를 비웁니다(화면에서 시험하지 못했습니다) |
-| `npm run dev:agent`가 `0.0.0.0`으로 뜸 | `scripts/run-agent.sh`가 `uv run main.py`를 부르고 `main.py:507`이 `0.0.0.0`을 줌 | 에이전트는 `uv run --no-project python -m uvicorn main:app --host 127.0.0.1 --port <포트>`로 띄우고, 화면은 `AGENT_URL`을 그 주소로 줍니다 |
+| `npm run dev:agent`가 `0.0.0.0`으로 뜸 | `scripts/run-agent.sh`가 `uv run main.py`를 부르고 `main.py:514`가 `0.0.0.0`을 줌 | 에이전트는 `uv run --no-project python -m uvicorn main:app --host 127.0.0.1 --port <포트>`로 띄우고, 화면은 `AGENT_URL`을 그 주소로 줍니다 |
 | `npm install` 뒤 저장소에 `agent/.venv`가 생김 | 루트 `postinstall`이 `uv sync`를 부름(Step 1) | 의도된 동작입니다. 파이썬을 따로 두려면 `--ignore-scripts`를 쓰고 이 문서처럼 복사본에서 `uv sync`합니다 |
 | `docker compose -f docker-compose.test.yml up`이 시험 컨테이너에서 실패할 것으로 보임 | 마운트하는 `../../../showcase/tests`와 안내하는 CI 설정이 이 저장소에 없음(Step 7) | 이 파일은 이 앱의 실행 경로가 아닙니다. 이 문서는 실행하지 않았습니다 |
 | 한국어 Windows에서 출력이 깨짐 | 파이프·파일로 받을 때 기본 인코딩 `cp949` | 터미널마다 `PYTHONIOENCODING=utf-8`을 겁니다(사전 준비) |
@@ -1442,4 +1442,4 @@ netstat -ano | grep LISTEN | grep -E "127.0.0.1:(51397|54048|52611) " || echo "�
 
 ## 다음 날 예고
 
-[Day 143 · 🗂️ Generative UI Starter Project](../day143-genui-generative-ui-starter-project/README.md) — 오늘의 ADK 에이전트와 CopilotKit 화면이 AG-UI로 이어지는 구조를 LangGraph 위에서 다시 봅니다. 원본 앱 `generative_ui_agents/generative-ui-starter-project`는 파이썬 에이전트(`agent/main.py` 45줄, `agent/src/`의 `a2ui_dynamic_schema.py` 103줄 등)와 Next.js 화면에 Docker용 대체 서버 `serve.py`(58줄)와 저장소 안 안내 문서 `CLAUDE.md`(284줄)가 더해진 약 4,200줄입니다. 기본 모델은 `gpt-5.5`(`generative_ui_agents/generative-ui-starter-project/agent/main.py:19`)이고, 앱 README는 이것을 칸반 보드와 채팅이 같은 할 일 목록을 만지는 앱이자 에이전트가 JSON으로 화면을 서술하는 A2UI의 시작점이라고 소개합니다. `scripts/run-agent.sh`가 `npx @langchain/langgraph-cli dev`를 부르고 `serve.py`는 `0.0.0.0`에 열리므로, 내일도 원본의 실행 줄은 그대로 쓰지 않습니다.
+[Day 143 · 🗂️ Generative UI Starter Project](../day143-genui-generative-ui-starter-project/README.md) — 오늘의 ADK 에이전트와 CopilotKit 화면이 AG-UI로 이어지는 구조를 LangGraph 위에서 다시 봅니다. 원본 앱 `generative_ui_agents/generative-ui-starter-project`는 파이썬 에이전트(`agent/main.py` 45줄, `agent/src/`의 `a2ui_dynamic_schema.py` 103줄 등)와 Next.js 화면에 Docker용 대체 서버 `serve.py`(58줄)와 저장소 안 안내 문서 `CLAUDE.md`(284줄)가 더해진 약 4,300줄입니다. 기본 모델은 `gpt-5.5`(`generative_ui_agents/generative-ui-starter-project/agent/main.py:19`)이고, 앱 README는 이것을 칸반 보드와 채팅이 같은 할 일 목록을 만지는 앱이자 에이전트가 JSON으로 화면을 서술하는 A2UI의 시작점이라고 소개합니다. `scripts/run-agent.sh`가 `npx @langchain/langgraph-cli dev`를 부르고 `serve.py`는 `0.0.0.0`에 열리므로, 내일도 원본의 실행 줄은 그대로 쓰지 않습니다.
