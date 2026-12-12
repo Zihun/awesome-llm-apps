@@ -1,6 +1,6 @@
 # Day 120 · 💼 AI Recruitment Agent Team
 
-> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★★ · 예상 소요 145분(앱은 515줄이지만 설치부터 막히는 곳이 있고(이 문서를 만들 때는 둘이었습니다), Step 4에서 가짜 서버와 확인 스크립트를 직접 저장해 터미널 둘로 시나리오를 여러 번 돌려 봐야 해서 읽는 시간보다 손으로 돌려 보는 시간이 더 걸립니다) · API 비용 대략 지원자 한 명에 탈락 약 $0.007, 합격 약 $0.02(⚠ 이 문서는 어떤 서비스도 실제로 부르지 않았고 키가 없어 토큰 수를 재지 못했습니다. 모델 요청 수는 가짜 서버로 셌습니다. 탈락 쪽이 3번, 합격 쪽이 6번(분석 1, 선발 메일 2, 일정 1, 확인 메일 2)입니다. 입력은 요청 글자 수를 4로 나눠 어림해 탈락 쪽이 1,500토큰, 합격 쪽이 5,500토큰 안팎이고, 출력은 JSON과 메일 본문 몇 개라 합격 쪽 700토큰 안팎으로 어림해 모델 페이지의 입력 $2.5·출력 $10(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-4o, 2026-10-09 확인)을 대입했습니다. Zoom과 Gmail은 이 앱이 쓰는 범위에서 요금을 확인하지 못했습니다) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team`
+> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★★ · 예상 소요 160분(앱은 515줄이지만 설치부터 막히는 곳이 있고(처음 만들 때는 둘이었습니다), Step 4에서 가짜 서버와 확인 스크립트를 직접 저장해 터미널 둘로 시나리오를 여러 번 돌려 봐야 해서 읽는 시간보다 손으로 돌려 보는 시간이 더 걸립니다) · API 비용 대략 지원자 한 명에 탈락 약 $0.007, 합격 약 $0.02(⚠ 이 문서는 어떤 서비스도 실제로 부르지 않았고 키가 없어 토큰 수를 재지 못했습니다. 모델 요청 수는 가짜 서버로 셌습니다. 탈락 쪽이 3번, 합격 쪽이 6번(분석 1, 선발 메일 2, 일정 1, 확인 메일 2)입니다. 입력은 요청 글자 수를 4로 나눠 어림해 탈락 쪽이 1,500토큰, 합격 쪽이 5,500토큰 안팎이고, 출력은 JSON과 메일 본문 몇 개라 합격 쪽 700토큰 안팎으로 어림해 모델 페이지의 입력 $2.5·출력 $10(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-4o, 2026-10-09 확인)을 대입했습니다. Zoom과 Gmail은 이 앱이 쓰는 범위에서 요금을 확인하지 못했습니다) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team`
 
 ## 오늘 만들 것
 
@@ -8,9 +8,9 @@ PDF 이력서를 올리고 지원자 이메일을 적은 뒤 `Analyze Resume`을
 
 **이 앱은 바깥에 행동합니다.** 키를 넣으면 입력한 주소로 진짜 메일이 나가고(`agno`의 `EmailTools`가 `smtp.gmail.com:465`에 로그인합니다) Zoom에 진짜 회의를 만들려 합니다. 이 문서의 확인 실행은 OpenAI·Gmail SMTP·Zoom·Agno 통계 어디에도 요청을 보내지 않습니다(Step 7에서 하네스 없이 띄우는 절차만 예외이고, 거기서 무엇이 나갈 수 있는지는 그 절에 적었습니다). 모델은 내 PC의 가짜 서버로, `requests.post`와 `smtplib.SMTP_SSL`은 호출을 기록만 하는 가짜로 바꿔 돌렸고, 이력서는 직접 만든 가짜 PDF(실존 인물 없음, 주소는 예약 도메인 `.test`)만 씁니다. 그래서 아래의 모델 답과 Zoom 응답은 모두 내가 쓴 대본이고, 진짜 `gpt-4o`가 이 프롬프트에 어떻게 답하는지, 진짜 Gmail과 Zoom이 어떻게 반응하는지는 확인하지 못했습니다.
 
-⚠ 원본이 이 문서를 만든 뒤 두 번 고쳐졌습니다. 이 문서를 만들 때의 코드는 `phi`(옛 phidata)에서 `ZoomTool`과 `logger`를 가져와 설치만으로는 import가 막혔고(커밋 12d244fb가 `agno.tools.zoom.ZoomTools`·`agno.utils.log.logger`로 바꿨습니다), 그 `ZoomTool`은 agno의 `Toolkit`이 아니라서 모델에게 Zoom 도구가 전달되지 않았습니다(이 부분이 아래 둘째입니다). 또 판정을 읽는 부분이 `analysis_result.py`의 `parse_analysis_result`로 옮겨져 `selected`가 불리언인지, `feedback`이 비지 않은 글인지 검사합니다(커밋 3a60055b). 아래 Step 1·3·4·6·7의 `phi`·도구 없음·문자열 `"false"` 관찰은 예전 코드로 직접 돌려 얻은 것이고, 새 코드로 다시 돌려 확인하지는 못했습니다. 각 곳에 그렇게 적었습니다.
+원본은 이 문서를 처음 만든 뒤(2026-10-09) 두 번 고쳐졌고, 이 문서의 확인은 고쳐진 코드로 2026-12-12에 모두 다시 돌렸습니다. 처음 만들 때의 코드는 `phi`(옛 phidata)에서 `ZoomTool`과 `logger`를 가져와 설치만으로는 import가 막혔고, 그 `ZoomTool`은 agno의 `Toolkit`이 아니라서 모델에게 Zoom 도구가 전달되지 않았습니다. 원본이 커밋 12d244fb에서 `agno.tools.zoom.ZoomTools`·`agno.utils.log.logger`로 바꿔 이 두 결함이 사라졌습니다. 또 판정을 읽는 부분이 커밋 3a60055b에서 `analysis_result.py`의 `parse_analysis_result`로 옮겨져 `selected`가 불리언인지, `feedback`이 비지 않은 글인지 검사합니다. 예전 결함은 아래에서 한두 문장의 역사로만 적었습니다.
 
-직접 돌려 보고 알게 된 것이 여섯입니다(이 문서를 만들 때의 코드 기준). 첫째, `requirements.txt`만 설치하면 앱의 import가 `openai`(지금은 14행)와 `phi`(그때 15·16행)에서 막힙니다(Step 1). 둘째, 일정 에이전트는 Zoom 도구를 받지만 모델에게 도구가 하나도 전달되지 않아서 Zoom에는 요청이 가지 않고, 화면은 그래도 "Interview scheduled successfully!"라고 합니다(Step 3·6). 셋째, SMTP 로그인이 실패하거나 OpenAI 키가 틀려도 화면은 "We've sent you an email…"라고 합니다(Step 5). 넷째, 모델 답이 `json` 코드 울타리(백틱 세 개)로 감싸이면 `json.loads`가 실패해 탈락 메일 쪽으로 가고, `"selected": "false"`처럼 문자열이면 그때는 합격으로 처리됐습니다(Step 4. 지금 코드는 불리언이 아니면 `ValueError`로 막아 탈락 쪽으로 갑니다). 다섯째, 확인 메일 지시문에 `RunOutput` 객체의 전체 repr이 통째로 들어갑니다(Step 6). 여섯째, 터미널 디버그 출력에 OpenAI 키가 찍힙니다(Step 6). 앱 README는 끝 무렵의 Disclaimer에서 자동 판정을 사람이 검토하라고 하지만(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/README.md:91-93`) 코드에는 판정과 메일 사이에 사람이 승인하는 단계가 없습니다(소스로 확인). 아래는 완성된 아키텍처입니다.
+직접 돌려 보고 알게 된 것이 여섯입니다. 첫째, `requirements.txt`만 설치하면 앱의 import가 `openai`(14행)에서 막힙니다(Step 1. 처음 만들 때는 `phi` 두 줄도 막혔습니다). 둘째, 일정 에이전트의 Zoom 도구는 이제 모델에게 전달되어 `POST`가 Zoom 토큰·회의 주소로 가는데, agno의 `ZoomTools`가 등록하는 도구 일곱 개 가운데 `get_access_token`이 있어 모델이 부를 수 있는 도구 목록에 OAuth 토큰을 돌려주는 함수가 들어 있습니다(Step 3·6). 셋째, SMTP 로그인이 실패해도 화면은 "We've sent you an email…"라고 하고, OpenAI 키가 틀리면 응답 글이 오류 문장이라 `json.loads`가 실패해 합격감 지원자에게도 탈락 메일 요청이 갑니다(Step 5). 넷째, 모델 답이 `json` 코드 울타리(백틱 세 개)로 감싸이면 `json.loads`가 실패해 탈락 메일 쪽으로 가고, `"selected": "false"`처럼 문자열이면 지금 코드는 `ValueError`로 막아 탈락 쪽으로 갑니다(Step 4. 처음 만들 때는 이 문자열이 합격으로 처리됐습니다). 다섯째, 확인 메일 지시문에 `RunOutput` 객체의 전체 repr이 통째로 들어갑니다(Step 6). 여섯째, 터미널 디버그 출력에 OpenAI 키가 찍힙니다(Step 6). 앱 README는 끝 무렵의 Disclaimer에서 자동 판정을 사람이 검토하라고 하지만(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/README.md:91-93`) 코드에는 판정과 메일 사이에 사람이 승인하는 단계가 없습니다(소스로 확인). 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -19,10 +19,10 @@ PDF 이력서를 올리고 지원자 이메일을 적은 뒤 `Analyze Resume`을
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
-| Python | 이 문서는 3.13.3으로 확인했다. 저장소 기준은 3.11~3.13 | 공통 사전 준비와 같음 |
+| Python | 이 문서는 3.12.10으로 확인했다. 저장소 기준은 3.11~3.13 | 공통 사전 준비와 같음 |
 | OpenAI API 키 | `gpt-4o` 호출. 화면 사이드바의 비밀번호 칸에 넣는다(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:320`). 이 문서는 가짜 키로 진행한다 | https://platform.openai.com/api-keys |
 | Gmail 앱 비밀번호 | 메일 발송. 사이드바의 `Sender Email`과 `Email App Password`(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:329-330`). 앱 README는 새 Gmail 계정에 2단계 인증과 앱 비밀번호를 쓰라고 안내한다. 이 문서는 가짜 값으로 진행한다 | https://support.google.com/accounts/answer/185833 |
-| Zoom Server-to-Server OAuth 앱 | 회의 만들기. 사이드바의 Account ID·Client ID·Client Secret 셋(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:324-326`). 앱 README가 필요한 권한(scope)을 적는다. 이 문서는 가짜 값으로 진행한다. 이 문서를 만들 때의 코드는 Zoom 요청이 가지 않았다(Step 6). 일곱 칸 문을 열려면 아무 값이나 넣어야 한다 | https://marketplace.zoom.us |
+| Zoom Server-to-Server OAuth 앱 | 회의 만들기. 사이드바의 Account ID·Client ID·Client Secret 셋(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:324-326`). 앱 README가 필요한 권한(scope)을 적는다. 이 문서는 가짜 값으로 진행한다. 일곱 칸 문을 열려면 아무 값이나 넣어야 한다 | https://marketplace.zoom.us |
 | 인터넷 연결 | PyPI 설치. 앱을 실제로 쓸 때는 OpenAI, `smtp.gmail.com`, agno 사용 통계 서버(`os-api.agno.com`)에 접속한다(`zoom.us`·`api.zoom.us`는 원본 그대로는 접속하지 않는다. Step 6). 브라우저로 열면 Streamlit 사용 통계도 나간다(Day 054가 확인했고 `--browser.gatherUsageStats false`로 끈다) | 별도 설치 없음 |
 
 앱이 쓰는 모델 ID `gpt-4o`는 별칭이고, OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-09 확인)에서 별칭은 폐기 목록에 없으며 날짜가 붙은 `gpt-4o-2024-05-13`만 2026-10-23 종료로 올라 있습니다. 그래서 ⚠ 표시는 하지 않았습니다.
@@ -49,13 +49,13 @@ $env:PYTHONIOENCODING = "utf-8"
 | 이력서 분석 에이전트 (`create_resume_analyzer`·`analyze_resume`) | `gpt-4o`에 JSON 판정을 요구하고 `parse_analysis_result`(`analysis_result.py`)가 `json.loads`로 읽어 `selected`는 불리언, `feedback`은 비지 않은 글인지 검사한다. 도구 없음 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:103-123`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:191-225` |
 | 메일 에이전트 (`create_email_agent`) | `EmailTools` 하나를 쥐고, 받는 사람 주소는 만들 때 박힌다. 탈락·선발·확인 메일 셋이 모두 이 에이전트다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:125-148`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:228-261` |
 | 일정 에이전트 (`create_scheduler_agent`·`schedule_interview`) | Zoom 도구를 쥐고 내일 11시(IST) 면접 60분을 지시받는다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:151-176`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:264-308` |
-| Zoom 도구 (`CustomZoomTool`) | agno의 `ZoomTools`를 상속해 토큰 요청만 덮어쓴다(이 문서를 만들 때는 옛 `phi`의 `ZoomTool`이었다) | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:22-55` |
+| Zoom 도구 (`CustomZoomTool`) | agno의 `ZoomTools`를 상속해 토큰 요청만 덮어쓴다(처음 만들 때는 옛 `phi`의 `ZoomTool`이었다) | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:22-55` |
 | OpenAI API (`gpt-4o`) | 세 에이전트의 모델 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:111`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:128`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:161` |
 | Gmail SMTP | `EmailTools.email_user`가 `smtp.gmail.com:465`로 로그인해 보낸다 | 코드 없음 (agno 3.1.2의 `agno/tools/email.py`, 소스로 확인) |
-| Zoom 토큰 서버·Zoom API | 토큰은 25행의 주소, 회의는 부모 `ZoomTools`의 `schedule_meeting`이 `api.zoom.us`에 만든다. 이 문서를 만들 때의 코드(`phi`의 `ZoomTool`)는 도구가 모델에게 가지 않아 두 서버 모두 불리지 않았다(Step 6). 지금은 agno의 `Toolkit`이라 모델이 부를 수 있다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:25`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:37` |
+| Zoom 토큰 서버·Zoom API | 토큰은 25행의 주소, 회의는 부모 `ZoomTools`의 `schedule_meeting`이 `api.zoom.us`에 만든다. agno의 `Toolkit`이라 모델이 `schedule_meeting`을 부르면 두 서버가 차례로 불린다(Step 6, 가짜 응답으로 직접 확인) | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:25`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:37` |
 | Agno 사용 통계 API | 성공한 `run`마다 익명 메타데이터를 보내려 한다(Day 047 Step 5와 같은 통계). `AGNO_TELEMETRY=false`면 보내지 않는다 | 코드 없음 (agno 3.1.2의 `agno/agent/_run.py` 673행의 `log_agent_telemetry`와 `agno/agent/_telemetry.py`, 소스로 확인) |
 
-첫 그림은 한 파일 안의 부품을 한 묶음에 두고 묶음 안의 호출은 뺐습니다. 화살표는 라벨에 적은 데이터가 가는 방향입니다. 부품끼리의 호출은 아래 그림에 화살표로 그렸습니다. 모든 호출이 화면에서 시작하고, 일정 에이전트가 Zoom 도구를 쥐는 화살표(`tools=[zoom_tools]`)가 이 앱에서 가장 중요한 화살표입니다. 그 뒤에 이어지는 Zoom 쪽 화살표 둘은 이 문서를 만들 때의 코드에서는 일어나지 않았습니다(`phi`의 도구를 agno가 버렸기 때문입니다. Step 6). 지금 코드는 agno의 `ZoomTools`라 이 화살표가 이어질 것입니다(다시 돌려 보지 못했습니다).
+첫 그림은 한 파일 안의 부품을 한 묶음에 두고 묶음 안의 호출은 뺐습니다. 화살표는 라벨에 적은 데이터가 가는 방향입니다. 부품끼리의 호출은 아래 그림에 화살표로 그렸습니다. 모든 호출이 화면에서 시작하고, 일정 에이전트가 Zoom 도구를 쥐는 화살표(`tools=[zoom_tools]`)가 이 앱에서 가장 중요한 화살표입니다. 그 뒤에 이어지는 Zoom 쪽 화살표 둘은 모델이 도구를 부를 때 일어납니다(Step 6에서 가짜 응답으로 확인했습니다. 처음 만들 때의 코드에서는 `phi`의 도구를 agno가 버려 일어나지 않았습니다).
 
 ![부품 사이의 호출](diagrams/extra-structure.svg)
 
@@ -74,6 +74,7 @@ $env:PYTHONIOENCODING = "utf-8"
 ```bash
 mkdir ../recruit-lab
 cp advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py ../recruit-lab/
+cp advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/analysis_result.py ../recruit-lab/
 cp advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/requirements.txt ../recruit-lab/
 cd ../recruit-lab
 uv venv
@@ -95,7 +96,7 @@ pytz==2023.4
 typing-extensions>=4.9.0
 ```
 
-이 문서를 만들 때(2026-10-09) Python 3.13.3에서 패키지 72개가 깔렸고 agno 3.1.2, streamlit 1.40.2, pypdf 6.20.0, pytz 2023.4, requests 2.32.3이 들어왔습니다(직접 확인). `agno>=2.2.10`에는 상한이 없어 오늘의 최신으로 풀립니다. 12행까지 이어지는 "Optional" 두 줄(`black`·`python-dateutil`)도 같이 깔리지만 앱은 쓰지 않습니다. 앱의 import는 지금 12~18행에 있습니다(2행의 `from analysis_result import parse_analysis_result`는 같은 폴더의 파일을 가져옵니다).
+2026-12-12에 Python 3.12.10에서 패키지 72개가 깔렸고 agno 3.3.3, streamlit 1.40.2, pypdf 7.3.1, pytz 2023.4, requests 2.32.3이 들어왔습니다(직접 확인. 처음 만든 2026-10-09에는 agno 3.1.2, pypdf 6.20.0이었습니다). 앱은 `analysis_result.py`도 가져오므로 위처럼 두 파일을 함께 복사합니다. `agno>=2.2.10`에는 상한이 없어 오늘의 최신으로 풀립니다. 12행까지 이어지는 "Optional" 두 줄(`black`·`python-dateutil`)도 같이 깔리지만 앱은 쓰지 않습니다. 앱의 import는 지금 12~18행에 있습니다(2행의 `from analysis_result import parse_analysis_result`는 같은 폴더의 파일을 가져옵니다).
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:12-18`
 
@@ -109,7 +110,7 @@ from agno.utils.log import logger
 from streamlit_pdf_viewer import pdf_viewer
 ```
 
-이 문서를 만들 때는 15·16행이 `from phi.tools.zoom import ZoomTool`, `from phi.utils.log import logger`였습니다. 원본이 나중에(커밋 12d244fb) 둘을 agno 것으로 바꿨으므로 아래 스크립트와 출력에 나오는 `phi` 부분은 예전 코드로 직접 돌린 기록입니다.
+처음 만들 때는 15·16행이 `from phi.tools.zoom import ZoomTool`, `from phi.utils.log import logger`였고 설치만으로는 `ModuleNotFoundError: No module named 'phi'`로 막혔습니다. 원본이 커밋 12d244fb에서 둘을 agno 것으로 바꿨습니다.
 
 한 줄씩 실행해 막히는 곳을 보는 스크립트를 `import_check.py`로 저장합니다.
 
@@ -132,27 +133,22 @@ print("끝")
 uv run --no-project python import_check.py
 ```
 
-(PowerShell에서도 같은 줄입니다. 실행해 보지 못했습니다.) 아래는 이 문서를 만들 때의 코드(import가 1~17행이던 때)로 설치 직후에 낸 출력입니다(직접 확인). 지금 코드로는 `phi` 두 줄이 사라지고 `openai` 줄만 `14행`으로 남을 것이며, 새 코드로는 다시 돌려 보지 못했습니다.
+(PowerShell에서도 같은 줄입니다. 실행해 보지 못했습니다.) 설치 직후의 출력입니다(2026-12-12 직접 확인).
 
 ```text
-13행 ImportError: `openai` not installed. Please install using `pip install openai`
+14행 ImportError: `openai` not installed. Please install using `pip install openai`
    -> from agno.models.openai import OpenAIChat
-15행 ModuleNotFoundError: No module named 'phi'
-   -> from phi.tools.zoom import ZoomTool
-16행 ModuleNotFoundError: No module named 'phi'
-   -> from phi.utils.log import logger
 끝
 ```
 
-`openai`가 `requirements.txt`에 없습니다. agno의 `OpenAIChat`이 `openai` 패키지를 요구하므로 `OpenAIChat`을 가져오는 줄(그때 13행, 지금 14행)이 막힙니다. 그때의 15·16행은 앱이 옛 `phidata` 패키지의 `phi`를 가져오는데 requirements에는 `agno`만 있어서 막혔습니다. 앱 README의 "Framework: Phidata"가 이 흔적이었고 원본이 나중에 "Agno"로 고쳤습니다. 그때는 둘을 설치했습니다.
+`openai`가 `requirements.txt`에 없습니다. agno의 `OpenAIChat`이 `openai` 패키지를 요구하므로 `OpenAIChat`을 가져오는 14행이 막힙니다. 처음 만들 때는 이 줄이 13행이었고, 앱이 옛 `phidata` 패키지의 `phi`를 가져오던 15·16행도 같이 막혀 `phidata`까지 깔아야 했습니다(그때 phidata 2.7.10). 원본이 그 두 줄을 agno 것으로 바꿔 지금은 `openai` 하나만 깔면 됩니다.
 
 ```bash
 uv pip install openai
-uv pip install phidata
 uv run --no-project python import_check.py
 ```
 
-`openai`를 깐 뒤에는 15·16행만 남고, `phidata`까지 깔면 `끝`만 나왔습니다(직접 확인). 이때 openai 3.26.1과 phidata 2.7.10이 들어왔습니다. 지금 코드에서는 `uv pip install phidata`가 필요 없고 `openai`만 깔면 `끝`만 나올 것입니다(다시 돌려 보지 못했습니다). 출력이 `끝` 한 줄뿐이면 import가 다 통과했다는 뜻입니다. `import streamlit`이 `ScriptRunContext` 경고를 한 줄 찍을 수 있는데 `streamlit run` 밖에서 import해서 나오는 경고라 무시해도 됩니다.
+`openai`를 깔고 나면(이번에는 openai 3.67.0) `끝`만 나옵니다(2026-12-12 직접 확인). 출력이 `끝` 한 줄뿐이면 import가 다 통과했다는 뜻입니다. `import streamlit`이 `ScriptRunContext` 경고를 한 줄 찍을 수 있는데 `streamlit run` 밖에서 import해서 나오는 경고라 무시해도 됩니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -231,7 +227,7 @@ uv run --no-project python gate_check.py
 
 ### Step 3. 에이전트 셋과 도구 — 일정 에이전트가 쥔 도구가 agno가 받는 모양인지 봅니다
 
-**목적.** 에이전트 셋이 무엇을 쥐는지 보고, Zoom 도구가 agno가 받는 모양인지 확인합니다. 이 문서를 만들 때는 이 도구가 agno의 것이 아니었고, 원본이 나중에(커밋 12d244fb) agno의 `ZoomTools`로 바꿨습니다.
+**목적.** 에이전트 셋이 무엇을 쥐는지 보고, Zoom 도구가 agno가 받는 모양인지 확인합니다. 처음 만들 때는 이 도구가 agno의 것이 아니었고, 원본이 커밋 12d244fb에서 agno의 `ZoomTools`로 바꿨습니다.
 
 **할 일.** 메일 에이전트는 받는 사람을 만들 때 `EmailTools`에 박습니다. 모델이 `email_user(subject, body)`로 부르면 주소는 앱이 정한 값으로 나갑니다.
 
@@ -267,7 +263,7 @@ def create_scheduler_agent() -> Agent:
         tools=[zoom_tools],
 ```
 
-이 `CustomZoomTool`은 22행에서 `agno.tools.zoom.ZoomTools`를 상속합니다(이 문서를 만들 때는 `phi.tools.zoom.ZoomTool`이었습니다). 12행이 가져오는 agno `Agent`가 도구로 받는 모양은 네 가지입니다. dict, agno의 `Toolkit`, `Function`, 호출할 수 있는 객체입니다(agno 3.1.2의 `agno/agent/_tools.py`의 `parse_tools`를 소스로 확인). 이 네 갈래에 해당하지 않는 객체는 오류도 경고도 없이 건너뜁니다.
+이 `CustomZoomTool`은 22행에서 `agno.tools.zoom.ZoomTools`를 상속합니다(처음 만들 때는 `phi.tools.zoom.ZoomTool`이었습니다). 12행이 가져오는 agno `Agent`가 도구로 받는 모양은 네 가지입니다. dict, agno의 `Toolkit`, `Function`, 호출할 수 있는 객체입니다(agno 3.3.3의 `agno/agent/_tools.py`의 `parse_tools`를 소스로 확인). 이 네 갈래에 해당하지 않는 객체는 오류도 경고도 없이 건너뜁니다.
 
 **확인.** `tool_check.py`로 두 도구가 어느 쪽인지 봅니다.
 
@@ -292,14 +288,14 @@ for name, tool in (("EmailTools", mail), ("CustomZoomTool", zoom)):
 uv run --no-project python tool_check.py
 ```
 
-(아래는 이 문서를 만들 때의 코드로 직접 확인한 출력입니다. 그때의 스크립트에는 `from phi.tools.toolkit import Toolkit as PhiToolkit`와 `phi Toolkit:` 칸이 더 있었고, 위 스크립트는 그 부분을 뺀 것입니다. 지금 코드로는 돌려 보지 못했습니다.)
+(2026-12-12 직접 확인. 처음 만들 때의 스크립트에는 `from phi.tools.toolkit import Toolkit as PhiToolkit`와 `phi Toolkit:` 칸이 더 있었고, 위 스크립트는 그 부분을 뺀 것입니다.)
 
 ```text
-EmailTools      agno Toolkit: True | phi Toolkit: False | callable: False | dict: False
-CustomZoomTool  agno Toolkit: False | phi Toolkit: True | callable: False | dict: False
+EmailTools      agno Toolkit: True | callable: False | dict: False
+CustomZoomTool  agno Toolkit: True | callable: False | dict: False
 ```
 
-그때는 `EmailTools`는 agno의 `Toolkit`이고 `CustomZoomTool`은 `phi`의 `Toolkit`이며 호출할 수도 없었습니다. 이 결과가 Step 6에서 모델 요청에 도구가 없는 모습으로 나타났습니다. 지금 `CustomZoomTool`은 agno의 `ZoomTools`(`Toolkit`)를 상속하므로 `agno Toolkit: True`가 나올 것입니다(소스를 읽고 적은 것이고 다시 돌려 보지 못했습니다).
+두 도구 모두 agno의 `Toolkit`입니다. 처음 만들 때는 `CustomZoomTool`이 `phi`의 `Toolkit`이라 `agno Toolkit: False`였고, 그 결과 모델 요청에 Zoom 도구가 실리지 않았습니다. 원본이 부모를 agno의 `ZoomTools`로 바꿔 이 결함이 사라졌습니다. 다만 `ZoomTools`는 `schedule_meeting` 말고도 여섯 함수를 더 등록합니다(`get_access_token`, `get_upcoming_meetings`, `list_meetings`, `get_meeting_recordings`, `delete_meeting`, `get_meeting`. agno 3.3.3의 `agno/tools/zoom.py`, 소스로 확인하고 Step 6에서 모델 요청의 도구 목록으로도 확인합니다).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -580,22 +576,22 @@ for line in open(LOG, encoding="utf-8"):
     print("  ", r["tools"], r["roles"], r["last_chars"])
 ```
 
-터미널 하나에서 서버를 띄웁니다. 포트는 49152~65535에서 비어 있는 것을 고르세요(나는 61877을 썼습니다). Windows에는 OS가 예약해 둔 제외 범위가 있어서, 그 안의 포트는 비어 있어도 `PermissionError: [WinError 10013]`으로 서버가 못 뜹니다. 이 문서를 처음 쓸 때 쓰던 58231도 나중에 이 범위에 들어가 있었습니다. 범위는 `netsh interface ipv4 show excludedportrange protocol=tcp`로 보고(재부팅마다 바뀔 수 있습니다), 그 안이면 다른 포트를 고르세요.
+터미널 하나에서 서버를 띄웁니다. 포트는 49152~65535에서 비어 있는 것을 고르세요(2026-12-12에는 47955를 썼습니다). Windows에는 OS가 예약해 둔 제외 범위가 있어서, 그 안의 포트는 비어 있어도 `PermissionError: [WinError 10013]`으로 서버가 못 뜹니다. 이 문서를 처음 쓸 때 쓰던 58231도 나중에 이 범위에 들어가 있었습니다. 범위는 `netsh interface ipv4 show excludedportrange protocol=tcp`로 보고(재부팅마다 바뀔 수 있습니다), 그 안이면 다른 포트를 고르세요.
 
 ```bash
 uv run --no-project python make_pdfs.py
-uv run --no-project python fake_openai.py 61877 model.jsonl
+uv run --no-project python fake_openai.py 47955 model.jsonl
 ```
 
 다른 터미널에서 같은 폴더로 가서 앱이 모델 서버로 이 주소를 쓰게 하고 agno의 통계는 끕니다(`OPENAI_BASE_URL`은 OpenAI 파이썬 SDK가 읽는 환경변수입니다. agno의 익명 통계는 Day 047 Step 5가 다룬 것과 같은 통계이고, 성공한 `run` 뒤에 `agno/agent/_run.py` 673행에서 보내집니다. 이 환경변수가 그것을 끕니다).
 
 ```bash
-export OPENAI_BASE_URL=http://127.0.0.1:61877/v1
+export OPENAI_BASE_URL=http://127.0.0.1:47955/v1
 export AGNO_TELEMETRY=false
 ```
 
 ```powershell
-$env:OPENAI_BASE_URL = "http://127.0.0.1:61877/v1"
+$env:OPENAI_BASE_URL = "http://127.0.0.1:47955/v1"
 $env:AGNO_TELEMETRY = "false"
 ```
 
@@ -665,7 +661,7 @@ POST : []
         return parse_analysis_result(response)
 ```
 
-이 줄이 이 문서를 만들 때는 `response.messages`에서 첫 assistant 메시지를 꺼내 `json.loads`로 읽고 `selected`·`feedback` 키만 확인하는 아홉 줄이었습니다. 원본이 나중에(커밋 3a60055b) 이를 별도 파일로 옮기고 검사를 더했습니다.
+이 줄이 처음 만들 때는 `response.messages`에서 첫 assistant 메시지를 꺼내 `json.loads`로 읽고 `selected`·`feedback` 키만 확인하는 아홉 줄이었습니다. 원본이 나중에(커밋 3a60055b) 이를 별도 파일로 옮기고 검사를 더했습니다.
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/analysis_result.py:6-19`
 
@@ -686,7 +682,7 @@ def parse_analysis_result(response) -> tuple[bool, str]:
     return result["selected"], result["feedback"]
 ```
 
-지금은 응답의 최종 `content`가 글이어야 하고, `json.loads`가 되며, `selected`와 `feedback` 키가 있고, `selected`가 불리언이며 `feedback`이 비지 않은 글인지까지 봅니다. 아래 두 시나리오는 이 문서를 만들 때의 코드(`selected`의 형을 보지 않던 때)로 가짜 서버에서 재현한 것입니다(직접 확인).
+지금은 응답의 최종 `content`가 글이어야 하고, `json.loads`가 되며, `selected`와 `feedback` 키가 있고, `selected`가 불리언이며 `feedback`이 비지 않은 글인지까지 봅니다. 아래 두 시나리오를 가짜 서버로 재현했습니다(2026-12-12 직접 확인).
 
 ```bash
 MODEL_LOG=model.jsonl FAKE_RESUME=resumes/fenced.pdf CAND=candidate.c@example.test ACTIONS=analyze uv run --no-project python drive.py
@@ -716,13 +712,27 @@ grep -o "Error analyzing resume[^\"\]*" model.jsonl
 Error analyzing resume: Expecting value: line 1 column 1 (char 0)
 ```
 
-(PowerShell에서는 `(Select-String -Pattern 'Error analyzing resume[^"\\]*' -AllMatches model.jsonl).Matches.Value`가 일치한 부분만 냅니다. 실행해 보지 못했습니다.) 지원자는 모델이 JSON을 잘못 감쌌다는 이유로 탈락 메일을 받게 됩니다. 또 `strfalse.pdf`(`selected`가 `"false"`)는 그때 코드에서 `if is_selected:`가 문자열을 참으로 읽어 합격으로 갔습니다. 지금 코드는 `Selection decision must be a JSON boolean`으로 `ValueError`를 내므로 `Error processing response: Selection decision must be a JSON boolean`이 화면에 나오고 `(False, "Error analyzing resume: …")`가 되어 탈락 경로로 갈 것입니다(코드를 따라가 적었고 다시 돌려 보지 못했습니다).
+(PowerShell에서는 `(Select-String -Pattern 'Error analyzing resume[^"\\]*' -AllMatches model.jsonl).Matches.Value`가 일치한 부분만 냅니다. 실행해 보지 못했습니다.) 지원자는 모델이 JSON을 잘못 감쌌다는 이유로 탈락 메일을 받게 됩니다. 반면 `strfalse.pdf`(`selected`가 문자열 `"false"`)는 처음 만들 때 `if is_selected:`가 문자열을 참으로 읽어 합격으로 갔습니다. 원본이 이를 고쳐 지금은 `parse_analysis_result`가 `ValueError`를 냅니다.
 
 ```bash
 MODEL_LOG=model.jsonl FAKE_RESUME=resumes/strfalse.pdf CAND=candidate.d@example.test ACTIONS=analyze uv run --no-project python drive.py
 ```
 
-그때 화면에는 `Congratulations! Your skills match our requirements.`와 `Proceed with Application` 안내가 나왔습니다(직접 확인, 출력은 Step 6의 합격 경로와 같은 모양이라 줄입니다). 모델이 문자열 `"false"`를 쓸 가능성은 확인하지 못했고, 그 코드가 불리언 여부를 보지 않는다는 점을 보인 것입니다.
+```text
+--- analyze
+  error    ['Error processing response: Selection decision must be a JSON boolean']
+  warning  ["Unfortunately, your skills don't match our requirements."]
+  info     ["We've sent you an email with detailed feedback."]
+SMTP : [{"host": "smtp.gmail.com", "port": 465, "login_user": "recruiter@example.test", "to": "candidate.d@example.test", "from": "Example Co <recruiter@example.test>", "subject": "대본 메일"}]
+POST : []
+막은 것: [] []
+모델 요청(도구 | 역할 | 마지막 메시지 글자 수):
+   [] ['developer', 'user'] 1408
+   ['email_user'] ['developer', 'user'] 680
+   ['email_user'] ['developer', 'user', 'assistant', 'tool'] 23
+```
+
+울타리 시나리오와 같은 탈락 경로이고, 탈락 메일 요청에 실린 오류 문장만 다릅니다(`grep -o "Error analyzing resume[^\"\]*" model.jsonl`이 `Error analyzing resume: Selection decision must be a JSON boolean`을 냈습니다). 처음 만들 때는 이 시나리오의 화면에 `Congratulations! Your skills match our requirements.`와 `Proceed with Application` 안내가 나왔습니다. 모델이 문자열 `"false"`를 쓸 가능성은 확인하지 못했고, 불리언 여부를 보지 않던 코드의 허술함을 보인 것이었습니다.
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -811,7 +821,7 @@ KEY=sk-bad-key MODEL_LOG=model.jsonl FAKE_RESUME=resumes/strong.pdf CAND=candida
 
 ```text
 --- analyze
-  error    ['Error processing response: No assistant message found in response.']
+  error    ['Error processing response: Expecting value: line 1 column 1 (char 0)']
   warning  ["Unfortunately, your skills don't match our requirements."]
   info     ["We've sent you an email with detailed feedback."]
 SMTP : []
@@ -819,10 +829,10 @@ POST : []
 막은 것: [] []
 모델 요청(도구 | 역할 | 마지막 메시지 글자 수):
    [] ['developer', 'user'] 1546
-   ['email_user'] ['developer', 'user'] 678
+   ['email_user'] ['developer', 'user'] 680
 ```
 
-합격감 이력서인데도 분석 요청이 401을 받아 `No assistant message found in response.`가 되고(이 문서를 만들 때의 코드. 지금은 같은 자리의 검사가 `No text analysis found in response.`를 내도록 바뀌었고 401 응답에서 `content`가 어떤 값인지는 다시 돌려 보지 못했습니다), 앱은 이를 탈락으로 읽어 메일 요청을 또 보내고(역시 401) 화면에는 탈락 안내와 "sent"가 나옵니다. SMTP 호출은 0건이라 실제로는 아무 메일도 나가지 않았습니다. 키 오류 하나가 모든 지원자를 탈락 화면으로 보냅니다.
+(2026-12-12 직접 확인.) 합격감 이력서인데도 분석 요청이 401을 받습니다. agno `run()`은 예외를 던지지 않고 오류 문장(`Incorrect API key (대본 401)`)을 응답의 `content`로 돌려주고(`app_out.log`의 `Error in Agent run` 줄), 그 글이 JSON이 아니라서 `json.loads`가 `Expecting value: line 1 column 1 (char 0)`으로 실패합니다. 처음 만들 때는 같은 자리가 `No assistant message found in response.`였습니다(`response.messages`에서 assistant 메시지를 찾던 코드). 앱은 이를 탈락으로 읽어 메일 요청을 또 보내고(역시 401) 화면에는 탈락 안내와 "sent"가 나옵니다. SMTP 호출은 0건이라 실제로는 아무 메일도 나가지 않았습니다. 키 오류 하나가 모든 지원자를 탈락 화면으로 보냅니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -830,7 +840,7 @@ POST : []
 
 **목적.** `Proceed with Application`의 세 단계(선발 메일, Zoom 일정, 확인 메일)를 끝까지 돌리고, Zoom에 요청이 갔는지 봅니다.
 
-⚠ 이 절의 출력은 모두 `phi`의 `ZoomTool`을 쓰던 때의 코드로 가짜 서버에서 직접 확인한 것입니다. 원본이 나중에(커밋 12d244fb) `agno.tools.zoom.ZoomTools`로 바꿔 지금의 일정 에이전트는 Zoom 도구를 모델에게 넘기므로, 아래 "도구 목록 `[]`"·"`POST : []`"는 지금 코드에서는 달라질 것이고(일정 요청에 `schedule_meeting` 같은 도구가 실리고 Zoom 쪽 `POST`가 생길 것입니다) 새 코드로는 다시 돌려 보지 못했습니다. 코드 줄 번호만 지금 것으로 고쳤습니다.
+이 절의 출력은 모두 2026-12-12에 지금의 코드로 가짜 서버에서 직접 확인한 것입니다. 처음 만들 때는 일정 에이전트가 쥔 `phi`의 `ZoomTool`을 agno가 버려서 모델 요청에 도구가 없었고 Zoom 요청도 가지 않았는데, 원본이 커밋 12d244fb에서 `agno.tools.zoom.ZoomTools`로 바꿔 그 결함이 사라졌습니다. 그래서 이 절은 고쳐진 동작을 확인합니다.
 
 **할 일.** 합격 경로는 446~505행입니다. 메일 에이전트와 일정 에이전트를 새로 만들고(456·460행에서 에이전트 전체를 `print`합니다), 선발 메일, 일정, 확인 메일 순서입니다. 일정은 오늘로부터 하루 뒤 11시(IST)를 만들어 지시문에 넣습니다.
 
@@ -885,7 +895,7 @@ POST : []
 MODEL_LOG=model.jsonl FAKE_RESUME=resumes/strong.pdf CAND=candidate.a@example.test ACTIONS=analyze,proceed uv run --no-project python drive.py
 ```
 
-(직접 확인. SMTP 줄은 두 건이라 길어서 앞부분만 적습니다.)
+(2026-12-12 직접 확인. SMTP·POST 줄은 두 건씩이라 길어서 앞부분만 적습니다.)
 
 ```text
 --- analyze
@@ -895,18 +905,19 @@ MODEL_LOG=model.jsonl FAKE_RESUME=resumes/strong.pdf CAND=candidate.a@example.te
   success  ['Congratulations! Your skills match our requirements.', 'Interview scheduled successfully! Check your email for details.', '🎉 Application Successfully Processed!  Please check your email for: 1.']
   info     ["Click 'Proceed with Application' to continue with the interview proces"]
 SMTP : [{"host": "smtp.gmail.com", "port": 465, "login_user": "recruiter@example.test", "to": "candidate.a@example.test", "from": "Example Co <recruiter@example.test>", "subject": "대본 메일"},  …
-POST : []
+POST : [{"url": "https://zoom.us/oauth/token", "basic_auth": true, "data": {"grant_type": "account_credentials", "account_id": "acct-fake"}, "json_keys": [], "bearer": false}, {"url": "https://api.zoom.us/v2/users/me/meetings", …
 막은 것: [] []
 모델 요청(도구 | 역할 | 마지막 메시지 글자 수):
    [] ['developer', 'user'] 1546
    ['email_user'] ['developer', 'user'] 367
    ['email_user'] ['developer', 'user', 'assistant', 'tool'] 23
-   [] ['developer', 'user'] 508
-   ['email_user'] ['developer', 'user'] 6565
+   ['delete_meeting', 'get_access_token', 'get_meeting', 'get_meeting_recordings', 'get_upcoming_meetings', 'list_meetings', 'schedule_meeting'] ['developer', 'user'] 508
+   ['delete_meeting', 'get_access_token', 'get_meeting', 'get_meeting_recordings', 'get_upcoming_meetings', 'list_meetings', 'schedule_meeting'] ['developer', 'user', 'assistant', 'tool'] 221
+   ['email_user'] ['developer', 'user'] 10275
    ['email_user'] ['developer', 'user', 'assistant', 'tool'] 23
 ```
 
-모델 요청은 모두 여섯 번입니다(분석은 합격이라 메일이 없고, `proceed` 뒤 다섯 번이 이어집니다). 선발 메일 둘, 일정 하나, 확인 메일 둘입니다. 읽을 점이 셋입니다. 하나, 일정 에이전트의 요청(네 번째, 508자)의 도구 목록이 `[]`입니다. Zoom 도구를 쥐여 줬는데 모델에게는 도구가 하나도 가지 않았습니다. `POST : []`, 즉 `requests.post`가 한 번도 불리지 않았습니다. 그런데도 `Interview scheduled successfully! Check your email for details.`가 떴습니다. 둘, 확인 메일 요청(다섯 번째)의 마지막 메시지가 6,560자 안팎입니다(실행마다 몇 글자 달라집니다). `meeting_response`가 `RunOutput`이라 f-string이 객체의 repr 전체(입력, 시스템 메시지, 메시지 목록, 지표)를 지시문에 넣었기 때문입니다. `grep -c "Meeting Details: RunOutput(run_id=" model.jsonl`이 `1`을 냈습니다(직접 확인). 셋, 터미널 쪽 기록(`app_out.log`)에서 OpenAI 키를 찾아봅니다.
+모델 요청은 모두 일곱 번입니다(분석은 합격이라 메일이 없고, `proceed` 뒤 여섯 번이 이어집니다). 선발 메일 둘, 일정 둘, 확인 메일 둘입니다. 읽을 점이 넷입니다. 하나, 일정 에이전트의 요청(넷째, 508자)에 도구가 일곱 개 실렸습니다. 모델이 `schedule_meeting`을 부르라고 답하면(가짜 서버 대본) 도구가 토큰 요청과 회의 요청을 한 번씩 보냅니다(`POST` 두 건). 처음 만들 때는 이 요청의 도구 목록이 `[]`이고 `POST : []`였는데, 원본이 Zoom 도구를 agno의 `ZoomTools`로 바꿔 사라진 결함입니다. 둘, 그 일곱 개 가운데 `get_access_token`이 있습니다. 원본 앱이 덮어쓴 바로 그 함수라 모델이 부르면 Zoom OAuth 토큰 문자열이 대화에 실립니다(agno 3.3.3의 `ZoomTools.__init__`이 이 함수를 도구 목록에 넣는 것을 소스로 확인했고, 가짜 서버 대본은 이 함수를 부르지 않아 실제로 불리는지는 보지 못했습니다). 셋, 확인 메일 요청(여섯째)의 마지막 메시지가 10,275자입니다(실행마다 몇 글자 달라집니다). `meeting_response`가 `RunOutput`이라 f-string이 객체의 repr 전체(입력, 시스템 메시지, 메시지 목록, 도구 호출 결과, 지표)를 지시문에 넣었기 때문입니다. `grep -c "Meeting Details: RunOutput(run_id=" model.jsonl`이 `1`을 냈습니다(직접 확인). 처음 만들 때는 도구 결과가 없어 6,560자 안팎이었습니다. 넷, 터미널 쪽 기록(`app_out.log`)에서 OpenAI 키를 찾아봅니다.
 
 ```bash
 grep -o "api_key='[^']*'" app_out.log
@@ -974,7 +985,7 @@ FAKE_RESUME=resumes/strong.pdf uv run --no-project python zoom_check.py
 (직접 확인)
 
 ```text
-tool 함수: ['schedule_meeting', 'get_upcoming_meetings', 'list_meetings', 'get_meeting_recordings', 'delete_meeting', 'get_meeting']
+tool 함수: ['get_access_token', 'schedule_meeting', 'get_upcoming_meetings', 'list_meetings', 'get_meeting_recordings', 'delete_meeting', 'get_meeting']
 INFO     Meeting scheduled successfully. ID: 99999999                          
 1번째: { "message": "Meeting scheduled successfully!", "meeting_id": 99999999, "topic": "Technical Interview", "start_time": "2026-10-10T11:00:00", "duration": 60, "join_url": "https://zoom.example.test/j/99999999" }
 INFO     Meeting scheduled successfully. ID: 99999999                          
@@ -993,7 +1004,7 @@ FAKE_ZOOM=tokenfail FAKE_RESUME=resumes/strong.pdf uv run --no-project python zo
 (PowerShell은 `$env:FAKE_ZOOM = "tokenfail"`을 걸고 같은 줄을 돌린 뒤 `Remove-Item Env:FAKE_ZOOM`으로 지웁니다. 실행해 보지 못했습니다.)
 
 ```text
-tool 함수: ['schedule_meeting', 'get_upcoming_meetings', 'list_meetings', 'get_meeting_recordings', 'delete_meeting', 'get_meeting']
+tool 함수: ['get_access_token', 'schedule_meeting', 'get_upcoming_meetings', 'list_meetings', 'get_meeting_recordings', 'delete_meeting', 'get_meeting']
 ERROR    Error fetching access token: 대본: 토큰 서버에 닿지 않음              
 ERROR    Unable to obtain access token.                                        
 1번째: {"error": "Failed to obtain access token"}
@@ -1008,39 +1019,25 @@ POST https://zoom.us/oauth/token | 기본 인증: True | 베어러: False | data
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
-### Step 7. 한 줄만 고쳐서 Zoom까지 이어 보기, 그리고 앱 띄우기
+### Step 7. 고쳐진 Zoom 연결 확인, 그리고 앱 띄우기
 
-⚠ 원본이 나중에(커밋 12d244fb) `CustomZoomTool`의 부모를 agno의 `ZoomTools`로 바꿔 이 절의 "한 줄 고치기"는 지금 코드에서는 필요 없어졌습니다. 아래 한 줄 고치기와 그 출력은 `phi`의 `ZoomTool`을 쓰던 때의 코드로 직접 확인한 것이고, 새 코드로는 다시 돌려 보지 못했습니다. 앱을 띄우는 절차는 그대로 쓸 수 있습니다.
+원본이 커밋 12d244fb에서 `CustomZoomTool`의 부모를 agno의 `ZoomTools`로 바꿔서, 처음 만들 때 이 절이 보인 "한 줄 고치기"(`tools=[zoom_tools]`를 `tools=[zoom_tools.schedule_meeting]`으로 바꾼 복사본에서만 Zoom 요청이 갔던 것)는 필요 없어졌습니다. 그래서 이 절은 고친 복사본을 만들지 않고, 원본 그대로에서 Zoom 요청이 가는지 짧게 확인한 뒤 앱을 띄우는 명령을 확인합니다.
 
-**목적.** 일정 에이전트가 도구를 받지 못하는 원인이 도구의 모양임을 한 줄 고쳐서 확인하고, 독자가 실제로 앱을 띄우는 명령을 확인합니다. 원본 파일은 고치지 않고 작업 폴더의 복사본만 바꿉니다.
+**목적.** 일정 에이전트가 도구를 받는지를 요청 기록으로 확인하고, 독자가 실제로 앱을 띄우는 명령을 확인합니다. 원본 파일은 고치지 않습니다.
 
-**할 일.** 호출할 수 있는 객체는 agno가 받으므로 `tools=[zoom_tools]`를 `tools=[zoom_tools.schedule_meeting]`으로 바꾼 복사본을 만듭니다(지금 코드로는 164행). 그 복사본으로 같은 시나리오를 돌립니다.
+**할 일.** Step 6의 합격 시나리오(`ACTIONS=analyze,proceed`)를 돌린 직후의 `model.jsonl`에서 `schedule_meeting` 도구가 실린 요청이 몇 줄인지 셉니다. 요청 기록은 한 줄이 요청 하나입니다.
 
 ```bash
-sed 's/tools=\[zoom_tools\],/tools=[zoom_tools.schedule_meeting],/' ai_recruitment_agent_team.py > fixed_app.py
-sed 's/ai_recruitment_agent_team.py/fixed_app.py/' wrapper.py > wrapper_fixed.py
-sed 's/wrapper.py/wrapper_fixed.py/' drive.py > drive_fixed.py
-MODEL_LOG=model.jsonl FAKE_RESUME=resumes/strong.pdf CAND=candidate.a@example.test ACTIONS=analyze,proceed uv run --no-project python drive_fixed.py
+grep -c '"schedule_meeting"' model.jsonl
 ```
 
-(sed와 이 한 줄은 bash만 적습니다. PowerShell에서는 같은 치환을 편집기로 해도 됩니다.)
-
-**확인.** 직접 확인한 출력의 끝부분입니다.
+**확인.** 직접 확인한 출력입니다(2026-12-12).
 
 ```text
-POST : [{"url": "https://zoom.us/oauth/token", "basic_auth": true, "data": {"grant_type": "account_credentials", "account_id": "acct-fake"}, "json_keys": [], "bearer": false}, {"url": "https …
-막은 것: [] []
-모델 요청(도구 | 역할 | 마지막 메시지 글자 수):
-   [] ['developer', 'user'] 1546
-   ['email_user'] ['developer', 'user'] 367
-   ['email_user'] ['developer', 'user', 'assistant', 'tool'] 23
-   ['schedule_meeting'] ['developer', 'user'] 508
-   ['schedule_meeting'] ['developer', 'user', 'assistant', 'tool'] 221
-   ['email_user'] ['developer', 'user'] 10152
-   ['email_user'] ['developer', 'user', 'assistant', 'tool'] 23
+2
 ```
 
-일정 에이전트 요청에 도구 `schedule_meeting`이 실렸고(네 번째), 모델이 부르자 토큰 요청과 회의 요청이 각각 한 번씩 갔고(`POST` 두 건), 확인 메일 요청이 6,560자 안팎에서 10,150자 안팎으로 커졌습니다. 도구 결과(Zoom 응답)가 `RunOutput` repr 안에 들어갔기 때문입니다. 요청의 순서는 아래 그림입니다. 바뀐 것은 이 한 줄이고, 도구 결과의 `join_url`이 확인 메일 본문에 실리는지는 모델이 어떻게 쓰느냐에 달려 있어서 확인하지 못했습니다.
+일정 에이전트의 요청 둘(처음 요청과 도구 결과를 실은 둘째 요청)에 `schedule_meeting`이 실렸습니다. 같은 시나리오의 `POST` 두 건(토큰 요청과 회의 요청)은 Step 6의 출력에 있고, 요청의 순서는 아래 그림입니다. 도구 결과의 `join_url`이 확인 메일 본문에 실리는지는 모델이 어떻게 쓰느냐에 달려 있어서 확인하지 못했습니다.
 
 ![Step 7 — 전체 구성](diagrams/step7.svg)
 
@@ -1064,7 +1061,7 @@ Remove-Item Env:OPENAI_BASE_URL
 uv run --no-project streamlit run ai_recruitment_agent_team.py --server.address localhost --browser.gatherUsageStats false
 ```
 
-(PowerShell 줄은 실행해 보지 못했습니다. `env | grep`은 변수가 없으면 아무것도 내지 않고, `Get-ChildItem Env:OPENAI_BASE_URL`은 없으면 오류를 냅니다. 둘 다 정상입니다.) 이 절차에서 화면의 버튼을 누르면 대본을 읽는 가짜 서버가 없으므로 메일 도구를 부르라는 답이 올 길이 없습니다. 다만 가짜 키라도 모델 요청은 진짜 OpenAI로 나갑니다(그 응답은 확인하지 못했습니다). **진짜 키를 넣어 쓸 때는 진짜 메일이 지원자 칸에 적은 주소로 나가고 진짜 Zoom 회의 요청이 시도됩니다.** 따라서 본인 소유 주소만 지원자 칸에 쓰세요. headless로 임의 포트에 띄워 `curl`로 확인했을 때 화면 주소가 200, `/_stcore/health`가 `ok`였고, 같은 명령에 `--server.headless true --server.port <포트>`를 더했습니다. 서버와 확인 스크립트가 만든 파일은 모두 `recruit-lab` 안에 있으므로 서버를 `Ctrl+C`로 멈추고 폴더를 지우면 됩니다.
+(PowerShell 줄은 실행해 보지 못했습니다. `env | grep`은 변수가 없으면 아무것도 내지 않고, `Get-ChildItem Env:OPENAI_BASE_URL`은 없으면 오류를 냅니다. 둘 다 정상입니다.) 이 절차에서 화면의 버튼을 누르면 대본을 읽는 가짜 서버가 없으므로 메일 도구를 부르라는 답이 올 길이 없습니다. 다만 가짜 키라도 모델 요청은 진짜 OpenAI로 나갑니다(그 응답은 확인하지 못했습니다). **진짜 키를 넣어 쓸 때는 진짜 메일이 지원자 칸에 적은 주소로 나가고 진짜 Zoom 회의 요청이 시도됩니다.** 따라서 본인 소유 주소만 지원자 칸에 쓰세요. 같은 명령에 `--server.headless true --server.port 47956`을 더해 띄우고 `curl`로 확인했을 때 화면 주소가 200, `/_stcore/health`가 `ok`였습니다(2026-12-12 직접 확인, 이 확인은 바깥 접속을 막는 환경에서 했고 브라우저는 띄우지 않았습니다). 서버와 확인 스크립트가 만든 파일은 모두 `recruit-lab` 안에 있으므로 서버를 `Ctrl+C`로 멈추고 폴더를 지우면 됩니다.
 
 ## 요청 한 건이 흐르는 과정
 
@@ -1092,9 +1089,13 @@ uv run --no-project streamlit run ai_recruitment_agent_team.py --server.address 
 
 ![선발 메일의 마무리](diagrams/extra-selected-reply.svg)
 
-일정은 날짜를 계산해 일정 에이전트에게 한 번 묻는 것으로 끝납니다. 도구가 없으므로 모델은 일반 문장으로 답하고 Zoom은 나오지 않습니다.
+일정은 날짜를 계산해 일정 에이전트에게 한 번 묻는 것으로 끝납니다. 모델이 `schedule_meeting`을 부르라고 답하면 도구가 실행되고, 결과 문자열을 실은 두 번째 요청에서 마무리 문장이 옵니다.
 
 ![일정](diagrams/extra-schedule.svg)
+
+도구 실행 안에서 Zoom 토큰 서버와 Zoom API가 차례로 불립니다.
+
+![일정의 Zoom 도구 실행](diagrams/extra-schedule-zoom.svg)
 
 확인 메일은 `meeting_response` 전체 repr을 지시문에 담아 같은 방식으로 나가고, 화면은 `Interview scheduled successfully!`, `Interview scheduled!` 표시, 마지막 성공 문구를 차례로 씁니다.
 
@@ -1102,21 +1103,21 @@ uv run --no-project streamlit run ai_recruitment_agent_team.py --server.address 
 
 ![확인 메일의 마무리](diagrams/extra-confirm-reply.svg)
 
-Zoom 두 서버(`zoom.us`, `api.zoom.us`)는 위 그림 어디에도 없습니다. 이 앱의 실제 경로에서는 한 번도 불리지 않기 때문입니다. 도구를 모델에게 보이게 고친 복사본에서만 Step 7의 순서(모델이 `schedule_meeting`을 부름, 도구가 토큰과 회의를 요청함)가 일어났습니다. 이 전체 왕복은 진짜 키로는 확인하지 못했습니다.
+Zoom 두 서버(`zoom.us`, `api.zoom.us`)는 일정 그림에만 나옵니다. 모델이 `schedule_meeting`을 부를 때만 불리기 때문입니다(Step 6). 모델이 실제로 그 도구를 고르는지는 가짜 서버 대본이 정한 것이라 진짜 키로는 확인하지 못했습니다.
 
 ## 실행 체크리스트
 
 - [ ] `uv venv`와 `uv pip install -r requirements.txt` 뒤 `import_check.py`가 `openai` 줄(지금 14행)에서 막히는 것을 확인했다(이 문서를 만들 때는 13·15·16행)
-- [ ] `uv pip install openai` 뒤 `import_check.py`가 `끝`만 출력한다(이 문서를 만들 때는 `uv pip install phidata`도 필요했다)
+- [ ] `uv pip install openai` 뒤 `import_check.py`가 `끝`만 출력한다(처음 만들 때는 `uv pip install phidata`도 필요했다)
 - [ ] `gate_check.py`로 여섯 칸까지는 경고가 남고 일곱 칸이 차야 화면이 열리는 것을 확인했다
-- [ ] `tool_check.py`로 `CustomZoomTool`이 agno의 `Toolkit`인지 확인했다(이 문서를 만들 때의 코드는 아니었다)
+- [ ] `tool_check.py`로 `CustomZoomTool`이 agno의 `Toolkit`인지 확인했다(처음 만들 때의 코드는 아니었다)
 - [ ] 가짜 서버를 임의의 포트에 띄우고 `ACTIONS=analyze`로 분석 요청이 도구 없이 한 번 가는 것을 확인했다
-- [ ] `fenced`·`strfalse` 이력서로 JSON 판정이 허술한 두 경우를 확인했다
+- [ ] `fenced`·`strfalse` 이력서로 JSON 판정이 어긋나는 두 경우가 모두 탈락 경로로 가고 오류 문장이 `Error processing response: …`로 나오는 것을 확인했다
 - [ ] `weak.pdf`로 탈락 경로를, `FAKE_SMTP=authfail`과 `KEY=sk-bad-key`로 실패해도 "sent"가 뜨는 것을 확인했다
-- [ ] `ACTIONS=analyze,proceed`로 일정 에이전트의 도구 목록이 `[]`이고 `POST`가 비어 있는 것을 확인했다
+- [ ] `ACTIONS=analyze,proceed`로 일정 에이전트 요청에 도구 일곱 개(`get_access_token` 포함)가 실리고 `POST`가 두 건 생기는 것을 확인했다
 - [ ] `zoom_check.py`로 토큰 한 번·회의 두 번과 `tokenfail`을 확인했다
 - [ ] 앱을 띄우기 전에 가짜 서버를 멈추고 새 터미널에서 `OPENAI_BASE_URL`이 없는 것을 확인했다
-- [ ] 한 줄 고친 복사본에서 `schedule_meeting`이 실리고 `POST`가 두 건 생기는 것을 확인했다
+- [ ] `grep -c '"schedule_meeting"' model.jsonl`이 `2`를 내는 것을 확인했다
 - [ ] 서버를 `Ctrl+C`로 멈추고 `recruit-lab`을 지웠다
 
 ## 문제 해결
@@ -1124,11 +1125,11 @@ Zoom 두 서버(`zoom.us`, `api.zoom.us`)는 위 그림 어디에도 없습니�
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `` ImportError: `openai` not installed. Please install using `pip install openai` `` (직접 확인) | agno의 `OpenAIChat`이 `openai` 패키지를 요구하는데 `requirements.txt`에 없다 | `uv pip install openai` |
-| `ModuleNotFoundError: No module named 'phi'` (이 문서를 만들 때의 코드 15·16행, 직접 확인) | 그때 앱이 옛 `phidata`의 `phi`를 가져오는데 requirements에 없었다. 지금 코드는 `agno.tools.zoom`·`agno.utils.log`를 가져와 이 오류가 나지 않을 것이다 | 예전 코드를 쓴다면 `uv pip install phidata` (그때 2.7.10) |
+| `ModuleNotFoundError: No module named 'phi'` (처음 만들 때의 코드 15·16행, 직접 확인) | 그때 앱이 옛 `phidata`의 `phi`를 가져오는데 requirements에 없었다. 지금 코드는 `agno.tools.zoom`·`agno.utils.log`를 가져와 이 오류가 나지 않는다(2026-12-12 직접 확인) | 예전 코드를 쓴다면 `uv pip install phidata` (그때 2.7.10) |
 | 일곱 칸을 채우기 전까지 화면이 안 열리고 `Please configure the following in the sidebar: …` (직접 확인) | 340~348행이 일곱 칸 모두를 요구한다. 탈락 경로도 마찬가지다 | 가짜 값이라도 채운다 |
-| 합격이라 `Interview scheduled successfully!`가 떴는데 Zoom 회의가 없음 (`POST : []`로 직접 확인) | 이 문서를 만들 때는 일정 에이전트가 쥔 `CustomZoomTool`이 agno의 `Toolkit`이 아니라 모델에게 도구가 가지 않았다. 원본이 나중에 `ZoomTools`를 상속하도록 고쳐 지금 코드에서는 나지 않을 것이다(다시 돌려 보지 못했다) | 예전 코드라면 `tools=[zoom_tools.schedule_meeting]`처럼 호출할 수 있는 객체로 넘긴다(Step 7, 복사본에서만 확인) |
+| 합격이라 `Interview scheduled successfully!`가 떴는데 Zoom 회의가 없음 (`FAKE_ZOOM=tokenfail`의 도구 오류 JSON으로 직접 확인) | Zoom 도구의 오류(토큰 요청 실패 등)는 `{"error": …}` 문자열로 모델에게 돌아갈 뿐 예외가 아니고, 앱은 그 결과를 보지 않고 성공 문구를 띄운다(Step 6). 처음 만들 때는 도구가 아예 모델에게 가지 않아 늘 이랬는데 원본이 `ZoomTools`를 상속하도록 고쳐 도구는 전달된다 | 터미널 로그의 `Error fetching access token`과 Zoom 계정 값을 확인한다 |
 | 메일이 안 갔는데 `We've sent you an email…` (`authfail`로 직접 확인) | agno의 `run`은 도구 오류를 모델에게 문자열로 돌려줄 뿐 예외를 던지지 않아 앱의 `except`가 타지 않는다 | 터미널 로그의 `SMTPAuthenticationError`와 발신 계정·앱 비밀번호를 확인한다 |
-| 합격감인데 탈락 화면과 `Error processing response: No assistant message found in response.` (`KEY=sk-bad-key`로 이 문서를 만들 때의 코드에서 직접 확인. 지금 코드의 문구는 `No text analysis found in response.`일 것) | OpenAI 오류(키 오류 등)가 응답에 분석 글이 없는 것으로 나타나고 앱은 이를 탈락으로 읽는다 | OpenAI 키를 확인한다 |
+| 합격감인데 탈락 화면과 `Error processing response: Expecting value: line 1 column 1 (char 0)` (`KEY=sk-bad-key`로 직접 확인. 처음 만들 때의 문구는 `No assistant message found in response.`였다) | OpenAI 오류(키 오류 등)의 문장이 응답 `content`로 오고 JSON이 아니라 `json.loads`가 실패하며, 앱은 이를 탈락으로 읽는다. 모델이 코드 울타리를 두른 답을 줘도 같은 문구다 | OpenAI 키를 확인하고, 터미널 로그의 `Error in Agent run` 줄로 두 원인을 가른다 |
 | `Error processing response: Expecting value: line 1 column 1 (char 0)`와 탈락 메일 (직접 확인) | 모델 답이 `json` 코드 울타리(백틱 세 개)로 감싸이면 `json.loads`가 실패한다 | 앱을 고치지 않고는 막을 수 없다. 오류 문장이 지원자에게 가는 메일의 feedback이 된다 |
 | 확인 메일 지시문이 6,000자를 넘음 (직접 확인) | `meeting_response`(`RunOutput`)를 f-string에 그대로 넣어 repr 전체가 들어간다 | `meeting_response.content`만 넣도록 바꾸는 변경을 시험한다(더 해보기) |
 | 터미널에 `api_key='sk-…'`가 찍힘 (직접 확인) | 456·460행의 `print`가 에이전트 객체를 통째로 찍는다 | 로그를 공유하기 전에 지운다 |

@@ -1,0 +1,13 @@
+...@../../_tools/theme
+shape: sequence_diagram
+
+scheduler: 일정 에이전트 { class: ours }
+zoomtool: Zoom 도구 { class: ours }
+zoom: "Zoom 서버 둘\n(zoom.us · api.zoom.us)" { class: ext }
+
+scheduler -> zoomtool: "schedule_meeting(topic,\nstart_time, duration, timezone)"
+zoomtool -> zoom: "토큰 요청 (zoom.us, 기본 인증)"
+zoom -> zoomtool: "access_token"
+zoomtool -> zoom: "회의 만들기 (api.zoom.us)"
+zoom -> zoomtool: "회의 정보 (join_url)"
+zoomtool -> scheduler: "결과 JSON 문자열"
