@@ -32,7 +32,7 @@
 
 ### Step 1. 환경 만들기
 
-**목적.** 의존성을 설치하고, `google-genai==1.9.0` 고정이 실제로 무엇을 깨뜨리는지, `ddgs` 누락 문제가 여기서도 재현되는지 직접 확인합니다.
+**목적.** 의존성을 설치하고, `google-genai==1.9.0` 고정이 실제로 무엇을 깨뜨리는지 직접 확인합니다.
 
 **할 일.**
 
@@ -53,16 +53,16 @@ streamlit==1.44.1
 pillow==11.1.0
 agno>=2.2.10
 google-genai==1.9.0
-duckduckgo-search
+ddgs
 ```
 
-`agno>=2.2.10`은 상한이 없어 이 문서를 쓰며 설치했을 때도 **agno 3.0.9**(Day 1·6·8·9와 같은 버전)를 받았습니다. 이 버전의 `agno.models.google.gemini`는 최상단에서 `google.genai.types.FileSearch`를 가져오는데, 고정된 `google-genai==1.9.0`에는 이 타입이 없어 `from agno.models.google import Gemini`가 곧바로 실패합니다(직접 확인). Days 8·9는 아예 다른(폐기된) 패키지가 깔려서 막혔지만, 여기서는 올바른 패키지가 설치되고도 버전이 낮아 막힙니다 — 증상은 다르지만 해결책의 모양은 같습니다.
+`agno>=2.2.10`은 상한이 없어 이 문서를 쓰며 설치했을 때도 **agno 3.0.9**(Day 1·6·8·9와 같은 버전)를 받았습니다. 이 버전의 `agno.models.google.gemini`는 최상단에서 `google.genai.types.FileSearch`를 가져오는데, 고정된 `google-genai==1.9.0`에는 이 타입이 없어 `from agno.models.google import Gemini`가 곧바로 실패합니다(직접 확인). Days 8·9는 (원본이 나중에 고치기 전에는) 아예 다른(폐기된) 패키지가 깔려서 막혔지만, 여기서는 올바른 패키지가 설치되고도 버전이 낮아 막힙니다 — 증상은 다르지만 해결책의 모양은 같습니다.
 
 ```bash
-uv pip install -U google-genai ddgs
+uv pip install -U google-genai
 ```
 
-`google-genai`를 업그레이드해야 하는 이유는 위와 같고, `ddgs`는 `agno.tools.duckduckgo`가 `requirements.txt`의 `duckduckgo-search`가 아니라 별도 패키지 `ddgs`를 가져오기 때문입니다(Day 1·8과 동일한 원인, `day001-xai-finance-agent/README.md` 문제 해결 참고).
+`google-genai`를 업그레이드해야 하는 이유는 위와 같습니다. DuckDuckGo 도구가 가져오는 `ddgs`는 예전에는 `requirements.txt`에 `duckduckgo-search`만 있어 따로 설치해야 했지만(Day 1·8과 동일한 원인, `day001-xai-finance-agent/README.md` 문제 해결 참고), 원본이 이후 이 줄을 `ddgs`로 바꿔 이제 `requirements.txt`가 설치해 줍니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -428,7 +428,7 @@ markdown call count: 7
 ## 실행 체크리스트
 
 - [ ] Google API 키(Gemini)를 발급받아 두었다
-- [ ] `uv venv && uv pip install -r requirements.txt`로 기본 의존성을, `uv pip install -U google-genai ddgs`로 버전 문제를 해결했다
+- [ ] `uv venv && uv pip install -r requirements.txt`로 기본 의존성을, `uv pip install -U google-genai`로 버전 문제를 해결했다
 - [ ] `uv run streamlit run ai_breakup_recovery_agent.py`로 서버를 띄우고 `http://localhost:8501`에서 화면을 확인했다
 - [ ] 사이드바에 Gemini API 키를 입력해 "API Key provided! ✅"를 확인했다
 - [ ] 사연을 입력하고 채팅 스크린샷(선택)을 업로드했다
@@ -440,7 +440,7 @@ markdown call count: 7
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `from agno.models.google import Gemini` 시 ``ImportError: `google-genai` not installed or not at the latest version. Please install it using `pip install -U google-genai` `` (직전에 `ImportError: cannot import name 'FileSearch' from 'google.genai.types'`) | `requirements.txt`가 고정한 `google-genai==1.9.0`은 실제로 설치되지만, agno 3.0.9의 `agno.models.google.gemini`가 가져오는 `FileSearch`가 이 버전의 `google.genai.types`에 없다(직접 확인) — Days 8·9의 "패키지 자체가 없음"과 달리 "설치는 됐지만 버전이 낮음"이 원인 | `uv pip install -U google-genai` 실행(직접 확인 시 2.23.0으로 갱신되며 해결) |
-| `from agno.tools.duckduckgo import DuckDuckGoTools` 시 ``ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` | Day 1·8과 원인이 같다 — `requirements.txt`의 `duckduckgo-search`는 설치되지만 agno가 실제로 가져오는 것은 `ddgs`다(`day001-xai-finance-agent/README.md` 문제 해결 참고) | `uv pip install ddgs` 실행 |
+| `from agno.tools.duckduckgo import DuckDuckGoTools` 시 ``ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` | Day 1·8과 원인이 같다 — 예전 `requirements.txt`의 `duckduckgo-search`는 설치되지만 agno가 실제로 가져오는 것은 `ddgs`다(`day001-xai-finance-agent/README.md` 문제 해결 참고). 원본이 이후 `ddgs`로 바꿔 고쳐졌다 | 예전 `requirements.txt`를 쓴다면 `uv pip install ddgs` 실행 |
 | 앱 자체 `README.md`가 "⚡ Parallel Execution"과 "병렬 실행"을 기능으로 내세움 | 실제 코드에는 `asyncio`나 `gather`가 전혀 없고(소스로 확인), 4개 에이전트의 `.run()`은 196·217·238·259행에서 하나씩 순서대로 블로킹 호출된다 | "병렬"이 아니라 "4번의 순차 호출"로 이해. 진짜 병렬화는 "더 해보기" 참고 |
 | 앱 자체 `README.md` Usage 4단계가 "팀장(Team Leader)이 최종 요약을 제공한다"고 안내 | 코드에는 `Team` 클래스나 집계·요약 단계가 없다(소스로 확인: `Team` 문자열 0건) — 네 에이전트의 답은 합성되지 않고 받은 순서 그대로 표시된다 | 요약이 필요하면 Day 5처럼 다섯 번째 호출을 직접 추가해야 함 |
 | 키가 잘못돼도 화면이 멈추지 않고, 네 섹션 각각에 Gemini의 원본 오류 JSON(`API key not valid...`)이 그대로 표시됨 | `agent.run()`은 인증 실패 시 예외 대신 `RunStatus.error`와 오류 JSON을 `content`에 담아 정상 반환한다(Day 8·9와 동일 패턴, 직접 확인) — 267행의 `except Exception`은 이 경우 실행되지 않는다 | 표시 전에 `response.status`를 확인하는 코드를 추가하거나, 유효한 키인지 먼저 점검 |
