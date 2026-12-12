@@ -591,7 +591,7 @@ def add_documents_to_qdrant(url, db):
         return False
 ```
 
-`from_tiktoken_encoder(chunk_size=100, chunk_overlap=50)`는 `model_name`을 넘기지 않으므로 기본 인코딩 `"gpt2"`를 쓰고, 청크 경계를 **글자 수가 아니라 GPT-2 BPE 토큰 수**로 잽니다(소스로 확인, `langchain-text-splitters==0.3.11`의 `from_tiktoken_encoder` — `model_name`이 없으면 `tiktoken.get_encoding(encoding_name)`을 부르고 `encoding_name` 기본값이 `"gpt2"`). 청크당 100토큰은 Day 057의 1000**글자**·겹침 200글자보다 훨씬 잘게 자르는 값입니다. 아이디는 내용이나 URL과 무관한 `uuid4()`(313행)라서, 같은 URL을 두 번 등록하면 이전 청크는 그대로 둔 채 새 청크가 추가로 쌓입니다 — 중복 제거가 없습니다(소스로 확인).
+`from_tiktoken_encoder(chunk_size=100, chunk_overlap=50)`는 `model_name`을 넘기지 않으므로 기본 인코딩 `"gpt2"`를 쓰고, 청크 경계를 **글자 수가 아니라 GPT-2 BPE 토큰 수**로 잽니다(소스로 확인, `langchain-text-splitters==0.3.11`의 `from_tiktoken_encoder` — `model_name`이 없으면 `tiktoken.get_encoding(encoding_name)`을 부르고 `encoding_name` 기본값이 `"gpt2"`). 청크당 100토큰은 Day 057의 1000**글자**·겹침 200글자보다 훨씬 잘게 자르는 값입니다. 아이디는 내용이나 URL과 무관한 `uuid4()`(324행)라서, 같은 URL을 두 번 등록하면 이전 청크는 그대로 둔 채 새 청크가 추가로 쌓입니다 — 중복 제거가 없습니다(소스로 확인).
 
 `rag_tutorials/ai_blog_search/app.py:355-368`
 

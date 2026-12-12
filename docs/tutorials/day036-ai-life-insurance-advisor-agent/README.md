@@ -603,7 +603,7 @@ AttributeError: 'NoneType' object has no attribute 'run'
 errors shown: ['Please configure OpenAI, Firecrawl, and E2B API keys in the sidebar.', 'Unable to initialize the advisor. Double-check API keys.']
 ```
 
-두 `st.error` 메시지가 소스 그대로 순서대로 찍힙니다. 다만 `AttributeError`가 뜬 것에는 사연이 있습니다 — 이 버전(streamlit 1.64.0)의 `st.stop()`은 실제 스크립트 실행 컨텍스트가 없으면 아무 일도 하지 않고 조용히 다음 줄로 넘어갑니다(직접 확인). 그래서 첫 `st.stop()`을 지나 `get_agent("", "", "")`가 호출되는데, 159행의 가드(Step 4) 덕분에 `E2BTools`나 `Agent`를 만들지 않고 즉시 `None`을 돌려주므로 네트워크 호출은 전혀 일어나지 않습니다. 그다음 두 번째 `st.stop()`도 다시 없는 셈 치고 넘어가면서 `advisor_agent.run(...)`을 호출하려다 `None`에는 `run`이 없어 이 예외가 난 것입니다 — 이 예외는 이 확인 스크립트가 잡은 것이지 앱 코드가 잡은 게 아니며, 실제 `streamlit run`에서는 `st.stop()`이 정상적으로 멈춥니다.
+두 `st.error` 메시지가 소스 그대로 순서대로 찍힙니다. 다만 `AttributeError`가 뜬 것에는 사연이 있습니다 — 이 버전(streamlit 1.64.0)의 `st.stop()`은 실제 스크립트 실행 컨텍스트가 없으면 아무 일도 하지 않고 조용히 다음 줄로 넘어갑니다(직접 확인). 그래서 첫 `st.stop()`을 지나 `get_agent("", "", "")`가 호출되는데, 217행의 가드(Step 4) 덕분에 `E2BTools`나 `Agent`를 만들지 않고 즉시 `None`을 돌려주므로 네트워크 호출은 전혀 일어나지 않습니다. 그다음 두 번째 `st.stop()`도 다시 없는 셈 치고 넘어가면서 `advisor_agent.run(...)`을 호출하려다 `None`에는 `run`이 없어 이 예외가 난 것입니다 — 이 예외는 이 확인 스크립트가 잡은 것이지 앱 코드가 잡은 게 아니며, 실제 `streamlit run`에서는 `st.stop()`이 정상적으로 멈춥니다.
 
 마지막으로, 이 앱 실행 경로 어디에도 콘솔에 이모지를 찍는 `print`는 없어 Day 019가 짚은 `cp949` 콘솔 오류는 여기서는 나지 않습니다(소스로 확인) — 대신 `datetime.utcnow()`가 Python 3.12+에서 경고를 냅니다.
 

@@ -424,7 +424,7 @@ def _validate_fetch_url(url: str) -> None:
             raise ValueError("Private and localhost URLs are disabled for URL ingestion.")
 ```
 
-`"localhost"`라는 문자열 자체는 DNS 조회 없이 바로 막히고(87-88행), 그 외 호스트는 `socket.getaddrinfo`로 실제 주소를 구해 사설·루프백·링크로컬·예약 대역인지 봅니다. `ALLOW_PRIVATE_URLS=true`면 이 검사 전체를 건너뛰므로, 사내망 문서를 넣으려는 목적이 아니라면 켜지 않는 것이 안전합니다(SSRF 위험).
+`"localhost"`라는 문자열 자체는 DNS 조회 없이 바로 막히고(88-89행), 그 외 호스트는 `socket.getaddrinfo`로 실제 주소를 구해 사설·루프백·링크로컬·예약 대역인지 봅니다. `ALLOW_PRIVATE_URLS=true`면 이 검사 전체를 건너뛰므로, 사내망 문서를 넣으려는 목적이 아니라면 켜지 않는 것이 안전합니다(SSRF 위험).
 
 나머지 라우트는 전부 `RAG_STORE`를 스레드풀에서 부르는 얇은 래퍼입니다.
 

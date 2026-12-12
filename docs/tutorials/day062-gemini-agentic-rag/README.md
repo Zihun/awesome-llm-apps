@@ -233,7 +233,7 @@ else:
     st.warning("⚠️ Please enter your Google API Key to continue")
 ```
 
-`st.title(...)`(46번째 줄)은 이 조건보다 앞에 있어 키가 없어도 항상 뜹니다 — Day 057·061은 반대로 `st.stop()`이 제목보다 앞에 있어(각각 82행·57행이 제목을 그리는 250행·447행보다 앞) 키가 없으면 제목 자체가 뜨지 않습니다(직접 확인, `grep -n "st.title\|st.stop()"`).
+`st.title(...)`(46번째 줄)은 이 조건보다 앞에 있어 키가 없어도 항상 뜹니다 — Day 057·061은 반대로 `st.stop()`이 제목보다 앞에 있어(각각 82행·57행이 제목을 그리는 250행·457행보다 앞) 키가 없으면 제목 자체가 뜨지 않습니다(직접 확인, `grep -n "st.title\|st.stop()"`).
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 

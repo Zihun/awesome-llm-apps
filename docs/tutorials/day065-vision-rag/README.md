@@ -497,7 +497,7 @@ def search(question: str, co_client: cohere.Client, embeddings: np.ndarray, imag
         return None
 ```
 
-335행 변수 이름은 `cos_sim_scores`지만 실제 계산은 `np.dot`, 즉 순수 내적입니다 — 두 벡터가 이미 단위 벡터일 때만 코사인 유사도와 같아집니다(소스로 확인, 이 파일은 정규화 코드를 어디서도 넣지 않습니다). 함수 시그니처의 `max_img_size: int = 800`도 눈에 띕니다 — 본문 어디에서도 쓰이지 않는 죽은 매개변수입니다(그렙으로 직접 확인).
+337행 변수 이름은 `cos_sim_scores`지만 실제 계산은 `np.dot`, 즉 순수 내적입니다 — 두 벡터가 이미 단위 벡터일 때만 코사인 유사도와 같아집니다(소스로 확인, 이 파일은 정규화 코드를 어디서도 넣지 않습니다). 함수 시그니처의 `max_img_size: int = 800`도 눈에 띕니다 — 본문 어디에서도 쓰이지 않는 죽은 매개변수입니다(그렙으로 직접 확인).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 

@@ -164,7 +164,7 @@ def setup_sidebar():
         st.session_state.initialized = True
 ```
 
-`qdrant_url`은 `initialize_session_state`(`rag_tutorials/corrective_rag/corrective_rag.py:32-42`)에서 `"http://localhost:6333"`로 미리 채워지므로 사용자가 손대지 않아도 항상 참입니다. 즉 `all([...])`이 실제로 요구하는 것은 OpenAI·Anthropic 키 두 개뿐이고, Tavily 키와 Qdrant API 키는 이 게이트에서 전혀 검사되지 않습니다. 또한 이 파일은 함수로 감싸여 있지 않은 평서문 스크립트라서, 55~59행의 `if`가 `st.stop()`을 부르면 그 아래 있는 `load_documents`·`retrieve`·`grade_documents`·`transform_query`·`web_search`·`generate`·`decide_to_generate` 정의와 `StateGraph` 조립(421-445행)까지 전부 — 정의조차 — 실행되지 않습니다(Day 057의 `rag_agent_cohere.py`도 게이트 뒤에 모든 함수·클래스 정의를 두는 같은 패턴이었습니다 — 이 파일은 거기서 한 걸음 더 나아가 그래프 조립 자체도 모듈 최상위 코드라 게이트에 함께 묶입니다).
+`qdrant_url`은 `initialize_session_state`(`rag_tutorials/corrective_rag/corrective_rag.py:32-42`)에서 `"http://localhost:6333"`로 미리 채워지므로 사용자가 손대지 않아도 항상 참입니다. 즉 `all([...])`이 실제로 요구하는 것은 OpenAI·Anthropic 키 두 개뿐이고, Tavily 키와 Qdrant API 키는 이 게이트에서 전혀 검사되지 않습니다. 또한 이 파일은 함수로 감싸여 있지 않은 평서문 스크립트라서, 55~59행의 `if`가 `st.stop()`을 부르면 그 아래 있는 `load_documents`·`retrieve`·`grade_documents`·`transform_query`·`web_search`·`generate`·`decide_to_generate` 정의와 `StateGraph` 조립(431-455행)까지 전부 — 정의조차 — 실행되지 않습니다(Day 057의 `rag_agent_cohere.py`도 게이트 뒤에 모든 함수·클래스 정의를 두는 같은 패턴이었습니다 — 이 파일은 거기서 한 걸음 더 나아가 그래프 조립 자체도 모듈 최상위 코드라 게이트에 함께 묶입니다).
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 

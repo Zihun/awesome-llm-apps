@@ -146,7 +146,7 @@ def init_session_state():
         st.session_state.databases = {}
 ```
 
-이 함수는 파일이 임포트되는 순간 바로 한 번 호출됩니다(40행, 모듈 최상위). `main()`의 사이드바는 3개 입력칸을 받고, 하나라도 비면 `st.stop()`으로 그 실행을 멈춥니다.
+이 함수는 파일이 임포트되는 순간 바로 한 번 호출됩니다(39행, 모듈 최상위). `main()`의 사이드바는 3개 입력칸을 받고, 하나라도 비면 `st.stop()`으로 그 실행을 멈춥니다.
 
 `rag_tutorials/rag_database_routing/rag_database_routing.py:315-333`
 
@@ -556,7 +556,7 @@ def create_routing_agent() -> Agent:
         return None
 ```
 
-`Agent(...)` 생성 호출에 넘기는 `show_tool_calls=False`(155행)가 문제입니다 — agno 3.0.11의 `Agent.__init__`은 108개 매개변수 중에 `show_tool_calls`가 없습니다(직접 확인, `inspect.signature`). 키도 네트워크도 필요 없이, `create_routing_agent()`를 그냥 호출하기만 해도 즉시 실패합니다. Day 049가 다른 앱(`autorag.py`)의 같은 `Agent(...)` 호출에서 이미 확인한 것과 같은 인자 제거이며(`docs/tutorials/day049-autonomous-rag/README.md:580`), 여기서는 그 결과로 라우팅 폴백 전체가 죽는다는 점이 다릅니다.
+`Agent(...)` 생성 호출에 넘기는 `show_tool_calls=False`(154행)가 문제입니다 — agno 3.0.11의 `Agent.__init__`은 108개 매개변수 중에 `show_tool_calls`가 없습니다(직접 확인, `inspect.signature`). 키도 네트워크도 필요 없이, `create_routing_agent()`를 그냥 호출하기만 해도 즉시 실패합니다. Day 049가 다른 앱(`autorag.py`)의 같은 `Agent(...)` 호출에서 이미 확인한 것과 같은 인자 제거이며(`docs/tutorials/day049-autonomous-rag/README.md:580`), 여기서는 그 결과로 라우팅 폴백 전체가 죽는다는 점이 다릅니다.
 
 ![라우팅 결정 흐름](diagrams/extra-routing.svg)
 
