@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-오늘은 Gemini의 실험용 "thinking" 모델과 agno 에이전트 프레임워크, Qdrant 벡터 저장소를 엮은 Agentic RAG 앱을 다룹니다. 질문이 들어오면 먼저 별도 에이전트가 질문을 검색하기 좋게 다시 쓰고(질의 재작성), Qdrant에서 유사도 임계값(기본 0.7)을 넘는 문서를 찾아 문맥으로 삼으며, 문서가 없거나 사용자가 토글을 켜면 Exa AI로 웹을 검색해 대신 답합니다 — 웹 검색 폴백은 Day 049(`autorag.py`의 `DuckDuckGoTools`)가, 질의 재작성은 Day 059가 이 볼륨에 각각 먼저 들여온 요소이고(둘 다 소스로 확인 — Day 047에는 둘 다 없습니다), 오늘은 그 둘을 한 앱에 함께 놓습니다. 오늘 새로 보는 것은 임베딩까지 Gemini 하나로 몰아준 `GeminiEmbedder`라는 자체 클래스(`google-genai`의 새 클라이언트를 LangChain의 `Embeddings` 인터페이스에 맞게 감쌉니다)입니다. 그런데 이 476줄을 실제로 설치해 그대로 실행해 보면(직접 확인, Step 1·5), 이 세련된 분기 이전에 두 개의 벽이 있습니다. 첫째, `requirements.txt` 7줄 어디에도 `beautifulsoup4`가 없는데 9번째 줄이 파일 맨 위에서 `import bs4`로 그것을 요구해서, 패키지를 더 설치하지 않으면 Streamlit 화면은 제목조차 뜨지 않고 `ModuleNotFoundError`로 통째로 멈춥니다(직접 확인, Step 1). 둘째, 그 벽을 넘어 화면이 뜨고 Google API 키까지 넣어도, 질의 재작성 에이전트·웹 검색 에이전트·최종 답변 에이전트 셋 다 — 셋 다 생성자에 `show_tool_calls=`를 넘기는데 — 오늘 설치되는 agno 3.0.11의 `Agent.__init__()`이 그 인자를 더 이상 받지 않아 `TypeError`로 즉시 실패합니다(직접 확인, Step 5). 이 오류는 각각 `try/except`로 감싸여 있어 앱이 죽지는 않지만, 화면에는 질문마다 오류 배너만 뜨고 실제 답변은 한 번도 만들어지지 않습니다. 문서 임베딩·저장은 이 세 에이전트와 무관한 별도 경로(`GeminiEmbedder`가 `google-genai` 클라이언트를 직접 부름)이지만, 이쪽도 온전하지 않습니다 — `GeminiEmbedder`가 쓰는 `models/text-embedding-004`는 2026-01-14에 이미 서비스가 종료됐습니다(Google 공식 문서, 2026-09-27 확인) — 즉 유효한 키가 있어도 문서를 올리는 순간 Qdrant 벡터 저장소 생성이 검증 임베딩에서 실패합니다(Step 4). 그 임베딩 코드 자체에도 질의용 벡터에 문서용 `task_type`(`RETRIEVAL_DOCUMENT`)을 그대로 쓰는 비대칭이 있다는 것을 소스에서 확인했습니다 — 모델이 살아 있었다면 검색 품질에 영향을 줬을 설계입니다(Step 4). 완성하면 PDF를 올리거나 URL을 넣고 질문하는 화면을 띄우게 되며, 이 문서는 그 화면 뒤에서 정확히 어느 줄이 왜 멈추는지를 직접 재현하며 따라갑니다. 아래는 완성된 아키텍처입니다.
+오늘은 Gemini의 실험용 "thinking" 모델과 agno 에이전트 프레임워크, Qdrant 벡터 저장소를 엮은 Agentic RAG 앱을 다룹니다. 질문이 들어오면 먼저 별도 에이전트가 질문을 검색하기 좋게 다시 쓰고(질의 재작성), Qdrant에서 유사도 임계값(기본 0.7)을 넘는 문서를 찾아 문맥으로 삼으며, 문서가 없거나 사용자가 토글을 켜면 Exa AI로 웹을 검색해 대신 답합니다 — 웹 검색 폴백은 Day 049(`autorag.py`의 `DuckDuckGoTools`)가, 질의 재작성은 Day 059가 이 볼륨에 각각 먼저 들여온 요소이고(둘 다 소스로 확인 — Day 047에는 둘 다 없습니다), 오늘은 그 둘을 한 앱에 함께 놓습니다. 오늘 새로 보는 것은 임베딩까지 Gemini 하나로 몰아준 `GeminiEmbedder`라는 자체 클래스(`google-genai`의 새 클라이언트를 LangChain의 `Embeddings` 인터페이스에 맞게 감쌉니다)입니다. 그런데 이 476줄을 실제로 설치해 그대로 실행해 보면(직접 확인, Step 1·5), 이 세련된 분기 이전에 벽이 있습니다. 첫째, 이 문서를 처음 쓴 시점(`7c2cadac`)에는 `requirements.txt` 7줄 어디에도 `beautifulsoup4`가 없는데 9번째 줄이 파일 맨 위에서 `import bs4`로 그것을 요구해서, 패키지를 더 설치하지 않으면 Streamlit 화면은 제목조차 뜨지 않고 `ModuleNotFoundError`로 통째로 멈췄습니다(당시 직접 확인, Step 1). 원본이 `fca51f9c`에서 `beautifulsoup4`를 `requirements.txt`에 넣어 이 벽은 사라졌습니다. 둘째, 화면이 뜨고 화면이 뜨고 Google API 키까지 넣어도, 질의 재작성 에이전트·웹 검색 에이전트·최종 답변 에이전트 셋 다 — 셋 다 생성자에 `show_tool_calls=`를 넘기는데 — 오늘 설치되는 agno 3.0.11의 `Agent.__init__()`이 그 인자를 더 이상 받지 않아 `TypeError`로 즉시 실패합니다(직접 확인, Step 5). 이 오류는 각각 `try/except`로 감싸여 있어 앱이 죽지는 않지만, 화면에는 질문마다 오류 배너만 뜨고 실제 답변은 한 번도 만들어지지 않습니다. 문서 임베딩·저장은 이 세 에이전트와 무관한 별도 경로(`GeminiEmbedder`가 `google-genai` 클라이언트를 직접 부름)이지만, 이쪽도 온전하지 않습니다 — `GeminiEmbedder`가 쓰는 `models/text-embedding-004`는 2026-01-14에 이미 서비스가 종료됐습니다(Google 공식 문서, 2026-09-27 확인) — 즉 유효한 키가 있어도 문서를 올리는 순간 Qdrant 벡터 저장소 생성이 검증 임베딩에서 실패합니다(Step 4). 그 임베딩 코드 자체에도 질의용 벡터에 문서용 `task_type`(`RETRIEVAL_DOCUMENT`)을 그대로 쓰는 비대칭이 있다는 것을 소스에서 확인했습니다 — 모델이 살아 있었다면 검색 품질에 영향을 줬을 설계입니다(Step 4). 완성하면 PDF를 올리거나 URL을 넣고 질문하는 화면을 띄우게 되며, 이 문서는 그 화면 뒤에서 정확히 어느 줄이 왜 멈추는지를 직접 재현하며 따라갑니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | Google API 키 | 임베딩(`text-embedding-004` — **2026-01-14에 이미 서비스 종료**, 아래 참고)과 채팅(`gemini-exp-1206`, `gemini-2.0-flash-thinking-exp-01-21`) 호출 인증. 사이드바가 비어 있으면 전체 앱이 사이드바만 남기고 멈춤(Step 2) | https://aistudio.google.com/apikey |
 | Qdrant 인스턴스(로컬 또는 클라우드) | 벡터 저장소(`gemini-thinking-agent-agno` 컬렉션). 코드 기본값은 빈 문자열이고 URL·키가 모두 있어야만 클라이언트가 만들어짐(Step 2) | 로컬: `docker run -p 6333:6333 qdrant/qdrant` / 클라우드: https://cloud.qdrant.io |
-| beautifulsoup4(별도 설치) | 9번째 줄의 최상단 `import bs4`가 요구 — 없으면 키와 무관하게 앱 전체가 뜨지 않음(Step 1에서 직접 확인) | `uv pip install beautifulsoup4` |
+| beautifulsoup4 | 9번째 줄의 최상단 `import bs4`가 요구 — 원본이 `fca51f9c`에서 `requirements.txt`에 넣어 이제 기본 설치에 포함됨(소스로 확인, 그 전에는 없어서 키와 무관하게 앱 전체가 뜨지 않았음 — Step 1) | `uv pip install -r requirements.txt`에 포함 |
 | pypdf(별도 설치) | `PyPDFLoader`가 PDF를 실제로 읽을 때 요구 — `requirements.txt`에 없음(Step 3에서 직접 확인) | `uv pip install pypdf` |
 | Exa AI API 키(선택) | 웹 검색 폴백(`ExaTools`) 인증. 사이드바 체크박스를 켜야 입력칸이 나타남 | https://exa.ai |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
@@ -36,9 +36,9 @@
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — bs4 하나가 전체를 막는다
+### Step 1. 환경 만들기 — bs4 누락은 원본이 고쳤다
 
-**목적.** 격리된 가상환경에 `requirements.txt` 7줄을 설치하고, 이 파일이 실제로 무엇을 더 요구하는지 확인합니다.
+**목적.** 격리된 가상환경에 `requirements.txt` 9줄을 설치하고, 이 파일이 실제로 무엇을 더 요구하는지 확인합니다.
 
 **할 일.**
 
@@ -52,7 +52,7 @@ uv pip install -r requirements.txt
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 모든 `uv run` 명령에는 `--no-project`를 붙입니다. `uv venv`는 인자 없이 실행하면 Python 3.13.3을 그대로 골랐습니다(직접 확인).
 
-`rag_tutorials/gemini_agentic_rag/requirements.txt:1-7`
+`rag_tutorials/gemini_agentic_rag/requirements.txt:1-9`
 
 ```text
 agno
@@ -60,11 +60,13 @@ exa-py
 qdrant-client==1.12.1
 langchain-qdrant==0.2.0
 langchain-community==0.3.13
+langchain-text-splitters==0.3.8
 streamlit==1.41.1
 google-genai>=0.1.0
+beautifulsoup4
 ```
 
-7줄 중 2개(`agno`, `exa-py`)는 버전 지정이 아예 없고 `google-genai`도 하한(`>=0.1.0`)만 있습니다. 오늘 실제로 설치하면(직접 확인, `uv pip list` 기준 헤더 제외 110줄) **agno 3.0.11**, **exa-py 2.22.2**, **google-genai 2.25.0**이 풀렸고, 나머지 4개는 고정한 버전 그대로(`qdrant-client 1.12.1`, `langchain-qdrant 0.2.0`, `langchain-community 0.3.13`, `streamlit 1.41.1`) 설치됐습니다. 요청하지 않은 `openai 3.19.2`도 함께 딸려 왔는데, 이것은 agno 때문이 아니라 `exa-py` 자신이 `openai>=1.48`을 필수로 요구하기 때문입니다(직접 확인, `importlib.metadata.requires('exa-py')`) — agno의 의존성 목록에는 `openai`가 `extra == "dev"/"openai"/"demo"/"models"` 뒤에만 있어 이번 설치에는 관여하지 않았습니다. `py_compile`은 통과합니다.
+9줄 중 3개(`agno`, `exa-py`, `beautifulsoup4`)는 버전 지정이 아예 없고 `google-genai`도 하한(`>=0.1.0`)만 있습니다. `langchain-text-splitters==0.3.8`은 `589a51e9`가 추가했고(앱이 `langchain.text_splitter` 대신 `langchain_text_splitters`에서 `RecursiveCharacterTextSplitter`를 가져오도록 바뀜 — 13번째 줄), `beautifulsoup4`는 `fca51f9c`가 추가했습니다. 이 문서를 처음 쓴 시점의 7줄 파일을 실제로 설치했을 때는(당시 직접 확인, `uv pip list` 기준 헤더 제외 110줄) **agno 3.0.11**, **exa-py 2.22.2**, **google-genai 2.25.0**이 풀렸고, 나머지 4개는 고정한 버전 그대로(`qdrant-client 1.12.1`, `langchain-qdrant 0.2.0`, `langchain-community 0.3.13`, `streamlit 1.41.1`) 설치됐습니다. 요청하지 않은 `openai 3.19.2`도 함께 딸려 왔는데, 이것은 agno 때문이 아니라 `exa-py` 자신이 `openai>=1.48`을 필수로 요구하기 때문입니다(직접 확인, `importlib.metadata.requires('exa-py')`) — agno의 의존성 목록에는 `openai`가 `extra == "dev"/"openai"/"demo"/"models"` 뒤에만 있어 이번 설치에는 관여하지 않았습니다. `py_compile`은 통과합니다.
 
 ```bash
 uv run --no-project python -m py_compile agentic_rag_gemini.py && echo compiled
@@ -74,20 +76,20 @@ uv run --no-project python -m py_compile agentic_rag_gemini.py && echo compiled
 compiled
 ```
 
-그런데 이 파일의 import를 그대로 시도하면 9번째 줄에서 막힙니다 — `from langchain_community.document_loaders import ...`처럼 지연 import가 아니라, 파일 맨 위의 평범한 `import bs4`이기 때문입니다.
+`7c2cadac` 시점에는 이 파일의 import를 그대로 시도하면 9번째 줄에서 막혔습니다 — `from langchain_community.document_loaders import ...`처럼 지연 import가 아니라, 파일 맨 위의 평범한 `import bs4`이기 때문입니다. 지금의 `requirements.txt`에는 `beautifulsoup4`가 있으므로 같은 명령은 막히지 않을 것이지만(고쳐진 파일로 다시 설치해 확인하지는 않았습니다), 당시 명령과 직접 확인한 출력은 이랬습니다.
 
 ```bash
 uv run --no-project python -c "import agentic_rag_gemini" 2>&1 | tail -3
 ```
 
-직접 확인한 출력:
+당시 직접 확인한 출력:
 
 ```
     import bs4
 ModuleNotFoundError: No module named 'bs4'
 ```
 
-`requirements.txt` 어디에도 `beautifulsoup4`(`bs4`가 import하는 패키지 이름)가 없고, `langchain-community`의 전이 의존성에도 포함되지 않아 이번 설치 110개 안에 없습니다(직접 확인). 이 실패는 키나 네트워크와 무관하게 **Streamlit이 스크립트를 한 줄도 더 실행하지 못하게** 막습니다 — `streamlit.testing.v1.AppTest`로 확인해도 제목조차 뜨지 않습니다.
+당시 `requirements.txt` 어디에도 `beautifulsoup4`(`bs4`가 import하는 패키지 이름)가 없고, `langchain-community`의 전이 의존성에도 포함되지 않아 그때의 설치 110개 안에 없었습니다(직접 확인). 이 실패는 키나 네트워크와 무관하게 **Streamlit이 스크립트를 한 줄도 더 실행하지 못하게** 막았고 — `streamlit.testing.v1.AppTest`로 확인해도 제목조차 뜨지 않았습니다.
 
 ```bash
 uv run --no-project python -c "
@@ -99,7 +101,7 @@ print('title:', [t.value for t in at.title])
 "
 ```
 
-직접 확인한 출력:
+당시 직접 확인한 출력:
 
 ```
 exception: ["No module named 'bs4'"]
@@ -108,10 +110,9 @@ title: []
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
-**확인.** `beautifulsoup4`를 별도로 설치하면(`pypdf`는 아직 없어도) 이 파일의 모든 import가 성공합니다 — `from langchain_community.document_loaders import PyPDFLoader, WebBaseLoader`는 클래스 이름만 가져올 뿐이고, `pypdf`는 `PyPDFLoader(...)`를 실제로 생성하는 순간에야 지연 import되기 때문입니다(Step 3).
+**확인.** `beautifulsoup4`가 있으면(`pypdf`는 아직 없어도) 이 파일의 모든 import가 성공합니다 — `from langchain_community.document_loaders import PyPDFLoader, WebBaseLoader`는 클래스 이름만 가져올 뿐이고, `pypdf`는 `PyPDFLoader(...)`를 실제로 생성하는 순간에야 지연 import되기 때문입니다(Step 3). 아래 목록의 13번째 줄 import는 `7c2cadac` 시점에는 `from langchain.text_splitter import RecursiveCharacterTextSplitter`였습니다.
 
 ```bash
-uv pip install beautifulsoup4
 uv run --no-project python -c "
 import os, tempfile
 from datetime import datetime
@@ -123,7 +124,7 @@ import bs4
 from agno.agent import Agent
 from agno.models.google import Gemini
 from langchain_community.document_loaders import PyPDFLoader, WebBaseLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
@@ -314,7 +315,7 @@ both empty -> None
 both fake  -> QdrantClient
 ```
 
-### Step 3. 문서 적재 — PDF와 URL, 그리고 requirements.txt에 없는 두 번째 패키지
+### Step 3. 문서 적재 — PDF와 URL, 그리고 requirements.txt에 없는 pypdf
 
 **목적.** `process_pdf`와 `process_web`이 업로드된 문서를 어떻게 청크로 쪼개는지, 그리고 `pypdf`가 없을 때 정확히 어디서 멈추는지 확인합니다.
 
@@ -981,8 +982,8 @@ exception    : ['simulated embed_content failure (e.g. 400 API key not valid)']
 
 ## 실행 체크리스트
 
-- [ ] `uv venv && uv pip install -r requirements.txt`만으로는 `import bs4`가 `ModuleNotFoundError`로 실패해 앱이 아예 뜨지 않는다는 것을 직접 확인했다
-- [ ] `beautifulsoup4`를 추가로 설치해야 `AppTest`가 예외 없이 돌고, 그래도 `pypdf`는 PDF를 실제로 열 때만 필요하다는 것을 확인했다
+- [ ] 옛 `requirements.txt`(`7c2cadac`)만으로는 `import bs4`가 `ModuleNotFoundError`로 실패해 앱이 아예 뜨지 않았고, 지금은 `beautifulsoup4`가 `requirements.txt`에 들어 있다는 것을 확인했다
+- [ ] `beautifulsoup4`가 있어야 `AppTest`가 예외 없이 돌고, `pypdf`는 PDF를 실제로 열 때만 필요하다는 것을 확인했다
 - [ ] Google API 키 하나가 최상위 `if`로 파일 끝까지 전부를 가두고, 제목은 그보다 앞에 있어 키가 없어도 항상 뜬다는 것을 `AppTest`로 확인했다
 - [ ] `init_qdrant()`가 자격증명이 비어 있으면 오류 없이 조용히 `None`을 반환하고, 업로드 성공 메시지도 그 `None` 때문에 함께 조용히 사라진다는 것을 확인했다
 - [ ] `GeminiEmbedder.embed_query`가 질의 임베딩에도 문서용 `task_type`(`RETRIEVAL_DOCUMENT`)을 그대로 쓴다는 것을 소스로 확인했다
@@ -997,7 +998,7 @@ exception    : ['simulated embed_content failure (e.g. 400 API key not valid)']
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `streamlit run`이 뜨지도 않고 `ModuleNotFoundError: No module named 'bs4'` | `requirements.txt`에 `beautifulsoup4`가 없는데 9번째 줄이 최상단에서 `import bs4`를 요구(직접 확인) | `uv pip install beautifulsoup4` |
+| `streamlit run`이 뜨지도 않고 `ModuleNotFoundError: No module named 'bs4'` | 옛 `requirements.txt`에 `beautifulsoup4`가 없는데 9번째 줄이 최상단에서 `import bs4`를 요구(당시 직접 확인) — 원본이 `fca51f9c`에서 고침 | 최신 `requirements.txt`로 다시 설치(옛 사본이면 `uv pip install beautifulsoup4`) |
 | PDF 업로드 시 "📄 PDF processing error: pypdf package not found..." | `requirements.txt`에 `pypdf`가 없어 `PyPDFLoader(...)` 생성자가 지연 import에서 실패(직접 확인) | `uv pip install pypdf` |
 | 질문을 하면 매번 "❌ Error rewriting query"·"❌ Error generating response" 배너만 뜨고 답이 안 나옴 | agno 3.0.11의 `Agent.__init__()`이 `show_tool_calls` 인자를 더 이상 받지 않음(직접 확인, Step 5) | 리포 코드는 고치지 않는 것이 이 시리즈의 방침. 재현하려면 233·258·278행 근처 `get_*_agent` 세 함수에서 `show_tool_calls=...,` 줄을 지우기 |
 | Qdrant API Key·URL을 비워 둔 채 PDF를 올려도 성공도 실패도 뜨지 않음 | `init_qdrant()`가 조용히 `None`을 반환하고, 업로드 성공 메시지가 `if texts and qdrant_client:` 안에 있어 함께 건너뛰어짐(소스로 확인 — 해당 조건문을 그대로 옮긴 함수로 재현, 앱을 직접 실행한 것은 아님) | 사이드바에 Qdrant API Key·URL을 모두 채우기(로컬이면 아무 문자열이나 Key 칸에) |
