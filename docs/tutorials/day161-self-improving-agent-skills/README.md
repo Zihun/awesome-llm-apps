@@ -233,10 +233,10 @@ error: no SKILL.md found under agent_skills\self-improving-agent-skills
 Fix: agent skills are directories with a SKILL.md at their root. If you meant to scan a single file, name it SKILL.md or pass its parent directory.
 Checking registry at <REPO> (mode=check)
   PASS — 0 error(s), 0 warning(s)
-7
+8
 ```
 
-구조 검사(`skill_lint.py`)는 "SKILL.md not found"로 실패하고, 보안 검사(`skill_scanner.py`)는 "no SKILL.md found"로 멈추며, 레지스트리 검사는 통과하지만 레지스트리의 스킬 일곱 개에 이 앱이 없습니다. `agent_skills/README.md`가 표(27행)에 이 앱을 올려 둘 뿐입니다. 시험 단계 1~2b는 스킬 하나에 대한 검사이므로 오늘은 해당하지 않습니다. 대신 이 앱이 하려는 일이 3단계 행동 시험의 간이판입니다. `evals.json`의 `prompt`와 `expectations[]`처럼 앱은 시나리오(`input`)와 예·아니오 기준(`question`)을 모델에게 만들게 합니다. 다만 3단계는 실제 에이전트 세션이 스킬을 따르는지 보고, 이 앱은 `SKILL.md` 글을 프롬프트로 주고 모델이 따라 하는 척한 출력을 채점합니다(Step 5).
+구조 검사(`skill_lint.py`)는 "SKILL.md not found"로 실패하고, 보안 검사(`skill_scanner.py`)는 "no SKILL.md found"로 멈추며, 레지스트리 검사는 통과하지만 레지스트리의 스킬 여덟 개(처음 쓸 때는 일곱, 원본이 `notary`를 더했습니다)에 이 앱이 없습니다. `agent_skills/README.md`가 표(28행)에 이 앱을 올려 둘 뿐입니다. 시험 단계 1~2b는 스킬 하나에 대한 검사이므로 오늘은 해당하지 않습니다. 대신 이 앱이 하려는 일이 3단계 행동 시험의 간이판입니다. `evals.json`의 `prompt`와 `expectations[]`처럼 앱은 시나리오(`input`)와 예·아니오 기준(`question`)을 모델에게 만들게 합니다. 다만 3단계는 실제 에이전트 세션이 스킬을 따르는지 보고, 이 앱은 `SKILL.md` 글을 프롬프트로 주고 모델이 따라 하는 척한 출력을 채점합니다(Step 5).
 
 ### Step 2. 가드와 가짜 Gemini를 세우고 서버를 127.0.0.1로 연다
 
@@ -2013,11 +2013,12 @@ status: error | error 앞 120자: 404 NOT_FOUND. {'error': {'code': 404, 'messag
 ```
 
 ```text
-목록: 7 개
+목록: 8 개
   advisor-orchestrator-worker  설명: '>-'
   commit-archaeologist         설명: '>-'
   dependency-doctor            설명: '>-'
   first-reader                 설명: 'Beta readers for any dra'
+  notary                       설명: '>'
   project-graveyard            설명: '>-'
   scope-creep-detector         설명: '>-'
   thinking-out-loud            설명: '>-'
@@ -2025,6 +2026,7 @@ load advisor-orchestrator-worker  HTTP 500 Internal Server Error
 load commit-archaeologist         HTTP 200 파일 4개
 load dependency-doctor            HTTP 200 파일 4개
 load first-reader                 HTTP 200 파일 13개
+load notary                       HTTP 200 파일 3개
 load project-graveyard            HTTP 200 파일 4개
 load scope-creep-detector         HTTP 200 파일 4개
 load thinking-out-loud            HTTP 200 파일 3개
@@ -2076,7 +2078,7 @@ load thinking-out-loud -> 500
 - **화면은 폴링, 서버는 스트림도 줍니다.** `/api/stream`은 `baseline`·`experiment_start`·`experiment_result`·`complete` 이벤트를 SSE로 보내고 `complete`에는 개선된 `SKILL.md` 전문이 실립니다. 그런데 화면에는 `EventSource`도 이 주소 호출도 없고(Step 7의 `grep`), `/api/status`를 3초마다 읽습니다. README가 이 앱의 특징으로 내세우는 "SSE로 실시간 진행"은 화면에서는 쓰이지 않습니다.
 - **`SKILL.md`가 둘이면 다 덮어씁니다.** `/api/download`(`app.py:499-504`)는 이름이 `SKILL.md`로 끝나는 **모든** 파일에 개선된 글을 씁니다. `twoskills.zip`을 개선해 내려받으면 안쪽 `examples/SKILL.md`(`name: inner`)가 개선 대상으로 뽑혔고, 결과 zip의 **루트 `SKILL.md`와 `references/OLD-SKILL.md`까지** 그 글로 바뀌었습니다. 내려받는 zip에는 `CHANGELOG.json`이 덧붙습니다(`app.py:505-507`).
 - **`/api/analyze`는 원인을 숨기고 `/api/start`는 드러냅니다.** 모양이 틀린 모델 이름은 400 `Invalid model name`으로 바로 거절되지만, 모양이 맞고 서버에 없는 모델은 분석에서 500 `Analysis failed. Check your API key and try again.`로만 올라옵니다(`app.py:295-297`). 로그에는 트레이스백이 남지만 화면에는 "키를 확인하라"는 말만 갑니다. 시작한 뒤의 오류는 `status.error`에 원문이 담겨 404 `NOT_FOUND`가 그대로 보입니다.
-- **예제 버튼은 서버가 모르는 이름입니다.** 화면의 두 예제(`code-reviewer`, `content-writer`, `UploadStep.tsx:53-64`)는 `/api/examples/<이름>/load`에서 404이고, 서버가 실제로 갖는 목록(`agent_skills/` 아래 `SKILL.md`가 있는 폴더 일곱)은 화면이 부르지 않습니다. 목록의 설명은 `description: >-`인 여섯 스킬에서 `>-`입니다. 일곱 중 하나(`advisor-orchestrator-worker`)는 폴더에 JPEG가 있어 `open(..., "r")`이 UTF-8로 읽다가 500입니다(`app.py:559`. 위 출력은 환경 파일이 `PYTHONUTF8=1`을 켠 UTF-8 모드의 것입니다. 아래 `cp949_check.py`를 `-X utf8=0`으로 돌리면 한국어 Windows의 기본 인코딩(cp949)이 되어 목록 자체가 500이 됩니다). 이 앱의 폴더 자신은 `SKILL.md`가 없어 불러지지 않습니다. 앱 README의 구조도(49~50행)가 `frontend/` 아래에 두는 `code-reviewer/`·`content-writer/` 폴더도 저장소에 없습니다.
+- **예제 버튼은 서버가 모르는 이름입니다.** 화면의 두 예제(`code-reviewer`, `content-writer`, `UploadStep.tsx:53-64`)는 `/api/examples/<이름>/load`에서 404이고, 서버가 실제로 갖는 목록(`agent_skills/` 아래 `SKILL.md`가 있는 폴더 여덟)은 화면이 부르지 않습니다. 목록의 설명은 `description: >-`인 여섯 스킬에서 `>-`이고, 나중에 더해진 `notary`는 `description: >`라서 `>`입니다. 여덟 중 하나(`advisor-orchestrator-worker`)는 폴더에 JPEG가 있어 `open(..., "r")`이 UTF-8로 읽다가 500입니다(`app.py:559`. 위 출력은 환경 파일이 `PYTHONUTF8=1`을 켠 UTF-8 모드의 것입니다. 아래 `cp949_check.py`를 `-X utf8=0`으로 돌리면 한국어 Windows의 기본 인코딩(cp949)이 되어 목록 자체가 500이 됩니다). 이 앱의 폴더 자신은 `SKILL.md`가 없어 불러지지 않습니다. 앱 README의 구조도(49~50행)가 `frontend/` 아래에 두는 `code-reviewer/`·`content-writer/` 폴더도 저장소에 없습니다.
 - **세션은 메모리에만 있습니다.** `sessions` 사전(`app.py:33`)에 담기고 5분마다 1시간이 지난 것을 지웁니다(`app.py:63-76`. 실행 중인 세션은 지우지 않습니다). 서버를 다시 띄우면 모두 사라집니다. 내려받는 zip을 만드는 임시 폴더는 60초 뒤에 지웁니다(`app.py:513-518`).
 
 ### Step 7. Next.js 화면을 소스로 읽는다 (실행하지 않음)
@@ -2399,4 +2401,4 @@ find "$REPO/agent_skills" -name __pycache__
 
 ## 다음 날 예고
 
-[Day 162 · 🪡 Needle - A New Way to Find](../day162-needle/README.md) — 볼륨 17 AI 브라우저 도구의 첫날이고 Node 앱입니다. `advanced_llm_apps/needle`에는 README(168줄)와 서버(`server/search.mjs` 170줄), React 화면(`src/App.jsx` 477줄), 크롬 확장(`extension/content.js` 217줄, `manifest.json`), Vercel 배포용 함수(`api/search.js` 27줄)와 테스트 네 파일이 있습니다. 파이썬이 하나도 없어서 오늘처럼 화면만 소스로 읽는 일이 아니라 앱 전체가 Node입니다. 웹페이지에서 문장을 찾을 때 키워드 일치가 아니라 의미로 찾는 앱이고, 질문과 문단을 Vercel AI Gateway를 거쳐 `typesafe-ai/jev` 모델에게 보내 문단마다 점수와 가장 중요한 문장을 받습니다(`server/search.mjs`가 `THRESHOLD = 0.58`로 거릅니다). 오늘의 앱은 모델에게 글을 만들게 했지만 Needle은 모델에게 고르게만 합니다.
+[Day 162 · 🪡 Needle - A New Way to Find](../day162-needle/README.md) — 볼륨 17 AI 브라우저 도구의 첫날이고 Node 앱입니다. `advanced_llm_apps/needle`에는 README(170줄)와 서버(`server/search.mjs` 170줄), React 화면(`src/App.jsx` 477줄), 크롬 확장(`extension/content.js` 219줄, `manifest.json`), Vercel 배포용 함수(`api/search.js` 27줄)와 테스트 다섯 파일이 있습니다. 파이썬이 하나도 없어서 오늘처럼 화면만 소스로 읽는 일이 아니라 앱 전체가 Node입니다. 웹페이지에서 문장을 찾을 때 키워드 일치가 아니라 의미로 찾는 앱이고, 질문과 문단을 Vercel AI Gateway를 거쳐 `typesafe-ai/jev` 모델에게 보내 문단마다 점수와 가장 중요한 문장을 받습니다(`server/search.mjs`가 `THRESHOLD = 0.58`로 거릅니다). 오늘의 앱은 모델에게 글을 만들게 했지만 Needle은 모델에게 고르게만 합니다.
