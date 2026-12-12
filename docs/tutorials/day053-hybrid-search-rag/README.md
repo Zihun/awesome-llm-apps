@@ -269,7 +269,7 @@ def main():
         st.info("Please configure your API keys and upload documents to get started." if not st.session_state.my_config else "Please upload some documents to get started.")
 ```
 
-4개 `session_state` 키 중 `my_config`가 사실상 전체 화면의 게이트입니다 — `my_config`가 `None`이면(초기값) 파일 업로더도 채팅창도 그려지지 않고, `main.py:211-212`의 안내문만 보입니다. `my_config`는 사이드바의 "Save Configuration" 버튼(`main.py:136`)을 눌러 `initialize_config(...)`가 예외 없이 끝나야 채워집니다. 그런데 Step 1에서 확인했듯 `main.py:4`의 `from raglite import ...`가 모듈을 불러오는 시점에 이미 실행되므로, raglite import가 깨진 환경에서는 이 사이드바조차 그려지지 않고 Streamlit이 미처리 예외 화면으로 곧장 멈춥니다.
+4개 `session_state` 키 중 `my_config`가 사실상 전체 화면의 게이트입니다 — `my_config`가 `None`이면(초기값) 파일 업로더도 채팅창도 그려지지 않고, `main.py:208-209`의 안내문만 보입니다. `my_config`는 사이드바의 "Save Configuration" 버튼(`main.py:136`)을 눌러 `initialize_config(...)`가 예외 없이 끝나야 채워집니다. 그런데 Step 1에서 확인했듯 `main.py:5`의 `from raglite import ...`가 모듈을 불러오는 시점에 이미 실행되므로, raglite import가 깨진 환경에서는 이 사이드바조차 그려지지 않고 Streamlit이 미처리 예외 화면으로 곧장 멈춥니다.
 
 **그림.**
 
@@ -291,7 +291,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8501
 200
 ```
 
-`main.py:4`의 `from raglite import ...`가 모듈 맨 위에 있어, `streamlit run`도 이 줄을 먼저 통과해야 화면을 띄웁니다 — 즉 Step 1의 import 확인과 같은 무게의 실행입니다. Streamlit의 `AppTest`로 `main.py`를 그대로 실행해 화면 요소를 직접 확인했습니다:
+`main.py:5`의 `from raglite import ...`가 모듈 맨 위에 있어, `streamlit run`도 이 줄을 먼저 통과해야 화면을 띄웁니다 — 즉 Step 1의 import 확인과 같은 무게의 실행입니다. Streamlit의 `AppTest`로 `main.py`를 그대로 실행해 화면 요소를 직접 확인했습니다:
 
 ```
 title: ['👀 RAG App with Hybrid Search', 'Configuration']
@@ -536,7 +536,7 @@ uv run --no-project python -m py_compile main.py && echo compiled
 compiled
 ```
 
-`streamlit run main.py`가 실제로 화면을 띄우는지는 Step 3에서 이미 `AppTest`로 직접 확인했습니다 — `main.py:4`의 raglite import를 먼저 통과해야 하는데, 네 관문을 넘긴 환경에서는 그 import가 성공하므로 화면이 뜹니다.
+`streamlit run main.py`가 실제로 화면을 띄우는지는 Step 3에서 이미 `AppTest`로 직접 확인했습니다 — `main.py:5`의 raglite import를 먼저 통과해야 하는데, 네 관문을 넘긴 환경에서는 그 import가 성공하므로 화면이 뜹니다.
 
 ```bash
 uv run --no-project streamlit run main.py --server.headless true --server.address localhost
@@ -577,7 +577,7 @@ uv run --no-project streamlit run main.py --server.headless true --server.addres
 
 ## 더 해보기
 
-- `main.py:195-200`의 `rag(...)` 호출과 `main.py:93`의 `perform_search` 내부 `hybrid_search` 호출이 정말 별개의 검색인지, `raglite/_rag.py`의 `_contexts` 함수에 `print`를 끼워 넣어(리포 밖 사본에서) 실제로 두 번 실행되는지 직접 추적해보기
+- `main.py:192-197`의 `rag(...)` 호출과 `main.py:94`의 `perform_search` 내부 `hybrid_search` 호출이 정말 별개의 검색인지, `raglite/_rag.py`의 `_contexts` 함수에 `print`를 끼워 넣어(리포 밖 사본에서) 실제로 두 번 실행되는지 직접 추적해보기
 - `reciprocal_rank_fusion`(Step 5에서 직접 실행해 확인한 함수)에 세 번째 순위 목록을 추가해 세 갈래 검색으로 확장하면 병합 점수가 어떻게 달라지는지 실험해보기
 - `RAGLiteConfig`의 `reranker`를 Cohere 대신 raglite 기본값인 로컬 `FlashRankRanker`로 되돌리고(`rag_tutorials/hybrid_search_rag/main.py:54`), 재정렬 자체(모델을 이미 받아 둔 뒤의 `.rank()` 호출)는 네트워크 없이 되는지, 첫 생성 때만 모델을 내려받는지 비교해보기
 

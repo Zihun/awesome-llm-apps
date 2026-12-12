@@ -276,7 +276,7 @@ constructed with no error -> no DNS/connect at construction time
 ChatOpenAI default model_name (app never passes model=): gpt-3.5-turbo
 ```
 
-`rag_database_routing.py:78`의 `ChatOpenAI(temperature=0)`는 `model=`을 넘기지 않으므로 `langchain-openai==0.2.14`의 기본값인 `gpt-3.5-turbo`로 떨어집니다 — 이 사실은 Step 5·6의 답변 생성 전부에 적용됩니다.
+`rag_database_routing.py:77`의 `ChatOpenAI(temperature=0)`는 `model=`을 넘기지 않으므로 `langchain-openai==0.2.14`의 기본값인 `gpt-3.5-turbo`로 떨어집니다 — 이 사실은 Step 5·6의 답변 생성 전부에 적용됩니다.
 
 ### Step 3. 문서 업로드와 청크 저장 — pypdf는 이미 있다
 
