@@ -55,7 +55,7 @@ README에 실려 있지만 코드가 외부 리포에 있는 두 항목은 링�
 
 ## 172일 일정
 
-진도: 168 / 172일 완료
+진도: 172 / 172일 완료
 
 ### 볼륨 1. 🌱 Starter AI Agents (Day 1–13, 13일)
 
@@ -319,23 +319,23 @@ README에 실려 있지만 코드가 외부 리포에 있는 두 항목은 링�
 | 완료 | 일차 | 앱 | 원본 앱 |
 |---|---|---|---|
 | ✅ | [Day 168](day168-excaliflow/README.md) | ✏️ Excaliflow - Hand-Drawn Diagrams with Live Animated Flows | [advanced_llm_apps/excaliflow](../../advanced_llm_apps/excaliflow/) |
-| ⬜ | [Day 169](day169-take-back-your-tv/README.md) | 📺 Take Back Your TV | [advanced_llm_apps/take-back-your-tv](../../advanced_llm_apps/take-back-your-tv/) |
+| ✅ | [Day 169](day169-take-back-your-tv/README.md) | 📺 Take Back Your TV | [advanced_llm_apps/take-back-your-tv](../../advanced_llm_apps/take-back-your-tv/) |
 
 ### 볼륨 20. 🧩 Agent Skills (추가분) (Day 170–170, 1일)
 
 | 완료 | 일차 | 앱 | 원본 앱 |
 |---|---|---|---|
-| ⬜ | [Day 170](day170-notary/README.md) | 🧾 Notary | [agent_skills/notary](../../agent_skills/notary/) |
+| ✅ | [Day 170](day170-notary/README.md) | 🧾 Notary | [agent_skills/notary](../../agent_skills/notary/) |
 
 ### 볼륨 21. 🔌 코딩 에이전트 플러그인 (Day 171–171, 1일)
 
 | 완료 | 일차 | 앱 | 원본 앱 |
 |---|---|---|---|
-| ⬜ | [Day 171](day171-open-capture/README.md) | 🎬 Open Capture | [plugins/open-capture](../../plugins/open-capture/) |
+| ✅ | [Day 171](day171-open-capture/README.md) | 🎬 Open Capture | [plugins/open-capture](../../plugins/open-capture/) |
 
 ### 볼륨 22. ♾️ MCP AI Agents (추가분) (Day 172–172, 1일)
 
 | 완료 | 일차 | 앱 | 원본 앱 |
 |---|---|---|---|
-| ⬜ | [Day 172](day172-dependency-upgrade-advisor/README.md) | 📦 Dependency Upgrade Advisor | [mcp_ai_agents/dependency_upgrade_advisor](../../mcp_ai_agents/dependency_upgrade_advisor/) |
+| ✅ | [Day 172](day172-dependency-upgrade-advisor/README.md) | 📦 Dependency Upgrade Advisor | [mcp_ai_agents/dependency_upgrade_advisor](../../mcp_ai_agents/dependency_upgrade_advisor/) |
 
