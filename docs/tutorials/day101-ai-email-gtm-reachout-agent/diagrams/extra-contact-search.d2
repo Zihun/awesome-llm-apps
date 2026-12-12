@@ -3,7 +3,7 @@ shape: sequence_diagram
 
 wf: "워크플로 (run)" { class: ours }
 contact: "연락처 탐색\n(contact_finder)" { class: ours }
-openai: "OpenAI API\n(gpt-5)" { class: ext }
+openai: "OpenAI API" { class: ext }
 exa: "Exa API" { class: ext }
 
 contact -> exa: "search_and_contents(\nquery, text=True,\nsummary=False,\nnum_results)"

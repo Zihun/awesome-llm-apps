@@ -1,14 +1,14 @@
 # Day 101 · 🚀 AI Email GTM Reachout Agent
 
-> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ · 예상 소요 130분(가짜 OpenAI 서버를 직접 만들어 띄우고 도우미 스크립트 네 개를 저장해 돌려 보는 손 시간이 읽는 시간만큼 듭니다) · API 비용 대략 확인 불가(키가 없어 토큰 수를 재지 못했고 `gpt-5`·Exa 요금표도 확인하지 못했습니다. 캠페인 한 번에 `gpt-5` 호출이 최소 1+3×회사 수번 나가고 기본 5곳이면 16번입니다 — 소스로 확인. 이 문서의 확인은 모두 가짜 서버로 돌아 무료입니다) · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent`
+> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ · 예상 소요 130분(가짜 OpenAI 서버를 직접 만들어 띄우고 도우미 스크립트 네 개를 저장해 돌려 보는 손 시간이 읽는 시간만큼 듭니다) · API 비용 대략 확인 불가(키가 없어 토큰 수를 재지 못했고 `gpt-6.2-sol`·Exa 요금표도 확인하지 못했습니다. 캠페인 한 번에 `gpt-6.2-sol`(OpenAI Responses API) 호출이 최소 1+3×회사 수번 나가고 기본 5곳이면 16번입니다 — 소스로 확인. 이 문서의 확인은 모두 가짜 서버로 돌아 무료입니다) · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent`
 
 ## 오늘 만들 것
 
-분류·회사 크기·부서·서비스 종류를 고르면 에이전트 넷이 차례로 일해 영업 메일 초안을 회사마다 한 통씩 써 주는 Streamlit 앱입니다. 기업 탐색 에이전트가 후보 회사를 찾고, 연락처 에이전트와 기업 조사 에이전트가 회사 하나씩 담당자와 배경을 찾고, 이메일 작성 에이전트가 그 결과를 부서별 틀과 함께 받아 초안을 씁니다. 앞의 셋은 Exa 검색을 도구로 쥐고, 넷 모두 `gpt-5`를 씁니다. 오늘 새로 보는 것은 에이전트를 묶는 방식입니다. agno의 `Workflow`를 상속한 클래스 하나가 에이전트 넷을 클래스 속성으로 쥐고, 덮어쓴 `run()`이 제너레이터로 진행 신호와 완성된 카드를 하나씩 내놓으면 화면이 그것을 진행 막대와 카드로 그립니다. 이 저장소의 앱 가운데 `agno.workflow`를 import하는 파일은 이것 하나뿐이고(전체 검색으로 확인) 앞선 날 README에도 agno `Workflow`는 없습니다. 에이전트에 Exa를 도구로 쥐여 주는 것은 Day 062·064·070이 이미 보였지만 거기서는 벡터 검색이 빈손일 때 부르는 폴백이었고, 여기서는 세 에이전트의 본업입니다. 앱은 `ai_email_gtm_reachout.py` 한 파일이고 편집기에서는 1,097줄입니다(마지막 줄에 개행이 없어 `wc -l`은 1,096으로 셉니다 — 직접 확인). 이 문서는 버튼 한 번이 지나가는 길만 따라가고 샘플 상수는 건너뜁니다.
+분류·회사 크기·부서·서비스 종류를 고르면 에이전트 넷이 차례로 일해 영업 메일 초안을 회사마다 한 통씩 써 주는 Streamlit 앱입니다. 기업 탐색 에이전트가 후보 회사를 찾고, 연락처 에이전트와 기업 조사 에이전트가 회사 하나씩 담당자와 배경을 찾고, 이메일 작성 에이전트가 그 결과를 부서별 틀과 함께 받아 초안을 씁니다. 앞의 셋은 Exa 검색을 도구로 쥐고, 넷 모두 `gpt-6.2-sol`(`OPENAI_MODEL`로 바꿀 수 있음)을 씁니다. 오늘 새로 보는 것은 에이전트를 묶는 방식입니다. agno의 `Workflow`를 상속한 클래스 하나가 에이전트 넷을 클래스 속성으로 쥐고, 덮어쓴 `run()`이 제너레이터로 진행 신호와 완성된 카드를 하나씩 내놓으면 화면이 그것을 진행 막대와 카드로 그립니다. 이 저장소의 앱 가운데 `agno.workflow`를 import하는 파일은 이것 하나뿐이고(전체 검색으로 확인) 앞선 날 README에도 agno `Workflow`는 없습니다. 에이전트에 Exa를 도구로 쥐여 주는 것은 Day 062·064·070이 이미 보였지만 거기서는 벡터 검색이 빈손일 때 부르는 폴백이었고, 여기서는 세 에이전트의 본업입니다. 앱은 `ai_email_gtm_reachout.py` 한 파일이고 편집기에서는 1,097줄입니다(마지막 줄에 개행이 없어 `wc -l`은 1,096으로 셉니다 — 직접 확인). 이 문서는 버튼 한 번이 지나가는 길만 따라가고 샘플 상수는 건너뜁니다.
 
 이름은 "완전 자동 아웃리치"지만 소스를 읽으면 사실이 몇 개 다릅니다. 메일을 **보내는 코드는 어디에도 없습니다**. 초안을 화면에 보여 줄 뿐이고 `DEMO_MODE`는 정의만 있고 읽히지 않습니다(Step 8). 회사 이름은 `Company #1`, `Company #2`처럼 번호로 고정이고, 조사 결과는 200자까지만 이메일 작성 에이전트에 닿고, 복사·내보내기 버튼은 성공 문구를 띄우는 코드뿐이라 누르면 그 문구도 못 본 채 카드가 사라집니다(Step 7). `requirements.txt`는 SQLite 저장소가 쓰는 `sqlalchemy`와 Exa 도구가 쓰는 `exa-py`를 빠뜨려서(오늘 설치하면 agno 3.1.1이 풀립니다) 그대로는 첫 import에서 멈춥니다(Step 1).
 
-OpenAI·Exa 키가 없으므로 Step 4부터는 이 PC에서만 듣는 가짜 OpenAI 서버가 모델 호출을 받고, Exa 클라이언트는 로컬 대역으로 바꿉니다. 그래서 이 문서가 보여 주는 연락처·이메일·회사 이름은 전부 가짜 서버가 내놓은 문장이고, 진짜 `gpt-5`나 Exa가 무엇을 돌려주는지는 확인하지 못했습니다. 모든 확인 명령은 `AGNO_TELEMETRY=false`를 걸고 돕니다(이유는 Step 4). 완성하면 키 없이 캠페인 한 번을 끝까지 돌려 카드가 그려지는 데까지 봅니다. 아래는 완성된 아키텍처입니다.
+OpenAI·Exa 키가 없으므로 Step 4부터는 이 PC에서만 듣는 가짜 OpenAI 서버가 모델 호출을 받고, Exa 클라이언트는 로컬 대역으로 바꿉니다. 그래서 이 문서가 보여 주는 연락처·이메일·회사 이름은 전부 가짜 서버가 내놓은 문장이고, 진짜 `gpt-6.2-sol`이나 Exa가 무엇을 돌려주는지는 확인하지 못했습니다. 다만 원본이 ce1c3ea1에서 모델을 `gpt-5`(Chat Completions)에서 `gpt-6.2-sol`(Responses API)로 옮겼으므로, 아래 가짜 서버(Step 4)와 그 출력은 옛 요청 형식 기준임을 Step 4에 적어 두었습니다. 모든 확인 명령은 `AGNO_TELEMETRY=false`를 걸고 돕니다(이유는 Step 4). 완성하면 키 없이 캠페인 한 번을 끝까지 돌려 카드가 그려지는 데까지 봅니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -17,7 +17,7 @@ OpenAI·Exa 키가 없으므로 Step 4부터는 이 PC에서만 듣는 가짜 Op
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
 | uv, Python | 가상환경과 패키지 설치. 이 문서는 Python 3.13.3으로 확인했다 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 참고 |
-| OpenAI API 키 | 네 에이전트가 `gpt-5`를 부른다(에이전트별 코드 위치는 아래 표) | https://platform.openai.com/api-keys — 이 문서는 쓰지 않는다 |
+| OpenAI API 키 | 네 에이전트가 `gpt-6.2-sol`(`OPENAI_MODEL`로 바꿈)을 부른다(에이전트별 코드 위치는 아래 표) | https://platform.openai.com/api-keys — 이 문서는 쓰지 않는다 |
 | Exa API 키 | 세 에이전트의 `ExaTools`(코드 위치는 아래 표) | https://exa.ai — 이 문서는 쓰지 않는다 |
 | 빈 포트 두 개 | 가짜 OpenAI 서버(58214)와 `streamlit run` 확인(58215). 아무 높은 번호면 되고 겹치면 바꾼다 | 별도 설치 없음 |
 
@@ -43,10 +43,10 @@ $env:PYTHONIOENCODING = "utf-8"
 | 캠페인 설정 (`OutreachConfig`) | 화면 선택을 검증해 담는 Pydantic 모델 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:228-249` |
 | 기업 정보 (`CompanyInfo`) | 칸이 32개인 Pydantic 모델. `run`이 채우는 것은 넷뿐 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:261-329` |
 | 워크플로 (`PersonalisedEmailGenerator`, `run`) | `Workflow` 상속 클래스. `run`이 회사별 루프를 돌며 `yield`한다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:332-354`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:476-629` |
-| 에이전트 넷 | 기업 탐색, 연락처 탐색, 기업 조사(셋은 Exa 도구), 이메일 작성(도구 없음) | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:345-371`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:373-395`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:397-421`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:423-451` |
+| 에이전트 넷 | 기업 탐색, 연락처 탐색, 기업 조사(셋은 Exa 도구), 이메일 작성(도구 없음) | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:356-382`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:384-406`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:408-432`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:434-462` |
 | 키 흐름 | 환경변수 → 세션 상태 → `os.environ` → 에이전트 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:17-25`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:791-812` |
 | SQLite (`SqliteDb`) | 만들어 워크플로에 넘기지만 아무것도 쓰지 않는다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:858-867` |
-| OpenAI API (`gpt-5`) | 에이전트 넷의 모델 | 코드 없음 (agno `OpenAIChat`) |
+| OpenAI API (`gpt-6.2-sol`) | 에이전트 넷의 모델 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:27-35` (agno `OpenAIResponses`) |
 | Exa API | 검색·본문·유사 페이지·답변 도구 | 코드 없음 (agno `ExaTools`) |
 | agno 통계 API | 성공한 에이전트 실행마다 익명 통계 한 건 | 코드 없음 (agno 안, Step 4) |
 | 쓰이지 않는 정의 | `ContactInfo`, `leads`, `sender_details_dict`, `DEMO_MODE`, `today`, 캐시 메서드 둘 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:38-65`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:251-259`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:464-474` |
@@ -69,22 +69,24 @@ $env:PYTHONIOENCODING = "utf-8"
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — `requirements.txt`가 빠뜨린 두 패키지
+### Step 1. 환경 만들기 — `requirements.txt`가 채워 주는 패키지
 
 **목적.** 앱 폴더에 독립 가상환경을 만들고, 파일이 import되는 데까지 필요한 패키지를 채웁니다.
 
-**할 일.** `requirements.txt`는 네 줄입니다(마지막 줄에 개행이 없어 `wc -l`은 3으로 셉니다).
+**할 일.** `requirements.txt`는 여섯 줄입니다. 원본이 ce1c3ea1에서 `agno`를 `>=3.1.2`로 올리고(앱 README: 그보다 낮은 버전은 `gpt-6*` 모델을 Responses API 클라이언트에서 추론 모델로 다루지 않음) `exa_py`와 `sqlalchemy[asyncio]`를 더했습니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/requirements.txt:1-4`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/requirements.txt:1-6`
 
 ```text
-agno>=2.0.4
+agno>=3.1.2
 streamlit>=1.32.0
 pydantic>=2.0.0
 openai>=1.0.0
+exa_py>=1.0.7
+sqlalchemy[asyncio]>=2.0
 ```
 
-네 줄 모두 상한이 없어서 이 문서를 만든 2026-10-05에는 agno 3.1.1, streamlit 1.65.0, pydantic 2.13.5, openai 3.24.0이 풀렸습니다(직접 확인, 아래 첫 명령). 앱 폴더 안에서 환경을 만듭니다.
+여섯 줄 모두 상한이 없습니다. 이 문서를 만든 2026-10-05에는 옛 `requirements.txt`(`agno>=2.0.4`)로 agno 3.1.1, streamlit 1.65.0, pydantic 2.13.5, openai 3.24.0이 풀렸고(직접 확인, 아래 첫 명령) 지금은 agno가 3.1.2 이상으로 깔립니다. 앱 폴더 안에서 환경을 만듭니다.
 
 ```bash
 cd advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent
@@ -103,20 +105,20 @@ uv run --no-project python -c "import sys, importlib.metadata as m; print(sys.ve
 uv run --no-project python -m py_compile ai_email_gtm_reachout.py && echo compiled
 ```
 
-직접 확인한 출력입니다.
+2026-10-05에 옛 `requirements.txt`로 직접 확인한 출력입니다. 지금은 agno 버전이 3.1.2 이상으로 나옵니다.
 
 ```
 3.13.3 agno 3.1.1 streamlit 1.65.0 pydantic 2.13.5 openai 3.24.0
 compiled
 ```
 
-컴파일은 통과해도 실제로 불러오면 10행에서 멈춥니다. 앱이 맨 위에서 import하는 agno 모듈 가운데 둘이 이 설치에는 없는 패키지를 요구하기 때문입니다.
+앱이 맨 위에서 import하는 agno 모듈 가운데 둘(10·11행)은 각각 `sqlalchemy`와 `exa_py`를 요구합니다. 옛 `requirements.txt`에는 이 둘이 없어 불러오는 순간 10행에서 멈췄는데(2026-10-05에 직접 확인), 원본이 ce1c3ea1에서 두 줄을 더해 이제 설치만으로 통과합니다.
 
 `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:8-15`
 
 ```python
 from agno.agent import Agent
-from agno.models.openai import OpenAIChat
+from agno.models.openai import OpenAIResponses
 from agno.db.sqlite import SqliteDb
 from agno.tools.exa import ExaTools
 from agno.utils.log import logger
@@ -126,25 +128,10 @@ from pydantic import BaseModel, Field
 ```
 
 ```bash
-uv run --no-project python -c "from agno.db.sqlite import SqliteDb"
-uv run --no-project python -c "from agno.tools.exa import ExaTools"
-```
-
-각 명령이 트레이스백 끝에 남기는 줄은 이렇습니다(직접 확인).
-
-```
-ModuleNotFoundError: No module named 'sqlalchemy'
-ImportError: `exa_py` not installed. Please install using `pip install exa_py`
-```
-
-`sqlalchemy`는 agno의 `sqlite` extra에, `exa_py`는 `exa` extra에 들어 있습니다(agno 3.1.1 메타데이터로 확인). 둘을 한 번에 채웁니다.
-
-```bash
-uv pip install "agno[sqlite,exa]"
 uv run --no-project python -c "from agno.db.sqlite import SqliteDb; from agno.tools.exa import ExaTools; print('ok')"
 ```
 
-설치되는 것은 넷이고(`aiosqlite==0.22.1`, `exa-py==2.25.0`, `greenlet==3.5.6`, `sqlalchemy==2.1.3` — 설치 시점에 따라 버전은 달라집니다) 두 import는 `ok`를 찍습니다(직접 확인). 마지막으로 이 터미널에서 가짜 키와 통계 끄기를 걸어 둡니다. 키 두 개는 어디에도 인증되지 않는 가짜 값이고, 이 환경변수는 이 터미널에서만 유효합니다.
+옛 `requirements.txt`로 설치했을 때는 두 import가 각각 `ModuleNotFoundError: No module named 'sqlalchemy'`와 ``ImportError: `exa_py` not installed. Please install using `pip install exa_py` ``로 끝났고(직접 확인), `uv pip install "agno[sqlite,exa]"`로 채웠습니다. 지금의 `requirements.txt`로는 위 명령이 `ok`를 찍을 것으로 보입니다(새 요구 파일로는 설치해 보지 못했습니다). 마지막으로 이 터미널에서 가짜 키와 통계 끄기를 걸어 둡니다. 키 두 개는 어디에도 인증되지 않는 가짜 값이고, 이 환경변수는 이 터미널에서만 유효합니다.
 
 ```bash
 export EXA_API_KEY=exa-fake OPENAI_API_KEY=sk-fake AGNO_TELEMETRY=false
@@ -236,17 +223,17 @@ uv run --no-project python check_templates.py
 
 **할 일.** `PersonalisedEmailGenerator`는 `Workflow`를 상속하고 `Agent` 넷을 클래스 속성으로 정의합니다. 하나만 보면 이렇습니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:345-349`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:356-360`
 
 ```python
     company_finder: Agent = Agent(
-        model=OpenAIChat(id="gpt-5"),
+        model=OpenAIResponses(id=get_openai_model_id()),
         tools=[ExaTools(api_key=os.environ["EXA_API_KEY"])],
         description="Expert at finding companies that match specific criteria using web search",
         instructions=dedent("""\
 ```
 
-`contact_finder`와 `company_researcher`도 같은 모양이고 지시문만 다릅니다. `email_creator`만 `tools=`가 없습니다. 클래스 본문은 파일이 실행될 때 돌고, Streamlit에서는 화면을 건드릴 때마다 스크립트가 처음부터 다시 돌기 때문에 에이전트 넷도 그때마다 새로 만들어집니다. 그러니 `os.environ["EXA_API_KEY"]`는 그 순간의 값입니다. 그 환경변수를 채우는 코드는 파일 맨 위에 있습니다.
+모델 id는 `get_openai_model_id()`가 `OPENAI_MODEL` 환경변수에서 읽고(비었거나 공백이면 기본 `gpt-6.2-sol`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:27-35`), 클래스 본문이 도는 순간 한 번 정해집니다. 원본이 ce1c3ea1에서 `gpt-5` 종료에 맞춰 이렇게 옮겼고, `gpt-6.2-sol`이 도구 호출을 Responses API로만 받으므로 `OpenAIChat` 대신 `OpenAIResponses`를 씁니다. `contact_finder`와 `company_researcher`도 같은 모양이고 지시문만 다릅니다. `email_creator`만 `tools=`가 없습니다. 클래스 본문은 파일이 실행될 때 돌고, Streamlit에서는 화면을 건드릴 때마다 스크립트가 처음부터 다시 돌기 때문에 에이전트 넷도 그때마다 새로 만들어집니다. 그러니 `os.environ["EXA_API_KEY"]`는 그 순간의 값입니다. 그 환경변수를 채우는 코드는 파일 맨 위에 있습니다.
 
 `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:17-25`
 
@@ -262,7 +249,7 @@ os.environ["EXA_API_KEY"] = st.session_state.EXA_API_KEY
 os.environ["OPENAI_API_KEY"] = st.session_state.OPENAI_API_KEY
 ```
 
-세션 상태에 없을 때만 셸의 환경변수로 초기화하고, 스크립트가 도는 매번 `os.environ`에 되씁니다. 사이드바 입력칸이 이 흐름에 끼는 자리는 Step 7에서 보고, 전체는 아래 그림입니다. OpenAI 쪽은 `OpenAIChat(id="gpt-5")`가 키를 받지 않으므로 agno가 첫 호출 때 `OPENAI_API_KEY`를 읽습니다. 이 메커니즘은 Day 003 Step 3이 확인한 것과 같고, 이 문서는 agno 3.1.1의 `agno/models/openai/chat.py`로 다시 읽어 확인했습니다.
+세션 상태에 없을 때만 셸의 환경변수로 초기화하고, 스크립트가 도는 매번 `os.environ`에 되씁니다. 사이드바 입력칸이 이 흐름에 끼는 자리는 Step 7에서 보고, 전체는 아래 그림입니다. OpenAI 쪽은 `OpenAIResponses(id=get_openai_model_id())`가 키를 받지 않으므로 agno가 첫 호출 때 `OPENAI_API_KEY`를 읽습니다. 이 메커니즘은 Day 003 Step 3이 확인한 것과 같고, 옛 `OpenAIChat`은 agno 3.1.1의 `agno/models/openai/chat.py`로 읽어 확인했습니다(`OpenAIResponses`의 `responses.py`는 설치된 agno 2.3.2에서 같은 `OPENAI_API_KEY` 읽기를 확인했고, 3.1.2는 읽어 보지 못했습니다).
 
 ![키가 에이전트까지 가는 길](diagrams/extra-keys.svg)
 
@@ -276,13 +263,13 @@ os.environ["OPENAI_API_KEY"] = st.session_state.OPENAI_API_KEY
 uv run --no-project python -c "import logging; logging.disable(logging.WARNING); import ai_email_gtm_reachout as app; w = app.PersonalisedEmailGenerator; [print(n, getattr(w, n).model.id, [f for t in getattr(w, n).tools or [] for f in t.functions]) for n in ('company_finder', 'contact_finder', 'company_researcher', 'email_creator')]"
 ```
 
-직접 확인한 출력입니다.
+옛 코드(모델 `gpt-5`)에서 직접 확인한 출력의 모델 칸을 코드가 정하는 기본값 `gpt-6.2-sol`(`OPENAI_MODEL`이 없을 때)로 고친 것입니다. 도구 이름은 그대로입니다.
 
 ```
-company_finder gpt-5 ['search_exa', 'get_contents', 'find_similar', 'exa_answer']
-contact_finder gpt-5 ['search_exa', 'get_contents', 'find_similar', 'exa_answer']
-company_researcher gpt-5 ['search_exa', 'get_contents', 'find_similar', 'exa_answer']
-email_creator gpt-5 []
+company_finder gpt-6.2-sol ['search_exa', 'get_contents', 'find_similar', 'exa_answer']
+contact_finder gpt-6.2-sol ['search_exa', 'get_contents', 'find_similar', 'exa_answer']
+company_researcher gpt-6.2-sol ['search_exa', 'get_contents', 'find_similar', 'exa_answer']
+email_creator gpt-6.2-sol []
 ```
 
 이제 같은 파일을 `EXA_API_KEY` 없이 불러 봅니다. `os.environ.pop`이 이 프로세스 안에서만 키를 뺍니다.
@@ -397,6 +384,8 @@ print(f"가짜 서버: http://127.0.0.1:{PORT}/v1", flush=True)
 ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
 ```
 
+주의: 이 서버와 아래 출력은 앱이 `gpt-5`를 Chat Completions(`/v1/chat/completions`, 본문의 `messages`)로 부르던 때의 것입니다. 지금 앱은 `OpenAIResponses`로 `/v1/responses`를 부르므로 이 서버는 그대로는 요청을 처리하지 못하고(`messages` 대신 Responses 형식의 `input`이 옴), 응답도 Responses 형식으로 돌려줘야 합니다. 서버를 그렇게 고쳐 다시 돌려 보지는 못해서, 아래 `model=gpt-5` 출력 줄과 `roles`·`tools` 모양은 옛 요청 기준 그대로 둡니다. 요청의 모델 칸은 지금은 `gpt-6.2-sol`일 것입니다.
+
 모델 호출이 이 서버로 가게 하는 것은 환경변수 하나입니다. OpenAI SDK는 `OPENAI_BASE_URL`을 읽고, agno는 `base_url`을 넘기지 않습니다(직접 확인: 이 변수만으로 요청이 가짜 서버에 닿았습니다). 워크플로를 Streamlit 없이 돌리는 `drive.py`도 저장합니다. 세 에이전트의 `ExaTools.exa`를 로컬 대역으로 갈아 끼워서 진짜 Exa에는 아무것도 가지 않게 하고, `run()`이 내놓는 값을 찍습니다.
 
 ```python
@@ -474,7 +463,7 @@ company discovery specialist | model=gpt-5 roles=['developer', 'user'] tools=['e
    user: Find 2 SaaS/Technology Companies companies that would be good prospects for Software Solution. Company criteri
 ```
 
-첫 값이 나오기 전에 모델 호출이 정확히 한 번 있었습니다. 이 실행은 기업 탐색 에이전트에서 멈추므로(드라이버가 첫 `yield`에서 끊습니다) 위 구성도에서 연락처·조사·이메일 작성 에이전트는 아직 흐립니다. 요청의 `roles`가 `system`이 아니라 `developer`인 것은 agno의 `OpenAIChat`이 시스템 메시지를 그렇게 매핑하기 때문입니다(agno 3.1.1 소스로 확인). 도구는 이름이 알파벳 순으로 정렬돼 네 개가 실립니다. 프롬프트의 "Companies companies"는 분류 이름이 이미 `Companies`로 끝나는데 지시문 템플릿이 또 `companies`를 붙인 결과입니다.
+첫 값이 나오기 전에 모델 호출이 정확히 한 번 있었습니다. 이 실행은 기업 탐색 에이전트에서 멈추므로(드라이버가 첫 `yield`에서 끊습니다) 위 구성도에서 연락처·조사·이메일 작성 에이전트는 아직 흐립니다. 요청의 `roles`가 `system`이 아니라 `developer`인 것은 agno의 `OpenAIChat`(옛 코드)이 시스템 메시지를 그렇게 매핑하기 때문입니다(agno 3.1.1 소스로 확인). `OpenAIResponses`도 `system`을 `developer`로 매핑하는 것을 설치된 agno 2.3.2에서 봤습니다. 도구는 이름이 알파벳 순으로 정렬돼 네 개가 실립니다. 프롬프트의 "Companies companies"는 분류 이름이 이미 `Companies`로 끝나는데 지시문 템플릿이 또 `companies`를 붙인 결과입니다.
 
 이제 모델이 검색을 요청하는 경우를 봅니다. 키 끝에 `tool`을 붙이면 가짜 서버가 첫 요청에 `search_exa`를 부르라고 답합니다.
 
@@ -946,7 +935,7 @@ True []
 
 ## 실행 체크리스트
 
-- [ ] `requirements.txt`만으로는 두 import가 실패하고 `agno[sqlite,exa]`를 더하면 통과한다는 것을 확인했다
+- [ ] `requirements.txt`가 `exa_py`와 `sqlalchemy[asyncio]`를 담아 두 import(`agno.db.sqlite`, `agno.tools.exa`)가 설치만으로 통과한다는 것을 확인했다
 - [ ] 화면이 줄 수 있는 35개 조합 중 이메일 틀을 찾는 것이 4개뿐이라는 것을 `check_templates.py`로 확인했다
 - [ ] 에이전트 넷이 클래스 속성으로 한꺼번에 만들어지고, 키 없이 만들면 `ERROR EXA_API_KEY not set` 세 줄이 나온다는 것을 확인했다
 - [ ] 가짜 서버가 받은 첫 요청에서 `developer`·`user` 역할과 도구 네 개를 확인했다
@@ -962,8 +951,8 @@ True []
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| 앱 파일을 불러오는 순간 `ModuleNotFoundError: No module named 'sqlalchemy'` | 10행의 `agno.db.sqlite`가 `sqlalchemy`를 요구하는데 `requirements.txt`에 없다(직접 확인) | `uv pip install "agno[sqlite,exa]"` |
-| 위를 고치면 ``ImportError: `exa_py` not installed. Please install using `pip install exa_py` `` | 11행의 `agno.tools.exa`가 `exa_py`를 요구하는데 `requirements.txt`에 없다(직접 확인) | 같은 명령 |
+| (옛 `requirements.txt`로 설치했다면) 앱 파일을 불러오는 순간 `ModuleNotFoundError: No module named 'sqlalchemy'` | 10행의 `agno.db.sqlite`가 `sqlalchemy`를 요구하는데 옛 `requirements.txt`에 없었다(직접 확인). 원본이 ce1c3ea1에서 `sqlalchemy[asyncio]`를 더했다 | `uv pip install -r requirements.txt`를 다시 하거나 `uv pip install "agno[sqlite,exa]"` |
+| 위를 고치면 ``ImportError: `exa_py` not installed. Please install using `pip install exa_py` `` | 11행의 `agno.tools.exa`가 `exa_py`를 요구하는데 옛 `requirements.txt`에 없었다(직접 확인). 지금은 `exa_py>=1.0.7`이 있다 | 같은 명령 |
 | 터미널에 `ERROR   EXA_API_KEY not set.`가 세 줄씩 반복 | 스크립트가 도는 매번 클래스가 새로 만들어지고 세 `ExaTools`가 그 순간의 `os.environ`을 읽는다. 사이드바에 키를 넣은 직후 실행에서는 아직 비어 있고(직접 확인), 입력과 시작 버튼 클릭이 한 실행에 겹치면 그 캠페인도 빈 키의 `ExaTools`로 돈다(`AppTest`로 직접 확인, 브라우저에서 겹치는지는 확인하지 못함) | 키를 넣고 Enter를 누르거나 다른 곳을 한 번 눌러 입력을 확정한 뒤 시작 버튼을 누른다(`AppTest`에서 입력과 클릭을 다른 실행으로 나눈 순서와 같다). 셸에 `EXA_API_KEY`를 걸고 띄우면 처음부터 없다 |
 | 키가 틀리거나 서버에 닿지 못해도 "Campaign Complete! Successfully generated N personalized emails"가 뜨고 이메일 칸에 오류 문장이 들어 있다 | agno `Agent.run()`이 모델 오류를 예외로 올리지 않고 오류 문장을 `.content`로 돌려주고, 앱은 비어 있지 않은 문자열을 응답으로 센다(가짜 서버의 401과 연결 거부로 직접 확인) | 카드의 이메일 칸과 터미널의 `ERROR ... Error in Agent run` 줄을 본다. 앱 코드는 고치지 않는다 |
 | 카드의 회사 이름이 `Company #1`, 업종이 `Unknown`이고 웹사이트가 비어 있다 | `run`이 이 값들을 이름표로만 채우고 갱신하지 않는다(Step 5, 소스로 확인) | 해결할 수 없다. 이름은 이메일 본문이나 연락처 칸에서 찾는다 |

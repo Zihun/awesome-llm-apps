@@ -10,13 +10,13 @@ tooled: "Exa 도구를 쥔 에이전트 셋" {
   researcher: "기업 조사 (company_researcher)" { class: ours }
 }
 creator: "이메일 작성\n(email_creator, 도구 없음)" { class: ours }
-openai: "OpenAI API (gpt-5)" { class: ext }
+openai: "OpenAI API (모델)" { class: ext }
 exa: "Exa API" { class: ext }
 agno: "agno 통계 API\n(os-api.agno.com)" { class: ext }
 
-tooled -> openai: "gpt-5 요청\n(tools 4개)"
+tooled -> openai: "모델 요청\n(tools 4개)"
 openai -> tooled: "응답 ·\ntool_calls"
-creator -> openai: "gpt-5 요청\n(tools 없음)"
+creator -> openai: "모델 요청\n(tools 없음)"
 openai -> creator: "응답 텍스트"
 tooled -> exa: "도구 호출\n(search_exa 등 4종)"
 exa -> tooled: "검색 결과\nJSON"

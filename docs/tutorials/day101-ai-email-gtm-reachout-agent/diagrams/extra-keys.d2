@@ -5,7 +5,7 @@ sidebar: "사이드바 키 입력칸 (main)" { class: ours }
 session: "st.session_state" { class: store }
 env: "os.environ (프로세스 환경변수, 셸에서 export한 값으로 시작)" { class: file }
 exatools: "ExaTools 셋 (클래스 속성)" { class: ours }
-chat: "OpenAIChat 넷 (클래스 속성)" { class: ours }
+chat: "OpenAIResponses 넷 (클래스 속성)" { class: ours }
 
 sidebar -> session: "text_input 값 저장"
 env -> session: "os.getenv로 두 키 읽기\n(세션 첫 실행만)"

@@ -36,14 +36,14 @@ app: "ai_email_gtm_reachout.py (한 파일)" {
 }
 
 db: "SQLite\n(tmp/agno_workflows.db)" { class: store }
-openai: "OpenAI API (gpt-5)" { class: ext }
+openai: "OpenAI API\n(gpt-6.2-sol)" { class: ext }
 exa: "Exa API (검색·본문)" { class: ext }
 agno: "agno 통계 API\n(os-api.agno.com)" { class: ext }
 
 user -> app: "폼 · API 키 ·\n시작 버튼"
 app -> user: "진행 막대 ·\n이메일 카드"
 app -> db: "SqliteDb 생성\n(쓰기 없음)"
-app -> openai: "gpt-5 요청\n(네 에이전트)"
+app -> openai: "모델 요청\n(네 에이전트)"
 openai -> app: "응답 · 도구\n호출 요청"
 app -> exa: "search_exa 등\n호출 (세 에이전트)"
 exa -> app: "검색 결과\nJSON"
