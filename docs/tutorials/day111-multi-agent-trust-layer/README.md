@@ -16,7 +16,7 @@ Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 **마지막 날**(34
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| uv, Python | 가상환경과 패키지 설치. 이 문서는 Python 3.13.3으로 확인했다. 코드의 `tuple[bool, str]`(402·519행)은 3.9 미만에서 정의 시점에 실패하므로 3.9 이상이 필요하다(소스로 확인, 3.8에서는 실행해 보지 못함. 앱 README는 3.8+라고 적었다) | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 참고 |
+| uv, Python | 가상환경과 패키지 설치. 이 문서는 Python 3.13.3으로 확인했다. 코드의 `tuple[bool, str]`(412·529행)은 3.9 미만에서 정의 시점에 실패하므로 3.9 이상이 필요하다(소스로 확인, 3.8에서는 실행해 보지 못함. 앱 README는 3.8+라고 적었다) | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 참고 |
 | API 키 | 필요 없다. 앱 README는 "OpenAI API key (or any LLM provider)"를 요구하지만 코드는 환경변수를 읽지 않는다(Step 1의 `grep`) | 해당 없음 |
 
 모델을 부르지 않으므로 모델 종료 예정 여부는 확인할 대상이 없습니다(소스에 모델 이름이 없음, Step 1).
@@ -25,14 +25,14 @@ Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 **마지막 날**(34
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 데모 (`main`) | 역할 정책 셋을 등록하고 에이전트 셋과 위임 하나를 만든 뒤 시험 행동 넷과 점수·감사 줄을 출력한다 | `multi_agent_trust_layer.py:656-790` |
-| 에이전트 (`GovernedAgent`) | 행동 전에 창구에 허락을 구하고, 허락되면 문자열을 돌려준다 | `multi_agent_trust_layer.py:614-649` |
-| 신뢰 계층 창구 (`TrustLayer`) | 부품 넷을 만들어 묶고, 등록·위임·허락 요청·점수 조회·감사 조회의 입구가 된다 | `multi_agent_trust_layer.py:447-607` |
+| 데모 (`main`) | 역할 정책 셋을 등록하고 에이전트 셋과 위임 하나를 만든 뒤 시험 행동 넷과 점수·감사 줄을 출력한다 | `multi_agent_trust_layer.py:666-800` |
+| 에이전트 (`GovernedAgent`) | 행동 전에 창구에 허락을 구하고, 허락되면 문자열을 돌려준다 | `multi_agent_trust_layer.py:624-659` |
+| 신뢰 계층 창구 (`TrustLayer`) | 부품 넷을 만들어 묶고, 등록·위임·허락 요청·점수 조회·감사 조회의 입구가 된다 | `multi_agent_trust_layer.py:457-617` |
 | 신원 등록부 (`IdentityRegistry`) | 에이전트 신원과 사람 보증인을 메모리 딕셔너리에 둔다 | `multi_agent_trust_layer.py:183-212` |
 | 신뢰 점수 엔진 (`TrustScoringEngine`) | 0~1000점과 등급을 쥐고 사건표대로 올리고 내린다 | `multi_agent_trust_layer.py:37-96`, `multi_agent_trust_layer.py:219-263` |
-| 위임 관리자 (`DelegationManager`) | 위임을 만들고 좁히고 검증하고 철회한다 | `multi_agent_trust_layer.py:99-163`, `multi_agent_trust_layer.py:270-377` |
-| 정책 엔진 (`MultiAgentPolicyEngine`) | 신뢰 등급·역할 규칙·위임을 차례로 물어 허락 여부와 이유를 낸다 | `multi_agent_trust_layer.py:384-440` |
-| 감사 기록 (`audit_log`) | 허락 요청마다 `AuditEntry` 한 줄을 리스트에 더한다 | `multi_agent_trust_layer.py:166-176`, `multi_agent_trust_layer.py:570-607` |
+| 위임 관리자 (`DelegationManager`) | 위임을 만들고 좁히고 검증하고 철회한다 | `multi_agent_trust_layer.py:99-163`, `multi_agent_trust_layer.py:270-387` |
+| 정책 엔진 (`MultiAgentPolicyEngine`) | 신뢰 등급·역할 규칙·위임을 차례로 물어 허락 여부와 이유를 낸다 | `multi_agent_trust_layer.py:394-450` |
+| 감사 기록 (`audit_log`) | 허락 요청마다 `AuditEntry` 한 줄을 리스트에 더한다 | `multi_agent_trust_layer.py:166-176`, `multi_agent_trust_layer.py:580-617` |
 
 한 파일 안의 부품 사이 호출은 아래 다섯 장이 보여 줍니다. 먼저 데모, 에이전트, 창구, 정책 엔진 사이입니다.
 
@@ -136,7 +136,7 @@ import ok
     }
 ```
 
-아홉 가운데 실제로 불리는 것은 `stayed_in_scope`와 `scope_violation_attempt` 둘뿐입니다(`authorize_action`, 536-538행). `task_completed`·`delegation_success`·`delegation_failure`는 `record_task_result`(549-558행)가 쓰는데, 이 함수는 정의만 있고 파일 안에서 한 번도 호출되지 않습니다(`grep -n record_task_result`로 확인). 나머지 넷은 호출하는 코드가 없습니다. 점수는 `TrustScore.update`가 0~1000으로 자르고 등급을 다시 매깁니다(84-96행).
+아홉 가운데 실제로 불리는 것은 `stayed_in_scope`와 `scope_violation_attempt` 둘뿐입니다(`authorize_action`, 546-548행). `task_completed`·`delegation_success`·`delegation_failure`는 `record_task_result`(559-568행)가 쓰는데, 이 함수는 정의만 있고 파일 안에서 한 번도 호출되지 않습니다(`grep -n record_task_result`로 확인). 나머지 넷은 호출하는 코드가 없습니다. 점수는 `TrustScore.update`가 0~1000으로 자르고 등급을 다시 매깁니다(84-96행).
 
 버그는 초기 점수에 있습니다.
 
@@ -211,9 +211,9 @@ custom_delta: -700 0
 
 **목적.** `register_agent`가 신원과 점수를 함께 만드는 것을 보고, `public_key`와 `human_sponsor`가 실제로 무엇인지 확인합니다.
 
-**할 일.** `TrustLayer.register_agent`(457-481행)는 `public_key`를 이렇게 만듭니다.
+**할 일.** `TrustLayer.register_agent`(467-491행)는 `public_key`를 이렇게 만듭니다.
 
-`multi_agent_trust_layer.py:467-468`
+`multi_agent_trust_layer.py:477-478`
 
 ```python
         # Generate a key pair (simplified)
@@ -273,21 +273,23 @@ authorize: (False, 'Unknown agent')
 
 **목적.** 위임이 무엇을 담고 언제 무효가 되는지, 자식에게 넘길 때 범위가 어떻게 좁아지는지, 그리고 철회가 어디까지 번지는지 봅니다.
 
-**할 일.** 위임 하나는 `Delegation`(140-163행)이고 범위는 `DelegationScope`(99-137행)입니다. 중요한 약속은 `allowed_actions`가 `None`이면 "모든 행동 허용"이라는 것입니다(102·114행). 창구의 `create_delegation`은 빈 목록이나 빠진 값을 `None`으로 바꿉니다(496행). 그래서 범위를 `{}`로 주면 **열린** 위임이 됩니다. 위임은 `is_valid`(155-163행)에서 철회·만료·토큰 소진 셋으로 무효가 되고, 위임 번호는 `del-`에 16자리 16진수가 붙습니다(316행). 번호 없이 `validate_action`을 부르면 에이전트의 아무 유효한 위임이나 찾는 분기가 있습니다.
+**할 일.** 위임 하나는 `Delegation`(140-163행)이고 범위는 `DelegationScope`(99-137행)입니다. 중요한 약속은 `allowed_actions`가 `None`이면 "모든 행동 허용"이라는 것입니다(102·114행). 창구의 `create_delegation`은 빈 목록이나 빠진 값을 `None`으로 바꿉니다(506행). 그래서 범위를 `{}`로 주면 **열린** 위임이 됩니다. 위임은 `is_valid`(155-163행)에서 철회·만료·토큰 소진 셋으로 무효가 되고, 위임 번호는 `del-`에 16자리 16진수가 붙습니다(316행). 번호 없이 `validate_action`을 부르면 에이전트의 아무 유효한 위임이나 찾는 분기가 있습니다.
 
-`multi_agent_trust_layer.py:355-361`
+`multi_agent_trust_layer.py:365-371`
 
 ```python
         # Check if agent has any valid delegation allowing this action
         for del_id in self.agent_delegations.get(agent_id, []):
             delegation = self.delegations.get(del_id)
-            if delegation and delegation.is_valid() and delegation.scope.allows_action(action):
+            if delegation and self._chain_is_valid(delegation) and delegation.scope.allows_action(action):
                 return True
         
         return False
 ```
 
-다만 정책 엔진은 위임 번호가 있을 때만 이 메서드를 부르므로(432-434행), `GovernedAgent`를 거치면 이 분기에 닿지 않습니다.
+여기서 쓰는 `_chain_is_valid`(342-350행)는 원본이 PR #1379에서 더한 것으로, 위임 자신의 `is_valid`만이 아니라 `parent_delegation_id`를 따라 위의 위임 모두가 유효해야 참을 돌려줍니다. 번호를 준 분기(355-363행)와 `get_active_delegations`(381행~)도 같은 검사를 씁니다.
+
+다만 정책 엔진은 위임 번호가 있을 때만 이 메서드를 부르므로(442-444행), `GovernedAgent`를 거치면 이 분기에 닿지 않습니다.
 
 자식에게 넘기는 것은 `DelegationScope.narrow`(118-137행)입니다. 행동은 교집합, 거부 목록은 합집합, 토큰·시간·재위임 횟수는 작은 쪽을 고릅니다. 이때 `parent_delegation_id`를 받는 쪽은 `DelegationManager.create_delegation`이고, `TrustLayer.create_delegation`에는 그 인자가 없습니다. 연쇄는 관리자를 직접 불러야 만들어집니다.
 
@@ -425,10 +427,12 @@ grandchild: 0
 great-grandchild: None
 minutes: default 30 | explicit 120: 120
 disjoint: set() False False
-parent valid: False | child valid: True | child may summarize: True
+parent valid: False | child valid: True | child may summarize: False
 ```
 
-자식은 행동 `summarize`·`send_email`, 도메인 `github.com`·`evil.example`, 토큰 99999, 120분, 재위임 5회를 요구했지만 교집합과 최솟값인 `summarize`, `github.com`, 50000, 30분, 1회만 받았습니다. 손자는 재위임 0회를 받아 증손자는 `None`입니다. 두 가지는 좁히기를 우회합니다. 시간은 `time_limit_minutes`를 직접 주면(317행: `time_limit_minutes or scope.time_limit_minutes`) 좁힌 30분 대신 120분이 됩니다(`explicit 120: 120`). 그리고 부모를 철회해도 자식은 그대로 유효합니다(`child valid: True`). `is_valid`가 자기 플래그만 보고 철회가 아래로 번지지 않기 때문입니다. 행동 교집합이 비면 `set()`이 되고 이제는 "아무것도 허용 안 함"으로 읽힙니다(`disjoint: set() False False`). 이 부분은 코드 주석(120-122행)이 이전에 "전부 허용"으로 읽히던 버그를 고쳤다고 적어 둔 곳입니다.
+(마지막 줄은 원본이 PR #1379에서 고친 뒤의 값입니다. 고치기 전에는 끝이 `child may summarize: True`로 찍혔습니다. 나머지 줄은 고친 코드와 상관없는 값이고, 마지막 줄의 값은 `validate_action`이 부모 사슬을 거슬러 올라간다는 코드를 읽고 적은 것이며 다시 돌려 보지는 못했습니다.)
+
+자식은 행동 `summarize`·`send_email`, 도메인 `github.com`·`evil.example`, 토큰 99999, 120분, 재위임 5회를 요구했지만 교집합과 최솟값인 `summarize`, `github.com`, 50000, 30분, 1회만 받았습니다. 손자는 재위임 0회를 받아 증손자는 `None`입니다. 두 가지는 좁히기를 우회합니다. 시간은 `time_limit_minutes`를 직접 주면(317행: `time_limit_minutes or scope.time_limit_minutes`) 좁힌 30분 대신 120분이 됩니다(`explicit 120: 120`). 그리고 `is_valid`는 자기 플래그만 보므로 부모를 철회해도 자식의 `is_valid()`는 그대로 참입니다(`child valid: True`). 고치기 전에는 `validate_action`도 이 값을 그대로 믿어 부모를 철회해도 자식 위임이 쓰였지만(`child may summarize: True`), 원본이 PR #1379에서 `_chain_is_valid`를 더해 이제 `validate_action`은 거부합니다(`child may summarize: False`). 행동 교집합이 비면 `set()`이 되고 이제는 "아무것도 허용 안 함"으로 읽힙니다(`disjoint: set() False False`). 이 부분은 코드 주석(120-122행)이 이전에 "전부 허용"으로 읽히던 버그를 고쳤다고 적어 둔 곳입니다.
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -438,7 +442,7 @@ parent valid: False | child valid: True | child may summarize: True
 
 **할 일.** `evaluate`는 위에서부터 묻고 처음 걸리는 이유로 돌아옵니다.
 
-`multi_agent_trust_layer.py:405-440`
+`multi_agent_trust_layer.py:415-450`
 
 ```python
         # Check trust level
@@ -479,7 +483,7 @@ parent valid: False | child valid: True | child may summarize: True
         return True, "Action allowed"
 ```
 
-눈여겨볼 곳이 셋입니다. 첫째, 규칙이 없는 역할은 `{}`가 되어 아무것도 막지 않습니다(415행) — 정책을 빠뜨린 역할은 기본 허용입니다. 둘째, 역할마다 요구하는 최소 점수(데모는 researcher 500, writer 600, orchestrator 800)가 모두 499(restricted의 상한)보다 커서, 그 역할들은 restricted가 되는 순간 "최소 점수 미달"로 막히고 마지막 "사람 승인 필요" 줄에는 닿지 않습니다. 그 줄에 닿는 것은 정책이 없거나 최소 점수가 낮은 역할뿐인데, 승인을 받는 장치도 코드에 없습니다. 셋째, `authorize_action`(514-547행)은 허락이면 `stayed_in_scope`(+5), 거부면 `scope_violation_attempt`(-50)를 점수에 반영하고 감사 기록을 한 줄 더합니다. 거부당할수록 점수가 내려가 곧 정지되고, 정지된 에이전트는 모든 요청이 거부되어 +5를 받을 길이 없습니다.
+눈여겨볼 곳이 셋입니다. 첫째, 규칙이 없는 역할은 `{}`가 되어 아무것도 막지 않습니다(425행) — 정책을 빠뜨린 역할은 기본 허용입니다. 둘째, 역할마다 요구하는 최소 점수(데모는 researcher 500, writer 600, orchestrator 800)가 모두 499(restricted의 상한)보다 커서, 그 역할들은 restricted가 되는 순간 "최소 점수 미달"로 막히고 마지막 "사람 승인 필요" 줄에는 닿지 않습니다. 그 줄에 닿는 것은 정책이 없거나 최소 점수가 낮은 역할뿐인데, 승인을 받는 장치도 코드에 없습니다. 셋째, `authorize_action`(524-557행)은 허락이면 `stayed_in_scope`(+5), 거부면 `scope_violation_attempt`(-50)를 점수에 반영하고 감사 기록을 한 줄 더합니다. 거부당할수록 점수가 내려가 곧 정지되고, 정지된 에이전트는 모든 요청이 거부되어 +5를 받을 길이 없습니다.
 
 `check6.py`로 저장해 실행합니다.
 
@@ -555,7 +559,7 @@ web_search now: (False, 'Agent is suspended')
 21 ['action', 'agent_id', 'delegation_id', 'details', 'event_type', 'result', 'timestamp']
 ```
 
-다섯째 줄은 정책 없는 역할(`intern`, 400점)이 restricted 때문에 막힌 것이고, 여섯째 줄은 정책 없는 다른 역할(`freelancer`, 700점)이 `delete_file`까지 허락되는 것입니다. 반복 거부의 이유 문장에 찍힌 점수(예: 7번째 줄의 450)는 그 판정 때의 점수이고, 같은 줄 앞쪽 숫자(400)는 -50이 반영된 뒤 점수입니다. 모르는 에이전트는 감사 기록은 남지만(`nobody`, `denied`) 점수는 없습니다. 감사 항목의 필드는 일곱 개이고, `AuditEntry`에 있는 `trust_impact`(176행)는 `_log_audit`가 채우지도 `get_audit_log`가 내주지도 않습니다(590-607행).
+다섯째 줄은 정책 없는 역할(`intern`, 400점)이 restricted 때문에 막힌 것이고, 여섯째 줄은 정책 없는 다른 역할(`freelancer`, 700점)이 `delete_file`까지 허락되는 것입니다. 반복 거부의 이유 문장에 찍힌 점수(예: 7번째 줄의 450)는 그 판정 때의 점수이고, 같은 줄 앞쪽 숫자(400)는 -50이 반영된 뒤 점수입니다. 모르는 에이전트는 감사 기록은 남지만(`nobody`, `denied`) 점수는 없습니다. 감사 항목의 필드는 일곱 개이고, `AuditEntry`에 있는 `trust_impact`(176행)는 `_log_audit`가 채우지도 `get_audit_log`가 내주지도 않습니다(600-617행).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -565,7 +569,7 @@ web_search now: (False, 'Agent is suspended')
 
 **할 일.** `GovernedAgent.execute`는 창구에 먼저 묻고, 거부면 오류 딕셔너리를, 허락이면 가짜 행동의 결과를 돌려줍니다.
 
-`multi_agent_trust_layer.py:622-645`
+`multi_agent_trust_layer.py:632-655`
 
 ```python
     def execute(self, action: str, params: Dict[str, Any]) -> Dict[str, Any]:
@@ -594,7 +598,7 @@ web_search now: (False, 'Agent is suspended')
         }
 ```
 
-`main`(656-790행)은 정책 셋(664-680행), 에이전트 셋(685-710행), orchestrator에서 researcher로의 위임 하나(715-725행)를 만들고 시험 넷을 돌립니다. 실행합니다.
+`main`(666-800행)은 정책 셋(674-690행), 에이전트 셋(695-720행), orchestrator에서 researcher로의 위임 하나(725-735행)를 만들고 시험 넷을 돌립니다. 실행합니다.
 
 ```bash
 uv run --no-project python multi_agent_trust_layer.py
@@ -730,7 +734,7 @@ revoked: Action denied: Action 'web_search' not allowed under delegation <did>
 |---|---|
 | README 그림의 에이전트와 창구 사이 `TLS` | 네트워크 코드가 없다. `ssl`·`tls`·소켓 관련 문자열이 파일에 없다(`grep -i -E "ssl\|tls"`가 아무것도 찾지 못함, 직접 확인) |
 | "Cryptographically narrow scope", 서명된 위임 | 서명은 `sha256(...)[:16]`을 만들 뿐 검증이 없다(Step 4). `public_key`는 난수 해시다(Step 3) |
-| `scope={..., "time_limit_minutes": 30}`(README 예제의 `create_delegation`) | 시간은 `scope` 안의 같은 키가 아니라 인자 `time_limit_minutes`(기본 60)로만 받는다(`multi_agent_trust_layer.py:489`, `multi_agent_trust_layer.py:500`). 예제 그대로 부르면 위임이 60분이 되고, 돌아오는 값은 위임 객체가 아니라 번호 문자열이다(직접 확인) |
+| `scope={..., "time_limit_minutes": 30}`(README 예제의 `create_delegation`) | 시간은 `scope` 안의 같은 키가 아니라 인자 `time_limit_minutes`(기본 60)로만 받는다(`multi_agent_trust_layer.py:499`, `multi_agent_trust_layer.py:510`). 예제 그대로 부르면 위임이 60분이 되고, 돌아오는 값은 위임 객체가 아니라 번호 문자열이다(직접 확인) |
 | `researcher.execute_with_delegation(...)`(README 예제) | 그런 메서드가 없다. `AttributeError: 'GovernedAgent' object has no attribute 'execute_with_delegation'`(직접 확인). 실제로는 `current_delegation`을 정하고 `execute` |
 | README 예제 출력 "850 → 860 (+10)" | 실제 데모는 750 → 755(+5). 앞 단계 표대로 `stayed_in_scope`는 +5다 |
 | 등급별 권한(Probation은 제한 행동·추가 로깅 등) | 코드가 구분하는 등급은 suspended(전부 거부)와 restricted(거부)뿐이다. trusted·standard·probation은 규칙이 똑같다(Step 5) |
@@ -814,7 +818,7 @@ tampered: denied | verify method: False
 
 ![응답을 만드는 시퀀스](diagrams/extra-score.svg)
 
-창구가 에이전트에 `(True, ...)`를 돌려주면 에이전트는 가짜 행동의 문자열을 만들고, 응답에 넣을 점수를 창구의 `get_trust_score`로 다시 물어(`multi_agent_trust_layer.py:644`) 창구가 점수 엔진에서 755를 받아 옵니다. 그 값으로 데모에 `{success: True, result, trust_score: 755}`를 돌려줍니다.
+창구가 에이전트에 `(True, ...)`를 돌려주면 에이전트는 가짜 행동의 문자열을 만들고, 응답에 넣을 점수를 창구의 `get_trust_score`로 다시 물어(`multi_agent_trust_layer.py:654`) 창구가 점수 엔진에서 755를 받아 옵니다. 그 값으로 데모에 `{success: True, result, trust_score: 755}`를 돌려줍니다.
 
 두 번째 시험(`send_email`)은 같은 길을 가다 정책 엔진에서 갈립니다. 앞 네 메시지(데모의 `execute`, 에이전트의 `authorize_action`, 신원 등록부 조회와 응답)는 첫 시험과 값만 `send_email`로 다릅니다.
 
@@ -832,14 +836,14 @@ tampered: denied | verify method: False
 
 ![거부 응답을 만드는 시퀀스](diagrams/extra-denied-score.svg)
 
-창구가 에이전트에 `(False, ...)`를 돌려주면 에이전트는 이 경로에서도 점수를 `get_trust_score`로 다시 물어(`multi_agent_trust_layer.py:635`) 705를 받고, `{success: False, trust_score: 705, error: ...}`를 데모에 돌려줍니다.
+창구가 에이전트에 `(False, ...)`를 돌려주면 에이전트는 이 경로에서도 점수를 `get_trust_score`로 다시 물어(`multi_agent_trust_layer.py:645`) 705를 받고, `{success: False, trust_score: 705, error: ...}`를 데모에 돌려줍니다.
 
 ## 실행 체크리스트
 
 - [ ] `uv venv`와 `uv pip install -r requirements.txt` 뒤 `uv run --no-project python -c "import multi_agent_trust_layer; print('import ok')"`가 통과했다
 - [ ] `grep`으로 `openai`가 26행 한 줄에만 나온다는 것을 확인했다
 - [ ] `check2.py`에서 `initialize(x, 0): 700`을 확인했다
-- [ ] `check4.py`·`check5.py`에서 좁혀진 위임 범위(`['summarize'] ['github.com'] 50000 30 1`)와 부모 철회 뒤에도 유효한 자식을 확인했다
+- [ ] `check4.py`·`check5.py`에서 좁혀진 위임 범위(`['summarize'] ['github.com'] 50000 30 1`)와, 부모를 철회해도 자식의 `is_valid()`는 참이지만 `validate_action`은 거부한다는 것을 확인했다
 - [ ] `check6.py`에서 거부를 거듭하다 `suspended`가 되고 이후 모든 요청이 `Agent is suspended`로 막히는 것을 확인했다
 - [ ] 데모를 돌려 최종 점수 900·705·655를 확인했다
 - [ ] `check7.py`에서 위임이 `read_document`를 막는 것을 확인했다
@@ -851,7 +855,7 @@ tampered: denied | verify method: False
 |---|---|---|
 | `ModuleNotFoundError: No module named 'openai'` | 26행 `from openai import OpenAI`가 파일을 읽는 순간 실행된다. 쓰지는 않지만 패키지가 있어야 한다(직접 확인) | 가상환경에서 `uv pip install -r requirements.txt` |
 | 출력을 파일이나 파이프로 돌리면 `UnicodeEncodeError: 'cp949' codec can't encode character '\U0001f91d' in position 0: illegal multibyte sequence` | 데모가 이모지를 `print`하고, 한국어 Windows에서 출력이 파일·파이프로 갈 때 기본 인코딩이 cp949라 인코딩에 실패한다(Git Bash에서 `> out.txt`로 직접 확인. 터미널에 바로 찍을 때는 시험하지 못함) | `PYTHONUTF8=1`을 앞에 붙인다. 셸 문법: Git Bash·macOS·Linux `PYTHONUTF8=1 uv run --no-project python multi_agent_trust_layer.py`, PowerShell `$env:PYTHONUTF8 = "1"`(실행해 보지 못함) |
-| 데모 실행 때 `DeprecationWarning: datetime.datetime.utcnow() is deprecated ...`가 여러 줄 나온다 | 코드가 `datetime.utcnow()`를 쓴다(89·159·325·326·339·580행, 그리고 `default_factory=datetime.utcnow`인 71·82행). Python 3.13.3에서 직접 확인했고, 경고일 뿐 결과에는 영향이 없다 | 무시하거나 `python -W ignore::DeprecationWarning ...`. 고치려면 `datetime.now(timezone.utc)`로 바꾼다 |
+| 데모 실행 때 `DeprecationWarning: datetime.datetime.utcnow() is deprecated ...`가 여러 줄 나온다 | 코드가 `datetime.utcnow()`를 쓴다(89·159·325·326·339·590행, 그리고 `default_factory=datetime.utcnow`인 71·82행). Python 3.13.3에서 직접 확인했고, 경고일 뿐 결과에는 영향이 없다 | 무시하거나 `python -W ignore::DeprecationWarning ...`. 고치려면 `datetime.now(timezone.utc)`로 바꾼다 |
 | 데모 실행 때 터미널에 `2026-... - INFO - Trust update: ...` 줄이 끼어 나온다 | 29행의 `logging.basicConfig(level=logging.INFO, ...)`가 import할 때 켜진다. 표준 오류(stderr)로 나가므로 표준 출력과는 따로다. 터미널에는 둘이 섞여 보인다(직접 확인) | `2>/dev/null`(PowerShell `2>$null`, 실행해 보지 못함)로 숨기거나 `check*.py`처럼 `logging.disable(logging.CRITICAL)` |
 | `register_agent(..., initial_trust=0)`인데 점수가 700이다 | `score = initial_score or self.initial_score`(241행) — 0은 거짓이라 기본값으로 바뀐다(Step 2, 직접 확인) | 복사본에서 `initial_score if initial_score is not None else self.initial_score`로 바꾼다 |
 | 같은 행동이 갑자기 `Agent is suspended`로 거부된다 | 거부될 때마다 -50이고 정지되면 +5를 받을 길이 없다(Step 5, 직접 확인) | 데모 밖에서 `trust_engine.record_event(agent_id, ..., custom_delta=...)`로 점수를 직접 올린다. 정지에서 되돌리는 장치는 코드에 없다 |
@@ -861,7 +865,7 @@ tampered: denied | verify method: False
 
 - Step 2의 `or` 버그를 복사본에서 고치고, `GovernedAgent.execute`가 성공하면 `record_task_result`를 부르게 해 보세요. 그러면 +10과 위임한 쪽의 +15가 오릅니다. 호출 위치(`execute`의 성공 분기)와 위임 번호를 어디서 얻을지를 정해야 합니다.
 - `GovernedAgent.execute`에서 `params`에 URL이 있으면 위임의 `allowed_domains`로 걸러 보세요(Step 7의 `domain: True`가 `False`가 되는지). 같은 자리에서 `tokens_used`를 올려 `is_valid`의 토큰 한도가 작동하게 만들어 보세요.
-- 감사 기록을 Day 090 Step 3의 방식처럼 이전 항목의 해시와 묶어, Step 7의 위조가 걸리게 만들어 보세요. 위임 철회가 자식에게 번지게 하는 것(Step 4의 `child valid: True`)도 좋은 과제입니다.
+- 감사 기록을 Day 090 Step 3의 방식처럼 이전 항목의 해시와 묶어, Step 7의 위조가 걸리게 만들어 보세요. 위임 철회가 자식에게 번지게 하는 것은 원본이 PR #1379에서 구현했으니(`_chain_is_valid`), `Delegation.is_valid` 자체(Step 4의 `child valid: True`)도 사슬을 보게 바꿔 `validate_action`과 같은 답이 나오게 해 보는 것도 좋은 과제입니다.
 
 ## 다음 날 예고
 
