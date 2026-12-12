@@ -6,7 +6,7 @@
 
 코딩 에이전트에게 "이 코드는 왜 있나?"를 물으면 답을 만들어 주는 스킬 `commit-archaeologist`를 읽고, 그 스킬이 에이전트 대신 돌리게 하는 스크립트를 직접 돌려 봅니다. 앱이 아니라 폴더입니다. 저장소의 `agent_skills/README.md`는 스킬을 `SKILL.md` 하나와 스크립트·참고 문서가 든 폴더로 설명하고, 에이전트가 그것을 발견해 필요할 때 불러온다고 적습니다. 볼륨 15의 [Day 152](../day152-llama3.2-finetuning/README.md)와 [Day 153](../day153-gemma3-finetuning/README.md)는 모델의 가중치 일부를 학습했습니다. 볼륨 16은 모델 쪽이 아니라 모델에게 주는 지시문과 그 지시문이 실행시키는 도구를 다룹니다. [Day 155](../day155-thinking-out-loud/README.md)의 스킬은 스크립트가 하나도 없는 글 스킬이었고, 오늘 스킬은 이 볼륨에서 처음으로 스크립트를 직접 돌려 볼 수 있는 쪽입니다. 스킬이 무엇이고 시험 단계가 어떻게 나뉘며 어떻게 설치하는지는 볼륨의 첫날 [Day 154](../day154-advisor-orchestrator-worker/README.md)가 다룹니다. 오늘은 그 날의 내용에 기대지 않고, 이 스킬에 필요한 사실만 소스와 공개 문서로 확인해 적었습니다.
 
-스킬의 일은 `git blame`이 하지 않는 것입니다. blame은 줄마다 마지막으로 손댄 사람을 알려 줍니다. 이 스킬은 파일이나 줄 범위가 처음 들어온 커밋, 그 뒤의 수정, 함께 자주 바뀐 파일, 커밋 메시지에 적힌 의도 단서를 모아 JSON으로 내놓고, 에이전트가 그것을 읽어 "왜 있나" 보고서를 쓰게 합니다. 파일은 `SKILL.md`(132줄), `references/reading-git-history.md`(82줄), `scripts/archaeologist.py`(390줄)와 사람용 `README.md`(74줄)입니다. 스크립트는 파이썬 표준 라이브러리와 git만 씁니다.
+스킬의 일은 `git blame`이 하지 않는 것입니다. blame은 줄마다 마지막으로 손댄 사람을 알려 줍니다. 이 스킬은 파일이나 줄 범위가 처음 들어온 커밋, 그 뒤의 수정, 함께 자주 바뀐 파일, 커밋 메시지에 적힌 의도 단서를 모아 JSON으로 내놓고, 에이전트가 그것을 읽어 "왜 있나" 보고서를 쓰게 합니다. 파일은 `SKILL.md`(132줄), `references/reading-git-history.md`(88줄), `scripts/archaeologist.py`(419줄)와 사람용 `README.md`(74줄)입니다. 스크립트는 파이썬 표준 라이브러리와 git만 씁니다.
 
 이 문서는 에이전트(Claude Code, Codex, Cursor 등)를 한 번도 띄우지 않았고 모델도 부르지 않았으며, 3단계 행동 시험도 돌리지 않았습니다. 이 PC의 진짜 `~/.claude/skills`나 다른 에이전트 설정 폴더에는 아무것도 넣지 않았고 `npx skills add`도 실행하지 않았습니다. 대신 스킬 폴더를 스크래치 프로젝트의 `.claude/skills/` 아래로 복사해 설치 모양을 보이고, 이력이 있는 가짜 저장소를 직접 만들어 스크립트를 돌립니다. 저장소의 가짜 작성자는 `Ada Fixture`와 `Ben Fixture`, 메일은 `example.test`입니다. 직접 돌려 보거나 소스로 확인한 것이 여덟입니다.
 
@@ -17,7 +17,7 @@
 5. 커밋 분류는 키워드 판정이고 먼저 맞는 규칙이 이깁니다. `Fix typo in the refactor guide`는 `refactor`이고, "workaround"를 이름에 단 커밋은 `other`입니다. 되돌림(revert) 커밋은 되돌린 커밋의 제목 낱말을 그대로 물려받아 의도 단서가 되풀이됩니다(Step 6).
 6. 이 저장소의 실제 파일 둘에 읽기만으로 돌려 봤습니다. 스쿼시 병합 본문 속 "fix(...)" 때문에 새 스킬을 추가한 커밋이 `fix`로 분류됐고, `docs/tutorials/_tools/theme.d2`의 줄 범위에는 SVG 그림 157개가 "함께 바뀐 파일"로 나왔습니다(Step 7).
 7. 저장소 README의 "Local and private by default"는 스크립트에 대해서는 맞습니다. 다만 JSON에는 작성자 이름·메일과 저장소의 절대 경로가 들어 있어서, 에이전트가 그것을 읽으면 모델 쪽 대화에 실립니다(Step 7).
-8. 결정적 시험 넷은 모두 통과합니다. 2b 시험은 23개 확인을 하지만 작성자가 한 명인 저장소만 쓰고, 줄 모드의 옛 이름과 되돌림 단서 되풀이는 보지 않습니다. 트리거 시험은 낱말이 겹치는 정도만 재서 "what is the story behind this retry loop"가 0점입니다(Step 8).
+8. 결정적 시험 넷은 모두 통과합니다. 2b 시험은 23개 확인을 하지만(원본이 그 뒤 병합·대괄호 이름 시험을 더해 소스로 세면 지금은 42개입니다) 작성자가 한 명인 저장소만 쓰고, 줄 모드의 옛 이름과 되돌림 단서 되풀이는 보지 않습니다. 트리거 시험은 낱말이 겹치는 정도만 재서 "what is the story behind this retry loop"가 0점입니다(Step 8).
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -39,13 +39,13 @@
 |---|---|---|
 | 스킬 이름·설명 | 에이전트가 시작할 때 읽는 메타데이터(frontmatter) | `agent_skills/commit-archaeologist/SKILL.md:1-14` |
 | 에이전트용 지시문 | 대상 정하기, 스크립트 실행, JSON 읽기, 보고서 여섯 부분, 증거 규칙 | `agent_skills/commit-archaeologist/SKILL.md:16-132` |
-| 해석 안내 | 파일 이력과 줄 이력, 작성자 두 뜻, 분류, 동반 변경, 신뢰도 | `agent_skills/commit-archaeologist/references/reading-git-history.md:1-82` |
+| 해석 안내 | 파일 이력과 줄 이력, 작성자 두 뜻, 분류, 동반 변경, 신뢰도 | `agent_skills/commit-archaeologist/references/reading-git-history.md:1-88` |
 | git 호출 | 읽기 전용 명령 하나를 돌리고 UTF-8로 풀기 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:33-52` |
 | 입력 검증 | 저장소 찾기, 파일이 저장소 안인지·추적 중인지, 줄 범위 형식과 길이 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:55-103` |
-| 이력 수집 | `log -L` 또는 `log --follow`, 커밋마다 메타데이터와 바뀐 파일 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:106-214` |
+| 이력 수집 | `log -L` 또는 `log --follow`, 커밋마다 메타데이터와 바뀐 파일 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:106-223` |
 | 현재 작성자 | `blame --line-porcelain`으로 줄 수 세기, 커밋 수와 합치기 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:226-273` |
 | 함께 바뀐 파일 | 옛 이름 모으기, 문턱 계산, 목록 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:276-306` |
-| 보고서 조립과 출력 | 여섯 키 JSON, 사람용 요약, 인자 처리 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:300-390` |
+| 보고서 조립과 출력 | 여섯 키 JSON, 사람용 요약, 인자 처리 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:309-419` |
 | 시험 도구 넷 | 구조(`skill_lint.py`), 보안(`skill_scanner.py`), 트리거(`run_trigger_evals.py`), 레지스트리(`registry_lint.py`) | `agent_skills/evals/tools/` |
 | 스킬 시험 자료 | 스크립트 시험, 트리거 사례, 행동 시험 | `agent_skills/evals/commit-archaeologist/` |
 | 레지스트리 | 이름·설명·설치 명령·시험 폴더 | `agent_skills/registry.json` |
@@ -148,13 +148,13 @@ project/.claude/skills/commit-archaeologist/SKILL.md
 project/.claude/skills/commit-archaeologist/references/reading-git-history.md
 project/.claude/skills/commit-archaeologist/scripts/archaeologist.py
    74 project/.claude/skills/commit-archaeologist/README.md
-   82 project/.claude/skills/commit-archaeologist/references/reading-git-history.md
-  390 project/.claude/skills/commit-archaeologist/scripts/archaeologist.py
+   88 project/.claude/skills/commit-archaeologist/references/reading-git-history.md
+  419 project/.claude/skills/commit-archaeologist/scripts/archaeologist.py
   132 project/.claude/skills/commit-archaeologist/SKILL.md
-  678 total
+  713 total
 ```
 
-파일 넷, 678줄입니다. `agent_skills/evals/README.md`는 시험 파일이 설치에 들어가지 않고 "the skill folders contain only what runs at runtime"이라고 적는데, 복사한 폴더에도 `evals/`가 없습니다. 명세의 점진적 불러오기(progressive disclosure)에 맞춰 보면, 에이전트는 시작할 때 `name`과 `description`(이 스킬은 360자)만 읽고, 스킬을 쓰기로 정하면 `SKILL.md` 전체(132줄)를 읽고, `references/`와 `scripts/`의 파일은 필요할 때만 읽거나 돌립니다. Claude Code 문서는 스크립트를 "executed, not loaded"로 적습니다. 소스는 컨텍스트에 들어가지 않고 출력만 들어갑니다.
+파일 넷, 713줄입니다. `agent_skills/evals/README.md`는 시험 파일이 설치에 들어가지 않고 "the skill folders contain only what runs at runtime"이라고 적는데, 복사한 폴더에도 `evals/`가 없습니다. 명세의 점진적 불러오기(progressive disclosure)에 맞춰 보면, 에이전트는 시작할 때 `name`과 `description`(이 스킬은 360자)만 읽고, 스킬을 쓰기로 정하면 `SKILL.md` 전체(132줄)를 읽고, `references/`와 `scripts/`의 파일은 필요할 때만 읽거나 돌립니다. Claude Code 문서는 스크립트를 "executed, not loaded"로 적습니다. 소스는 컨텍스트에 들어가지 않고 출력만 들어갑니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -377,7 +377,7 @@ INTENT SIGNALS
 
 도입 커밋은 타임라인의 첫 항목입니다. 파일 이름이 중간에 바뀌었는데도 `src/cache.py` 시절의 첫 커밋까지 닿았습니다. 이력 목록을 만드는 함수를 봅니다.
 
-`agent_skills/commit-archaeologist/scripts/archaeologist.py:106-124`
+`agent_skills/commit-archaeologist/scripts/archaeologist.py:106-125`
 
 ```python
 def history_hashes(repo, path, line_range):
@@ -387,7 +387,8 @@ def history_hashes(repo, path, line_range):
     else:
         output = git(
             repo,
-            ["log", "--format=%H", "--no-patch", "--follow", "--", path],
+            ["log", "--format=%H", "--no-patch", "--follow",
+             "--diff-merges=first-parent", "--", path],
         )
     newest_first = [line.strip() for line in output.splitlines() if line.strip()]
     hashes = []
@@ -401,7 +402,9 @@ def history_hashes(repo, path, line_range):
     return hashes
 ```
 
-줄 범위가 없으면 `git log --format=%H --no-patch --follow -- <파일>`이 해시를 새것부터 내놓고, 코드는 그것을 뒤집어 오래된 것부터 둡니다. `--follow`가 이름 바꾸기를 따라가므로 일곱 번째 커밋(이름 바꾸기)과 첫 커밋(옛 이름) 둘 다 들어옵니다. 도입 커밋은 따로 찾지 않고 `timeline[0]`입니다(298~324행의 `build_report`). 그래서 `SKILL.md`의 규칙 "The oldest selected commit is the region's introduction, not always the file's first commit"이 코드와 맞습니다. 파일 모드에서는 그 둘이 같습니다. 날짜는 커밋 날짜가 아니라 작성(author) 날짜 `%aI`이고, 분류 열은 Step 6에서 봅니다. 이 한 번의 실행이 git을 몇 번 부르는지는 Step 7에서 셉니다.
+줄 범위가 없으면 `git log --format=%H --no-patch --follow --diff-merges=first-parent -- <파일>`이 해시를 새것부터 내놓고, 코드는 그것을 뒤집어 오래된 것부터 둡니다. 이 문서를 쓸 때는 `--diff-merges=first-parent` 없이 `git log --format=%H --no-patch --follow -- <파일>`이었고, 원본이 병합 커밋 처리를 고치면서 이 옵션을 더했습니다(이 단계 끝의 병합 커밋 단락). `--follow`가 이름 바꾸기를 따라가므로 일곱 번째 커밋(이름 바꾸기)과 첫 커밋(옛 이름) 둘 다 들어옵니다. 도입 커밋은 따로 찾지 않고 `timeline[0]`입니다(`build_report`, `archaeologist.py:309-356`). 그래서 `SKILL.md`의 규칙 "The oldest selected commit is the region's introduction, not always the file's first commit"이 코드와 맞습니다. 파일 모드에서는 그 둘이 같습니다. 날짜는 커밋 날짜가 아니라 작성(author) 날짜 `%aI`이고, 분류 열은 Step 6에서 봅니다. 이 한 번의 실행이 git을 몇 번 부르는지는 Step 7에서 셉니다.
+
+병합 커밋은 이 문서를 쓴 뒤 원본이 고친 부분입니다. 합성 저장소에는 병합이 없어 아래 출력에는 영향이 없다고 읽었지만 새 판으로 다시 돌려 보지는 못했습니다. `read_commit`은 이제 `%P`로 부모를 읽어 병합이면 바뀐 파일을 `diff-tree -c`(모든 부모와 다른 파일만)로 받아, 브랜치에서 딸려 온 파일이 동반 변경 횟수를 부풀리지 않게 합니다(`archaeologist.py:146-153`, `201-224`). 파일 모드의 `build_report`는 `diff-tree --cc`로 그 파일이 실제로 충돌 해결로 바뀐 병합만 타임라인에 남기고 깨끗한 병합은 뺍니다. 그 병합이 이름 바꾸기 앞에 있으면 옛 이름으로 다시 따집니다(`archaeologist.py:320-336`).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -716,7 +719,7 @@ def git(repo, args, required=True):
     """Run a read-only git command and return stdout."""
     try:
         result = subprocess.run(
-            ["git", "-C", repo, *args],
+            ["git", "--literal-pathspecs", "-C", repo, *args],
             capture_output=True,
             timeout=30,
         )
@@ -734,7 +737,7 @@ def git(repo, args, required=True):
     return stdout if result.returncode == 0 else ""
 ```
 
-`subprocess.run`에 인자 목록을 주고 셸은 쓰지 않으며(파일 이름의 공백이나 특수문자가 명령으로 풀리지 않습니다), 30초 제한이 있습니다. 출력은 바이트로 받아 직접 UTF-8로 풉니다. 예전에는 `text=True`와 `encoding="utf-8"`로 파이썬이 풀게 했는데, 원본이 PR #1173(커밋 `2d8e556`, 2026-10-18 병합)에서 이렇게 바꿨습니다. 주석이 이유를 적습니다. 텍스트 모드는 NUL로 구분한 경로 속의 캐리지 리턴을 바꿔 버립니다. 같은 PR이 `diff-tree`를 `-z`로 읽게 했습니다(아래 "따옴표가 붙는 경로"). 스크립트에는 `socket`·`urllib`·`http`·`requests` 같은 낱말이 없습니다(`grep`으로 확인). 그래도 실제로 어떤 git 명령이 몇 번 돌고 네트워크를 시도하는지는 실행으로 셉니다. 스킬 스크립트를 같은 프로세스 안에서 돌리면서 `subprocess.run`을 감싸 모든 호출을 기록하고, 소켓 연결과 이름 조회를 막아 시도를 세는 도우미입니다. 이 도우미가 보는 것은 파이썬 프로세스가 시작한 일뿐입니다. git 명령의 종류는 인자 기록으로, 네트워크는 파이썬 쪽 시도 횟수로 봅니다.
+`subprocess.run`에 인자 목록을 주고 셸은 쓰지 않으며(파일 이름의 공백이나 특수문자가 명령으로 풀리지 않습니다), 30초 제한이 있습니다. 이 문서를 쓸 때는 명령이 `["git", "-C", repo, …]`였고, 원본이 그 뒤 `--literal-pathspecs`를 맨 앞에 더했습니다(`src/[draft].py`처럼 대괄호가 든 파일 이름을 글로브가 아니라 글자 그대로 받습니다). 그래서 아래 도우미가 명령 이름을 읽는 자리도 `c[3]`에서 `c[4]`로 바뀌었습니다. 출력은 바이트로 받아 직접 UTF-8로 풉니다. 예전에는 `text=True`와 `encoding="utf-8"`로 파이썬이 풀게 했는데, 원본이 PR #1173(커밋 `2d8e556`, 2026-10-18 병합)에서 이렇게 바꿨습니다. 주석이 이유를 적습니다. 텍스트 모드는 NUL로 구분한 경로 속의 캐리지 리턴을 바꿔 버립니다. 같은 PR이 `diff-tree`를 `-z`로 읽게 했습니다(아래 "따옴표가 붙는 경로"). 스크립트에는 `socket`·`urllib`·`http`·`requests` 같은 낱말이 없습니다(`grep`으로 확인). 그래도 실제로 어떤 git 명령이 몇 번 돌고 네트워크를 시도하는지는 실행으로 셉니다. 스킬 스크립트를 같은 프로세스 안에서 돌리면서 `subprocess.run`을 감싸 모든 호출을 기록하고, 소켓 연결과 이름 조회를 막아 시도를 세는 도우미입니다. 이 도우미가 보는 것은 파이썬 프로세스가 시작한 일뿐입니다. git 명령의 종류는 인자 기록으로, 네트워크는 파이썬 쪽 시도 횟수로 봅니다.
 
 `lab156/trace_git.py`
 
@@ -780,7 +783,7 @@ with contextlib.redirect_stdout(io.StringIO()):
 
 print("exit code:", code)
 print("git processes:", len(calls), "| programs started:", sorted({c[0] for c in calls}))
-for verb, n in sorted(collections.Counter(c[3] for c in calls).items()):   # ["git", "-C", repo, VERB, ...]
+for verb, n in sorted(collections.Counter(c[4] for c in calls).items()):   # ["git", "--literal-pathspecs", "-C", repo, VERB, ...]
     print("  %-10s x%d" % (verb, n))
 print("network attempts:", len(attempts))
 ```
@@ -1099,7 +1102,7 @@ Checking registry at ... (mode=check)
 PASS - 23/23 checks
 ```
 
-(2b 시험은 위 줄 앞에 확인 23개의 `PASS` 줄을 출력합니다. 끝의 다섯은 "quoted filenames" 묶음으로, 한글·악센트가 든 이름을 저장소에 만들어 이름 바꾸기를 따라가는지 봅니다. 같은 시험은 Windows가 아닌 곳에서만 탭·개행·따옴표가 든 이름 묶음을 더 돌립니다. 소스에 `os.name != "nt"`로 적혀 있고 이 문서는 돌리지 못했습니다.) Windows에서는 2b 시험이 끝나도 `commit-archaeologist-eval-…`라는 임시 폴더가 `TEMP` 아래에 남습니다. 시험은 끝에 `shutil.rmtree(root, ignore_errors=True)`로 지우는데(`agent_skills/evals/commit-archaeologist/test_archaeologist.py:418`) git이 만든 객체 파일이 읽기 전용이라 지워지지 않고 오류가 조용히 무시됩니다. 이 판에서도 한 번 돌리니 폴더 하나가 남는 것을 직접 확인했습니다. 변수 블록이 `TEMP`를 `lab156/tmp`로 돌려 놓았으므로 거기에만 남고, 실습이 끝나면 `lab156` 폴더째 지우면 됩니다. 이 시험이 이 PC의 진짜 임시 폴더를 어지럽히지 않게 하려면 `TEMP`를 돌린 셸에서 돌려야 합니다. 이 시험들이 무엇을 보는지 정리합니다.
+(2b 시험은 위 줄 앞에 확인 23개의 `PASS` 줄을 출력합니다. 원본이 그 뒤 `merge conflict resolution`(13개), `clean merge`(4개), 대괄호 이름 둘을 더해 소스로 세면 확인이 42개가 되지만 새 판으로는 돌리지 못했습니다. 아래 `23/23`은 그 전에 받은 출력입니다. 23개 중 끝의 다섯은 "quoted filenames" 묶음으로, 한글·악센트가 든 이름을 저장소에 만들어 이름 바꾸기를 따라가는지 봅니다. 같은 시험은 Windows가 아닌 곳에서만 탭·개행·따옴표가 든 이름 묶음을 더 돌립니다. 소스에 `os.name != "nt"`로 적혀 있고 이 문서는 돌리지 못했습니다.) Windows에서는 2b 시험이 끝나도 `commit-archaeologist-eval-…`라는 임시 폴더가 `TEMP` 아래에 남습니다. 시험은 끝에 `shutil.rmtree(root, ignore_errors=True)`로 지우는데(`agent_skills/evals/commit-archaeologist/test_archaeologist.py:418`) git이 만든 객체 파일이 읽기 전용이라 지워지지 않고 오류가 조용히 무시됩니다. 이 판에서도 한 번 돌리니 폴더 하나가 남는 것을 직접 확인했습니다. 변수 블록이 `TEMP`를 `lab156/tmp`로 돌려 놓았으므로 거기에만 남고, 실습이 끝나면 `lab156` 폴더째 지우면 됩니다. 이 시험이 이 PC의 진짜 임시 폴더를 어지럽히지 않게 하려면 `TEMP`를 돌린 셸에서 돌려야 합니다. 이 시험들이 무엇을 보는지 정리합니다.
 
 | 단계 | 도구 | 보는 것 | 한계 |
 |---|---|---|---|
@@ -1107,7 +1110,7 @@ PASS - 23/23 checks
 | 1b 보안 | `skill_scanner.py` | 설치 유인 문구, 원격 스크립트 파이프, 인증 정보 파일 읽기, 코드에 감춘 페이로드, 스크립트의 네트워크 낱말(선언 없으면 경고) | 패턴만 봄. 이 도구 자신이 "natural-language attacks evade pattern scanners"라고 적음. `SKILL.md`를 끝까지 읽어야 함 |
 | 2 트리거 | `run_trigger_evals.py` | `trigger-cases.json`의 양성 문장이 설명(description)과 낱말이 겹치는 정도가 음성보다 1.15배 넘게 높은가 | 의미가 아니라 낱말 겹침 |
 | 레지스트리 | `registry_lint.py` (기본 `--check`) | `registry.json`이 각 `SKILL.md`의 frontmatter에서 다시 만든 것과 같은가, 스킬이 README 목록 둘에 다 있는가 | 설치 명령이 실제로 동작하는지는 모름. `--write`는 `registry.json`을 다시 쓰므로 이 문서는 쓰지 않았습니다 |
-| 2b 스크립트 | `test_archaeologist.py` | 임시 저장소를 만들어 정렬·동반 변경·작성자·단서·결정성·오류 확인 23개(따옴표가 붙는 경로 5개 포함) | 아래 |
+| 2b 스크립트 | `test_archaeologist.py` | 임시 저장소를 만들어 정렬·동반 변경·작성자·단서·결정성·오류 확인 23개(따옴표가 붙는 경로 5개 포함. 원본이 이후 병합·대괄호 이름 확인을 더해 소스로 세면 지금은 42개) | 아래 |
 
 트리거 시험을 직접 만져 봅니다. 시험이 쓰는 두 함수를 불러 같은 방식으로 점수를 매기는 도우미입니다.
 
@@ -1163,7 +1166,7 @@ python try_prompts.py $REPO "why does this code exist" "who wrote this function 
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-에이전트는 시작할 때 모든 스킬의 `name`과 `description`을 읽어 둡니다(명세의 점진적 불러오기, 소스로 읽은 흐름이고 이 문서는 에이전트를 띄우지 않았습니다). 사용자가 "이 코드는 왜 있나?"를 묻고 에이전트가 이 스킬이 맞다고 판단하면 `SKILL.md` 전체를 읽습니다. 지시문은 대상(저장소와 파일, 줄 범위)을 모으고, 하나라도 빠졌으면 빠진 값만 묻고 형제 저장소를 훑지 말라고 시킵니다. 그다음 `python3 scripts/archaeologist.py /path/to/repo src/cache.py --lines 40-72 --json`을 돌리게 하고, 결과 JSON을 해석하기 전에 `references/reading-git-history.md`를 읽게 합니다. 스크립트가 git과 나누는 대화는 시간 경계에서 나눈 그림 셋에 있습니다. 순서는 코드의 실제 실행 순서입니다(소스로 확인: `agent_skills/commit-archaeologist/scripts/archaeologist.py`의 `main`(360-380행)과 `build_report`(298-325행)가 부르는 순서. 리뷰에서 `subprocess.run`과 `intent_signals`·`classify_message`·`summarize_co_changes`를 감싸 기록한 순서도 같았습니다).
+에이전트는 시작할 때 모든 스킬의 `name`과 `description`을 읽어 둡니다(명세의 점진적 불러오기, 소스로 읽은 흐름이고 이 문서는 에이전트를 띄우지 않았습니다). 사용자가 "이 코드는 왜 있나?"를 묻고 에이전트가 이 스킬이 맞다고 판단하면 `SKILL.md` 전체를 읽습니다. 지시문은 대상(저장소와 파일, 줄 범위)을 모으고, 하나라도 빠졌으면 빠진 값만 묻고 형제 저장소를 훑지 말라고 시킵니다. 그다음 `python3 scripts/archaeologist.py /path/to/repo src/cache.py --lines 40-72 --json`을 돌리게 하고, 결과 JSON을 해석하기 전에 `references/reading-git-history.md`를 읽게 합니다. 스크립트가 git과 나누는 대화는 시간 경계에서 나눈 그림 셋에 있습니다. 순서는 코드의 실제 실행 순서입니다(소스로 확인: `agent_skills/commit-archaeologist/scripts/archaeologist.py`의 `main`(391-415행)과 `build_report`(309-355행)가 부르는 순서. 리뷰에서 `subprocess.run`과 `intent_signals`·`classify_message`·`summarize_co_changes`를 감싸 기록한 순서도 같았습니다).
 
 ![git과 주고받는 과정 1 — 입력 검증과 이력 목록](diagrams/extra-git.svg)
 
@@ -1198,7 +1201,7 @@ python try_prompts.py $REPO "why does this code exist" "who wrote this function 
 ## 실행 체크리스트
 
 - [ ] 작업 폴더 `lab156`를 어떤 git 저장소 안에도 두지 않고, 변수 블록으로 홈과 임시 폴더를 작업 폴더 안으로 돌렸다
-- [ ] 스킬 폴더를 `project/.claude/skills/`로 복사했고 파일이 네 개(678줄)이며 `evals/`가 없다. 진짜 `~/.claude/skills`에는 아무것도 넣지 않았다
+- [ ] 스킬 폴더를 `project/.claude/skills/`로 복사했고 파일이 네 개(713줄)이며 `evals/`가 없다. 진짜 `~/.claude/skills`에는 아무것도 넣지 않았다
 - [ ] `python make_shop.py shop`의 로그 첫 줄이 `75706c7`이고 일곱 줄이다
 - [ ] 파일 모드 출력의 도입 커밋이 `a758aca…`이고 동반 변경이 `tests/test_cache.py`(4번), `config/settings.toml`(3번)이다
 - [ ] `--lines 22-24`에서 `introduced_by`는 Ben이고 `authors`에 Ben 2줄, Ada 1줄이 나온다
@@ -1231,4 +1234,4 @@ python try_prompts.py $REPO "why does this code exist" "who wrote this function 
 
 ## 다음 날 예고
 
-[Day 157 · 🩺 Dependency Doctor](../day157-dependency-doctor/README.md) — 같은 볼륨의 다음 스킬로, 이번에는 git이 아니라 `requirements.txt`·`pyproject.toml`·`package.json` 같은 의존성 목록을 읽습니다. 표준 라이브러리를 가리는 핀, 낡은 백포트, 버전을 안 정한 항목, 목록 안의 충돌을 찾는 스크립트(`dep_doctor.py`, 485줄)가 들어 있고, 기본으로는 오프라인이며 켜면 PyPI에 조회하는 옵션이 있다고 설명합니다. 오늘처럼 스크립트를 직접 돌려 보되 PyPI 조회는 가짜 주소로 돌려 닿지 않게 합니다.
+[Day 157 · 🩺 Dependency Doctor](../day157-dependency-doctor/README.md) — 같은 볼륨의 다음 스킬로, 이번에는 git이 아니라 `requirements.txt`·`pyproject.toml`·`package.json` 같은 의존성 목록을 읽습니다. 표준 라이브러리를 가리는 핀, 낡은 백포트, 버전을 안 정한 항목, 목록 안의 충돌을 찾는 스크립트(`dep_doctor.py`, 514줄)가 들어 있고, 기본으로는 오프라인이며 켜면 PyPI에 조회하는 옵션이 있다고 설명합니다. 오늘처럼 스크립트를 직접 돌려 보되 PyPI 조회는 가짜 주소로 돌려 닿지 않게 합니다.
