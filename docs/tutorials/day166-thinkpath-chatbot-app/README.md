@@ -1,6 +1,6 @@
 # Day 166 · ThinkPath Chatbot  🧠
 
-> 볼륨 18 🧪 기타 LLM 앱 · 난이도 ★★☆ ⚠ Electron 27(지원 종료) · 예상 소요 100분(손으로 하는 일이 많습니다. 파일 넷을 만들고, 터미널 둘에서 가짜 서버와 명령을 돌리고, 소스 1,232줄 가운데 IPC 손잡이와 화면 함수를 따라 읽습니다) · API 비용 대략 0원(이 문서는 진짜 Ollama를 한 번도 부르지 않았습니다. 진짜로 쓰면 로컬 모델이라 토큰 값은 없고 내 PC의 시간과 메모리를 씁니다) · 원본 앱: `advanced_llm_apps/thinkpath_chatbot_app`
+> 볼륨 18 🧪 기타 LLM 앱 · 난이도 ★★☆ ⚠ Electron 27(지원 종료) · 예상 소요 105분(손으로 하는 일이 많습니다. 파일 넷을 만들고, 터미널 둘에서 가짜 서버와 명령을 돌리고, 소스 1,232줄 가운데 IPC 손잡이와 화면 함수를 따라 읽습니다) · API 비용 대략 0원(이 문서는 진짜 Ollama를 한 번도 부르지 않았습니다. 진짜로 쓰면 로컬 모델이라 토큰 값은 없고 내 PC의 시간과 메모리를 씁니다) · 원본 앱: `advanced_llm_apps/thinkpath_chatbot_app`
 
 ## 오늘 만들 것
 
@@ -14,7 +14,7 @@
 4. 경로 JSON은 "첫 `{`부터 마지막 `}`까지"를 한 번에 파싱합니다. 모델이 JSON 뒤에 `}` 하나만 붙여도 파싱이 실패하고, 앱은 **오류 없이** 키워드로 고른 기성 경로 넷으로 바꿉니다(Step 4).
 5. 모델 호출이 실패할 때 `main.js`가 돌려주는 기성 경로는 쓰이지 않습니다. 화면이 `success`가 거짓이면 경로를 버리고 오류 글만 보이기 때문입니다. 이 문서를 처음 쓸 때는 그 값이 배열도 아니고 `{paths: […]}` 객체였는데, 원본이 이후 `.paths`를 꺼내 배열로 돌려줍니다(Step 4).
 6. 창이 뜨자마자 보이는 "Connected to Llama"는 `send-to-llm`에 `'test'`를 실제로 생성시켜 본 결과입니다(`index.html:453`). 모델이 없어도 "Disconnected"가 됩니다(Step 4).
-7. 이 문서를 처음 쓸 때의 보안 설정은 `nodeIntegration: true`, `contextIsolation: false`인데 모델의 답을 `innerHTML`에 그대로 넣는 것이었고, Step 6의 측정(태그가 걸러지지 않고 남음)이 그 판의 것입니다. 원본이 이후 창을 `nodeIntegration: false`·`contextIsolation: true`·`sandbox: true`로 바꾸고 `preload.js`가 연 IPC 채널 일곱만 화면이 부르게 했으며, 화면은 모델 글을 `escapeHtml()`을 거쳐 넣습니다. 지금 판의 Step 6 출력은 소스로 따져 고친 것이고 다시 돌려 보지는 못했습니다(Step 6).
+7. 이 문서를 처음 쓸 때의 보안 설정은 `nodeIntegration: true`, `contextIsolation: false`인데 모델의 답을 `innerHTML`에 그대로 넣는 것이었고, Step 6의 측정(태그가 걸러지지 않고 남음)이 그 판의 것입니다. 원본이 이후 창을 `nodeIntegration: false`·`contextIsolation: true`·`sandbox: true`로 바꾸고 `preload.js`가 연 IPC 채널 일곱만 화면이 부르게 했으며, 화면은 모델 글을 `escapeHtml()`을 거쳐 넣습니다. 지금 판의 Step 6 출력은 지금 코드로 다시 돌려 얻은 것입니다. 다만 화면이 실제로 Electron 안에서 어떻게 도는지는 띄워 보지 않았습니다(Step 6).
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -87,7 +87,7 @@ unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy NODE_USE
 export NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1
 export LABW=$(cygpath -m "$_lab")               # node에 넘기는 Windows 꼴 경로
 export APPW="$LABW/work/thinkpath"
-export FAKE_PORT=47301                          # 가짜 Ollama의 포트. 진짜 Ollama의 11434가 아니다
+export FAKE_PORT=47510                          # 가짜 Ollama의 포트. 진짜 Ollama의 11434가 아니다
 EOF
 [ "$_ok" = 1 ] && source "$LAB/env.sh" && cd "$LAB/work"
 ```
@@ -155,7 +155,7 @@ grep -n "model:" main.js
 
 ### Step 3. 가짜 Ollama와 연결 제한 가드를 만든다
 
-**목적.** 진짜 Ollama가 떠 있는 PC에서도 이 문서가 그쪽으로 새지 않게 합니다. 가드는 이 프로세스의 소켓 연결을 `127.0.0.1:47301` 하나로만 열어 두고, 시작할 때 `192.0.2.1`(문서용 예약 주소)과 `127.0.0.1:11434`로 연결을 시도해 **막히는 것을 확인한 뒤에야** `armed`를 내보냅니다. 막히지 않으면 그 자리에서 멈춥니다. 가짜 Ollama는 `POST /api/generate`에 프롬프트를 보고 정해진 글을 돌려주고, `POST /mode`로 응답 꼴을 바꾸며, 받은 요청을 `fake.log`에 남깁니다.
+**목적.** 진짜 Ollama가 떠 있는 PC에서도 이 문서가 그쪽으로 새지 않게 합니다. 가드는 이 프로세스의 소켓 연결을 `127.0.0.1:47510` 하나로만 열어 두고, 시작할 때 `192.0.2.1`(문서용 예약 주소)과 `127.0.0.1:11434`로 연결을 시도해 **막히는 것을 확인한 뒤에야** `armed`를 내보냅니다. 막히지 않으면 그 자리에서 멈춥니다. 가짜 Ollama는 `POST /api/generate`에 프롬프트를 보고 정해진 글을 돌려주고, `POST /mode`로 응답 꼴을 바꾸며, 받은 요청을 `fake.log`에 남깁니다.
 
 **할 일.** 파일 둘을 만듭니다.
 
@@ -257,11 +257,11 @@ curl -s --noproxy '*' -X POST "http://127.0.0.1:${FAKE_PORT:?}/mode" -d '{"mode"
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
-**확인.** 터미널 A에 `fake ollama on 127.0.0.1:47301`이 뜨고, 터미널 B에 `{"mode":"normal"}`이 찍혀야 합니다. 가드의 단언은 Step 4의 구동기가 불러올 때 돕니다.
+**확인.** 터미널 A에 `fake ollama on 127.0.0.1:47510`이 뜨고, 터미널 B에 `{"mode":"normal"}`이 찍혀야 합니다. 가드의 단언은 Step 4의 구동기가 불러올 때 돕니다.
 
 ### Step 4. 손잡이를 부른다: 경로 만들기와 그 실패들
 
-**목적.** 화면이 하듯 `send-to-llm`과 `generate-thinking-paths`를 부르고, 모델 응답이 여러 꼴일 때 무엇이 돌아오는지 봅니다. 구동기 `drive.mjs`는 가드를 먼저 불러온 뒤(`armed`가 없으면 `ReferenceError`로 멈춥니다), `electron`·`axios`를 가짜로 바꿔 끼우고 사본 `main.js`를 `require`합니다. 가짜 `axios.post`는 주소가 정확히 `http://localhost:11434/api/generate`일 때만 `127.0.0.1:47301`로 보냅니다. 그러므로 `main.js`는 자기가 11434에 말한다고 믿지만 실제 연결은 47301로만 나가고, 그 밖의 연결은 가드가 막습니다. 가짜 `axios`는 진짜 `axios`가 아닙니다. 상태 코드 오류의 글(`Request failed with status code 404`)은 잠금 판 axios 1.11.0(`package-lock.json:229-230`)의 소스 `lib/core/settle.js`가 거부할 때 만드는 글(`'Request failed with status code ' + response.status`)을 따라 한 것입니다([v1.11.0 소스](https://raw.githubusercontent.com/axios/axios/v1.11.0/lib/core/settle.js)에서 읽어 확인함). 연결 거부 같은 다른 오류의 글은 이 문서가 보증하지 않습니다.
+**목적.** 화면이 하듯 `send-to-llm`과 `generate-thinking-paths`를 부르고, 모델 응답이 여러 꼴일 때 무엇이 돌아오는지 봅니다. 구동기 `drive.mjs`는 가드를 먼저 불러온 뒤(`armed`가 없으면 `ReferenceError`로 멈춥니다), `electron`·`axios`를 가짜로 바꿔 끼우고 사본 `main.js`를 `require`합니다. 가짜 `axios.post`는 주소가 정확히 `http://localhost:11434/api/generate`일 때만 `127.0.0.1:47510`로 보냅니다. 그러므로 `main.js`는 자기가 11434에 말한다고 믿지만 실제 연결은 47510로만 나가고, 그 밖의 연결은 가드가 막습니다. 가짜 `axios`는 진짜 `axios`가 아닙니다. 상태 코드 오류의 글(`Request failed with status code 404`)은 잠금 판 axios 1.11.0(`package-lock.json:229-230`)의 소스 `lib/core/settle.js`가 거부할 때 만드는 글(`'Request failed with status code ' + response.status`)을 따라 한 것입니다([v1.11.0 소스](https://raw.githubusercontent.com/axios/axios/v1.11.0/lib/core/settle.js)에서 읽어 확인함). 연결 거부 같은 다른 오류의 글은 이 문서가 보증하지 않습니다.
 
 **할 일.** 구동기와 요약기를 만듭니다. 화면 쪽에서 `main.js`에 건네는 값은 `index.html`을 읽고 같은 모양으로 맞췄습니다(`execute`·`updated`의 인자 이름은 `main.js:95`·`227`의 구조 분해와 같습니다).
 
@@ -382,7 +382,7 @@ paths, model missing (404)     {"success":false,"error":"Request failed with sta
 - `prose + fence`에서 경로가 정상으로 나온 것은 정규식(`main.js:79`, 두 호출이 함께 쓰는 `parseThinkingPaths`)이 코드 울타리와 앞뒤 말을 건너뛰기 때문입니다. 원본이 이후 이 함수에 경로 배열, 이름, 정확히 세 개의 글 단계를 검사하는 부분을 더해 모양이 어긋난 JSON도 기성 경로로 떨어집니다(`main.js:78-92`).
 - `JSON then '}'`는 같은 JSON인데 뒤에 `}` 하나가 붙어 "첫 `{`부터 마지막 `}`"가 JSON이 아니게 되었고, 앱은 오류 없이 기성 경로(Analytical 등)를 냈습니다. `success`는 여전히 `true`입니다. 독자는 모델이 만든 경로인지 기성품인지 화면에서 알 수 없습니다.
 - 기성 경로는 질문에 `code`·`program`·`function`이 있으면 코드용, `analyz`·`data`·`research`가 있으면 분석용입니다(`main.js:276-277`). `includes`라서 "Which data matters?"도 분석용이 되고, `database`나 `metadata`도 걸립니다.
-- 404 줄이 중요합니다. 모델이 없으면(Ollama의 [오류 문서](https://docs.ollama.com/api/errors)는 `404`를 "Not Found (model doesn't exist, etc.)"로, 본문을 `{"error": "…"}` 꼴의 JSON으로 적습니다. 가짜 서버의 404는 이 꼴을 따랐고 본문 글자는 **내 가짜 서버의 선택**이며 진짜 글자는 확인하지 못했습니다) `axios`가 던진 오류가 `catch`(`main.js:217-222`)로 가서 `success: false`와 함께 기성 경로를 담습니다. 처음 쓸 때는 그 값이 `generateFallbackPaths`의 반환 그대로라 `{paths: […]}` 객체였고(출력의 `paths는` 칸이 `객체`였습니다), 원본이 이후 `.paths`를 꺼내 배열로 돌려줍니다(위 출력은 그 코드로 따져 고친 것입니다). 그래도 화면(`index.html:533-546`)은 `success`가 거짓이면 경로를 쓰지 않고 오류 글만 보입니다. 이 기성 경로는 어느 화면에서도 쓰이지 않습니다.
+- 404 줄이 중요합니다. 모델이 없으면(Ollama의 [오류 문서](https://docs.ollama.com/api/errors)는 `404`를 "Not Found (model doesn't exist, etc.)"로, 본문을 `{"error": "…"}` 꼴의 JSON으로 적습니다. 가짜 서버의 404는 이 꼴을 따랐고 본문 글자는 **내 가짜 서버의 선택**이며 진짜 글자는 확인하지 못했습니다) `axios`가 던진 오류가 `catch`(`main.js:217-222`)로 가서 `success: false`와 함께 기성 경로를 담습니다. 처음 쓸 때는 그 값이 `generateFallbackPaths`의 반환 그대로라 `{paths: […]}` 객체였고(출력의 `paths는` 칸이 `객체`였습니다), 원본이 이후 `.paths`를 꺼내 배열로 돌려줍니다(위 출력은 지금 코드로 다시 돌려 얻은 것입니다). 그래도 화면(`index.html:533-546`)은 `success`가 거짓이면 경로를 쓰지 않고 오류 글만 보입니다. 이 기성 경로는 어느 화면에서도 쓰이지 않습니다.
 - 첫 줄이 연결 표시등의 정체입니다. 시작할 때 `'test'`를 정말 생성시켜(`index.html:453`) 성공하면 "Connected to Llama", 아니면 "Disconnected"입니다. 이 호출은 모델을 메모리에 올리는 일이기도 합니다.
 
 요청 본문은 셋뿐입니다. 터미널 B에서 확인합니다.
@@ -473,7 +473,7 @@ cd "${LAB:?}" && node render.mjs
 이스케이프된 글자로 남았나: true
 ```
 
-위 출력은 이 문서를 처음 쓸 때(`escapeHtml`이 없던 판)의 출력을 소스로 따져 고친 것이고 다시 돌려 보지는 못했습니다. 그때는 `"Root Cause"`의 큰따옴표가 그대로였고, 주입 응답의 `<img … onerror=…>`가 그대로 남아 `태그가 그대로 남았나: true`였으며, 마지막 줄은 없었습니다.
+위 출력은 지금 코드(`escapeHtml`이 있는 판)로 이 블록을 처음부터 돌려 얻은 것입니다. 이 문서를 처음 쓸 때는 `"Root Cause"`의 큰따옴표가 그대로였고, 주입 응답의 `<img … onerror=…>`가 그대로 남아 `태그가 그대로 남았나: true`였으며, 마지막 줄은 없었습니다.
 
 두 가지를 읽습니다.
 
@@ -514,7 +514,7 @@ npm start                                             # electron .
 - [ ] `LAB`이 저장소 밖의 새 폴더이고 `env.sh`가 만들어졌다
 - [ ] 사본에 `main.js`·`index.html`·`package.json` 셋이 있다
 - [ ] `grep`으로 손잡이 여덟, 모델 이름 넷을 확인했다
-- [ ] 가짜 Ollama가 `127.0.0.1:47301`에서 듣고 `/mode`가 응답한다
+- [ ] 가짜 Ollama가 `127.0.0.1:47510`에서 듣고 `/mode`가 응답한다
 - [ ] `drive.mjs paths`의 여덟 줄이 위와 같다(`JSON then '}'`가 기성 경로)
 - [ ] `drive.mjs run`의 프롬프트 길이가 966 → 1,189 → 1,357자로 커진다
 - [ ] `render.mjs`가 `태그가 그대로 남았나: false`와 `이스케이프된 글자로 남았나: true`를 찍는다(처음 쓴 판은 `true` 하나)
@@ -527,8 +527,8 @@ npm start                                             # electron .
 | `FAKE_PORT가 없습니다` | `env.sh`를 불러오지 않은 셸 | `source "$LAB/env.sh"` |
 | `ReferenceError: armed is not defined` | `drive.mjs`에서 가드를 불러오는 줄이 빠졌다. 의도한 동작이다(작성자가 줄을 빼 보았고, 가짜 서버로도 나가지 않고 멈췄습니다) | 줄을 되돌린다 |
 | `lab guard blocked …` | 가짜 서버가 아닌 곳으로 연결하려 했다. 11434로 가는 길도 여기서 막힌다 | 정상. 진짜 Ollama를 부르려면 이 문서의 구동기가 아니라 Step 7 |
-| `ECONNREFUSED 127.0.0.1:47301` | 터미널 A의 가짜 서버가 꺼졌다 | 다시 띄운다 |
-| `EADDRINUSE` 47301 | 이전 가짜 서버가 남았거나 다른 프로그램이 쓰는 중 | 이전 터미널에서 `Ctrl+C`. 다른 프로그램이면 `env.sh`의 `FAKE_PORT`를 바꾼다 |
+| `ECONNREFUSED 127.0.0.1:47510` | 터미널 A의 가짜 서버가 꺼졌다 | 다시 띄운다 |
+| `EADDRINUSE` 47510 | 이전 가짜 서버가 남았거나 다른 프로그램이 쓰는 중 | 이전 터미널에서 `Ctrl+C`. 다른 프로그램이면 `env.sh`의 `FAKE_PORT`를 바꾼다 |
 | 진짜 앱의 표시등이 "Disconnected" | Ollama가 꺼졌거나, `gemma3:1b`가 없거나, 11434가 다른 프로그램의 것(`send-to-llm`이 오류면 모두 같은 표시) | `ollama list`로 모델을 확인하고 `ollama pull gemma3:1b` |
 | 진짜 앱에서 모델을 바꿨는데 일부 호출만 새 모델로 간다(예: 61줄만 바꾸면 연결 확인만) | 모델 이름이 네 곳이다(`main.js:61·127·199·256`). 앱 README의 "line 45"는 틀렸다 | 네 곳 모두 바꾼다 |
 | 경로가 늘 Analytical·Creative·Practical·Comprehensive다 | 모델 응답이 JSON이 아니거나 `}`가 뒤에 더 붙어 기성 경로로 떨어지고 있다 | 더 큰 모델을 쓰거나 `format: "json"`을 추가해 본다(Step 4) |
