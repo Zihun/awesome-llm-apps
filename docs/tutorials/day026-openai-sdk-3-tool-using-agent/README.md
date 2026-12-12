@@ -8,7 +8,7 @@ Day 024는 이 볼륨의 공통 축 — `openai-agents` 패키지, `from agents 
 
 세 갈래가 모델에게 요구하는 것은 소스로 확인한 결과 서로 다릅니다. 함수 도구는 파이썬 함수의 시그니처와 독스트링에서 뽑은 JSON 스키마 하나를 모델에게 보여주고 실행은 우리 프로세스 안에서 일어납니다. 내장 도구는 이름 하나(`web_search`, `code_interpreter`)만 건네고 실행 자체를 OpenAI 서버에 떠맡깁니다(Responses API). 에이전트-도구는 감싼 에이전트가 무엇을 하든 상관없이 문자열 필드 하나(`input`)만 모델에게 보여주고, 그 뒤에서 완전히 새로운 `Runner`를 통째로 돌립니다 — 가장 싸 보이는 서술이 가장 비싼 실행을 감춥니다. 이 마지막 갈래는 Day 021이 ADK에서 확인한 경계(제어권을 넘기고 돌아오지 않는 하위 에이전트 대, 호출하면 반드시 돌아오는 도구로서의 에이전트)와 정확히 같은 자리에 있습니다 — OpenAI SDK의 `Agent` 생성자도 `tools=`와 별도로 `handoffs=`라는 자리를 두어 그 구분을 그대로 반영합니다(소스로 확인. `handoffs=`의 실제 사용법은 뒤에 나올 레슨의 몫이라 여기서는 존재만 확인합니다).
 
-이 레슨엔 `requirements.txt`가 top 레벨에도 세 하위 폴더 어디에도 없습니다 — 이 볼륨에서 그런 폴더가 있는 셋 중 하나입니다. Step 1에서 여섯 개 파이썬 파일의 import를 직접 훑어 실제로 필요한 패키지 두 개를 정했습니다. API 키 없이 다섯 진입점(계산기 데모 + 세 하위 레슨 + 고급 오케스트레이터) 각각이 어디서, 어떻게 다르게 막히는지도 전부 직접 실행해 확인했고, 그중 두 하위 레슨은 자기 자신의 Quick Start조차 지금 설치되는 SDK 버전에서 그대로 실패합니다. 완성 구조는 다음과 같습니다.
+이 레슨의 `requirements.txt`는 top 레벨에만 있고(원본이 d302add4에서 추가했습니다) 세 하위 폴더에는 없습니다. Step 1에서 여섯 개 파이썬 파일의 import를 직접 훑어 실제로 필요한 패키지 두 개를 정했고, 그 두 개가 이 파일의 두 줄과 같다는 것도 확인합니다. API 키 없이 다섯 진입점(계산기 데모 + 세 하위 레슨 + 고급 오케스트레이터) 각각이 어디서, 어떻게 다르게 막히는지도 전부 직접 실행해 확인했고, 그중 두 하위 레슨은 자기 자신의 Quick Start조차 지금 설치되는 SDK 버전에서 그대로 실패합니다. 완성 구조는 다음과 같습니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -34,9 +34,9 @@ Day 024는 이 볼륨의 공통 축 — `openai-agents` 패키지, `from agents 
 
 ## 단계별 진행
 
-### Step 1. 환경 준비 — 이 레슨엔 requirements.txt가 없다
+### Step 1. 환경 준비 — requirements.txt는 top 레벨에만 있다
 
-**목적.** 이 폴더 어디에도 `requirements.txt`가 없다는 것을 직접 확인하고, 여섯 개 파이썬 파일의 import를 훑어 실제로 설치해야 할 패키지를 소스에서 뽑아냅니다.
+**목적.** `requirements.txt`가 top 레벨에만 있다는 것을 확인하고, 여섯 개 파이썬 파일의 import를 훑어 실제로 설치해야 할 패키지를 소스에서 뽑아 그 파일과 맞춰 봅니다.
 
 **할 일.**
 
@@ -49,10 +49,11 @@ Get-ChildItem -Recurse -Path ai_agent_framework_crash_course/openai_sdk_crash_co
 ```
 
 ```
-exit=1
+ai_agent_framework_crash_course/openai_sdk_crash_course/3_tool_using_agent/requirements.txt
+exit=0
 ```
 
-`find`가 아무것도 못 찾고 종료 코드 1을 돌려줍니다 — top 레벨에도, `3_1_function_tools`·`3_2_builtin_tools`·`3_3_agents_as_tools` 어디에도 `requirements.txt`가 없습니다(직접 확인). 대신 여섯 개 `.py` 파일이 실제로 무엇을 import하는지 표로 정리했습니다.
+`find`가 top 레벨의 `requirements.txt` 하나만 찾습니다 — `3_1_function_tools`·`3_2_builtin_tools`·`3_3_agents_as_tools`에는 없습니다. 파일 내용은 `openai-agents>=0.2.0`과 `python-dotenv>=1.0.0` 두 줄이고, 하위 폴더에서 실행하려면 상위 경로의 이 파일을 가리켜야 합니다. 이 파일이 맞는지 보려고 여섯 개 `.py` 파일이 실제로 무엇을 import하는지 표로 정리했습니다.
 
 | 파일 | 서드파티 import | 비고 |
 |---|---|---|
@@ -61,7 +62,7 @@ exit=1
 | `3_2_builtin_tools/agent.py` | `agents`(그리고 존재하지 않는 `agents.tools` — Step 4) | `dotenv` 없음 |
 | `3_3_agents_as_tools/agent.py`, `advanced_agent.py` | `agents` | `dotenv` 없음 |
 
-즉 서드파티 패키지는 `agents`(PyPI 배포명 `openai-agents`)와 `dotenv`(PyPI 배포명 `python-dotenv`) 둘뿐입니다. `openai-agents`가 선언한 의존성 목록(`importlib.metadata.requires`로 직접 확인)에는 `python-dotenv`가 없습니다 — 즉 이 패키지는 `calculator_agent.py` 하나만을 위해 따로 설치해야 합니다.
+즉 서드파티 패키지는 `agents`(PyPI 배포명 `openai-agents`)와 `dotenv`(PyPI 배포명 `python-dotenv`) 둘뿐이고, `requirements.txt`의 두 줄과 정확히 일치합니다. `openai-agents`가 선언한 의존성 목록(`importlib.metadata.requires`로 직접 확인)에는 `python-dotenv`가 없습니다 — 즉 이 패키지는 `calculator_agent.py` 하나만을 위해 따로 설치해야 하고, `requirements.txt`가 그것까지 함께 설치해 줍니다.
 
 ```bash
 cd ai_agent_framework_crash_course/openai_sdk_crash_course/3_tool_using_agent
@@ -75,9 +76,9 @@ uv venv --python 3.12
 uv pip install openai-agents python-dotenv
 ```
 
-(pip 대안: `python -m venv .venv && source .venv/bin/activate && pip install openai-agents python-dotenv`.) 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다. 이 볼륨은 그 결과가 유난히 날카롭습니다 — 저장소 루트 `.venv`에는 이미 `agents`라는 이름의 **다른** 패키지(TensorFlow Agents 1.4.0, 강화학습 라이브러리)가 설치되어 있어(직접 확인, `pip show agents` 대신 `.venv/Lib/site-packages/agents-1.4.0.dist-info`로 확인), `--no-project` 없이 이 볼륨 전체가 쓰는 `from agents import Agent, Runner, function_tool`을 그대로 실행하면 `Agent`를 못 찾는 흔한 `ImportError`조차 아니라 `AttributeError: module 'tensorflow' has no attribute 'contrib'`로 실패합니다(직접 확인, 문제 해결 참고) — 원인(패키지 이름 충돌)과 전혀 상관없어 보이는 곳에서 멈춥니다. 이 문서를 작성한 시스템의 기본 `python`은 3.13.12였고(작업 지시서에 적힌 3.13.3과는 다른 값입니다 — 같은 머신에 uv가 관리하는 3.13.3도 별도로 있었지만 PATH가 먼저 찾은 것은 3.13.12였습니다), 레슨 자체는 `uv venv --python 3.12`로 3.12.10을 받아 사용했습니다.
+(`uv pip install -r requirements.txt`로도 같은 두 패키지가 깔립니다. pip 대안: `python -m venv .venv && source .venv/bin/activate && pip install openai-agents python-dotenv`.) 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다. 이 볼륨은 그 결과가 유난히 날카롭습니다 — 저장소 루트 `.venv`에는 이미 `agents`라는 이름의 **다른** 패키지(TensorFlow Agents 1.4.0, 강화학습 라이브러리)가 설치되어 있어(직접 확인, `pip show agents` 대신 `.venv/Lib/site-packages/agents-1.4.0.dist-info`로 확인), `--no-project` 없이 이 볼륨 전체가 쓰는 `from agents import Agent, Runner, function_tool`을 그대로 실행하면 `Agent`를 못 찾는 흔한 `ImportError`조차 아니라 `AttributeError: module 'tensorflow' has no attribute 'contrib'`로 실패합니다(직접 확인, 문제 해결 참고) — 원인(패키지 이름 충돌)과 전혀 상관없어 보이는 곳에서 멈춥니다. 이 문서를 작성한 시스템의 기본 `python`은 3.13.12였고(작업 지시서에 적힌 3.13.3과는 다른 값입니다 — 같은 머신에 uv가 관리하는 3.13.3도 별도로 있었지만 PATH가 먼저 찾은 것은 3.13.12였습니다), 레슨 자체는 `uv venv --python 3.12`로 3.12.10을 받아 사용했습니다.
 
-이 폴더의 파일 줄 수는 개행까지 확인해도 작업 지시서의 표와 정확히 같습니다 — 이례적으로 이 레슨의 파일 17개는 전부 마지막 바이트가 개행이라 `wc -l`이 그대로 맞습니다(직접 확인, Day 017·019·021처럼 `wc -l`이 어긋나는 파일이 하나도 없습니다).
+이 폴더의 파일 줄 수는 개행까지 확인해도 작업 지시서의 표와 정확히 같습니다 — 이례적으로 이 레슨의 파일(원래 17개, d302add4가 `requirements.txt`를 더해 지금은 18개)은 전부 마지막 바이트가 개행이라 `wc -l`이 그대로 맞습니다(직접 확인, Day 017·019·021처럼 `wc -l`이 어긋나는 파일이 하나도 없습니다).
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -130,7 +131,7 @@ Get-ChildItem ai_agent_framework_crash_course/openai_sdk_crash_course/3_tool_usi
 ```
 
 ```
-3_1_function_tools  3_2_builtin_tools  3_3_agents_as_tools  README.md  calculator_agent.py  env.example
+3_1_function_tools  3_2_builtin_tools  3_3_agents_as_tools  README.md  calculator_agent.py  env.example  requirements.txt
 ```
 
 최상위 README의 트리는 이렇게 적고 있습니다.
@@ -156,7 +157,7 @@ Get-ChildItem ai_agent_framework_crash_course/openai_sdk_crash_course/3_tool_usi
 └── env.example                 # Environment variables template
 ```
 
-이 트리는 네 군데가 실제와 다릅니다(직접 확인): `requirements.txt`는 Step 1에서 봤듯 없고, Streamlit UI `app.py`도 없으며, 정작 있는 `calculator_agent.py`는 트리에 아예 빠져 있습니다. 게다가 트리가 적어 둔 세 `agent.py`의 줄 수(25·30·40)는 실제 줄 수(24·26·51, Step 1의 개행 확인 기준)와 셋 다 다릅니다 — 그중 `3_3`은 트리가 40이라 적었지만 실제로는 51줄로, 오히려 트리가 적게 적었습니다. "Getting Started" 절도 존재하지 않는 파일을 실행하라고 안내합니다.
+이 트리는 세 군데가 실제와 다릅니다(직접 확인): `requirements.txt`는 이제 실제로 있어 맞지만(원본이 d302add4에서 추가), Streamlit UI `app.py`도 없으며, 정작 있는 `calculator_agent.py`는 트리에 아예 빠져 있습니다. 게다가 트리가 적어 둔 세 `agent.py`의 줄 수(25·30·40)는 실제 줄 수(24·26·51, Step 1의 개행 확인 기준)와 셋 다 다릅니다 — 그중 `3_3`은 트리가 40이라 적었지만 실제로는 51줄로, 오히려 트리가 적게 적었습니다. "Getting Started" 절도 존재하지 않는 파일을 실행하라고 안내합니다.
 
 `ai_agent_framework_crash_course/openai_sdk_crash_course/3_tool_using_agent/README.md:138-138`
 
@@ -164,7 +165,7 @@ Get-ChildItem ai_agent_framework_crash_course/openai_sdk_crash_course/3_tool_usi
    python research_agent.py
 ```
 
-이 폴더엔 `research_agent.py`도 `data_analysis_agent.py`도 없습니다(위 `ls` 결과 참고) — 유일하게 실행 가능한 최상위 파일은 `calculator_agent.py`입니다. `pip install -r requirements.txt`도 같은 절에서 안내되지만 그 파일 자체가 없다는 것은 Step 1에서 이미 확인했습니다.
+이 폴더엔 `research_agent.py`도 `data_analysis_agent.py`도 없습니다(위 `ls` 결과 참고) — 유일하게 실행 가능한 최상위 파일은 `calculator_agent.py`입니다. `pip install -r requirements.txt`는 같은 절에서 안내되고, 그 파일은 top 레벨에 실제로 있습니다(Step 1).
 
 `ai_agent_framework_crash_course/openai_sdk_crash_course/3_tool_using_agent/README.md:122-122`
 
@@ -733,8 +734,8 @@ None
 
 ## 실행 체크리스트
 
-- [ ] 이 레슨엔 `requirements.txt`가 top 레벨에도 세 하위 폴더 어디에도 없다는 것을 확인하고, 여섯 파일의 import에서 실제로 필요한 두 패키지(`openai-agents`, `python-dotenv`)를 뽑아 설치했다
-- [ ] 최상위 README의 "Project Structure" 트리가 없는 파일(`requirements.txt`, `app.py`, `research_agent.py`)을 안내하고 있는 파일(`calculator_agent.py`)은 빠뜨렸으며, 세 `agent.py`의 줄 수도 셋 다 틀렸다는 것을 `ls`와 직접 센 줄 수로 확인했다
+- [ ] 이 레슨의 `requirements.txt`가 top 레벨에만 있다는 것을 확인하고, 여섯 파일의 import에서 실제로 필요한 두 패키지(`openai-agents`, `python-dotenv`)가 그 파일의 두 줄과 같다는 것을 보고 설치했다
+- [ ] 최상위 README의 "Project Structure" 트리가 없는 파일(`app.py`, `research_agent.py`)을 안내하고 있는 파일(`calculator_agent.py`)은 빠뜨렸으며, 세 `agent.py`의 줄 수도 셋 다 틀렸다는 것을 `ls`와 직접 센 줄 수로 확인했다
 - [ ] 키 없이 `calculator_agent.py`를 그대로 실행하면 cp949 콘솔에서 API 경계보다 먼저 `UnicodeEncodeError`가 난다는 것과, `PYTHONIOENCODING=utf-8`을 붙이면 이 파일이 의도한 대로 안내 문구만 찍고 반환한다는 것을 확인했다
 - [ ] `3_1_function_tools`의 실제 도구 이름이 자기 README가 문서화한 것과 다르다는 것과, `@function_tool`이 기본값 있는 파라미터도 `required`에 남기는 strict 스키마를 만든다는 것을 확인했다
 - [ ] `3_1_function_tools`의 Quick Start(`from agent import root_agent`)가 상대 임포트 때문에 실패하고, `importlib.import_module("3_1_function_tools.agent")`로 상위 폴더에서 우회할 수 있다는 것을 확인했다
