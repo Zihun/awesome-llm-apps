@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-Day 024가 세운 `openai-agents` 패키지, `from agents import ...` 임포트, `OPENAI_API_KEY` 키라는 공통 축 위에(모델은 이 레슨이 지정하지 않아 SDK 기본값으로 풀립니다 — 그 기본값이 실제로 무엇인지는 Day 024가 확인해 두었습니다), 오늘은 "**컨텍스트**가 이 SDK에서 정확히 무엇을 가리키는가"를 다룹니다. 이 폴더는 `agent.py` 하나(83줄)뿐이고, 이 볼륨에서 `requirements.txt`가 없는 세 레슨 중 하나입니다(Day 024가 예고, Step 1에서 확인). `agent.py`는 `UserInfo` 데이터클래스 하나, 그것을 `wrapper.context`로 읽고 쓰는 함수 도구 3개(`fetch_user_profile`·`update_user_preference`·`get_personalized_greeting`), 이를 묶는 제네릭 에이전트 `Agent[UserInfo]` 하나로 이루어져 있습니다. Day 018의 ADK `SessionService`와 이름은 비슷해도 층이 다릅니다 — ADK 세션은 턴과 재시작을 넘어 남아 다음 모델 호출에 다시 실리는 저장소였지만, 이 SDK의 `RunContextWrapper`는 정반대입니다: 소스 독스트링이 명시하듯 컨텍스트는 LLM에 전달되지 않고(Step 5), `Runner.run()` 한 번이 끝나면 함께 사라지는 의존성 주입 그릇일 뿐입니다. 레슨 자신의 README는 이를 "Type-Safe Context"라 부르지만, `Agent[UserInfo]`가 런타임에 남기는 것은 `__orig_class__` 속성 하나뿐입니다(Step 3) — 타입 검사는 정적 도구의 몫입니다. 도구를 모델 없이 직접 불러 보면(Step 4) 이 버전은 `RunContextWrapper`가 아니라 그 하위 클래스 `ToolContext`를 요구한다는 것도 드러납니다. 완성 구조는 다음과 같습니다.
+Day 024가 세운 `openai-agents` 패키지, `from agents import ...` 임포트, `OPENAI_API_KEY` 키라는 공통 축 위에(모델은 이 레슨이 지정하지 않아 SDK 기본값으로 풀립니다 — 그 기본값이 실제로 무엇인지는 Day 024가 확인해 두었습니다), 오늘은 "**컨텍스트**가 이 SDK에서 정확히 무엇을 가리키는가"를 다룹니다. 이 폴더는 `agent.py` 하나(83줄)뿐이고, 이 볼륨에서 `requirements.txt`가 없던 세 레슨 중 하나였습니다(Day 024가 예고). 원본이 d302add4에서 이 레슨에 `requirements.txt`를 더해 지금은 있습니다(Step 1에서 확인). `agent.py`는 `UserInfo` 데이터클래스 하나, 그것을 `wrapper.context`로 읽고 쓰는 함수 도구 3개(`fetch_user_profile`·`update_user_preference`·`get_personalized_greeting`), 이를 묶는 제네릭 에이전트 `Agent[UserInfo]` 하나로 이루어져 있습니다. Day 018의 ADK `SessionService`와 이름은 비슷해도 층이 다릅니다 — ADK 세션은 턴과 재시작을 넘어 남아 다음 모델 호출에 다시 실리는 저장소였지만, 이 SDK의 `RunContextWrapper`는 정반대입니다: 소스 독스트링이 명시하듯 컨텍스트는 LLM에 전달되지 않고(Step 5), `Runner.run()` 한 번이 끝나면 함께 사라지는 의존성 주입 그릇일 뿐입니다. 레슨 자신의 README는 이를 "Type-Safe Context"라 부르지만, `Agent[UserInfo]`가 런타임에 남기는 것은 `__orig_class__` 속성 하나뿐입니다(Step 3) — 타입 검사는 정적 도구의 몫입니다. 도구를 모델 없이 직접 불러 보면(Step 4) 이 버전은 `RunContextWrapper`가 아니라 그 하위 클래스 `ToolContext`를 요구한다는 것도 드러납니다. 완성 구조는 다음과 같습니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -29,9 +29,9 @@ Day 024가 세운 `openai-agents` 패키지, `from agents import ...` 임포트,
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — 없는 requirements.txt와 필요한 패키지 하나
+### Step 1. 환경 만들기 — requirements.txt와 필요한 패키지 하나
 
-**목적.** 이 레슨 폴더에 `requirements.txt`가 없다는 것을 직접 확인하고, `agent.py`의 import만으로 실제로 설치해야 할 패키지를 가려냅니다.
+**목적.** 이 레슨 폴더의 `requirements.txt`를 확인하고, `agent.py`의 import만으로 실제로 설치해야 할 패키지를 가려내 대조합니다.
 
 **할 일.**
 
@@ -44,10 +44,11 @@ Get-ChildItem -Recurse -Path ai_agent_framework_crash_course/openai_sdk_crash_co
 ```
 
 ```
+ai_agent_framework_crash_course/openai_sdk_crash_course/5_context_management/requirements.txt
 exit=0
 ```
 
-(아무 것도 출력되지 않았습니다 — 매치가 없어도 `find` 자체는 정상 종료해 이 환경에서는 종료 코드가 0으로 나왔습니다.) 남은 파일은 `agent.py`·`env.example`·`README.md` 셋뿐이고, `agent.py`의 import는 두 줄입니다.
+`find`가 `requirements.txt`를 찾습니다. 파일은 `openai-agents>=0.2.0`과 `python-dotenv>=1.0.0` 두 줄이고, 폴더에는 이 파일 말고 `agent.py`·`env.example`·`README.md`가 있습니다. `agent.py`의 import는 두 줄입니다.
 
 `ai_agent_framework_crash_course/openai_sdk_crash_course/5_context_management/agent.py:1-2`
 
@@ -56,7 +57,7 @@ from dataclasses import dataclass
 from agents import Agent, RunContextWrapper, Runner, function_tool
 ```
 
-`dataclasses`는 표준 라이브러리이고, 서드파티는 `agents`(설치 이름 `openai-agents`) 하나뿐입니다. `openai-agents` 자신이 선언한 의존성(`importlib.metadata.requires`로 확인)에도 `python-dotenv`는 없고, `agent.py`는 `os`나 `dotenv`를 import하지 않습니다(직접 확인) — 같은 폴더의 `env.example`(`ai_agent_framework_crash_course/openai_sdk_crash_course/5_context_management/env.example:1`, 점 없음)은 어떤 코드에서도 읽히지 않는다는 뜻으로, Day 026이 이 볼륨의 다른 레슨들에서 이미 확인한 것과 같은 상황입니다(값을 쓰려면 `--env-file`이나 export가 필요, Day 026 Step 7).
+`dataclasses`는 표준 라이브러리이고, 서드파티는 `agents`(설치 이름 `openai-agents`) 하나뿐입니다. `openai-agents` 자신이 선언한 의존성(`importlib.metadata.requires`로 확인)에도 `python-dotenv`는 없고, `agent.py`는 `os`나 `dotenv`를 import하지 않습니다(직접 확인) — 그래서 `requirements.txt`의 `python-dotenv` 줄은 이 코드에는 쓰이지 않는 여분입니다. 같은 폴더의 `env.example`(`ai_agent_framework_crash_course/openai_sdk_crash_course/5_context_management/env.example:1`, 점 없음)은 어떤 코드에서도 읽히지 않는다는 뜻으로, Day 026이 이 볼륨의 다른 레슨들에서 이미 확인한 것과 같은 상황입니다(값을 쓰려면 `--env-file`이나 export가 필요, Day 026 Step 7).
 
 이 저장소는 루트 `pyproject.toml` 때문에 `uv run`이 방금 만든 환경 대신 루트 `.venv`(이름이 같은 다른 `agents` 패키지가 있어 전혀 다른 오류로 이어짐, Day 024가 확인)를 쓰므로 `--no-project`를 계속 붙입니다. 시스템 기본 `python`은 3.13.12였고(Day 026이 이미 확인), 검증에는 `uv venv --python 3.12`로 받은 3.12.10을 썼습니다.
 
@@ -72,7 +73,7 @@ uv venv --python 3.12
 uv pip install openai-agents
 ```
 
-(pip 대안: `python -m venv .venv && source .venv/bin/activate && pip install openai-agents`.)
+(`uv pip install -r requirements.txt`도 같은 환경을 만들되 `python-dotenv`가 하나 더 깔립니다. pip 대안: `python -m venv .venv && source .venv/bin/activate && pip install openai-agents`.)
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -413,7 +414,7 @@ EXCEPTION TEXT: Missing credentials. Please pass an `api_key`, `workload_identit
 
 ## 실행 체크리스트
 
-- [ ] 이 레슨엔 `requirements.txt`가 없고, 실제로 설치해야 할 서드파티 패키지는 `openai-agents` 하나뿐이라는 것을 import 조사와 실행으로 확인했다
+- [ ] 이 레슨의 `requirements.txt`는 `python-dotenv`까지 두 줄이지만, 실제로 설치해야 할 서드파티 패키지는 `openai-agents` 하나뿐이라는 것을 import 조사와 실행으로 확인했다
 - [ ] `agent.py`를 그냥 실행하면 `__main__` 블록이 없어 아무 것도 출력되지 않는다는 것을 확인했다
 - [ ] `UserInfo`가 mutable 기본값을 직접 쓰지 않고 `__post_init__`으로 `preferences`를 초기화하는 이유를 실제 에러로 확인했다
 - [ ] `Agent[UserInfo]`가 런타임에는 평범한 `Agent` 인스턴스를 만들 뿐이고, 제네릭 표기는 `__orig_class__` 속성 하나만 남기는 정적 타입 힌트라는 것을 확인했다
