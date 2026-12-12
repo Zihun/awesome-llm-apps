@@ -22,9 +22,9 @@
 |---|---|---|
 | 사용자 (브라우저) | Streamlit 채팅 UI에 메시지 입력 | 코드 없음 (외부 UI) |
 | `5_1` Streamlit UI (`app.py`) | 채팅 입력을 받아 `chat()`을 호출하고 응답을 표시 | `ai_agent_framework_crash_course/google_adk_crash_course/5_memory_agent/5_1_in_memory_conversation_agent/app.py:1-52` |
-| `5_1` `LlmAgent`+`Runner` (`agent.py`) | `InMemorySessionService`로 세션을 만들고 `Runner.run_async`로 대화를 진행 | `ai_agent_framework_crash_course/google_adk_crash_course/5_memory_agent/5_1_in_memory_conversation_agent/agent.py:1-75` |
+| `5_1` `LlmAgent`+`Runner` (`agent.py`) | `InMemorySessionService`로 세션을 만들고 `Runner.run_async`로 대화를 진행 | `ai_agent_framework_crash_course/google_adk_crash_course/5_memory_agent/5_1_in_memory_conversation_agent/agent.py:1-77` |
 | `5_2` Streamlit UI (`app.py`) | `5_1`과 같은 구조의 채팅 UI | `ai_agent_framework_crash_course/google_adk_crash_course/5_memory_agent/5_2_persistent_conversation_agent/app.py:1-63` |
-| `5_2` `LlmAgent`+`Runner` (`agent.py`) | `DatabaseSessionService`로 세션을 만들고 동일한 `Runner.run_async`로 진행 | `ai_agent_framework_crash_course/google_adk_crash_course/5_memory_agent/5_2_persistent_conversation_agent/agent.py:1-86` |
+| `5_2` `LlmAgent`+`Runner` (`agent.py`) | `DatabaseSessionService`로 세션을 만들고 동일한 `Runner.run_async`로 진행 | `ai_agent_framework_crash_course/google_adk_crash_course/5_memory_agent/5_2_persistent_conversation_agent/agent.py:1-88` |
 | `sessions.db` (SQLite 파일) | `5_2`의 세션·상태·이벤트를 프로세스 밖에 저장 | 코드 없음 (실행 중 생성되는 데이터 파일) |
 | Gemini API (`gemini-3-flash-preview`) | 실제 추론 수행 | 코드 없음 (외부 서비스) |
 
