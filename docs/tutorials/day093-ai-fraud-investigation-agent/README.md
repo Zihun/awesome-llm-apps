@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-Day 078에서 연 "🚀 Advanced AI Agents" 볼륨이 이어집니다. Day 078~090 가운데 OpenRouter를 LLM 제공자로 쓴 날은 없었습니다(각 날짜 README로 확인) — 오늘의 935줄(`wc -l` 기준, 마지막 줄 개행 있음) `fraud_investigation_agent.py`는 agno의 `OpenRouter` 모델 클래스(`OpenAILike`를 상속해 OpenRouter의 OpenAI 호환 엔드포인트를 호출 — 소스로 확인, agno 3.0.11)로 기본값 `anthropic/claude-sonnet-4.6`을 부르는 이 볼륨 첫 사례입니다. 앱은 시카고 Cook County의 보조금 지원 어린이집(subsidized childcare provider) 인허가 기록을 조사하는 자율 에이전트 "Surelock Homes"를 만듭니다. 핵심 아이디어는 건축법규가 물리 법칙이라는 것입니다 — 앱의 시스템 프롬프트는 Illinois DCFS Title 89 Part 407 기준이라며 어린이 1명당 실사용 35 sq ft, 실사용 면적은 총면적의 65%라는 값을 못박아 두고(`fraud_investigation_agent.py:95-101`, 앱 프롬프트 기준 — 규정 원문은 확인하지 않았습니다), 이 가정대로 계산하면 900 sq ft 건물은 서류상 정원이 얼마든 최대 16명입니다(직접 확인: `calculate_max_capacity(900)` → `max_legal_capacity: 16`). 에이전트는 이 계산 하나로 끝나지 않고 7개 도구로 Illinois DCFS 라이선싱 사이트(ASP.NET ViewState 스크레이핑), Cook County Assessor의 Socrata 오픈데이터(인증 불필요, 4단계 폴백), Google Maps(지오코딩·스트리트뷰·Places, 선택), Illinois 국무장관실(Secretary of State) 사업자 등록을 교차 대조하며 추론을 실시간으로 서술합니다 — 시스템 프롬프트 자체가 "서술이 곧 산출물"이라고 못박습니다. 같은 프롬프트는 "fraud"라는 단어 사용을 명시적으로 금지하고 "requires further investigation"·"exhibits anomalies"만 쓰도록 강제합니다(직접 확인: 시스템 프롬프트에 `NEVER` 지침과 "fraud" 언급이 함께 존재함). 이 튜토리얼도 같은 이유로 실제 공급자 이름이나 주소를 조사 대상으로 실행하지 않습니다 — 키가 없어 실행할 수 없다는 점 외에도, 이 앱의 출력은 어디까지나 조사 단서(investigative lead)이지 법적 결론이 아니라는 점을 가드레일 절이 스스로 반복해서 밝히고 있기 때문입니다(`fraud_investigation_agent.py:136`, "All findings are investigation leads, not evidence for prosecution"). 조사 범위는 데모용으로 Cook County, Illinois의 ZIP 코드 10개로 고정되어 있습니다(앱 README로 확인). 이 볼륨의 다른 agno 날들(078·079·086·087·089)과 마찬가지로, `agent.run()`이 성공할 때마다 agno가 익명 사용 통계를 자체 API로 보냅니다 — Day 047 Step 5와 같은 사실입니다(소스로 확인 — agno 3.0.11의 `agent/agent.py`가 `telemetry: bool = True`를 선언합니다. `AGNO_TELEMETRY=false`로 끌 수 있습니다).
+Day 078에서 연 "🚀 Advanced AI Agents" 볼륨이 이어집니다. Day 078~090 가운데 OpenRouter를 LLM 제공자로 쓴 날은 없었습니다(각 날짜 README로 확인) — 오늘의 946줄(`wc -l` 기준, 마지막 줄 개행 있음) `fraud_investigation_agent.py`는 agno의 `OpenRouter` 모델 클래스(`OpenAILike`를 상속해 OpenRouter의 OpenAI 호환 엔드포인트를 호출 — 소스로 확인, agno 3.0.11)로 기본값 `anthropic/claude-sonnet-4.6`을 부르는 이 볼륨 첫 사례입니다. 앱은 시카고 Cook County의 보조금 지원 어린이집(subsidized childcare provider) 인허가 기록을 조사하는 자율 에이전트 "Surelock Homes"를 만듭니다. 핵심 아이디어는 건축법규가 물리 법칙이라는 것입니다 — 앱의 시스템 프롬프트는 Illinois DCFS Title 89 Part 407 기준이라며 어린이 1명당 실사용 35 sq ft, 실사용 면적은 총면적의 65%라는 값을 못박아 두고(`fraud_investigation_agent.py:97-103`, 앱 프롬프트 기준 — 규정 원문은 확인하지 않았습니다), 이 가정대로 계산하면 900 sq ft 건물은 서류상 정원이 얼마든 최대 16명입니다(직접 확인: `calculate_max_capacity(900)` → `max_legal_capacity: 16`). 에이전트는 이 계산 하나로 끝나지 않고 7개 도구로 Illinois DCFS 라이선싱 사이트(ASP.NET ViewState 스크레이핑), Cook County Assessor의 Socrata 오픈데이터(인증 불필요, 4단계 폴백), Google Maps(지오코딩·스트리트뷰·Places, 선택), Illinois 국무장관실(Secretary of State) 사업자 등록을 교차 대조하며 추론을 실시간으로 서술합니다 — 시스템 프롬프트 자체가 "서술이 곧 산출물"이라고 못박습니다. 같은 프롬프트는 "fraud"라는 단어 사용을 명시적으로 금지하고 "requires further investigation"·"exhibits anomalies"만 쓰도록 강제합니다(직접 확인: 시스템 프롬프트에 `NEVER` 지침과 "fraud" 언급이 함께 존재함). 이 튜토리얼도 같은 이유로 실제 공급자 이름이나 주소를 조사 대상으로 실행하지 않습니다 — 키가 없어 실행할 수 없다는 점 외에도, 이 앱의 출력은 어디까지나 조사 단서(investigative lead)이지 법적 결론이 아니라는 점을 가드레일 절이 스스로 반복해서 밝히고 있기 때문입니다(`fraud_investigation_agent.py:138`, "All findings are investigation leads, not evidence for prosecution"). 조사 범위는 데모용으로 Cook County, Illinois의 ZIP 코드 10개로 고정되어 있습니다(앱 README로 확인). 이 볼륨의 다른 agno 날들(078·079·086·087·089)과 마찬가지로, `agent.run()`이 성공할 때마다 agno가 익명 사용 통계를 자체 API로 보냅니다 — Day 047 Step 5와 같은 사실입니다(소스로 확인 — agno 3.0.11의 `agent/agent.py`가 `telemetry: bool = True`를 선언합니다. `AGNO_TELEMETRY=false`로 끌 수 있습니다).
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -12,8 +12,8 @@ Day 078에서 연 "🚀 Advanced AI Agents" 볼륨이 이어집니다. Day 078~0
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| OpenRouter API 키 | agno Agent가 LLM(기본 `anthropic/claude-sonnet-4.6`)을 호출하는 데 필요. 없으면 사이드바의 "Start Investigation" 버튼 자체가 비활성화된다(`fraud_investigation_agent.py:807-812`) | openrouter.ai 가입 후 발급 — 앱 README는 무료 티어로 충분하다고 적지만, 사이드바가 제공하는 모델 5개(`fraud_investigation_agent.py:776-787`)는 모두 유료 ID라(`:free` 접미사 없음) 최소한의 크레딧 충전이 필요하다(소스로 확인) |
-| Google Maps API 키 (선택) | `geocode_address`·`get_street_view`·`get_places_info` 3개 도구가 동작하려면 필요. 없으면 각 도구가 즉시 `"status": "no_key"`를 반환하고 건너뛴다(직접 확인) | console.cloud.google.com에서 Geocoding·Places·Street View Static API 활성화 후 키 발급. `get_places_info`는 구형 Places API(`maps/api/place/findplacefromtext`·`place/details`, `fraud_investigation_agent.py:607`·`fraud_investigation_agent.py:635`) 엔드포인트를 쓰는데, Google 공식 문서는 2025-03-01부터 새 프로젝트에는 이 구버전을 열어 주지 않고 Places API(New)로 유도한다고 밝힌다(developers.google.com/maps/legacy, 2026-09-29 확인) — 새로 발급한 키는 `REQUEST_DENIED`를 받을 수 있다 |
+| OpenRouter API 키 | agno Agent가 LLM(기본 `anthropic/claude-sonnet-4.6`)을 호출하는 데 필요. 없으면 사이드바의 "Start Investigation" 버튼 자체가 비활성화된다(`fraud_investigation_agent.py:818-823`) | openrouter.ai 가입 후 발급 — 앱 README는 무료 티어로 충분하다고 적지만, 사이드바가 제공하는 모델 5개(`fraud_investigation_agent.py:787-798`)는 모두 유료 ID라(`:free` 접미사 없음) 최소한의 크레딧 충전이 필요하다(소스로 확인) |
+| Google Maps API 키 (선택) | `geocode_address`·`get_street_view`·`get_places_info` 3개 도구가 동작하려면 필요. 없으면 각 도구가 즉시 `"status": "no_key"`를 반환하고 건너뛴다(직접 확인) | console.cloud.google.com에서 Geocoding·Places·Street View Static API 활성화 후 키 발급. `get_places_info`는 구형 Places API(`maps/api/place/findplacefromtext`·`place/details`, `fraud_investigation_agent.py:618`·`fraud_investigation_agent.py:646`) 엔드포인트를 쓰는데, Google 공식 문서는 2025-03-01부터 새 프로젝트에는 이 구버전을 열어 주지 않고 Places API(New)로 유도한다고 밝힌다(developers.google.com/maps/legacy, 2026-09-29 확인) — 새로 발급한 키는 `REQUEST_DENIED`를 받을 수 있다 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 
 ## 아키텍처 한눈에 보기
@@ -21,14 +21,14 @@ Day 078에서 연 "🚀 Advanced AI Agents" 볼륨이 이어집니다. Day 078~0
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 브라우저에서 API 키·모델·ZIP 코드 선택 후 실행 클릭 | 코드 없음(브라우저) |
-| Streamlit UI | 사이드바 설정 구성, 실행 버튼, 서술 스트리밍·Street View 이미지 렌더링 | `fraud_investigation_agent.py:750-935` |
-| Surelock Homes (agno Agent) | 시스템 프롬프트 + 7개 도구로 구성된 단일 에이전트. 조사 순서를 스스로 정하고 서술 | `fraud_investigation_agent.py:876-899` |
-| OpenRouter (LLM) | `agno.models.openrouter.OpenRouter`로 `anthropic/claude-sonnet-4.6` 등 5개 모델 중 선택 호출 | `fraud_investigation_agent.py:22-23`, `fraud_investigation_agent.py:776-787` |
-| 공급자 검색 도구 | IL DCFS 라이선싱 사이트를 ASP.NET ViewState 흐름으로 스크레이핑 | `fraud_investigation_agent.py:185-256` |
-| 자산 데이터 도구 | Cook County Socrata(주소→PIN→면적, 4단계 폴백)로 건물 면적 조회 | `fraud_investigation_agent.py:261-401` |
-| 용량 계산 도구 | IL DCFS Part 407 공식으로 합법 최대 정원 계산(외부 호출 없음) | `fraud_investigation_agent.py:412-443` |
-| Google Maps 도구 3종 | 지오코딩·스트리트뷰(4방향)·Places 조회(영업상태·평점·리뷰), 키 없으면 스킵 | `fraud_investigation_agent.py:448-488`, `fraud_investigation_agent.py:491-569`, `fraud_investigation_agent.py:572-675` |
-| 사업자 등록 확인 도구 | IL SOS 엔드포인트 조회(403 CDN 차단 시 수동 조회 링크 반환) | `fraud_investigation_agent.py:678-745` |
+| Streamlit UI | 사이드바 설정 구성, 실행 버튼, 서술 스트리밍·Street View 이미지 렌더링 | `fraud_investigation_agent.py:761-946` |
+| Surelock Homes (agno Agent) | 시스템 프롬프트 + 7개 도구로 구성된 단일 에이전트. 조사 순서를 스스로 정하고 서술 | `fraud_investigation_agent.py:887-910` |
+| OpenRouter (LLM) | `agno.models.openrouter.OpenRouter`로 `anthropic/claude-sonnet-4.6` 등 5개 모델 중 선택 호출 | `fraud_investigation_agent.py:24-25`, `fraud_investigation_agent.py:787-798` |
+| 공급자 검색 도구 | IL DCFS 라이선싱 사이트를 ASP.NET ViewState 흐름으로 스크레이핑 | `fraud_investigation_agent.py:187-258` |
+| 자산 데이터 도구 | Cook County Socrata(주소→PIN→면적, 4단계 폴백)로 건물 면적 조회 | `fraud_investigation_agent.py:263-403` |
+| 용량 계산 도구 | IL DCFS Part 407 공식으로 합법 최대 정원 계산(외부 호출 없음) | `fraud_investigation_agent.py:414-454` |
+| Google Maps 도구 3종 | 지오코딩·스트리트뷰(4방향)·Places 조회(영업상태·평점·리뷰), 키 없으면 스킵 | `fraud_investigation_agent.py:459-499`, `fraud_investigation_agent.py:502-580`, `fraud_investigation_agent.py:583-686` |
+| 사업자 등록 확인 도구 | IL SOS 엔드포인트 조회(403 CDN 차단 시 수동 조회 링크 반환) | `fraud_investigation_agent.py:689-756` |
 
 ## 단계별 진행
 
@@ -71,9 +71,9 @@ uv run --no-project python -c "import agno; print(agno.__version__)"
 
 **목적.** 에이전트 "Surelock Homes"의 정체성과, "fraud"라는 단어를 쓰지 못하게 막는 언어 규칙이 프롬프트 수준에서 어떻게 강제되는지 확인합니다.
 
-**할 일.** `_SYSTEM_PROMPT_TEMPLATE`은 `<identity>`·`<mission>`·`<investigative_approach>`·`<domain_knowledge>`·`<guardrails>` 5개 절로 나뉜 긴 문자열입니다(`fraud_investigation_agent.py:51-137`). 정체성 절:
+**할 일.** `_SYSTEM_PROMPT_TEMPLATE`은 `<identity>`·`<mission>`·`<investigative_approach>`·`<domain_knowledge>`·`<guardrails>` 5개 절로 나뉜 긴 문자열입니다(`fraud_investigation_agent.py:53-139`). 정체성 절:
 
-`fraud_investigation_agent.py:51-57`:
+`fraud_investigation_agent.py:53-59`:
 
 ```python
 _SYSTEM_PROMPT_TEMPLATE = """<identity>
@@ -87,7 +87,7 @@ Surelock Homes is not a dashboard. Surelock Homes is not a rule engine. Surelock
 
 언어 가드레일 절:
 
-`fraud_investigation_agent.py:115-120`:
+`fraud_investigation_agent.py:117-122`:
 
 ```python
 <guardrails>
@@ -100,7 +100,7 @@ LANGUAGE — NON-NEGOTIABLE:
 
 `_build_system_prompt()`은 `{today}` 자리에 오늘 날짜만 채워 넣습니다:
 
-`fraud_investigation_agent.py:140-142`:
+`fraud_investigation_agent.py:142-144`:
 
 ```python
 def _build_system_prompt() -> str:
@@ -120,7 +120,7 @@ print('NEVER' in p, 'fraud' in p.lower())
 "
 ```
 
-직접 확인한 출력: `True True` — `NEVER` 지침이 있으면서 "fraud"라는 단어 자체도 프롬프트 안에 있다는 것만 이 출력으로 확인됩니다. "fraud"는 가드레일의 금지 대상으로만 나오는 게 아닙니다 — 정체성 절도 에이전트를 "an autonomous fraud investigation agent"(`:52`)라 부르고, 도메인 지식 절에는 "KNOWN FRAUD PATTERNS"(`:103`)라는 제목이 있습니다. 이 명령은 `import`만으로 파일 전체를 실행하므로 `missing ScriptRunContext! ... bare mode` 경고가 여러 줄 함께 출력됩니다(무해함 — "문제 해결" 참고).
+직접 확인한 출력: `True True` — `NEVER` 지침이 있으면서 "fraud"라는 단어 자체도 프롬프트 안에 있다는 것만 이 출력으로 확인됩니다. "fraud"는 가드레일의 금지 대상으로만 나오는 게 아닙니다 — 정체성 절도 에이전트를 "an autonomous fraud investigation agent"(`:54`)라 부르고, 도메인 지식 절에는 "KNOWN FRAUD PATTERNS"(`:105`)라는 제목이 있습니다. 이 명령은 `import`만으로 파일 전체를 실행하므로 `missing ScriptRunContext! ... bare mode` 경고가 여러 줄 함께 출력됩니다(무해함 — "문제 해결" 참고).
 
 ### Step 3. 키 없이도 항상 도는 도구 3종 — DCFS·Socrata·건축법규 계산
 
@@ -128,7 +128,7 @@ print('NEVER' in p, 'fraud' in p.lower())
 
 **할 일.** 상수와 엔드포인트:
 
-`fraud_investigation_agent.py:28-39`:
+`fraud_investigation_agent.py:30-41`:
 
 ```python
 MAX_PROVIDER_CAP = 100  # upper safety cap to avoid runaway loops
@@ -147,7 +147,7 @@ _IL_DCFS_URL = "https://sunshine.dcfs.illinois.gov/Content/Licensing/Daycare/Pro
 
 `search_childcare_providers`는 일반 REST API가 아니라 ASP.NET 웹폼을 스크레이핑합니다 — 먼저 GET으로 `__VIEWSTATE` 등 숨은 폼 필드를 모두 읽고, 그 값을 그대로 실어 검색 버튼을 누른 것처럼 POST합니다:
 
-`fraud_investigation_agent.py:201-219`:
+`fraud_investigation_agent.py:203-221`:
 
 ```python
         # Step 1: GET page to extract ASP.NET ViewState tokens
@@ -173,7 +173,7 @@ _IL_DCFS_URL = "https://sunshine.dcfs.illinois.gov/Content/Licensing/Daycare/Pro
 
 `get_property_data`는 주소 하나를 조회하려고 Socrata를 최대 4단계로 폴백합니다 — PIN 조회 → 주거용 특성(`char_bldg_sf`) → 상업용 평가(`bldgsf`) → 그마저 없으면 평가액만(면적 없이):
 
-`fraud_investigation_agent.py:261-272`:
+`fraud_investigation_agent.py:263-274`:
 
 ```python
 def get_property_data(address: str, county: str = "Cook", state: str = "IL") -> str:
@@ -192,7 +192,7 @@ def get_property_data(address: str, county: str = "Cook", state: str = "IL") -> 
 
 마지막으로 건축법규 계산 — 외부 호출이 전혀 없는 순수 함수입니다:
 
-`fraud_investigation_agent.py:412-443`:
+`fraud_investigation_agent.py:414-454`:
 
 ```python
 def calculate_max_capacity(building_sqft: float, state: str = "IL", usable_ratio: float = 0.65) -> str:
@@ -203,18 +203,27 @@ def calculate_max_capacity(building_sqft: float, state: str = "IL", usable_ratio
     Args:
         building_sqft: Total building square footage
         state: State abbreviation (IL or MN)
-        usable_ratio: Estimated ratio of usable childcare space to total sqft (default 0.65)
+        usable_ratio: Estimated fraction of usable space, between 0 and 1 (default 0.65)
     """
     state_key = state.upper()
     reg = _CAPACITY_REGS.get(state_key)
     if not reg:
         return json.dumps({"status": "error", "error": f"State {state} not supported. Use IL or MN."})
-    if not building_sqft or building_sqft <= 0:
-        return json.dumps({"status": "error", "error": "building_sqft must be greater than 0"})
+    try:
+        building_sqft = float(building_sqft)
+        usable_ratio = float(usable_ratio)
+    except (TypeError, ValueError, OverflowError):
+        return json.dumps({"status": "error", "error": "building_sqft and usable_ratio must be numbers"})
+    if not math.isfinite(building_sqft) or building_sqft <= 0:
+        return json.dumps({"status": "error", "error": "building_sqft must be finite and greater than 0"})
+    if not math.isfinite(usable_ratio) or not 0 <= usable_ratio <= 1:
+        return json.dumps({"status": "error", "error": "usable_ratio must be a finite fraction between 0 and 1"})
 
     sqft_per_child = reg["sqft_per_child"]
     usable_sqft = float(building_sqft) * float(usable_ratio)
-    max_legal = int(usable_sqft // sqft_per_child)
+    # Floor the decimal inputs exactly: 350 * 0.7 must not become 6 places
+    # because the intermediate binary float is 244.99999999999997.
+    max_legal = (Fraction(str(building_sqft)) * Fraction(str(usable_ratio))) // sqft_per_child
 
     return json.dumps({
         "status": "ok",
@@ -229,7 +238,7 @@ def calculate_max_capacity(building_sqft: float, state: str = "IL", usable_ratio
     })
 ```
 
-`search_childcare_providers`와 `get_property_data`는 키 없이도 실제 정부 사이트에 요청을 보내므로(공개 데이터라 인증이 필요 없습니다), 이 문서에서는 직접 실행하지 않고 소스로만 확인합니다. `calculate_max_capacity`는 외부 호출이 없는 순수 계산이라 안전하게 직접 실행합니다.
+`search_childcare_providers`와 `get_property_data`는 키 없이도 실제 정부 사이트에 요청을 보내므로(공개 데이터라 인증이 필요 없습니다), 이 문서에서는 직접 실행하지 않고 소스로만 확인합니다. `calculate_max_capacity`는 외부 호출이 없는 순수 계산이라 안전하게 직접 실행합니다. 원본이 커밋 `4d5b3d27`에서 이 함수를 고쳐, 두 입력을 `float`으로 바꾼 뒤 유한한 양수(`usable_ratio`는 0~1)가 아니면 `"status": "error"`를 돌려주고, 정원은 `float` 곱셈 대신 입력의 십진 문자열을 `Fraction`으로 곱해 내림합니다(350 × 0.7처럼 이진 부동소수점 오차로 한 자리 줄던 경우를 막습니다).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -245,7 +254,7 @@ print(m.calculate_max_capacity(900))
 직접 확인한 출력(한 줄, 가공 없이 그대로 — `json.dumps` 기본값 `ensure_ascii=True`라 `×`·`÷`가 `\u00d7`·`\u00f7`로 이스케이프됩니다. 실제 파일에는 아래 그대로 `\u00d7`·`\u00f7` 여섯 글자가 들어 있습니다):
 
 ```json
-{"status": "ok", "building_sqft": 900.0, "usable_ratio": 0.65, "usable_sqft": 585.0, "sqft_per_child_required": 35, "max_legal_capacity": 16, "state": "IL", "regulation": "IL DCFS Title 89, Part 407", "calculation": "900 sqft \u00d7 0.65 usable ratio = 585 usable sqft \u00f7 35 sqft/child = 16 children max"}
+{"status": "ok", "building_sqft": 900.0, "usable_ratio": 0.65, "usable_sqft": 585.0, "sqft_per_child_required": 35, "max_legal_capacity": 16, "state": "IL", "regulation": "IL DCFS Title 89, Part 407", "calculation": "900.0 sqft \u00d7 0.65 usable ratio = 585 usable sqft \u00f7 35 sqft/child = 16 children max"}
 ```
 
 ### Step 4. 선택 도구 3종 — Google Maps(지오코딩·스트리트뷰·Places)
@@ -254,7 +263,7 @@ print(m.calculate_max_capacity(900))
 
 **할 일.** 세 도구 모두 `_google_key()`로 먼저 키를 확인합니다. `geocode_address`:
 
-`fraud_investigation_agent.py:448-463`:
+`fraud_investigation_agent.py:459-474`:
 
 ```python
 def geocode_address(address: str) -> str:
@@ -277,7 +286,7 @@ def geocode_address(address: str) -> str:
 
 `get_street_view`는 4방향(N/E/S/W, `heading` 0·90·180·270)을 순회하며 메타데이터를 먼저 확인하고, 이미지가 있을 때만 실제 이미지를 받습니다:
 
-`fraud_investigation_agent.py:493-512`:
+`fraud_investigation_agent.py:504-523`:
 
 ```python
 def get_street_view(address: str) -> str:
@@ -304,7 +313,7 @@ def get_street_view(address: str) -> str:
 
 `get_places_info`는 이름이 있으면 이름으로 먼저 찾고, 없으면 "childcare"·"day care"를 붙여 검색한 뒤 결과 타입에 그 단어가 있는지 걸러냅니다:
 
-`fraud_investigation_agent.py:593-602`:
+`fraud_investigation_agent.py:604-613`:
 
 ```python
         # Build query plan — search by name first for best accuracy
@@ -346,7 +355,7 @@ print(m.get_places_info('예시 주소', '예시 상호'))
 
 **할 일.** 이 함수는 `_google_key()`도, OpenRouter 키도 확인하지 않습니다 — `name` 인자만 있으면 바로 IL 국무장관실 엔드포인트에 요청을 보냅니다. 코드 자체가 403이 나올 수 있다고 미리 주석으로 밝혀 둡니다. 이 방화벽 차단은 어떤 키(OpenRouter도 Google도)를 넣어도 사라지지 않습니다 — IL 국무장관실 API 자체가 CDN 뒤에서 막혀 있기 때문입니다:
 
-`fraud_investigation_agent.py:696-712`:
+`fraud_investigation_agent.py:707-723`:
 
 ```python
     try:
@@ -390,7 +399,7 @@ print(inspect.signature(m.check_business_registration))
 
 **할 일.** 모델 5개 중에서 고를 수 있고 기본값은 `anthropic/claude-sonnet-4.6`입니다:
 
-`fraud_investigation_agent.py:776-787`:
+`fraud_investigation_agent.py:787-798`:
 
 ```python
     model_id = st.selectbox(
@@ -409,7 +418,7 @@ print(inspect.signature(m.check_business_registration))
 
 실행 버튼은 Google 키가 아니라 오직 OpenRouter 키에만 걸려 있습니다:
 
-`fraud_investigation_agent.py:807-812`:
+`fraud_investigation_agent.py:818-823`:
 
 ```python
     investigate_btn = st.button(
@@ -442,7 +451,7 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:8501/_stcore/health
 
 **할 일.**
 
-`fraud_investigation_agent.py:876-899`:
+`fraud_investigation_agent.py:887-910`:
 
 ```python
         agent = Agent(
@@ -471,9 +480,9 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:8501/_stcore/health
         )
 ```
 
-agno의 `Agent.tools`는 `Toolkit`·`Function` 객체뿐 아니라 일반 파이썬 함수(`Callable`)도 그대로 받습니다(소스로 확인, `agno/agent/agent.py`의 `tools` 타입 힌트 `Optional[Union[List[Union[Toolkit, Callable, Function, Dict]], ...]]`, agno 3.0.11) — 그래서 이 7개 함수는 별도 데코레이터 없이 리스트에 그대로 들어갑니다. 이 `Agent(...)`가 실제로 만들어지고 `run()`이 성공할 때마다 agno가 익명 사용 통계를 자체 API로 보냅니다 — Day 047 Step 5에서 이미 다룬 사실이고(`AGNO_TELEMETRY=false`로 끌 수 있습니다), agno 3.0.11의 `agent/agent.py`(`telemetry: bool = True`)로 재확인했습니다. 응답은 스트리밍으로 받아 청크마다 화면에 누적합니다 — `instructions`가 "조사하면서 서술하라"고 명시하고(`fraud_investigation_agent.py:75`, `fraud_investigation_agent.py:893`) `stream=True`이므로, 실제로는 서술이 도구 호출들 사이사이에도 흘러나옵니다(전부 끝난 뒤에만 나오는 것이 아닙니다):
+agno의 `Agent.tools`는 `Toolkit`·`Function` 객체뿐 아니라 일반 파이썬 함수(`Callable`)도 그대로 받습니다(소스로 확인, `agno/agent/agent.py`의 `tools` 타입 힌트 `Optional[Union[List[Union[Toolkit, Callable, Function, Dict]], ...]]`, agno 3.0.11) — 그래서 이 7개 함수는 별도 데코레이터 없이 리스트에 그대로 들어갑니다. 이 `Agent(...)`가 실제로 만들어지고 `run()`이 성공할 때마다 agno가 익명 사용 통계를 자체 API로 보냅니다 — Day 047 Step 5에서 이미 다룬 사실이고(`AGNO_TELEMETRY=false`로 끌 수 있습니다), agno 3.0.11의 `agent/agent.py`(`telemetry: bool = True`)로 재확인했습니다. 응답은 스트리밍으로 받아 청크마다 화면에 누적합니다 — `instructions`가 "조사하면서 서술하라"고 명시하고(`fraud_investigation_agent.py:77`, `fraud_investigation_agent.py:904`) `stream=True`이므로, 실제로는 서술이 도구 호출들 사이사이에도 흘러나옵니다(전부 끝난 뒤에만 나오는 것이 아닙니다):
 
-`fraud_investigation_agent.py:904-917`:
+`fraud_investigation_agent.py:915-928`:
 
 ```python
     # Stream the investigation
@@ -567,14 +576,14 @@ OpenRouter가 `get_places_info`를 선택하면 에이전트는 Google Maps에 �
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `python -c "import fraud_investigation_agent"`처럼 순수 파이썬으로 임포트하면 `missing ScriptRunContext! ... bare mode` 경고가 여러 줄 반복 출력된다(직접 확인) | 이 파일은 `if __name__ == "__main__":` 가드 없이 750행부터 최상위에서 `st.*` 위젯을 바로 호출한다 — Streamlit 런타임 밖에서는 위젯 호출마다 경고만 남기고 무해하게 넘어간다 | 이 경고는 `streamlit run`이 아니라 검증용으로 순수 파이썬 임포트를 할 때만 나타나며 무시해도 된다. 실제 앱 구동은 `uv run --no-project streamlit run fraud_investigation_agent.py`로 한다 |
+| `python -c "import fraud_investigation_agent"`처럼 순수 파이썬으로 임포트하면 `missing ScriptRunContext! ... bare mode` 경고가 여러 줄 반복 출력된다(직접 확인) | 이 파일은 `if __name__ == "__main__":` 가드 없이 761행부터 최상위에서 `st.*` 위젯을 바로 호출한다 — Streamlit 런타임 밖에서는 위젯 호출마다 경고만 남기고 무해하게 넘어간다 | 이 경고는 `streamlit run`이 아니라 검증용으로 순수 파이썬 임포트를 할 때만 나타나며 무시해도 된다. 실제 앱 구동은 `uv run --no-project streamlit run fraud_investigation_agent.py`로 한다 |
 | `requirements.txt`의 `agno>=2.5.9` 하한을 그대로 설치하면 훨씬 최신 버전이 잡힌다(직접 확인: 3.0.11) | 하한만 선언되어 있고 상한이 없다 | 오늘 확인한 3.0.11에서는 `agno.models.openrouter.OpenRouter`·`compress_tool_results`·`tools=[Callable, ...]` 모두 그대로 동작한다(직접 확인, Step 7의 `Agent(...)` 생성자 확인) — 실행에 지장은 없으며 참고만 한다 |
 
 ## 더 해보기
 
-- `_CAPACITY_REGS`에는 이미 `MN`(Minnesota) 항목이 있지만(`fraud_investigation_agent.py:406-409`) `search_childcare_providers`와 `get_property_data`는 IL만 지원합니다. Minnesota의 공개 라이선싱·GIS 데이터 소스를 찾아 두 함수에 분기를 추가해 보세요.
-- `compress_tool_results=True`를 끈 상태와 켠 상태에서 (키가 있다면) 컨텍스트 크기가 어떻게 달라지는지 비교해 보세요(주석은 `fraud_investigation_agent.py:898`).
-- `calculate_max_capacity`의 `usable_ratio` 기본값 0.65를 바꿔 가며, 같은 900 sq ft 건물의 합법 정원이 어떻게 달라지는지 계산해 보세요 — 가드레일 절은 이 비율 자체가 가정값이라는 점을 반드시 밝히라고 요구합니다(`fraud_investigation_agent.py:122-126`).
+- `_CAPACITY_REGS`에는 이미 `MN`(Minnesota) 항목이 있지만(`fraud_investigation_agent.py:408-411`) `search_childcare_providers`와 `get_property_data`는 IL만 지원합니다. Minnesota의 공개 라이선싱·GIS 데이터 소스를 찾아 두 함수에 분기를 추가해 보세요.
+- `compress_tool_results=True`를 끈 상태와 켠 상태에서 (키가 있다면) 컨텍스트 크기가 어떻게 달라지는지 비교해 보세요(주석은 `fraud_investigation_agent.py:909`).
+- `calculate_max_capacity`의 `usable_ratio` 기본값 0.65를 바꿔 가며, 같은 900 sq ft 건물의 합법 정원이 어떻게 달라지는지 계산해 보세요 — 가드레일 절은 이 비율 자체가 가정값이라는 점을 반드시 밝히라고 요구합니다(`fraud_investigation_agent.py:124-128`).
 
 ## 다음 날 예고
 
