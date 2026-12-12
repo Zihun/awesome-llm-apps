@@ -6,9 +6,9 @@
 
 Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨에서 google-adk를 쓰는 자리입니다 — **시리즈 전체로는 여섯 번째**(Day 014~023 크래시 코스, Day 067, Day 077, Day 088, Day 091에 이어), **이 볼륨 안에서는 세 번째**(088·091 다음)입니다. 코디네이터 `root_agent`(`LlmAgent`) 하나가 자신의 `sub_agents`에 다른 `LlmAgent`가 아니라 `SequentialAgent`(`due_diligence_pipeline`) 자체를 넣고 `transfer_to_agent`로 제어를 통째로 넘기는 구조인데, 이 패턴을 이 시리즈에서 처음 쓴 것은 오늘이 아니라 **바로 전날 Day 091**입니다 — Day 091 README:7과 Step 2·6이 이미 이 조합을 "처음"으로 확인·설명했고(Day 001~090 전체를 `LlmAgent`의 `sub_agents`에 워크플로 에이전트가 들어간 예로 검색해도 없다는 것이 근거), google-adk 2.10.0의 `_get_transfer_targets`(`google/adk/flows/llm_flows/extensions/_agent_transfer.py`, site-packages)가 전환 대상의 타입을 가리지 않는다는 것도 Day 091이 이미 소스로 확인했습니다. 오늘의 386줄짜리 `agent.py`는 Day 091과 같은 코디네이터→`SequentialAgent` 구조를 7단계(리서치→시장분석→재무모델링→리스크평가→투자메모→리포트생성→인포그래픽생성)로 반복합니다. 오늘 새로 보는 것은 구조 자체가 아니라, ① 파이프라인 3개 도구 중 키 없이도 끝까지 도는 유일한 도구(matplotlib 로컬 차트), ② docstring이 광고하지만 실제로는 안 쓰이는 `BuiltInCodeExecutor` 죽은 임포트, ③ 6·7단계가 5단계의 출력만 각자 독립적으로 읽고 서로의 결과는 읽지 않는다는 것입니다(Step 2, Step 4).
 
-`tools.py`(280줄)의 도구 3개도 서로 다른 성격입니다. `generate_financial_chart`는 matplotlib로 로컬에서 차트를 그리고 `tool_context.save_artifact`로 저장할 뿐이라 키 없이도 끝까지 실행됩니다(Step 4, 직접 확인) — 반면 `generate_html_report`·`generate_infographic`은 ADK가 관리하는 모델 호출과는 별개로 함수 안에서 `google.genai`의 `Client()`를 직접 새로 만들어 `client.aio.models.generate_content()`를 호출합니다(`tools.py:161-165`, `tools.py:237-244`) — Day 091의 `generate_battle_card_html`·`generate_comparison_chart`(바로 전날, 같은 텍스트·이미지 생성 구조)와 같은 패턴입니다. 이 저장소에서 `google.genai.Client()`를 직접 만드는 날은 이 둘 말고도 여럿입니다 — Day 062·065·067·082·091이 모두 같은 방식을 씁니다(전체 검색으로 확인).
+`tools.py`(286줄)의 도구 3개도 서로 다른 성격입니다. `generate_financial_chart`는 matplotlib로 로컬에서 차트를 그리고 `tool_context.save_artifact`로 저장할 뿐이라 키 없이도 끝까지 실행됩니다(Step 4, 직접 확인) — 반면 `generate_html_report`·`generate_infographic`은 ADK가 관리하는 모델 호출과는 별개로 함수 안에서 `google.genai`의 `Client()`를 직접 새로 만들어 `client.aio.models.generate_content()`를 호출합니다(`tools.py:167-171`, `tools.py:243-250`) — Day 091의 `generate_battle_card_html`·`generate_comparison_chart`(바로 전날, 같은 텍스트·이미지 생성 구조)와 같은 패턴입니다. 이 저장소에서 `google.genai.Client()`를 직접 만드는 날은 이 둘 말고도 여럿입니다 — Day 062·065·067·082·091이 모두 같은 방식을 씁니다(전체 검색으로 확인).
 
-다만 3~5단계가 쓰는 `gemini-3-pro-preview`(`agent.py:103,156,198`)와 인포그래픽 도구의 `gemini-3-pro-image-preview`(`tools.py:239`)는 **이미 서비스가 종료됐습니다** — Google 공식 "Model deprecations" 문서(https://ai.google.dev/gemini-api/docs/deprecations, 2026-09-29 확인)에 `gemini-3-pro-preview`는 2026-03-09 종료(대체 `gemini-3.1-pro-preview`), `gemini-3-pro-image-preview`는 2026-06-25 종료(대체 `gemini-3-pro-image`)로 명시되어 있고, 1·2·6·7단계의 `gemini-3-flash-preview`만 종료일 미발표입니다(같은 문서 — Day 082 README가 같은 표를 먼저 확인했습니다). 즉 실제 키를 넣어도 3단계(`FinancialModelingAgent`)에서 막힙니다. 아래는 완성 아키텍처입니다.
+다만 3~5단계가 쓰는 `gemini-3-pro-preview`(`agent.py:103,156,198`)와 인포그래픽 도구의 `gemini-3-pro-image-preview`(`tools.py:245`)는 **이미 서비스가 종료됐습니다** — Google 공식 "Model deprecations" 문서(https://ai.google.dev/gemini-api/docs/deprecations, 2026-09-29 확인)에 `gemini-3-pro-preview`는 2026-03-09 종료(대체 `gemini-3.1-pro-preview`), `gemini-3-pro-image-preview`는 2026-06-25 종료(대체 `gemini-3-pro-image`)로 명시되어 있고, 1·2·6·7단계의 `gemini-3-flash-preview`만 종료일 미발표입니다(같은 문서 — Day 082 README가 같은 표를 먼저 확인했습니다). 즉 실제 키를 넣어도 3단계(`FinancialModelingAgent`)에서 막힙니다. 아래는 완성 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -30,7 +30,7 @@ Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨에서 google-adk를 쓰
 | 코디네이터 에이전트 (`root_agent`, `LlmAgent`) | 사용자 입력을 보고 파이프라인으로 전환할지 직접 답할지 결정 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/agent.py:348-383` |
 | 파이프라인 (`due_diligence_pipeline`, `SequentialAgent`) | 서브 에이전트 7개를 선언 순서대로 끝까지 실행(Day 022 확인 그대로) | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/agent.py:329-341` |
 | 파이프라인 서브 에이전트 7개 | 리서치→시장분석→재무모델링→리스크평가→투자메모→리포트생성→인포그래픽생성, `output_key`로 상태를 이어받음 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/agent.py:23-322` |
-| 재무 차트 도구 (`generate_financial_chart`) | matplotlib로 Bear/Base/Bull 차트를 로컬에서 그리고 `save_artifact` — 키 없이도 끝까지 동작 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:20-118` |
+| 재무 차트 도구 (`generate_financial_chart`) | matplotlib로 Bear/Base/Bull 차트를 로컬에서 그리고 `save_artifact` — 키 없이도 끝까지 동작 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:20-124` |
 | ADK 우회 도구 (`generate_html_report`, `generate_infographic`) | ADK 모델 흐름을 쓰지 않고 함수 안에서 직접 `Client()`를 만들어 Gemini를 호출 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:127-209`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:212-286` |
 | Google 검색 (`google_search`, ADK 내장 도구) | 1·2단계 에이전트가 기업·시장 정보를 실제로 검색(Day 088의 죽은 임포트와 달리 여기선 실사용) | 코드 없음 (google-adk 내장) |
 | Gemini API | 8개 에이전트의 추론 + 우회 도구 2개의 직접 호출까지 두 경로로 도달하는 동일 서비스 | 코드 없음 (외부 서비스) |
@@ -333,7 +333,7 @@ stopped cleanly: Stop
 
 **목적.** 파이프라인 3·6·7단계가 쓰는 도구 셋의 실제 동작을 가짜 `ToolContext`로 직접 실행해, 무엇이 키 없이 되고 무엇이 안 되는지 정확한 경계를 확인합니다.
 
-**할 일.** `generate_financial_chart`는 matplotlib로 그린 PNG를 `tool_context.save_artifact`로 저장할 뿐, 네트워크를 전혀 쓰지 않습니다.
+**할 일.** `generate_financial_chart`는 matplotlib로 그린 PNG를 `tool_context.save_artifact`로 저장할 뿐, 네트워크를 전혀 쓰지 않습니다. (원본이 커밋 `41515f78`에서 투영 연도를 2025로 못박던 것을 `datetime.now().year`부터 시작하게 고치고, 실패해도 `finally`에서 matplotlib 그림을 닫도록 했습니다.)
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:1-17`
 
@@ -372,7 +372,7 @@ OUTPUTS_DIR.mkdir(exist_ok=True)
         )
 ```
 
-`generate_infographic`(`tools.py:236-244`)도 같은 모양으로 `Client()`를 새로 만들고, `response_modalities=["TEXT", "IMAGE"]`를 줘 `gemini-3-pro-image-preview`로 이미지까지 받습니다. 두 함수 모두 `except Exception`으로 감싸 실패를 `{"status": "error", ...}` dict로 돌려주므로, 이 호출이 실패해도 파이프라인 전체가 죽지는 않습니다.
+`generate_infographic`(`tools.py:242-250`)도 같은 모양으로 `Client()`를 새로 만들고, `response_modalities=["TEXT", "IMAGE"]`를 줘 `gemini-3-pro-image-preview`로 이미지까지 받습니다. 두 함수 모두 `except Exception`으로 감싸 실패를 `{"status": "error", ...}` dict로 돌려주므로, 이 호출이 실패해도 파이프라인 전체가 죽지는 않습니다.
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -609,13 +609,13 @@ ADK가 관리하는 모델 호출은 코디네이터 1 + (1·2·4·5단계 각 1
 | `tools.py`를 임포트만 했는데 앱 폴더에 `outputs/`가 생김 | `OUTPUTS_DIR.mkdir(exist_ok=True)`(`tools.py:17`)가 함수 안이 아니라 모듈 최상위에 있어 임포트 시점에 실행됨 | 리포 코드를 직접 만지며 확인할 땐 저장소 밖 사본에서 임포트한다 |
 | `/run`에 메시지를 보내면 `Internal Server Error`뿐, 원인은 응답 본문에 없음 | 키가 없으면 `google-genai`의 `Client` 생성자가 `ValueError`를 던지고 ADK가 HTTP 500으로만 반환한다(Day 014·088과 같은 지점) | `GOOGLE_API_KEY`를 셸 환경변수로 설정하고 서버 재시작. 원인은 서버 터미널 로그에서 확인 |
 | Windows PowerShell에서 이 문서의 `curl` 명령이 매개변수 오류를 낸다 | PowerShell이 `curl`을 `Invoke-WebRequest`의 별칭으로 미리 정의해 둔다(Day 014·088에서 이미 확인) | `curl.exe`처럼 확장자를 붙여 호출 |
-| 실제 키를 넣어도 3단계(`FinancialModelingAgent`)에서 모델을 찾지 못한다는 오류로 멈춘다 | `agent.py:103,156,198`의 `gemini-3-pro-preview`가 2026-03-09에 이미 서비스 종료됨(Google 공식 문서 확인) | `gemini-3.1-pro-preview`로 바꿔야 한다 — 마찬가지로 `tools.py:239`의 `gemini-3-pro-image-preview`(2026-06-25 종료)도 `gemini-3-pro-image`로 바꿔야 인포그래픽까지 간다 |
+| 실제 키를 넣어도 3단계(`FinancialModelingAgent`)에서 모델을 찾지 못한다는 오류로 멈춘다 | `agent.py:103,156,198`의 `gemini-3-pro-preview`가 2026-03-09에 이미 서비스 종료됨(Google 공식 문서 확인) | `gemini-3.1-pro-preview`로 바꿔야 한다 — 마찬가지로 `tools.py:245`의 `gemini-3-pro-image-preview`(2026-06-25 종료)도 `gemini-3-pro-image`로 바꿔야 인포그래픽까지 간다 |
 
 ## 더 해보기
 
-- `generate_html_report`·`generate_infographic`의 `Client()` 호출부(`tools.py:161`, `tools.py:237`)를 `Client(api_key=...)`로 바꿔 명시적으로 키를 넘기도록 고쳐보고, ADK 자신의 모델 라우팅을 거치는 나머지 6개 에이전트와 실패 지점이 달라지는지 비교해보기
+- `generate_html_report`·`generate_infographic`의 `Client()` 호출부(`tools.py:167`, `tools.py:243`)를 `Client(api_key=...)`로 바꿔 명시적으로 키를 넘기도록 고쳐보고, ADK 자신의 모델 라우팅을 거치는 나머지 6개 에이전트와 실패 지점이 달라지는지 비교해보기
 - `BuiltInCodeExecutor`를 `financial_modeling_agent`에 실제로 `code_executor=`로 연결해보고, `generate_financial_chart` 함수 도구 없이도 같은 차트 계산이 재현되는지 Day 022의 방식으로 확인해보기
-- 실제 `GOOGLE_API_KEY`를 발급받아(단, 3~5단계 모델은 이미 종료됐으므로 `agent.py:103,156,198`을 `gemini-3.1-pro-preview`로, `tools.py:239`를 `gemini-3-pro-image`로 먼저 바꿔야 3단계를 넘어간다) `adk web`으로 전체 7단계를 완주시켜보고, 6단계(`ReportGeneratorAgent`)가 정말 5단계의 `investor_memo`만 읽고 7단계의 결과는 읽지 않는지 이벤트 로그로 확인해보기
+- 실제 `GOOGLE_API_KEY`를 발급받아(단, 3~5단계 모델은 이미 종료됐으므로 `agent.py:103,156,198`을 `gemini-3.1-pro-preview`로, `tools.py:245`를 `gemini-3-pro-image`로 먼저 바꿔야 3단계를 넘어간다) `adk web`으로 전체 7단계를 완주시켜보고, 6단계(`ReportGeneratorAgent`)가 정말 5단계의 `investor_memo`만 읽고 7단계의 결과는 읽지 않는지 이벤트 로그로 확인해보기
 
 ## 다음 날 예고
 
