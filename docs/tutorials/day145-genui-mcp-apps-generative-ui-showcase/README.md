@@ -35,7 +35,7 @@
 | 채팅 페이지 (`page.tsx`) | `CopilotKitProvider`와 사이드바. 예시 문구 단추가 메시지를 넣고 에이전트를 돌림 | `generative_ui_agents/mcp-apps-generative-ui-showcase/src/app/page.tsx:160-188` |
 | 런타임 (`route.ts`) | 모델 고르기, 시스템 프롬프트, `MCPAppsMiddleware`, `/api/copilotkit` 엔드포인트 | `generative_ui_agents/mcp-apps-generative-ui-showcase/src/app/api/copilotkit/[[...slug]]/route.ts:18-93` |
 | MCP 서버 (`server.ts`) | 도구 열여섯, UI 자원 넷, `/mcp`(Streamable HTTP)와 `/health` | `generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/server.ts:98-1136` |
-| 항공권 데이터 (`flights.ts`) | 공항 15·항공사 6, 검색·좌석·예약을 난수로 짓고 `Map`에 담음 | `generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/flights.ts:176-667` |
+| 항공권 데이터 (`flights.ts`) | 공항 15·항공사 6, 검색·좌석·예약을 난수로 짓고 `Map`에 담음 | `generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/flights.ts:176-677` |
 | 앱 HTML (`flights-app.html` 외 셋) | 마법사 화면과 `postMessage` 통신 모듈. Vite 단일 파일로 묶여 `apps/dist/`에서 서빙됨 | `generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/apps/flights-app.html:1096-1786` |
 | 호스트 렌더러 (`MCPAppsActivityRenderer`) | 자원을 받아 이중 iframe에 넣고 JSON-RPC를 중개. 앱 저장소 밖(`@copilotkit/react-core` 1.59.2) | 소스로 확인(소스맵) |
 | 미들웨어 (`MCPAppsMiddleware`) | UI 도구만 골라 모델에 주고, 모델이 부른 도구를 대신 실행하고, iframe의 요청을 MCP 서버로 전달. 앱 저장소 밖(`@ag-ui/mcp-apps-middleware` 0.0.3) | 소스로 확인(소스맵) |
@@ -137,7 +137,7 @@ runtime-1.59.2.tgz
  22339 total
 /…/page.tsx:343
 /…/server.ts:1136
-/…/flights.ts:667
+/…/flights.ts:677
 ```
 
 (앞 줄 경로는 줄여 적었습니다. `ls`는 환경에 따라 순서가 다를 수 있습니다.)
@@ -431,7 +431,7 @@ trading-app.html:1130
 
 ![예약 시퀀스](diagrams/extra-book.svg)
 
-서버 쪽에서는 `select-flight`가 검색을 찾아 `selectedFlightId`를 적고 좌석표를 만들고, `select-seats`는 그 항공편이 선택된 것인지와 좌석이 비었는지 보고 요금을 합치고, `book-flight`는 승객 수가 검색의 인원과도, 고른 좌석 수와도 같을 때만 예약을 만듭니다(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/flights.ts:467-483`·`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/flights.ts:542-586`·`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/flights.ts:601-670`). 칸반 앱은 값을 이스케이프 없이 `innerHTML`로 넣습니다. 모델이 정하는 `create-board` 인자는 `projectName`과 `template` 둘뿐이고(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/server.ts:775-781`), 그중 이스케이프 없이 들어가는 것은 보드 제목입니다(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/apps/kanban-app.html:1181`, 대입은 `generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/apps/kanban-app.html:1255`). 카드 제목·설명은 서버 템플릿(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/kanban.ts:265-273`)이나 보드 화면에서 사람이 넣은 `add-card`·`update-card` 인자에서 오고 같은 방식으로 들어갑니다(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/apps/kanban-app.html:1216-1218`). 앱 코드가 정제하지 않으니 가두는 일은 iframe이 맡는데, 그 iframe은 Step 5에서 본 대로 호스트와 같은 출처라 가두지 못합니다. 거기서 도는 스크립트는 채팅 페이지에도 닿습니다. 이 쇼케이스에서는 HTML을 같은 저장소의 서버가 주므로 당장의 위험은 작지만, 다른 서버의 앱을 붙이는 순간 위험은 그 서버를 믿느냐에 달린 것이 됩니다.
+서버 쪽에서는 `select-flight`가 검색을 찾아 `selectedFlightId`를 적고(다른 항공편으로 바꾸면 이미 고른 좌석을 지우고) 좌석표를 만들고, `select-seats`는 그 항공편이 선택된 것인지, 좌석 수가 승객 수와 같은지, 같은 좌석이 겹치지 않는지, 좌석이 비었는지 보고 요금을 합치고(통과하면 고른 목록을 복사해 저장하고), `book-flight`는 승객 수가 검색의 인원과도, 고른 좌석 수와도 같을 때만 예약을 만듭니다(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/flights.ts:467-486`·`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/flights.ts:545-596`·`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/flights.ts:601-670`). 칸반 앱은 값을 이스케이프 없이 `innerHTML`로 넣습니다. 모델이 정하는 `create-board` 인자는 `projectName`과 `template` 둘뿐이고(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/server.ts:775-781`), 그중 이스케이프 없이 들어가는 것은 보드 제목입니다(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/apps/kanban-app.html:1181`, 대입은 `generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/apps/kanban-app.html:1255`). 카드 제목·설명은 서버 템플릿(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/src/kanban.ts:265-273`)이나 보드 화면에서 사람이 넣은 `add-card`·`update-card` 인자에서 오고 같은 방식으로 들어갑니다(`generative_ui_agents/mcp-apps-generative-ui-showcase/mcp-server/apps/kanban-app.html:1216-1218`). 앱 코드가 정제하지 않으니 가두는 일은 iframe이 맡는데, 그 iframe은 Step 5에서 본 대로 호스트와 같은 출처라 가두지 못합니다. 거기서 도는 스크립트는 채팅 페이지에도 닿습니다. 이 쇼케이스에서는 HTML을 같은 저장소의 서버가 주므로 당장의 위험은 작지만, 다른 서버의 앱을 붙이는 순간 위험은 그 서버를 믿느냐에 달린 것이 됩니다.
 
 **확인.** 앱이 부르는 도구 이름과 통신 모듈의 검사를 찾아봅니다.
 
@@ -681,4 +681,4 @@ node launch.mjs web app-copy
 
 ## 다음 날 예고
 
-[Day 146 · 🛠️ AI MCP App Builder](../day146-genui-mcp-app-builder/README.md) — 오늘은 서버가 미리 만든 HTML 네 장을 띄웠다면 내일은 **에이전트가 MCP 앱 자체를 지어 냅니다.** 원본 `generative_ui_agents/ai-mcp-app-builder`는 pnpm 모노레포이고, 락 파일과 이미지를 뺀 추적 파일 135개의 `wc -l` 합계가 21,782줄입니다. 그중 51개(13,388줄)는 `apps/mcp-use-server/.agent/`의 스킬 문서이고, 코드는 `.ts`·`.tsx`·`.js`·`.jsx`가 7,122줄입니다. 중심은 `apps/web/app/api/mastra-agent/route.ts`(920줄)의 Mastra 에이전트와 `apps/web/app/api/workspace/` 아래 라우트 일곱(`download`·`edit-file`·`exec`·`info`·`provision`·`read-file`·`write-file`), 그리고 `apps/web/app/components/McpAppPreview.tsx`(204줄)의 미리보기입니다. 이 미리보기도 `sandbox="allow-scripts allow-same-origin"`인 iframe입니다(199행). 에이전트가 지은 MCP 서버는 E2B 클라우드 샌드박스(`E2B_API_KEY`)에서 돌아가며 이 문서의 규칙대로 소스로만 읽습니다. 모델은 `OPENAI_MODEL`이 없으면 `gpt-5.5`입니다(`generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/mastra-agent/route.ts:783`).
+[Day 146 · 🛠️ AI MCP App Builder](../day146-genui-mcp-app-builder/README.md) — 오늘은 서버가 미리 만든 HTML 네 장을 띄웠다면 내일은 **에이전트가 MCP 앱 자체를 지어 냅니다.** 원본 `generative_ui_agents/ai-mcp-app-builder`는 pnpm 모노레포이고, 락 파일과 이미지를 뺀 추적 파일 137개의 `wc -l` 합계가 21,972줄입니다. 그중 51개(13,388줄)는 `apps/mcp-use-server/.agent/`의 스킬 문서이고, 코드는 `.ts`·`.tsx`·`.js`·`.jsx`가 7,117줄입니다. 중심은 `apps/web/app/api/mastra-agent/route.ts`(920줄)의 Mastra 에이전트와 `apps/web/app/api/workspace/` 아래 라우트 일곱(`download`·`edit-file`·`exec`·`info`·`provision`·`read-file`·`write-file`), 그리고 `apps/web/app/components/McpAppPreview.tsx`(204줄)의 미리보기입니다. 이 미리보기도 `sandbox="allow-scripts allow-same-origin"`인 iframe입니다(199행). 에이전트가 지은 MCP 서버는 E2B 클라우드 샌드박스(`E2B_API_KEY`)에서 돌아가며 이 문서의 규칙대로 소스로만 읽습니다. 모델은 `OPENAI_MODEL`이 없으면 `gpt-5.5`입니다(`generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/mastra-agent/route.ts:783`).
