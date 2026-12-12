@@ -122,7 +122,7 @@ def fetch_github_trending(limit: int = 5) -> List[Dict[str, Any]]:
             signals.append(signal)
 ```
 
-`arxiv.py`·`hackernews.py`·`huggingface.py`도 같은 모양으로 `httpx.get` 한 번씩입니다. `medium.py`만 다른 세 소스와 달리 `feedparser.parse()`를 소스 하나당 한 번이 아니라 `FEEDS` 목록의 피드 4개(`advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:16-21`)마다 한 번씩, 총 4번 호출합니다(`advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:33-35`). 다섯 파일 모두 응답을 표준 스키마 dict로 옮겨 담을 뿐 판단이나 언어 이해가 없습니다. 다섯 API 모두 인증이 필요 없습니다(소스로 확인 — 헤더에 토큰을 넣는 코드가 없습니다). 이 문서는 외부 API를 호출하지 않고 소스만으로 확인했습니다.
+`arxiv.py`·`hackernews.py`·`huggingface.py`도 같은 모양으로 `httpx.get` 한 번씩입니다. `medium.py`만 다른 세 소스와 달리 소스 하나당 한 번이 아니라 `FEEDS` 목록의 피드 4개(`advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:16-21`)마다 한 번씩, 총 4번 가져옵니다. 원래는 `feedparser.parse(feed_url)`이 직접 내려받았지만, 원본이 커밋 `29d685bc`·`8b061781`에서 `httpx.get(feed_url, timeout=15.0, follow_redirects=True, ...)`로 먼저 시간 제한을 둔 채 내려받고 `raise_for_status()` 뒤 `feedparser.parse(io.BytesIO(response.content), response_headers=...)`로 바이트를 넘기도록 바꿨습니다(`advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:36-47`). 또 `4d5dfab8`이 `link`가 없는 항목은 건너뛰고 `id`·`title`이 비면 `link`·`"Untitled"`로 채우게(`medium.py`와 `arxiv.py`의 빈 텍스트 처리) 해서 불완전한 항목 하나가 나머지 결과를 날리지 않습니다. 다섯 파일 모두 응답을 표준 스키마 dict로 옮겨 담을 뿐 판단이나 언어 이해가 없습니다. 다섯 API 모두 인증이 필요 없습니다(소스로 확인 — 헤더에 토큰을 넣는 코드가 없습니다). 이 문서는 외부 API를 호출하지 않고 소스만으로 확인했습니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
@@ -531,7 +531,7 @@ uv run --no-project streamlit run streamlit_app.py
 
 ![수집 1/3 — GitHub·ArXiv](diagrams/extra-collect-1.svg)
 
-이어서 HackerNews와 Medium입니다. Medium은 소스 하나인데도 `FEEDS` 목록의 피드 4개를 각각 `feedparser.parse()`로 부릅니다(위 Step 2에서 다룬 그대로입니다).
+이어서 HackerNews와 Medium입니다. Medium은 소스 하나인데도 `FEEDS` 목록의 피드 4개를 각각 `httpx.get`으로 내려받아 `feedparser.parse()`에 바이트로 넘깁니다(위 Step 2에서 다룬 그대로입니다).
 
 ![수집 2/3 — HackerNews·Medium](diagrams/extra-collect-2.svg)
 
