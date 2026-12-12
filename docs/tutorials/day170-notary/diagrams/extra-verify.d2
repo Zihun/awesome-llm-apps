@@ -1,0 +1,15 @@
+...@../../_tools/theme
+direction: down
+
+q1: "인용이 이 명령의\n출력 기록에 있나" { class: ours }
+q2: "값이 인용 숫자의\n정직한 반올림인가" { class: ours }
+q3: "명령에 이름 나온 파일이\n기록 뒤에 바뀌었나" { class: ours }
+ok: "ok" { class: ours-new }
+bad: "BAD" { class: ours-todo }
+
+q1 -> q2: "예"
+q2 -> q3: "예"
+q3 -> ok: "아니오"
+q1 -> bad: "아니오: 없거나 다른 명령"
+q2 -> bad: "아니오"
+q3 -> bad: "예: 만료"

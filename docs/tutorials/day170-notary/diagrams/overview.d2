@@ -1,0 +1,26 @@
+...@../../_tools/theme
+direction: right
+
+agent: "에이전트\n(손으로 대신)" { class: ext }
+log: "출력 기록" { class: store }
+
+files: "읽고 쓰는 파일" {
+  class: group
+  grid-columns: 1
+  skill: "스킬 (SKILL.md)" { class: file }
+  reply: "답 초안" { class: file }
+  turn: "영수증 (turn.json)" { class: file }
+  evidence: "근거 파일" { class: file }
+}
+
+tool: "notary.py" {
+  class: group
+  grid-columns: 1
+  cli: "check · run" { class: ours }
+  hooks: "hook-log · hook-stop" { class: ours }
+}
+
+agent -> files: "읽기 · 쓰기"
+agent -> tool: "run · check"
+tool -> files: "대조"
+tool -> log: "기록"

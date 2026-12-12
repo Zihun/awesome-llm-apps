@@ -1,0 +1,18 @@
+...@../../_tools/theme
+shape: sequence_diagram
+
+stop: "Stop 훅 (hook-stop)" { class: ours }
+agent: "에이전트" { class: ext }
+cli: "notary.py (check · run)" { class: ours }
+log: "출력 기록 (log.jsonl)" { class: store }
+
+agent -> cli: "run -- python eval_test.py preds.csv"
+cli -> log: "출력과 시각 한 줄 추가"
+cli -> agent: "출력 그대로"
+agent -> agent: "영수증 쓰기 (turn.json)"
+agent -> cli: "check --message reply.md"
+cli -> log: "인용 · 명령 · 파일 시각 대조"
+cli -> agent: "ok · BAD 줄과 종료 코드"
+agent -> stop: "마지막 답 (표준입력 JSON)"
+stop -> stop: "같은 검사 (강한 숫자만)"
+stop -> agent: "block과 이유 (한 번만)"
