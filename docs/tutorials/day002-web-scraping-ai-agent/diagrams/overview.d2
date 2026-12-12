@@ -7,7 +7,7 @@ app: ai_scrapper.py {
   ui: 1. Streamlit UI (제목·키·모델 입력) { class: ours }
   graph: 2. 스크래핑 그래프 (SmartScraperGraph) { class: ours }
 }
-openai: OpenAI API (gpt-4o / gpt-5) { class: ext }
+openai: OpenAI API (gpt-6.2-sol / gpt-4o) { class: ext }
 site: 대상 웹사이트 { class: ext }
 
 user -> app.ui: URL + 추출 프롬프트

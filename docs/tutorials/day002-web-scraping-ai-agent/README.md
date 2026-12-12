@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-이번 튜토리얼에서는 CSS 셀렉터나 XPath를 한 줄도 쓰지 않고, 자연어 프롬프트만으로 웹페이지에서 원하는 데이터를 뽑아내는 스크래핑 에이전트를 만듭니다. 핵심은 오픈소스 라이브러리 ScrapeGraphAI가 제공하는 `SmartScraperGraph` 객체 하나뿐입니다. "상품명과 가격을 추출해줘"처럼 원하는 것을 문장으로 주면, 이 객체가 내부적으로 (1) Playwright로 헤드리스 브라우저를 띄워 대상 페이지를 실제로 로드하고, (2) 받아온 HTML을 텍스트로 정리해 프롬프트와 함께 LLM(OpenAI GPT-4o 또는 GPT-5)에 보내고, (3) 그 응답을 구조화된 결과로 돌려주는 3단계 파이프라인을 그래프 형태로 실행합니다. Day 1의 에이전트가 "질문 → 필요하면 도구 호출 → 답변"을 스스로 오가는 되묻기 루프였다면, 이 앱은 정해진 순서대로만 흐르는 단방향 파이프라인이라는 점에서 대비되는 두 번째 패턴입니다. 이 폴더에는 실행 방식이 다른 진입점이 세 개 있습니다 — OpenAI 키로 클라우드 모델을 쓰는 `ai_scrapper.py`, 로컬에 설치한 Ollama의 Llama 3.2로 완전히 무료로 돌리는 `local_ai_scrapper.py`, 그리고 같은 파이프라인을 구글의 최신 Gemini 3.6 Flash로 돌리는 `gemini_ai_scrapper.py`입니다. 이 문서는 앱 자체 README가 기본으로 안내하는 `ai_scrapper.py`를 Step 1~5로 따라가고, Gemini 버전은 그 뒤 "[변형: Gemini 3.6 Flash로 돌리기](#변형-gemini-36-flash로-돌리기)" 절에서 통째로 다룹니다. 로컬 버전은 "더 해보기"에서 짧게 언급합니다. 완성하면 브라우저에 URL과 추출 프롬프트를 입력해 즉시 결과를 받는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
+이번 튜토리얼에서는 CSS 셀렉터나 XPath를 한 줄도 쓰지 않고, 자연어 프롬프트만으로 웹페이지에서 원하는 데이터를 뽑아내는 스크래핑 에이전트를 만듭니다. 핵심은 오픈소스 라이브러리 ScrapeGraphAI가 제공하는 `SmartScraperGraph` 객체 하나뿐입니다. "상품명과 가격을 추출해줘"처럼 원하는 것을 문장으로 주면, 이 객체가 내부적으로 (1) Playwright로 헤드리스 브라우저를 띄워 대상 페이지를 실제로 로드하고, (2) 받아온 HTML을 텍스트로 정리해 프롬프트와 함께 LLM(OpenAI gpt-6.2-sol 또는 GPT-4o)에 보내고, (3) 그 응답을 구조화된 결과로 돌려주는 3단계 파이프라인을 그래프 형태로 실행합니다. Day 1의 에이전트가 "질문 → 필요하면 도구 호출 → 답변"을 스스로 오가는 되묻기 루프였다면, 이 앱은 정해진 순서대로만 흐르는 단방향 파이프라인이라는 점에서 대비되는 두 번째 패턴입니다. 이 폴더에는 실행 방식이 다른 진입점이 세 개 있습니다 — OpenAI 키로 클라우드 모델을 쓰는 `ai_scrapper.py`, 로컬에 설치한 Ollama의 Llama 3.2로 완전히 무료로 돌리는 `local_ai_scrapper.py`, 그리고 같은 파이프라인을 구글의 최신 Gemini 3.6 Flash로 돌리는 `gemini_ai_scrapper.py`입니다. 이 문서는 앱 자체 README가 기본으로 안내하는 `ai_scrapper.py`를 Step 1~5로 따라가고, Gemini 버전은 그 뒤 "[변형: Gemini 3.6 Flash로 돌리기](#변형-gemini-36-flash로-돌리기)" 절에서 통째로 다룹니다. 로컬 버전은 "더 해보기"에서 짧게 언급합니다. 완성하면 브라우저에 URL과 추출 프롬프트를 입력해 즉시 결과를 받는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -12,7 +12,7 @@
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| OpenAI API 키 | `ai_scrapper.py`가 스크래핑 결과 추출에 쓰는 gpt-4o/gpt-5 모델 호출 인증. Day 1과 달리 환경변수가 아니라 앱 실행 후 화면의 입력창에 직접 붙여넣는다 | https://platform.openai.com/ 가입 후 발급 |
+| OpenAI API 키 | `ai_scrapper.py`가 스크래핑 결과 추출에 쓰는 gpt-6.2-sol/gpt-4o 모델 호출 인증. Day 1과 달리 환경변수가 아니라 앱 실행 후 화면의 입력창에 직접 붙여넣는다 | https://platform.openai.com/ 가입 후 발급 |
 | Playwright 브라우저 바이너리 | ScrapeGraphAI가 페이지를 실제로 렌더링할 헤드리스 Chromium. pip 패키지 설치와 별도로 받아야 한다(Step 1) | `playwright install chromium` |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | (선택) Gemini API 키 | `gemini_ai_scrapper.py`가 `gemini-3.6-flash` 호출에 쓰는 인증. OpenAI 키와 마찬가지로 앱 화면 입력창에 붙여넣거나, `GEMINI_API_KEY` 환경변수로 미리 넣어두면 입력창에 자동으로 채워진다 | https://aistudio.google.com/apikey 에서 발급 |
@@ -23,10 +23,10 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 브라우저에서 OpenAI 키·모델·URL·추출 프롬프트 입력 | 코드 없음 (브라우저) |
-| Streamlit UI | 입력을 받고 SmartScraperGraph를 실행해 결과를 표시 | `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:17-45` |
+| Streamlit UI | 입력을 받고 SmartScraperGraph를 실행해 결과를 표시 | `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:59-83` |
 | 스크래핑 그래프 (SmartScraperGraph) | 페이지 로드 → 텍스트 정리 → LLM 추출까지 파이프라인 실행 | `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:86-121` |
 | 대상 웹사이트 | 실제로 스크래핑할 페이지 | 코드 없음 (외부 사이트) |
-| OpenAI API (gpt-4o / gpt-5) | 페이지 텍스트에서 프롬프트에 맞는 정보를 구조화해 추출 | 코드 없음 (외부 서비스). 모델 선택은 `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:24-28` |
+| OpenAI API (gpt-6.2-sol / gpt-4o) | 페이지 텍스트에서 프롬프트에 맞는 정보를 구조화해 추출 | 코드 없음 (외부 서비스). 모델 선택은 `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:66-72` |
 
 ## 단계별 진행
 
@@ -45,7 +45,7 @@ uv run --no-project playwright install chromium
 
 (pip을 쓴다면 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && playwright install chromium`.)
 
-세 번째 명령이 필요한 이유를 미리 짚습니다. `requirements.txt`가 설치하는 `playwright` 패키지는 브라우저를 제어하는 **파이썬 바인딩**일 뿐, 실제로 페이지를 띄울 Chromium 실행 파일은 들어있지 않습니다. 이 실행 파일은 `playwright install`로 따로 받아야 합니다. 원래 앱 자체 `README.md`에는 이 단계가 빠져 있어 건너뛰기 십상이었고(그때 만나는 에러는 "문제 해결"에 실제로 재현해 정리해 두었습니다), 이 튜토리얼을 쓰면서 앱 README의 설치 단계에도 `playwright install chromium`을 추가했습니다. 참고로 `requirements.txt`는 `streamlit`, `scrapegraphai`, `playwright`, 그리고 Gemini 버전을 위해 추가한 `langchain-google-genai` 네 줄뿐이고 버전 고정이 없어서, 이 문서를 작성하며 설치했을 때는 **scrapegraphai 2.2.4**, **playwright 1.62.0**, **streamlit 1.63.0**이 받아졌습니다(직접 확인). 이 네 줄만으로 나머지 import는 모두 성공했으므로, Day 1과 달리 이 앱은 `requirements.txt`에 없는 패키지를 추가로 설치할 필요는 없습니다.
+세 번째 명령이 필요한 이유를 미리 짚습니다. `requirements.txt`가 설치하는 `playwright` 패키지는 브라우저를 제어하는 **파이썬 바인딩**일 뿐, 실제로 페이지를 띄울 Chromium 실행 파일은 들어있지 않습니다. 이 실행 파일은 `playwright install`로 따로 받아야 합니다. 원래 앱 자체 `README.md`에는 이 단계가 빠져 있어 건너뛰기 십상이었고(그때 만나는 에러는 "문제 해결"에 실제로 재현해 정리해 두었습니다), 이 튜토리얼을 쓰면서 앱 README의 설치 단계에도 `playwright install chromium`을 추가했습니다. 참고로 `requirements.txt`는 `streamlit`, `scrapegraphai`, `playwright`, OpenAI 모델 객체를 만드는 `langchain-openai`, Gemini 버전을 위해 추가한 `langchain-google-genai`, 그리고 `langchain-community<0.4.2`(scrapegraphai가 가져오는 `ChatOllama`가 0.4.2에서 빠졌기 때문에 원본이 상한을 둔 핀) 여섯 줄이고, 앞의 세 패키지에는 버전 고정이 없어서 이 문서를 작성하며 설치했을 때는 **scrapegraphai 2.2.4**, **playwright 1.62.0**, **streamlit 1.63.0**이 받아졌습니다(직접 확인. 이 설치는 `langchain-openai`와 `langchain-community` 줄이 추가되기 전의 `requirements.txt`로 한 것입니다). Day 1과 달리 이 앱은 `requirements.txt`에 없는 패키지를 추가로 설치할 필요는 없습니다.
 
 OpenAI 키는 이 단계에서 당장 쓰지 않습니다. 이 앱은 키를 환경변수가 아니라 Step 2에서 볼 Streamlit 입력창에 직접 붙여넣는 방식이라, 앱을 띄운 뒤에 입력해도 됩니다. 미리 https://platform.openai.com/ 에서 발급받아 두세요.
 
@@ -67,14 +67,15 @@ ok
 
 **할 일.**
 
-`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:5-6`
+`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:6-8`
 
 ```python
 import streamlit as st
+from langchain_openai import ChatOpenAI
 from scrapegraphai.graphs import SmartScraperGraph
 ```
 
-> 파일을 열어보면 이 두 줄 위아래에 `asyncio`·`sys` import와 `WindowsProactorEventLoopPolicy` 블록이 함께 들어있습니다(`ai_scrapper.py:2-14`). Windows에서만 필요한 코드이고 이유는 "[Windows에서 Playwright가 죽는 이유](#windows에서-playwright가-죽는-이유)"에서 다룹니다 — 지금은 넘어가도 됩니다.
+> 파일을 열어보면 이 세 줄 위아래에 `asyncio`·`os`·`sys` import와 `WindowsProactorEventLoopPolicy` 블록이 함께 들어있습니다(`ai_scrapper.py:2-16`). Windows에서만 필요한 코드이고 이유는 "[Windows에서 Playwright가 죽는 이유](#windows에서-playwright가-죽는-이유)"에서 다룹니다 — 지금은 넘어가도 됩니다.
 
 `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:60-64`
 
@@ -114,28 +115,67 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8501
 
 **할 일.**
 
-`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:23-41`
+`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:18-56`
+
+```python
+# gpt-5 shuts down on Dec 11, 2026. OpenAI recommends gpt-6.2-sol in its place.
+# Set OPENAI_MODEL to offer a different model as the first choice.
+DEFAULT_OPENAI_MODEL = "gpt-6.2-sol"
+OTHER_MODELS = ["gpt-4o"]
+
+# scrapegraphai splits each page into chunks of this many tokens. The gpt-6 models
+# get the 200,000-token budget scrapegraphai used for gpt-5: well under their
+# input limits (922,000 tokens for gpt-6.2-sol, a 1,050,000-token context window
+# for gpt-6.1-terra), and the same number of calls per page as before. gpt-4o keeps
+# scrapegraphai's own 128,000. Other models get 8,192, the same fallback
+# scrapegraphai uses for models it does not know.
+MODEL_TOKENS = {"gpt-6.2-sol": 200_000, "gpt-6.1-terra": 200_000, "gpt-4o": 128_000}
+FALLBACK_MODEL_TOKENS = 8_192
+
+
+def get_openai_model_id() -> str:
+    """Model id from OPENAI_MODEL, falling back to the default when unset or blank."""
+    return os.getenv("OPENAI_MODEL", "").strip() or DEFAULT_OPENAI_MODEL
+
+
+def get_model_options() -> list:
+    """The configured model first, then the other choices, without duplicates."""
+    first = get_openai_model_id()
+    return [first] + [model for model in OTHER_MODELS if model != first]
+
+
+def build_graph_config(api_key: str, model: str) -> dict:
+    """SmartScraperGraph config with a ready OpenAI chat model.
+
+    scrapegraphai 1.76 looks up a bare model name in its own token table, which has
+    no gpt-6 entries, and it forwards a `model_tokens` setting to the OpenAI API,
+    which rejects it. Passing the model as `model_instance` avoids both.
+    """
+    return {
+        "llm": {
+            "model_instance": ChatOpenAI(model=model, api_key=api_key),
+            "model_tokens": MODEL_TOKENS.get(model, FALLBACK_MODEL_TOKENS),
+        }
+    }
+```
+
+`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:66-79`
 
 ```python
 if openai_access_token:
     model = st.radio(
         "Select the model",
-        ["gpt-4o", "gpt-5"],
+        get_model_options(),
         index=0,
-    )    
-    graph_config = {
-        "llm": {
-            "api_key": openai_access_token,
-            "model": model,
-        },
-        # Without this ScrapeGraphAI drops its own logger to WARNING
-        # (scrapegraphai/graphs/abstract_graph.py:84-89). Every progress line it
-        # writes -- `--- Executing FetchNode ---`, `Content scraped`,
-        # `--- Executing GenerateAnswerNode ---` -- is an INFO record, so the
-        # console stays completely silent while the graph runs and there is no way
-        # to tell how far it got or whether it failed.
-        "verbose": True,
-    }
+    )
+    graph_config = build_graph_config(openai_access_token, model)
+    # Without this ScrapeGraphAI drops its own logger to WARNING
+    # (scrapegraphai/graphs/abstract_graph.py:84-89). Every progress line it
+    # writes -- `--- Executing FetchNode ---`, `Content scraped`,
+    # `--- Executing GenerateAnswerNode ---` -- is an INFO record, so the
+    # console stays completely silent while the graph runs and there is no way
+    # to tell how far it got or whether it failed.
+    graph_config["verbose"] = True
 ```
 
 `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:80-83`
@@ -147,29 +187,30 @@ if openai_access_token:
     user_prompt = st.text_input("What you want the AI agent to scrape from the website?")
 ```
 
-`graph_config`는 뒤에서 만들 `SmartScraperGraph`가 요구하는 형식 그대로입니다 — `llm` 키 아래에 `api_key`와 `model`을 중첩해 넣고, `verbose`처럼 그래프 전체에 걸리는 설정은 최상위에 둡니다. `st.radio`의 두 선택지는 코드에 하드코딩되어 있어 다른 모델(예: gpt-4o-mini)을 쓰려면 이 리스트 자체를 고쳐야 합니다.
+`graph_config`는 뒤에서 만들 `SmartScraperGraph`가 요구하는 형식 그대로입니다 — `llm` 키 아래에 모델 설정을 넣고, `verbose`처럼 그래프 전체에 걸리는 설정은 최상위에 둡니다. 원본이 이 파일을 `gpt-5`에서 `gpt-6.2-sol`로 옮기면서(`gpt-5`는 2026-12-11에 종료) 설정 방식도 바꿨습니다. 예전에는 `"api_key"`와 `"model"` 문자열을 넘겼지만, scrapegraphai가 모델 이름을 자체 토큰 표에서 찾는데 거기에 gpt-6 항목이 없고, `model_tokens` 설정을 OpenAI API로 그대로 전달해 거부당하기 때문에(코드 주석), 이제는 `build_graph_config()`가 `ChatOpenAI` 객체를 만들어 `model_instance`로 넘기고 `model_tokens`는 `MODEL_TOKENS` 표에서 따로 지정합니다. 표에 없는 모델은 8,192토큰으로 간주합니다.
+
+`st.radio`의 선택지는 `get_model_options()`가 만듭니다. 환경변수 `OPENAI_MODEL`이 있으면 그 값이, 없거나 공백이면 기본값 `gpt-6.2-sol`이 맨 앞에 오고 그 뒤에 `gpt-4o`가 붙습니다(중복은 제거). 그래서 다른 모델을 첫 선택지로 쓰는 데는 코드를 고칠 필요가 없습니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
-**확인.** 이 코드가 실제로 만드는 딕셔너리 구조를 그대로 재현해봅니다.
+**확인.** 모델 선택지와 토큰 한도가 정해지는 논리를 같은 값으로 재현해봅니다(`ChatOpenAI` 객체는 키가 필요하므로 제외했습니다).
 
 ```bash
 uv run --no-project python -c "
-openai_access_token = 'sk-...'
-model = 'gpt-4o'
-graph_config = {
-    'llm': {
-        'api_key': openai_access_token,
-        'model': model,
-    },
-    'verbose': True,
-}
-print(graph_config)
+import os
+os.environ.pop('OPENAI_MODEL', None)
+DEFAULT_OPENAI_MODEL = 'gpt-6.2-sol'
+OTHER_MODELS = ['gpt-4o']
+MODEL_TOKENS = {'gpt-6.2-sol': 200_000, 'gpt-6.1-terra': 200_000, 'gpt-4o': 128_000}
+first = os.getenv('OPENAI_MODEL', '').strip() or DEFAULT_OPENAI_MODEL
+print([first] + [m for m in OTHER_MODELS if m != first])
+print(MODEL_TOKENS.get(first, 8_192))
 "
 ```
 
 ```
-{'llm': {'api_key': 'sk-...', 'model': 'gpt-4o'}, 'verbose': True}
+['gpt-6.2-sol', 'gpt-4o']
+200000
 ```
 
 ### Step 4. SmartScraperGraph 생성
@@ -228,7 +269,7 @@ SmartScraperGraph Extract the page title
 
 `.run()`은 (1) Playwright로 `source` URL을 로드하고 (2) 받아온 HTML을 텍스트로 정리해 (3) `prompt`와 함께 설정된 LLM에 보내는 세 단계를 순서대로 실행하고, 최종 결과를 돌려줍니다. 이 코드에는 `try/except`가 없으므로 도중에 예외가 나면 Streamlit이 화면에 빨간 트레이스백을 그대로 보여줍니다.
 
-그 뒤 `ai_scrapper.py:59-83`에는 **답이 엉뚱할 때 쓸 진단 블록**이 붙어 있습니다. `.run()`이 성공하면 `smart_scraper_graph.final_state`에 노드별 중간값이 그대로 남으므로, 가져온 HTML 길이와 모델에게 실제로 넘어간 텍스트(`parsed_doc`)의 길이·청크 수, 그 텍스트 미리보기, `get_execution_info()`의 노드별 시간·토큰 표를 펼쳐 볼 수 있습니다. 파싱된 텍스트가 0자에 가까우면 모델이 아니라 **입력**이 잘못된 것입니다 — 본문을 JavaScript로 그리는 페이지이거나 에러 페이지를 받아온 경우입니다. 반대로 `.run()`이 예외로 끝나면 scrapegraphai가 `final_state`를 채우지 않으므로 이 패널은 뜨지 않고, 그때는 콘솔 진행 로그와 Streamlit 트레이스백으로 어디서 멈췄는지 봅니다(직접 확인: 잘못된 키로 돌려 콘솔 4줄 + 401 트레이스백까지 확인).
+그 뒤 `ai_scrapper.py:97-121`에는 **답이 엉뚱할 때 쓸 진단 블록**이 붙어 있습니다. `.run()`이 성공하면 `smart_scraper_graph.final_state`에 노드별 중간값이 그대로 남으므로, 가져온 HTML 길이와 모델에게 실제로 넘어간 텍스트(`parsed_doc`)의 길이·청크 수, 그 텍스트 미리보기, `get_execution_info()`의 노드별 시간·토큰 표를 펼쳐 볼 수 있습니다. 파싱된 텍스트가 0자에 가까우면 모델이 아니라 **입력**이 잘못된 것입니다 — 본문을 JavaScript로 그리는 페이지이거나 에러 페이지를 받아온 경우입니다. 반대로 `.run()`이 예외로 끝나면 scrapegraphai가 `final_state`를 채우지 않으므로 이 패널은 뜨지 않고, 그때는 콘솔 진행 로그와 Streamlit 트레이스백으로 어디서 멈췄는지 봅니다(직접 확인: 잘못된 키로 돌려 콘솔 4줄 + 401 트레이스백까지 확인).
 
 > **Windows 사용자는 여기서 (1)단계부터 막힙니다.** `streamlit run`이 바꿔놓은 asyncio 이벤트 루프 정책 때문에 Playwright가 드라이버 프로세스를 띄우지 못해 `NotImplementedError`가 납니다. 원인과 두 줄짜리 해법은 "[Windows에서 Playwright가 죽는 이유](#windows에서-playwright가-죽는-이유)"에 정리해 두었습니다 — 이 파일에도 그대로 적용됩니다.
 
@@ -265,7 +306,7 @@ Playwright로 `https://example.com`을 실제로 로드하는 데는 성공했�
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-사용자가 화면에 입력한 URL과 추출 프롬프트는 "Scrape" 버튼 클릭과 함께, 이미 만들어져 있던 `SmartScraperGraph` 객체의 `.run()` 호출로 이어집니다. 이 지점부터는 Day 1의 도구 호출 루프와 달리 되묻는 과정 없이 정해진 순서로만 흐릅니다. 먼저 ScrapeGraphAI는 Playwright로 헤드리스 Chromium을 띄워 `source` URL을 실제로 로드합니다 — 자바스크립트로 렌더링되는 페이지도 이 단계에서 처리됩니다. 로드된 HTML은 텍스트로 정리되어 사용자의 추출 프롬프트, 그리고 `graph_config`에 지정된 모델 이름과 함께 OpenAI API로 전송됩니다. LLM은 이 텍스트에서 프롬프트가 요구한 정보만 골라 구조화된 형태로 답하고, 이 결과가 그대로 `SmartScraperGraph.run()`의 반환값이 되어 `st.write()`를 통해 화면에 표시됩니다. Day 1의 에이전트가 "도구를 부를지 말지"를 LLM이 스스로 판단했다면, 이 파이프라인은 페이지를 가져오는 것도 LLM에 보내는 것도 모두 코드에 고정된 순서라는 점이 다릅니다.
+사용자가 화면에 입력한 URL과 추출 프롬프트는 "Scrape" 버튼 클릭과 함께, 이미 만들어져 있던 `SmartScraperGraph` 객체의 `.run()` 호출로 이어집니다. 이 지점부터는 Day 1의 도구 호출 루프와 달리 되묻는 과정 없이 정해진 순서로만 흐릅니다. 먼저 ScrapeGraphAI는 Playwright로 헤드리스 Chromium을 띄워 `source` URL을 실제로 로드합니다 — 자바스크립트로 렌더링되는 페이지도 이 단계에서 처리됩니다. 로드된 HTML은 텍스트로 정리되어 사용자의 추출 프롬프트, 그리고 `graph_config`에 담긴 모델(`ChatOpenAI` 객체)을 통해 OpenAI API로 전송됩니다. LLM은 이 텍스트에서 프롬프트가 요구한 정보만 골라 구조화된 형태로 답하고, 이 결과가 그대로 `SmartScraperGraph.run()`의 반환값이 되어 `st.write()`를 통해 화면에 표시됩니다. Day 1의 에이전트가 "도구를 부를지 말지"를 LLM이 스스로 판단했다면, 이 파이프라인은 페이지를 가져오는 것도 LLM에 보내는 것도 모두 코드에 고정된 순서라는 점이 다릅니다.
 
 ## 변형: Gemini 3.6 Flash로 돌리기
 
@@ -383,10 +424,10 @@ if gemini_api_key:
 | | `ai_scrapper.py` | `gemini_ai_scrapper.py` |
 |---|---|---|
 | 키 입력 | 화면 입력창만 | 화면 입력창 + `GEMINI_API_KEY` 환경변수 자동 채움 (`:30-33`) |
-| 모델 문자열 | `"gpt-4o"` / `"gpt-5"` (공급자 추론) | `"google_genai/gemini-3.6-flash"` (공급자 명시, `:47`) |
-| 컨텍스트 창 | `models_tokens` 표에서 자동 | `model_tokens`로 직접 지정 (`:48`) |
-| 추가 패키지 | 없음 | `langchain-google-genai` |
-| Windows 대응 | 없음 (그래서 Windows에서 Playwright가 죽는다) | 이벤트 루프 정책 복구 (`:14-15`) |
+| 모델 지정 | `ChatOpenAI(model=...)` 객체를 `model_instance`로 전달 (`:53`) | `"google_genai/gemini-3.6-flash"` 문자열 (공급자 명시, `:47`) |
+| 컨텍스트 창 | `MODEL_TOKENS` 표에서 골라 `model_tokens`로 지정 (`:54`) | `model_tokens`로 직접 지정 (`:48`) |
+| 추가 패키지 | `langchain-openai` | `langchain-google-genai` |
+| Windows 대응 | 이벤트 루프 정책 복구 (`:15-16`) | 이벤트 루프 정책 복구 (`:14-15`) |
 
 ### Windows에서 Playwright가 죽는 이유
 
@@ -426,7 +467,7 @@ if sys.platform == "win32":
 
 고친 뒤 브라우저에서 직접 확인한 결과: Playwright가 정상적으로 떠서 페이지를 8043자까지 파싱했고, 파이프라인은 `NotImplementedError` 없이 LLM 호출 단계까지 진행해 (일부러 넣은 잘못된 키 때문에) `400 API_KEY_INVALID`로 끝났습니다. 즉 실패 지점이 "브라우저를 못 띄움"에서 "키가 틀림"으로 옮겨졌습니다.
 
-> **`ai_scrapper.py`와 `local_ai_scrapper.py`도 같은 문제를 겪습니다.** 처음에는 두 파일을 원본 저장소 코드 그대로 두었지만, Windows에서 `streamlit run ai_scrapper.py`를 돌리면 이 에러를 그대로 만나므로 같은 블록(`import asyncio`, `import sys` 포함)을 두 파일 맨 위에도 넣어 두었습니다 — `ai_scrapper.py:2-14`, `local_ai_scrapper.py:2-14`. macOS·Linux에서는 `sys.platform` 가드에 걸려 아무 일도 하지 않으므로 무해합니다.
+> **`ai_scrapper.py`와 `local_ai_scrapper.py`도 같은 문제를 겪습니다.** 처음에는 두 파일을 원본 저장소 코드 그대로 두었지만, Windows에서 `streamlit run ai_scrapper.py`를 돌리면 이 에러를 그대로 만나므로 같은 블록(`import asyncio`, `import sys` 포함)을 두 파일 맨 위에도 넣어 두었습니다 — `ai_scrapper.py:2-16`, `local_ai_scrapper.py:2-14`. macOS·Linux에서는 `sys.platform` 가드에 걸려 아무 일도 하지 않으므로 무해합니다.
 
 ### 실행
 
@@ -524,10 +565,10 @@ Gemini 버전까지 해본다면:
 | "Scrape" 실행 시 `RuntimeError: Failed to scrape after 1 attempts: BrowserType.launch: Executable doesn't exist at ...\ms-playwright\chromium_headless_shell-1234\chrome-headless-shell-win64\chrome-headless-shell.exe`(폴더 번호 `1234`는 설치된 playwright 버전마다 다를 수 있음)와 함께 Playwright가 `playwright install` 실행을 안내하는 배너가 뜸 | `requirements.txt`의 `playwright`는 파이썬 바인딩만 설치하고, 실제 브라우저 실행 파일은 별도 다운로드가 필요하다. 앱 자체 README에 이 단계가 빠져 있어 재현되던 문제로, Step 1에 적은 대로 앱 README에도 이 명령을 추가해 두었다(직접 재현) | `uv run --no-project playwright install chromium` 실행 후 재시도 |
 | 위 에러 메시지를 콘솔에 출력하는 도중 `UnicodeEncodeError: 'cp949' codec can't encode character '╔'...`까지 추가로 발생해 진짜 원인이 가려짐 | Playwright의 안내 배너가 상자 그리기 유니코드 문자(╔ 등)를 쓰는데, 한국어 Windows의 기본 콘솔 코드페이지(cp949)가 이 문자를 인코딩하지 못한다(직접 확인, 출력을 파이프로 받을 때 재현됨) | 진짜 원인(`RuntimeError`, 브라우저 없음)은 이미 나온 뒤이므로 그 줄을 찾아 위 해결을 따른다. `PYTHONIOENCODING=utf-8` 환경변수를 설정하고 재실행하면 배너까지 깨지지 않고 보인다(직접 확인) |
 | "Scrape"를 눌러도 무한 대기 없이 바로 에러가 뜨고, 페이지 로드 자체는 된 것처럼 보임 | OpenAI 키가 없거나 잘못됨. `SmartScraperGraph` 생성 시점에는 키를 검증하지 않고, 실제 LLM 호출 시점(`.run()` 내부)에야 인증을 확인한다(직접 확인: 페이지는 167자를 정상 파싱한 뒤 LLM 단계에서 401로 실패) | 유효한 OpenAI 키를 앱 화면 입력창에 다시 입력 |
-| Scrape를 눌러도 **콘솔에 아무 로그가 없어서** 도는 중인지, 멈춘 건지, 어디까지 갔는지 알 수 없음 | `graph_config`에 `"verbose": True`가 없으면 `abstract_graph.py:84-89`가 scrapegraphai 자신의 로거를 `WARNING`으로 내려버린다. 진행 로그 네 줄(`--- Executing Fetch Node ---`, `--- (Fetching HTML from: ...) ---`, `--- Executing ParseNode Node ---`, `--- Executing GenerateAnswer Node ---`)은 전부 INFO라 통째로 사라진다. 반면 에러는 `logger.error`라 원래 보이므로, **아무것도 안 나왔다는 건 에러 없이 끝까지 돌았다는 뜻**이다(직접 재현·수정: 켜기 전 0줄 → 켠 뒤 4줄) | `graph_config`에 `"verbose": True`를 넣는다 — 세 파일 모두에 적용해 두었다. 화면에서 보려면 Scrape 블록의 진단 패널을 펼친다(`ai_scrapper.py:59-83`). 켜면 scrapegraphai 이모지 배너까지 같이 나오지만 cp949 콘솔에서도 `✨`로 이스케이프될 뿐 죽지 않는다(직접 확인) |
+| Scrape를 눌러도 **콘솔에 아무 로그가 없어서** 도는 중인지, 멈춘 건지, 어디까지 갔는지 알 수 없음 | `graph_config`에 `"verbose": True`가 없으면 `abstract_graph.py:84-89`가 scrapegraphai 자신의 로거를 `WARNING`으로 내려버린다. 진행 로그 네 줄(`--- Executing Fetch Node ---`, `--- (Fetching HTML from: ...) ---`, `--- Executing ParseNode Node ---`, `--- Executing GenerateAnswer Node ---`)은 전부 INFO라 통째로 사라진다. 반면 에러는 `logger.error`라 원래 보이므로, **아무것도 안 나왔다는 건 에러 없이 끝까지 돌았다는 뜻**이다(직접 재현·수정: 켜기 전 0줄 → 켠 뒤 4줄) | `graph_config`에 `"verbose": True`를 넣는다 — 세 파일 모두에 적용해 두었다. 화면에서 보려면 Scrape 블록의 진단 패널을 펼친다(`ai_scrapper.py:97-121`). 켜면 scrapegraphai 이모지 배너까지 같이 나오지만 cp949 콘솔에서도 `✨`로 이스케이프될 뿐 죽지 않는다(직접 확인) |
 | 예전 버전의 앱 README를 봤다면, "Getting Started"가 로컬 버전(`local_ai_scrapper.py`)을 쓸 때도 OpenAI 키가 필요한 것처럼 순서대로 안내 | 문서 구성 오류였다. `local_ai_scrapper.py`는 OpenAI를 전혀 쓰지 않고 `ollama/llama3.2`(`starter_ai_agents/web_scraping_ai_agent/local_ai_scrapper.py:23`)만 호출한다(직접 확인: 파일에 OpenAI 관련 import 없음) | 로컬 버전을 쓸 때는 OpenAI 키 없이 Ollama만 설치하면 된다. 현재 앱 README는 OpenAI·Gemini·로컬 세 갈래로 나눠 안내하도록 고쳐 두었다 |
 | 앱 폴더에서 `uv venv`로 `.venv`를 만들고 `uv pip install -r requirements.txt`를 돌렸는데, 정작 `.venv/Lib/site-packages`에는 `_virtualenv.pth`만 있고 패키지가 하나도 없음. `uv run`은 뜬금없이 수십 개 패키지를 uninstall/install 함 | 이 저장소는 루트(`awesome-llm-apps/`)에 `pyproject.toml`과 `uv.lock`이 있어 uv가 여기를 프로젝트 루트로 인식한다. 앱 하위 폴더에서 실행해도 uv는 루트 프로젝트의 `.venv`를 대상으로 잡고, `uv run`은 그 환경을 `uv.lock`에 맞춰 동기화한다(직접 확인) | 하위 폴더의 venv를 확실히 쓰려면 `uv run`에 `--no-project`를 붙이거나(이 문서의 나머지 명령은 모두 이렇게 한다), `uv venv` 후 활성화하거나(`source .venv/Scripts/activate`) `.venv/Scripts/python.exe -m ...`로 직접 호출한다. 루트 `.venv`를 그냥 써도 무방하다 — `uv.lock`에 scrapegraphai·streamlit·playwright·langchain-google-genai가 모두 들어있다(직접 확인) |
-| **Windows에서** `streamlit run ...` 후 Scrape를 누르면 `NotImplementedError` + `RuntimeError: Failed to scrape after 1 attempts:` (뒤에 아무 이유도 붙지 않은 빈 메시지). 터미널에서 `python -c`로 같은 코드를 돌리면 멀쩡함 | `streamlit run`이 Tornado 호환을 위해 전역 asyncio 정책을 `WindowsSelectorEventLoopPolicy`로 바꾸는데(streamlit 1.51.0의 `streamlit/web/bootstrap.py` 87-90행, 소스로 확인), Windows의 selector 루프는 서브프로세스를 만들지 못해 Playwright 드라이버가 뜨지 못한다(직접 재현·수정) | 스크립트 맨 위에 `if sys.platform == "win32": asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())`를 넣는다. 세 파일 모두에 이미 들어있다(`ai_scrapper.py:13-14`, `gemini_ai_scrapper.py:14-15`, `local_ai_scrapper.py:13-14`) — 이 에러가 다시 보인다면 그 블록이 지워졌는지 확인한다. 자세한 설명은 "[Windows에서 Playwright가 죽는 이유](#windows에서-playwright가-죽는-이유)" |
+| **Windows에서** `streamlit run ...` 후 Scrape를 누르면 `NotImplementedError` + `RuntimeError: Failed to scrape after 1 attempts:` (뒤에 아무 이유도 붙지 않은 빈 메시지). 터미널에서 `python -c`로 같은 코드를 돌리면 멀쩡함 | `streamlit run`이 Tornado 호환을 위해 전역 asyncio 정책을 `WindowsSelectorEventLoopPolicy`로 바꾸는데(streamlit 1.51.0의 `streamlit/web/bootstrap.py` 87-90행, 소스로 확인), Windows의 selector 루프는 서브프로세스를 만들지 못해 Playwright 드라이버가 뜨지 못한다(직접 재현·수정) | 스크립트 맨 위에 `if sys.platform == "win32": asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())`를 넣는다. 세 파일 모두에 이미 들어있다(`ai_scrapper.py:15-16`, `gemini_ai_scrapper.py:14-15`, `local_ai_scrapper.py:13-14`) — 이 에러가 다시 보인다면 그 블록이 지워졌는지 확인한다. 자세한 설명은 "[Windows에서 Playwright가 죽는 이유](#windows에서-playwright가-죽는-이유)" |
 | Gemini 버전에서 `KeyError: 'model_provider'` (원인을 전혀 알려주지 않는 메시지) | 모델 문자열에 `google_genai/` 접두사가 없다. scrapegraphai는 `/`가 없으면 내장 `models_tokens` 표에서 공급자를 추론하는데, `gemini-3.6-flash`는 그 표에 없어 실패한다. 그러면 "지원하지 않는 공급자" `ValueError`를 만들려다 그 메시지 안의 `llm_params["model_provider"]`를 읽으며 `KeyError`가 먼저 터진다(직접 확인, scrapegraphai 2.2.4의 버그) | `"model": "google_genai/gemini-3.6-flash"`로 접두사를 붙인다 (`starter_ai_agents/web_scraping_ai_agent/gemini_ai_scrapper.py:47`) |
 | Gemini 버전에서 `ImportError` 또는 `Error instancing model: ...`이 나며 `ChatGoogleGenerativeAI`를 만들지 못함 | `langchain-google-genai`가 설치되지 않았다. scrapegraphai의 의존성에 포함되어 있지 않다(직접 확인) | `uv pip install langchain-google-genai` (또는 갱신된 `requirements.txt`로 재설치) |
 | Gemini 버전이 긴 페이지에서 앞부분만 보고 답하는 것 같은데 에러는 안 남 | `model_tokens`를 넘기지 않아 scrapegraphai가 조용히 8192 토큰으로 가정하고 본문을 잘라냈다. 경고는 로그에만 남고 예외는 발생하지 않는다(직접 확인: `model_token: 8192`, `model_tokens_defaulted: True`) | `graph_config["llm"]["model_tokens"]`에 실제 한도(gemini-3.6-flash는 1048576)를 명시한다 (`starter_ai_agents/web_scraping_ai_agent/gemini_ai_scrapper.py:21-24`) |
@@ -538,7 +579,7 @@ Gemini 버전까지 해본다면:
 ## 더 해보기
 
 - `local_ai_scrapper.py`로 전환해 Ollama의 로컬 Llama 3.2로 완전히 무료로 돌려보기 (`ollama pull llama3.2`, `ollama pull nomic-embed-text` 필요, 설정은 `starter_ai_agents/web_scraping_ai_agent/local_ai_scrapper.py:21-33`)
-- `st.radio`의 모델 목록에 `"gpt-4o-mini"`를 추가해 더 저렴한 모델로 스크래핑해보기 (`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:26`)
+- `OPENAI_MODEL=gpt-4o-mini`처럼 환경변수를 주거나 `OTHER_MODELS`에 `"gpt-4o-mini"`를 추가해 더 저렴한 모델로 스크래핑해보기. `MODEL_TOKENS`에 한도를 적지 않으면 8,192토큰으로 간주하니 함께 넣는다 (`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:21`)
 - 여러 페이지를 한 번에 스크래핑하려면 `url`을 리스트로 바꾸고 `SmartScraperGraph`를 반복 생성하는 코드를 직접 추가해보기
 - `gemini_ai_scrapper.py`의 `MODEL_TOKENS`에 새 모델을 한 줄 추가해 라디오 선택지를 늘려보기 — 이 딕셔너리가 곧 화면의 선택지이므로(`starter_ai_agents/web_scraping_ai_agent/gemini_ai_scrapper.py:38`) 모델 이름과 컨텍스트 한도만 알면 된다. 구글은 3.6 Flash 이후로도 Flash 계열을 계속 내고 있으니 [모델 목록 문서](https://ai.google.dev/gemini-api/docs/models)에서 최신 API ID와 입력 한도를 확인해 넣어보자
 - 같은 URL·같은 프롬프트를 `ai_scrapper.py`(gpt-4o)와 `gemini_ai_scrapper.py`(gemini-3.6-flash)로 각각 돌려, 추출 결과의 구조와 누락 항목을 나란히 비교해보기
