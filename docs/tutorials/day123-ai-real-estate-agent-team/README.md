@@ -762,7 +762,7 @@ agno가 모델 오류를 예외로 올리지 않고 오류 JSON을 `RunOutput.co
                     price_num = ''.join(filter(str.isdigit, str(price_str)))
                     if price_num:
                         prices.append(int(price_num))
-                except:
+                except Exception:
                     pass
         avg_price = f"${sum(prices) // len(prices):,}" if prices else "N/A"
         st.metric("Average Price", avg_price)
