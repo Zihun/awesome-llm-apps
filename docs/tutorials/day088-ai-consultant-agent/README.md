@@ -12,7 +12,7 @@
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| Google AI Studio API 키 (`GOOGLE_API_KEY`) | `gemini-2.5-flash` 호출 인증. 사이드바가 아니라 `adk web`을 띄우기 **전에 셸 환경변수로**(`export GOOGLE_API_KEY=...`, PowerShell은 `$env:GOOGLE_API_KEY="..."`) 설정하거나, `ai_consultant_agent/` 안에 `.env` 파일로 둔다 — `adk web`은 `cli/utils/envs.py`의 `load_dotenv_for_agent`로 에이전트 폴더의 `.env`를 자동으로 읽는다(소스로 확인, Day 014의 `.env.example` 방식과 같은 메커니즘). 이 문서는 키를 발급하지 않고 없을 때 어디서 멈추는지만 확인한다 | https://aistudio.google.com/apikey 가입 후 발급. `gemini-2.5-flash`는 폐기 예정은 아니지만 Google이 "이전에 실제로 써 본 사용자"로 접근을 제한하기 시작했다(https://ai.google.dev/gemini-api/docs/deprecations, 2026-09-29 확인) |
+| Google AI Studio API 키 (`GOOGLE_API_KEY`) | `gemini-3.5-flash-lite`(기본값, `GEMINI_MODEL` 환경변수로 교체) 호출 인증. 사이드바가 아니라 `adk web`을 띄우기 **전에 셸 환경변수로**(`export GOOGLE_API_KEY=...`, PowerShell은 `$env:GOOGLE_API_KEY="..."`) 설정하거나, `ai_consultant_agent/` 안에 `.env` 파일로 둔다 — `adk web`은 `cli/utils/envs.py`의 `load_dotenv_for_agent`로 에이전트 폴더의 `.env`를 자동으로 읽는다(소스로 확인, Day 014의 `.env.example` 방식과 같은 메커니즘). 이 문서는 키를 발급하지 않고 없을 때 어디서 멈추는지만 확인한다 | https://aistudio.google.com/apikey 가입 후 발급. 옛 코드의 `gemini-2.5-flash`는 Google이 "이전에 실제로 써 본 사용자"로 접근을 제한하기 시작했고(https://ai.google.dev/gemini-api/docs/deprecations, 2026-09-29 확인) 원본 커밋 `a67a9c79`의 메시지에 따르면 2026-12-01에 종료되어, 원본이 기본 모델을 바꿨다 |
 | Perplexity API 키 (`PERPLEXITY_API_KEY`) | `perplexity_search` 도구가 `sonar` 모델로 웹 검색할 때 인증. 이것도 셸 환경변수나 같은 `.env`로 설정한다. 이 문서는 발급하지 않는다 | https://www.perplexity.ai/settings/api 에서 발급 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | 인터넷 연결 | PyPI 설치, 키가 있다면 Gemini·Perplexity API 접속 | 별도 설치 없음 |
@@ -24,19 +24,19 @@
 | 사용자 (브라우저) | ADK 개발자 웹 UI로 상담 질문 전송 | 코드 없음 (외부 UI) |
 | `adk web` 서버 | `ai_consultant_agent` 폴더를 스캔·임포트해 FastAPI 앱과 채팅 UI를 자체 구동 (Day 014와 같은 CLI) | 코드 없음 (google-adk 2.10.0 CLI — 직접 확인) |
 | 패키지 진입점 (`agent.py`, `__init__.py`) | 둘 다 `ai_consultant_agent.py`에서 `root_agent`를 재노출한다. `__init__.py`는 `session_service`·`runner`·`APP_NAME`과 `agent` 모듈까지 함께 내보내 `agent.py`보다 범위가 넓다 | `advanced_ai_agents/single_agent_apps/ai_consultant_agent/agent.py:1-5`, `advanced_ai_agents/single_agent_apps/ai_consultant_agent/__init__.py:1-5` |
-| 컨설턴트 에이전트 (`root_agent`, `LlmAgent`) | `gemini-2.5-flash` 모델과 지시문, 도구 3개를 선언 | `advanced_ai_agents/single_agent_apps/ai_consultant_agent/ai_consultant_agent.py:266-273` |
+| 컨설턴트 에이전트 (`root_agent`, `LlmAgent`) | `MODEL_ID`(기본 `gemini-3.5-flash-lite`, 17행) 모델과 지시문, 도구 3개를 선언 | `advanced_ai_agents/single_agent_apps/ai_consultant_agent/ai_consultant_agent.py:266-273` |
 | 도구 안전 래퍼 (`safe_tool_wrapper`) | 예외를 dict로 바꾸고 `bytes`를 정리하며, `@wraps`로 원본 시그니처를 유지 | `advanced_ai_agents/single_agent_apps/ai_consultant_agent/ai_consultant_agent.py:52-77` |
 | 로컬 분석 도구 (`analyze_market_data`, `generate_strategic_recommendations`) | 키워드 매칭으로 미리 정해 둔 인사이트·추천을 반환 (시뮬레이션 — `analyze_market_data`는 코드 주석이 스스로 밝히고, `generate_strategic_recommendations`는 소스로 확인) | `advanced_ai_agents/single_agent_apps/ai_consultant_agent/ai_consultant_agent.py:87-133`, `advanced_ai_agents/single_agent_apps/ai_consultant_agent/ai_consultant_agent.py:135-192` |
 | Perplexity 검색 도구 (`perplexity_search`) | `requests.post`로 Perplexity Sonar에 실제 HTTPS 요청 | `advanced_ai_agents/single_agent_apps/ai_consultant_agent/ai_consultant_agent.py:194-213` |
 | Runner + `InMemorySessionService` | 모듈을 임포트하는 순간(함수 호출이 아니라 최상위 코드) 함께 생성되지만, `adk web`은 이 인스턴스를 쓰지 않고 `_create_runner`로 자기 것을 따로 만든다 | `advanced_ai_agents/single_agent_apps/ai_consultant_agent/ai_consultant_agent.py:276-281` |
-| Gemini API (`gemini-2.5-flash`) | 실제 추론과 도구 호출 결정 | 코드 없음 (외부 서비스) |
+| Gemini API (`gemini-3.5-flash-lite`) | 실제 추론과 도구 호출 결정 | 코드 없음 (외부 서비스) |
 | Perplexity API (`sonar`) | 실제 웹 검색 | 코드 없음 (외부 서비스) |
 
 ## 단계별 진행
 
 ### Step 1. 환경 만들기 — README의 `cd` 한 줄이 가리키는 곳이 다르다
 
-**목적.** 격리된 가상환경에 4줄짜리 `requirements.txt`를 설치하고, 앱 자신의 README가 안내하는 설치 명령이 실제로 그대로 되는지 확인합니다.
+**목적.** 격리된 가상환경에 5줄짜리 `requirements.txt`를 설치하고, 앱 자신의 README가 안내하는 설치 명령이 실제로 그대로 되는지 확인합니다.
 
 **할 일.**
 
@@ -50,16 +50,17 @@ uv pip install -r requirements.txt
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-`advanced_ai_agents/single_agent_apps/ai_consultant_agent/requirements.txt:1-4`
+`advanced_ai_agents/single_agent_apps/ai_consultant_agent/requirements.txt:1-5`
 
 ```text
 google-adk>=1.5.0
 google-genai>=0.3.0
 python-dotenv>=1.0.0
 pydantic>=2.0.0
+requests
 ```
 
-(4줄, 마지막 줄에 개행이 없어 `wc -l`은 3으로 셉니다.) 직접 설치해 보면 **google-adk 2.10.0**, **google-genai 2.25.0**이 받아집니다. 그런데 `python-dotenv`는 `load_dotenv()` 호출이 파일 어디에도 없고(전체 검색으로 확인), `pydantic`도 이 파일에서 직접 임포트되지 않습니다(둘 다 google-adk의 의존 패키지로 어차피 함께 설치됩니다) — 두 줄은 이 앱 자신의 코드에는 쓰이지 않는 선언입니다. 앱 자신의 `README.md`는 클론 뒤 `cd advanced_ai_agents/single_agent_apps`까지만 이동한 상태에서 곧바로 `pip install -r requirements.txt`를 실행하라고 안내하는데(`advanced_ai_agents/single_agent_apps/ai_consultant_agent/README.md:39-45`), `requirements.txt`는 그보다 한 단계 아래인 `ai_consultant_agent/`에 있어 그 자리에서는 파일을 찾지 못합니다(직접 확인 — `single_agent_apps`에는 이 파일이 없습니다). 위 Step처럼 `ai_consultant_agent` 폴더까지 들어와야 합니다.
+(5줄, 마지막 줄에 개행이 없어 `wc -l`은 4로 셉니다. 다섯째 줄 `requests`는 `perplexity_search`가 직접 임포트하는데도 빠져 있던 것을 원본이 커밋 `fca51f9c`에서 채웠습니다.) 직접 설치해 보면 **google-adk 2.10.0**, **google-genai 2.25.0**이 받아집니다. 그런데 `python-dotenv`는 `load_dotenv()` 호출이 파일 어디에도 없고(전체 검색으로 확인), `pydantic`도 이 파일에서 직접 임포트되지 않습니다(둘 다 google-adk의 의존 패키지로 어차피 함께 설치됩니다) — 두 줄은 이 앱 자신의 코드에는 쓰이지 않는 선언입니다. 앱 자신의 `README.md`는 클론 뒤 `cd advanced_ai_agents/single_agent_apps`까지만 이동한 상태에서 곧바로 `pip install -r requirements.txt`를 실행하라고 안내하는데(`advanced_ai_agents/single_agent_apps/ai_consultant_agent/README.md:39-45`), `requirements.txt`는 그보다 한 단계 아래인 `ai_consultant_agent/`에 있어 그 자리에서는 파일을 찾지 못합니다(직접 확인 — `single_agent_apps`에는 이 파일이 없습니다). 위 Step처럼 `ai_consultant_agent` 폴더까지 들어와야 합니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -157,7 +158,7 @@ print('tools:', [t.__name__ for t in root_agent.tools])
 (`cd ..`로 `ai_consultant_agent`의 부모 폴더 — `single_agent_apps` — 로 나옵니다. 이 폴더 임포트는 `ai_consultant_agent`가 패키지로 보이는 부모 폴더에서만 되는데, 가상환경은 자식 폴더의 `ai_consultant_agent/.venv`에 있어 `uv run`이 기본으로는 못 찾고 다른 인터프리터를 집어 `ModuleNotFoundError: No module named 'requests'`로 실패합니다 — `--python ai_consultant_agent/.venv`로 그 가상환경을 직접 가리켜야 합니다(직접 확인).)
 
 ```
-ai_consultant_agent | gemini-2.5-flash | consultation_response
+ai_consultant_agent | gemini-3.5-flash-lite | consultation_response
 tools: ['analyze_market_data', 'generate_strategic_recommendations', 'perplexity_search']
 ```
 
@@ -448,7 +449,7 @@ HTTP 500
 ValueError: No API key was provided. Please pass a valid API key. Learn how to create an API key at https://ai.google.dev/gemini-api/docs/api-key.
 ```
 
-`root_agent` 조회, 지시문·도구 선언 조립까지는 전부 성공하고, ADK가 `gemini-2.5-flash`를 실제로 호출하려고 `google-genai`의 `Client`를 만드는 바로 그 순간에만 멈춥니다 — Perplexity 검색이 필요한지 여부와 무관하게, 첫 Gemini 호출 자체가 이 지점에서 끊깁니다.
+`root_agent` 조회, 지시문·도구 선언 조립까지는 전부 성공하고, ADK가 `gemini-3.5-flash-lite`(기본 `MODEL_ID`)를 실제로 호출하려고 `google-genai`의 `Client`를 만드는 바로 그 순간에만 멈춥니다 — Perplexity 검색이 필요한지 여부와 무관하게, 첫 Gemini 호출 자체가 이 지점에서 끊깁니다.
 
 ## 요청 한 건이 흐르는 과정
 
