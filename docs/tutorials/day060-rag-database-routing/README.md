@@ -1,10 +1,10 @@
 # Day 060 · 📠 RAG with Database Routing
 
-> 볼륨 5 📀 RAG · 난이도 ★★☆ ⚠ · 예상 소요 90분(직접 재현이 소켓 차단·인메모리 Qdrant·로컬 서버 기동까지 여럿이라 읽는 시간보다 손으로 돌려 보는 시간이 깁니다) · API 비용 대략 질문 1건마다 임베딩 호출 3회(3개 컬렉션 유사도 검색, Step 4)에 더해 확신 있는 DB가 있으면 `query_database`가 리트리버를 두 번 불러 같은 질문을 두 번 더 임베딩(Step 5, 직접 확인) — 채팅 완성은 확신 있는 경로가 `gpt-3.5-turbo` 1회, 웹 검색 경로는 도구 호출 여부 판단 1회+최종 답변 1회로 최소 2회(Step 6, 직접 확인) — 업로더에서 파일을 지우지 않으면 질문마다(재실행마다) 그 문서 전체가 다시 임베딩·저장되어 중복 비용이 쌓임(Step 3, 직접 확인) — 대략치(키가 없어 실제 과금은 확인 못함) · 원본 앱: `rag_tutorials/rag_database_routing`
+> 볼륨 5 📀 RAG · 난이도 ★★☆ ⚠ · 예상 소요 90분(직접 재현이 소켓 차단·인메모리 Qdrant·로컬 서버 기동까지 여럿이라 읽는 시간보다 손으로 돌려 보는 시간이 깁니다) · API 비용 대략 질문 1건마다 임베딩 호출 3회(3개 컬렉션 유사도 검색, Step 4)에 더해 확신 있는 DB가 있으면 `query_database`가 리트리버를 한 번 불러 같은 질문을 한 번 더 임베딩(Step 5, 소스로 확인 — `7c2cadac` 시점에는 두 번이었음) — 채팅 완성은 확신 있는 경로가 `gpt-3.5-turbo` 1회, 웹 검색 경로는 도구 호출 여부 판단 1회+최종 답변 1회로 최소 2회(Step 6, 직접 확인) — 업로더에서 파일을 지우지 않으면 질문마다(재실행마다) 그 문서 전체가 다시 임베딩·저장되어 중복 비용이 쌓임(Step 3, 직접 확인) — 대략치(키가 없어 실제 과금은 확인 못함) · 원본 앱: `rag_tutorials/rag_database_routing`
 
 ## 오늘 만들 것
 
-문서를 세 개의 독립된 데이터베이스(제품/고객 지원/재무)로 나눠 저장하고, 질문이 들어오면 그중 어디를 찾아야 할지 자동으로 정하는 RAG 앱입니다. "청크 → 임베딩 → 저장 → 검색 → 답변"이라는 골격 자체는 Day 047부터 반복돼 왔고 청크 크기(1000자/겹침 200자)도 Day 057과 같지만, 오늘 새로 들어오는 것은 라우팅입니다. `route_query`는 먼저 3개 컬렉션 모두에 유사도 검색을 돌려 평균 점수가 0.5 이상인 곳이 있으면 그리로 바로 보내고, 없으면 agno 에이전트(`gpt-4o`)에게 어느 DB인지 물어보는 2단계 폴백을 둡니다 — 이 0.5는 정규화 점수가 아니라 Qdrant가 돌려주는 원점수 코사인 그대로입니다(소스로 확인, Step 4). 그런데 이 저장소를 그대로 설치해 돌려보면(직접 확인, Step 1·4) 그 2단계 폴백은 실제로는 한 번도 성공하지 못합니다 — `requirements.txt`가 `agno` 버전을 고정하지 않아(8번째 줄, `agno` 그대로) 오늘 설치되는 3.0.11의 `Agent.__init__`이 이 코드가 넘기는 `show_tool_calls` 인자를 더는 받지 않기 때문입니다 — Day 049에서 본 같은 agno 인자 제거가 여기서는 라우팅 폴백 전체를 죽입니다. `create_routing_agent()`를 직접 호출해 확인한 예외 그대로입니다.
+문서를 세 개의 독립된 데이터베이스(제품/고객 지원/재무)로 나눠 저장하고, 질문이 들어오면 그중 어디를 찾아야 할지 자동으로 정하는 RAG 앱입니다. "청크 → 임베딩 → 저장 → 검색 → 답변"이라는 골격 자체는 Day 047부터 반복돼 왔고 청크 크기(1000자/겹침 200자)도 Day 057과 같지만, 오늘 새로 들어오는 것은 라우팅입니다. `route_query`는 먼저 3개 컬렉션 모두에 유사도 검색을 돌려 평균 점수가 0.5 이상인 곳이 있으면 그리로 바로 보내고, 없으면 agno 에이전트(`gpt-4o`)에게 어느 DB인지 물어보는 2단계 폴백을 둡니다 — 이 0.5는 정규화 점수가 아니라 Qdrant가 돌려주는 원점수 코사인 그대로입니다(소스로 확인, Step 4). 그런데 이 저장소를 그대로 설치해 돌려보면(직접 확인, Step 1·4) 그 2단계 폴백은 실제로는 한 번도 성공하지 못합니다 — `requirements.txt`가 `agno` 버전을 고정하지 않아(9번째 줄, `agno` 그대로) 오늘 설치되는 3.0.11의 `Agent.__init__`이 이 코드가 넘기는 `show_tool_calls` 인자를 더는 받지 않기 때문입니다 — Day 049에서 본 같은 agno 인자 제거가 여기서는 라우팅 폴백 전체를 죽입니다. `create_routing_agent()`를 직접 호출해 확인한 예외 그대로입니다.
 
 ```
 TypeError: Agent.__init__() got an unexpected keyword argument 'show_tool_calls'
@@ -32,7 +32,7 @@ TypeError: Agent.__init__() got an unexpected keyword argument 'show_tool_calls'
 | 초기화 (`initialize_models`) | OpenAI 임베딩·채팅 객체 생성, Qdrant 접속·컬렉션 3개 생성/확인 | `rag_tutorials/rag_database_routing/rag_database_routing.py:69-109` |
 | 문서 적재 (`process_document`) | PDF → 청크(1000자/겹침 200) | `rag_tutorials/rag_database_routing/rag_database_routing.py:111-133` |
 | 라우팅 (`route_query`/`create_routing_agent`) | 벡터 유사도(원점수 코사인 0.5) 우선, 부족하면 agno 에이전트(`gpt-4o`)로 폴백 — 오늘 설치되는 agno로는 이 폴백이 항상 TypeError | `rag_tutorials/rag_database_routing/rag_database_routing.py:157-205`, `rag_tutorials/rag_database_routing/rag_database_routing.py:135-155` |
-| RAG 답변 체인 (`query_database`) | 확신 있는 DB에서 k=4 검색 후 `gpt-3.5-turbo`로 답변 생성 | `rag_tutorials/rag_database_routing/rag_database_routing.py:228-260` |
+| RAG 답변 체인 (`query_database`) | 확신 있는 DB에서 k=4 검색 후 `gpt-3.5-turbo`로 답변 생성 | `rag_tutorials/rag_database_routing/rag_database_routing.py:227-260` |
 | 웹 검색 에이전트 (`create_fallback_agent`/`_handle_web_fallback`) | LangGraph `create_react_agent` + DuckDuckGo 도구 1개 | `rag_tutorials/rag_database_routing/rag_database_routing.py:207-225`, `rag_tutorials/rag_database_routing/rag_database_routing.py:262-283` |
 | Qdrant 컬렉션 3개 | 청크 벡터(1536차원, OpenAI 공식 문서 기준 `text-embedding-3-small`의 차원)와 원문 저장 | `rag_tutorials/rag_database_routing/rag_database_routing.py:51-67` |
 | OpenAI API | 임베딩·채팅 생성 | 코드 없음 (외부 서비스) |
@@ -40,9 +40,9 @@ TypeError: Agent.__init__() got an unexpected keyword argument 'show_tool_calls'
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — 11줄과 조용히 딸려오는 PyTorch
+### Step 1. 환경 만들기 — 12줄과 조용히 딸려오는 PyTorch
 
-**목적.** 격리된 가상환경에 `requirements.txt` 11줄을 설치하고, 이 파일의 모든 import가 통과하는지 확인합니다.
+**목적.** 격리된 가상환경에 `requirements.txt` 12줄을 설치하고, 이 파일의 모든 import가 통과하는지 확인합니다.
 
 **할 일.**
 
@@ -56,12 +56,13 @@ uv pip install -r requirements.txt
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트 `.venv`를 쓰므로, 이후 모든 `uv run`에는 `--no-project`를 붙입니다.
 
-`rag_tutorials/rag_database_routing/requirements.txt:1-11`
+`rag_tutorials/rag_database_routing/requirements.txt:1-12`
 
 ```text
 langchain==0.3.12
 langchain-community==0.3.12
 langchain-core==0.3.28
+langchain-text-splitters==0.3.4
 qdrant-client==1.12.1
 streamlit>=1.29.0
 pypdf>=4.0.0
@@ -69,10 +70,10 @@ sentence-transformers>=2.2.2
 agno
 langchain-openai==0.2.14
 langgraph==0.2.53
-duckduckgo-search>=6.4.2,<9
+ddgs
 ```
 
-(11줄, 마지막 줄에 개행이 없어 `wc -l`은 10으로 셉니다.) `agno`만 버전이 아예 없고, 나머지는 고정(`==`) 또는 범위입니다. 직접 설치하면(직접 확인) 125개 패키지가 해석됩니다.
+(12줄, 마지막 줄에 개행이 없어 `wc -l`은 11로 셉니다.) `agno`와 `ddgs`는 버전이 아예 없고, 나머지는 고정(`==`) 또는 범위입니다. `langchain-text-splitters==0.3.4`는 `589a51e9`가 `langchain.text_splitter` 대신 `langchain_text_splitters`에서 `RecursiveCharacterTextSplitter`를 가져오게 하면서 추가했고, 마지막 줄의 `duckduckgo-search>=6.4.2,<9`는 `d302add4`에서 `ddgs`로 바뀌었습니다. 이 문서를 처음 쓴 시점의 11줄짜리 파일을 직접 설치했을 때는(당시 직접 확인) 125개 패키지가 해석됐으며, 바뀐 파일의 패키지 수는 다시 설치해 확인하지 않았습니다.
 
 ```
 Resolved 125 packages in …
@@ -102,7 +103,7 @@ from typing import List, Dict, Any, Literal, Optional
 from dataclasses import dataclass
 import streamlit as st
 from langchain_core.documents import Document
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_community.vectorstores import Qdrant
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
@@ -311,7 +312,7 @@ def process_document(file) -> List[Document]:
         return []
 ```
 
-청크 크기(1000자)·겹침(200자)은 Day 057과 같은 값입니다. Day 057의 앱과 달리 `pypdf`는 `requirements.txt`에 이미 있어(6번째 줄) `PyPDFLoader`가 곧바로 실패하는 일은 없습니다 — 실제 PDF로 직접 확인했습니다.
+청크 크기(1000자)·겹침(200자)은 Day 057과 같은 값입니다. Day 057의 앱과 달리 `pypdf`는 `requirements.txt`에 이미 있어(7번째 줄) `PyPDFLoader`가 곧바로 실패하는 일은 없습니다 — 실제 PDF로 직접 확인했습니다.
 
 업로드 탭은 `COLLECTIONS`의 3개 항목마다 하나씩 생성됩니다.
 
@@ -649,7 +650,7 @@ def query_database(db: Qdrant, question: str) -> tuple[str, list]:
 
 `route_query`가 이미 `k=3`으로 유사도 점수를 확인했는데도(Step 4), `query_database`는 같은 질문으로 `k=4` 검색을 **다시** 돌립니다 — 문턱 없이 단순 유사도 검색이라 컬렉션이 비어 있지 않은 한 거의 항상 문서를 반환합니다.
 
-`rag_tutorials/rag_database_routing/rag_database_routing.py:238-260`
+`rag_tutorials/rag_database_routing/rag_database_routing.py:237-260`
 
 ```python
         if relevant_docs:
@@ -665,10 +666,11 @@ def query_database(db: Qdrant, question: str) -> tuple[str, list]:
                 ("human", "Please provide your answer:"),
             ])
             combine_docs_chain = create_stuff_documents_chain(st.session_state.llm, retrieval_qa_prompt)
-            retrieval_chain = create_retrieval_chain(retriever, combine_docs_chain)
-            
-            response = retrieval_chain.invoke({"input": question})
-            return response['answer'], relevant_docs
+            answer = combine_docs_chain.invoke({
+                "input": question,
+                "context": relevant_docs,
+            })
+            return answer, relevant_docs
         
         raise ValueError("No relevant documents found in database")
 
@@ -677,21 +679,21 @@ def query_database(db: Qdrant, question: str) -> tuple[str, list]:
         return "I encountered an error. Please try rephrasing your question.", []
 ```
 
-239행의 주석 "Use simpler chain creation with hub prompt"는 낡았습니다 — 실제 코드는 `from langchain import hub`(17행)를 import는 하지만 파일 전체에서 `hub.pull` 같은 호출은 한 번도 없습니다(grep으로 직접 확인, `hub`가 등장하는 곳은 17행 import와 이 주석뿐). Day 057의 `hub.pull("langchain-ai/retrieval-qa-chat")`(매 질문마다 LangChain Hub에 접속)과 달리, 이 앱은 프롬프트를 240-249행에서 직접 짜 넣으므로 그 세 번째 외부 서비스 의존은 없습니다. `create_stuff_documents_chain(st.session_state.llm, ...)`의 `st.session_state.llm`은 Step 2에서 확인했듯 `ChatOpenAI(temperature=0)` — 즉 `model=`이 없어 `gpt-3.5-turbo`입니다. `main()`은 이 함수가 돌려주는 `relevant_docs`를 받기만 하고 화면에는 답변 텍스트만 씁니다 — 어떤 청크가 근거였는지는 UI에 표시되지 않습니다(소스로 확인, `rag_tutorials/rag_database_routing/rag_database_routing.py:378-384`).
+238행의 주석 "Use simpler chain creation with hub prompt"는 낡았습니다 — 실제 코드는 `from langchain import hub`(16행)를 import는 하지만 파일 전체에서 `hub.pull` 같은 호출은 한 번도 없습니다(grep으로 직접 확인, `hub`가 등장하는 곳은 16행 import와 이 주석뿐). Day 057의 `hub.pull("langchain-ai/retrieval-qa-chat")`(매 질문마다 LangChain Hub에 접속)과 달리, 이 앱은 프롬프트를 239-248행에서 직접 짜 넣으므로 그 세 번째 외부 서비스 의존은 없습니다. `create_stuff_documents_chain(st.session_state.llm, ...)`의 `st.session_state.llm`은 Step 2에서 확인했듯 `ChatOpenAI(temperature=0)` — 즉 `model=`이 없어 `gpt-3.5-turbo`입니다. `main()`은 이 함수가 돌려주는 `relevant_docs`를 받기만 하고 화면에는 답변 텍스트만 씁니다 — 어떤 청크가 근거였는지는 UI에 표시되지 않습니다(소스로 확인, `rag_tutorials/rag_database_routing/rag_database_routing.py:378-384`).
 
-이 함수는 질문을 **두 번** 임베딩합니다 — 236행의 `retriever.get_relevant_documents(question)`가 한 번, 그리고 251행의 `create_retrieval_chain(retriever, combine_docs_chain)`이 만드는 체인이 `retrieval_chain.invoke({"input": question})` 안에서 같은 리트리버를 또 부릅니다(소스로 확인, `langchain==0.3.12`의 `chains/retrieval.py`: `retrieval_docs = (lambda x: x["input"]) | retriever`). 즉 "한 번 더"가 아니라 이 함수 안에서만 임베딩 호출이 2회입니다.
+이 함수는 질문을 이제 **한 번만** 임베딩합니다 — 235행의 `retriever.get_relevant_documents(question)`가 유일한 검색이고, 답변 체인은 그 결과(`relevant_docs`)를 `"context"`로 직접 넘겨 받습니다(250-253행). `7c2cadac` 시점에는 `create_retrieval_chain(retriever, combine_docs_chain)`이 만든 체인이 `retrieval_chain.invoke({"input": question})` 안에서 같은 리트리버를 또 불러 이 함수 안에서만 임베딩 호출이 2회였는데(당시 직접 확인, `langchain==0.3.12`의 `chains/retrieval.py`: `retrieval_docs = (lambda x: x["input"]) | retriever`), 원본이 `0e247e1c`에서 이를 고쳐 화면에 보이는 `relevant_docs`와 답변이 같은 스냅샷에서 나오게 했습니다. `create_retrieval_chain` import도 함께 사라졌습니다(소스로 확인).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
-**확인.** `hub`가 실제로 안 쓰인다는 것과, `query_database`가 실제로 질문을 두 번 임베딩한다는 것을 이 앱의 함수를 그대로 호출해 확인합니다.
+**확인.** `hub`가 실제로 안 쓰인다는 것과, `query_database`가 질문을 몇 번 임베딩하는지를 이 앱의 함수를 그대로 호출해 확인합니다.
 
 ```bash
 grep -n "hub" rag_database_routing.py
 ```
 
 ```
-17:from langchain import hub
-239:            # Use simpler chain creation with hub prompt
+16:from langchain import hub
+238:            # Use simpler chain creation with hub prompt
 ```
 
 (정의/주석 두 줄뿐, 호출부가 없다는 뜻입니다.)
@@ -724,10 +726,10 @@ print('embed_query calls inside query_database:', calls['embed_query'])
 "
 ```
 
-직접 확인한 출력:
+`7c2cadac` 시점의 코드에서 직접 확인한 출력은 `2`였습니다. 지금 코드에서는 검색이 `get_relevant_documents` 한 번뿐이고 `combine_docs_chain.invoke`는 리트리버를 부르지 않으므로(소스로 확인) 같은 스크립트가 찍을 값은 아래와 같습니다(고쳐진 코드로 다시 실행해 확인하지는 않았습니다).
 
 ```
-embed_query calls inside query_database: 2
+embed_query calls inside query_database: 1
 ```
 
 ### Step 6. 웹 검색 폴백 — LangGraph 에이전트와 DuckDuckGo
@@ -932,7 +934,7 @@ HTTP_STATUS:200
 
 ## 실행 체크리스트
 
-- [ ] `uv venv && uv pip install -r requirements.txt`가 125개 패키지를 충돌 없이 설치한다는 것을 확인했다
+- [ ] `uv venv && uv pip install -r requirements.txt`가 충돌 없이 설치된다는 것을 확인했다(`7c2cadac` 시점의 11줄 파일은 125개 패키지)
 - [ ] `sentence-transformers`가 코드 어디에서도 import되지 않는데도 torch·transformers까지 함께 설치된다는 것을 확인했다
 - [ ] 자격증명 3칸을 모두 채우기 전에는 `st.stop()`이 실행을 멈춰 "Document Upload" 이하가 전혀 렌더되지 않는다는 것을 `AppTest`로 직접 확인했다
 - [ ] `QdrantClient(...)` 생성 자체는 네트워크를 타지 않고 `client.get_collections()`에서만 실제 접속을 시도한다는 것을 소켓 차단으로 직접 확인했다
@@ -940,7 +942,7 @@ HTTP_STATUS:200
 - [ ] `route_query`의 확신 문턱(0.5)이 정규화 점수가 아니라 원점수 코사인이라는 것을 소스와 인메모리 재현으로 확인했다
 - [ ] `create_routing_agent()`가 오늘 설치되는 agno 3.0.11에서 `show_tool_calls` 인자 때문에 항상 `TypeError`로 실패한다는 것을 직접 호출해 확인했다
 - [ ] 문서 기반 답변과 웹 검색 답변 모두 결국 `gpt-3.5-turbo`(`ChatOpenAI` 기본값)로 생성된다는 것을 확인했다
-- [ ] `query_database`가 질문을 2회 임베딩하고, 도구를 부르는 웹 검색 경로는 채팅 완성이 2회라는 것을 이 앱의 함수를 직접 호출해 확인했다
+- [ ] `query_database`가 질문을 1회만 임베딩하고(원본이 `0e247e1c`에서 중복 검색을 없앰), 도구를 부르는 웹 검색 경로는 채팅 완성이 2회라는 것을 이 앱의 함수를 직접 호출해 확인했다
 - [ ] 업로더에서 파일을 지우지 않으면 질문마다 같은 문서가 다시 임베딩·저장된다는 것을 직접 확인했다
 - [ ] `streamlit run`이 키 없이도 로컬 서버로 뜨고(HTTP 200) 자격증명 폼까지만 보여준다는 것과, `--server.address localhost`가 없으면 `checkip.amazonaws.com`으로 외부 요청이 나간다는 것을 직접 확인했다
 
@@ -951,7 +953,7 @@ HTTP_STATUS:200
 | 질문을 아무리 바꿔도 항상 웹 검색 답변만 나옴 | 벡터 유사도가 0.5(원점수 코사인)를 못 넘으면 agno 라우팅으로 넘어가는데, `create_routing_agent()`의 `show_tool_calls=False`를 agno 3.0.11이 더는 받지 않아 `TypeError`로 즉시 실패하고 `route_query`가 조용히 `None`을 반환하기 때문(직접 확인, Step 4) | 리포 코드는 고치지 않는 것이 방침. 재현해 보려면 `rag_tutorials/rag_database_routing/rag_database_routing.py:154`의 `show_tool_calls=False` 줄을 지워보기 |
 | 원본 앱 README의 "How to Run?" 안내에서 "Setup Qdrant Cloud"와 "Upload Documents"가 둘 다 5번으로 매겨져 있음 | 앱 자체 README의 번호 매기기 오탈자(직접 확인, `rag_tutorials/rag_database_routing/README.md:38,46`) | 번호 대신 이 문서의 사전 준비·체크리스트를 따르기 |
 | 인증 없는 로컬 Qdrant를 쓰는데 "Please enter all required credentials"에서 막힘 | `initialize_models()`는 URL과 키가 둘 다 채워진 `QdrantClient`만 요구해 로컬 URL도 통과하지만, 그 앞의 게이트(`rag_tutorials/rag_database_routing/rag_database_routing.py:324-326`)는 Qdrant API 키 칸이 비어 있으면 무조건 `st.stop()`을 부름(소스로 확인) | 로컬 Qdrant라면 API 키 칸에 아무 문자열이나 채워 넣기 |
-| `uv pip install`이 예상보다 오래 걸리고 PyTorch까지 받음 | `requirements.txt`의 `sentence-transformers`(7번째 줄)가 이 파일에서 전혀 쓰이지 않는데도 `torch`(2.14.0)·`transformers`(5.17.0)를 함께 설치함(직접 확인) | 실행에는 필요 없으므로 설치가 끝날 때까지 기다리면 됨 |
+| `uv pip install`이 예상보다 오래 걸리고 PyTorch까지 받음 | `requirements.txt`의 `sentence-transformers`(8번째 줄)가 이 파일에서 전혀 쓰이지 않는데도 `torch`(2.14.0)·`transformers`(5.17.0)를 함께 설치함(직접 확인) | 실행에는 필요 없으므로 설치가 끝날 때까지 기다리면 됨 |
 | 세 번째 자격증명 칸을 채운 뒤 한동안 반응이 없음(이 앱에는 "Submit" 버튼이 없음 — `grep` 0건, 직접 확인) | `QdrantClient(...)` 생성 자체는 0.2초 안에 끝남(직접 확인) — 이 앱은 `timeout=`을 지정하지 않아, 오탈자 URL이면 `client.get_collections()`가 라이브러리 기본 타임아웃만큼 걸릴 수 있음(Step 2) | URL을 다시 확인하고 기다리거나 취소 후 재시도 |
 | 업로드한 문서를 지우지 않은 채 질문을 여러 번 물으면 같은 문서가 계속 다시 저장됨 | 업로드 블록이 `if uploaded_files:`뿐이라(`:351`) 버튼이나 처리-완료 플래그가 없음 — Streamlit은 질문 입력 같은 모든 상호작용마다 스크립트를 처음부터 다시 실행하므로, 업로더에 파일이 남아 있는 한 재실행마다 `process_document`→`add_documents`가 다시 돎(직접 확인, Step 3) | 저장이 끝나면 업로더에서 파일을 지우기(× 버튼) |
 | `streamlit run ... --server.headless true`로 띄웠는데 독자 컴퓨터에서 외부로 나가는 요청이 잡힘 | Streamlit 1.64.0은 headless 모드에서 배너의 External URL을 채우려고 `checkip.amazonaws.com`에 실제로 접속을 시도함(`web/bootstrap.py`·`net_util.py`, 소스로 확인) — Step 7의 명령처럼 `--server.address localhost`를 붙이지 않으면 이 요청이 나감(직접 확인) | `--server.address localhost`를 함께 준다 |
