@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-이 폴더는 지금까지와 달리 진입점이 두 개입니다 — 영상을 분석하는 `multimodal_agent.py`(90줄)와 이미지를 분석하는 `multimodal_reasoning_agent.py`(77줄)입니다. 이 문서는 앱 자체 README가 유일하게 실행 명령으로 안내하는 `multimodal_agent.py`를 따라갑니다(Day 2의 `ai_scrapper.py`/`local_ai_scrapper.py`와 같은 선택 기준입니다) — `multimodal_reasoning_agent.py`는 앱 README 어디에도 등장하지 않습니다(소스로 확인: `starter_ai_agents/multimodal_ai_agent/README.md`). 두 파일의 차이는 이름이 암시하는 것 이상입니다. `multimodal_agent.py`는 **영상**(mp4/mov/avi)을 `gemini-2.5-flash`로 분석하며 사용자 질문을 고정된 프롬프트 틀에 끼워 넣고, `multimodal_reasoning_agent.py`는 **이미지**를 더 무거운 추론 모델 `gemini-2.5-pro`로 분석하며 사용자가 입력한 임의의 과제 문장을 그대로 전달합니다 — 그리고 전체 로직이 `def main():` 안에 있고 `if __name__ == "__main__":`으로 감싸져 있어, 이 파일은 **모듈로 임포트해도 아무 코드도 실행되지 않습니다**(직접 확인: 임포트 시 bare 모드 경고 0줄, 아래 Step 2와 대비). Day 8과 같은 Gemini 스택을 쓰므로 설치 문제도 동일합니다 — `requirements.txt`의 `google-generativeai==0.8.3`은 여기서도 죽은 의존성이고 실제로는 `google-genai`가 필요합니다(직접 확인, 원인은 `day008-ai-medical-imaging-agent/README.md` 참고). 이 문서에서 가장 중요하게 확인한 사실은 따로 있습니다 — 앱 자체 README는 "Web research integration via DuckDuckGo"를 기능으로 내세우고 실행 시 프롬프트도 "web research"를 명시적으로 요청하지만, `multimodal_agent.py`의 `Agent(...)`에는 `tools`가 아예 없고(직접 확인: `agent.tools == []`) `Gemini(...)`의 내장 검색 플래그 `search`·`grounding`도 둘 다 기본값 `False`인 채 켜지지 않습니다(직접 확인). 즉 이 앱은 웹을 전혀 검색하지 못하며 "web research"는 Gemini에게 그렇게 해달라고 부탁하는 텍스트일 뿐입니다. 완성하면 영상을 올리고 질문을 입력해 Gemini의 답변을 받는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
+이 폴더는 지금까지와 달리 진입점이 두 개입니다 — 영상을 분석하는 `multimodal_agent.py`(90줄)와 이미지를 분석하는 `multimodal_reasoning_agent.py`(77줄)입니다. 이 문서는 앱 자체 README가 유일하게 실행 명령으로 안내하는 `multimodal_agent.py`를 따라갑니다(Day 2의 `ai_scrapper.py`/`local_ai_scrapper.py`와 같은 선택 기준입니다) — `multimodal_reasoning_agent.py`는 앱 README 어디에도 등장하지 않습니다(소스로 확인: `starter_ai_agents/multimodal_ai_agent/README.md`). 두 파일의 차이는 이름이 암시하는 것 이상입니다. `multimodal_agent.py`는 **영상**(mp4/mov/avi)을 `gemini-2.5-flash`로 분석하며 사용자 질문을 고정된 프롬프트 틀에 끼워 넣고, `multimodal_reasoning_agent.py`는 **이미지**를 더 무거운 추론 모델 `gemini-2.5-pro`로 분석하며 사용자가 입력한 임의의 과제 문장을 그대로 전달합니다 — 그리고 전체 로직이 `def main():` 안에 있고 `if __name__ == "__main__":`으로 감싸져 있어, 이 파일은 **모듈로 임포트해도 아무 코드도 실행되지 않습니다**(직접 확인: 임포트 시 bare 모드 경고 0줄, 아래 Step 2와 대비). Day 8과 같은 Gemini 스택을 쓰므로 설치 문제도 동일했습니다 — 예전 `requirements.txt`의 `google-generativeai==0.8.3`은 여기서도 죽은 의존성이고 실제로는 `google-genai`가 필요했는데(직접 확인, 원인은 `day008-ai-medical-imaging-agent/README.md` 참고), 원본이 이후 `google-genai>=1.0.0`으로 고쳤습니다. 이 문서에서 가장 중요하게 확인한 사실은 따로 있습니다 — 앱 자체 README는 "Web research integration via DuckDuckGo"를 기능으로 내세우고 실행 시 프롬프트도 "web research"를 명시적으로 요청하지만, `multimodal_agent.py`의 `Agent(...)`에는 `tools`가 아예 없고(직접 확인: `agent.tools == []`) `Gemini(...)`의 내장 검색 플래그 `search`·`grounding`도 둘 다 기본값 `False`인 채 켜지지 않습니다(직접 확인). 즉 이 앱은 웹을 전혀 검색하지 못하며 "web research"는 Gemini에게 그렇게 해달라고 부탁하는 텍스트일 뿐입니다. 완성하면 영상을 올리고 질문을 입력해 Gemini의 답변을 받는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -32,7 +32,7 @@
 
 ### Step 1. 환경 만들기
 
-**목적.** 의존성을 설치하고, Day 8과 같은 Gemini 관련 설치 문제가 여기서도 그대로 재현되는지 짧게 확인합니다.
+**목적.** 의존성을 설치하고, Day 8에서 겪은 Gemini 관련 설치 문제가 이 앱의 `requirements.txt`에서는 어떻게 되었는지 짧게 확인합니다.
 
 **할 일.**
 
@@ -40,14 +40,13 @@
 cd starter_ai_agents/multimodal_ai_agent
 uv venv
 uv pip install -r requirements.txt
-uv pip install google-genai
 ```
 
-(pip을 쓴다면 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && pip install google-genai`.)
+(pip을 쓴다면 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.)
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-`requirements.txt`(`agno>=2.2.10`, `google-generativeai==0.8.3`, `streamlit==1.40.2`)는 Day 8과 Gemini 관련 두 줄이 정확히 같습니다. 실제로 설치하면 여기서도 agno 3.0.9를 받아 같은 문제가 그대로 재현됩니다 — `from agno.models.google import Gemini`가 `ModuleNotFoundError: No module named 'google.genai'`로 실패합니다(직접 확인). 원인과 배경은 Day 8 Step 1에서 이미 다뤘으므로 반복하지 않고, 위 네 번째 명령으로 바로 해결합니다. 이 앱은 Day 8과 달리 `duckduckgo-search`/`ddgs`를 아예 설치하지 않는데, 뒤에서 보듯 실제로 검색 도구를 쓰지 않기 때문입니다.
+`requirements.txt`(`agno>=2.2.10`, `google-genai>=1.0.0`, `streamlit==1.40.2`)는 Day 8과 Gemini 관련 줄이 정확히 같습니다. 원본은 처음에 `google-generativeai==0.8.3`을 적어 두어, 설치하면 agno 3.0.9가 `from agno.models.google import Gemini`에서 `ModuleNotFoundError: No module named 'google.genai'`로 실패했고 그래서 이 문서가 `uv pip install google-genai`를 따로 안내했습니다(직접 확인). 원본이 이후 이 줄을 `google-genai>=1.0.0`으로 바꿔(커밋 d302add4) 이제 `requirements.txt`만 설치하면 됩니다. 원인과 배경은 Day 8 Step 1에서 다뤘으므로 반복하지 않습니다. 이 앱은 Day 8과 달리 `duckduckgo-search`/`ddgs`를 아예 설치하지 않는데, 뒤에서 보듯 실제로 검색 도구를 쓰지 않기 때문입니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -268,7 +267,7 @@ content: {
 ## 실행 체크리스트
 
 - [ ] Google API 키(Gemini)를 발급받아 두었다
-- [ ] `uv venv && uv pip install -r requirements.txt`로 기본 의존성을, `uv pip install google-genai`로 누락된 의존성을 설치했다
+- [ ] `uv venv && uv pip install -r requirements.txt`로 의존성을 설치했다
 - [ ] `uv run streamlit run multimodal_agent.py`로 서버를 띄우고 `http://localhost:8501`에서 화면을 확인했다
 - [ ] 영상 파일(MP4/MOV/AVI)을 업로드하고 미리보기를 확인했다
 - [ ] 질문을 입력하고 "Analyze & Research"를 눌러 응답을 확인했다
@@ -279,7 +278,7 @@ content: {
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `from agno.models.google import Gemini` 시 `ModuleNotFoundError: No module named 'google.genai'` | Day 8과 같은 원인 — `requirements.txt`의 `google-generativeai==0.8.3`은 죽은 의존성이고 agno 3.0.9는 `google-genai`만 가져온다(`day008-ai-medical-imaging-agent/README.md` 문제 해결 참고) | `uv pip install google-genai` 실행 |
+| `from agno.models.google import Gemini` 시 `ModuleNotFoundError: No module named 'google.genai'` | Day 8과 같은 원인 — 예전 `requirements.txt`의 `google-generativeai==0.8.3`은 죽은 의존성이고 agno 3.0.9는 `google-genai`만 가져온다(`day008-ai-medical-imaging-agent/README.md` 문제 해결 참고). 원본이 이후 `google-genai>=1.0.0`으로 바꿔 고쳐졌다 | 예전 `requirements.txt`를 쓴다면 `uv pip install google-genai` 실행 |
 | 화면에 "web research"를 수행한다고 나오지만 실제 검색 결과나 출처 링크가 전혀 없음 | `Agent(...)`(`multimodal_agent.py:30-34`)에 `tools`가 없고 `Gemini(...)`도 `search`·`grounding`을 켜지 않는다(직접 확인: 둘 다 기본값 `False`) — 프롬프트의 "web research" 요청은 실행할 수단이 없는 지시일 뿐이다 | Gemini 자체 지식 기반 답변으로 이해하고, 실제 웹 검색이 필요하면 Day 1처럼 `DuckDuckGoTools()`를 `tools=[]`에 직접 추가 |
 | `multimodal_reasoning_agent.py`가 폴더에 있는데 실행법을 모르겠음 | 앱 자체 `README.md`가 이 파일을 전혀 언급하지 않는다(소스로 확인: `starter_ai_agents/multimodal_ai_agent/README.md`) | `uv run --no-project streamlit run multimodal_reasoning_agent.py`로 직접 실행 |
 
