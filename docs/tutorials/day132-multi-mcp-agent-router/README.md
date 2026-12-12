@@ -1,10 +1,10 @@
 # Day 132 · 🔀 Multi-MCP Agent Router
 
-> 볼륨 9 ♾️ MCP AI Agents · 난이도 ★★☆ ⚠ 앱이 쓰는 모델 `claude-sonnet-4-20250514`는 2026-06-15에 퇴역했고, `requirements.txt`만 설치하면 `mcp` 2.3.0이 깔려 첫 질문에서 죽습니다(Step 1) · 예상 소요 100분(앱은 파일 하나 371줄이지만 가짜 MCP 서버와 가짜 Anthropic 서버를 직접 저장해 띄우고, 확인용 스크립트 넷을 저장해 돌리며 서버 쪽 기록과 앱의 동작을 맞대어 보는 시간이 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다. 실제 Anthropic 호출은 한 번도 하지 않았고 요금표도 확인하지 못했습니다) · 원본 앱: `mcp_ai_agents/multi_mcp_agent_router`
+> 볼륨 9 ♾️ MCP AI Agents · 난이도 ★★☆ ⚠ 앱이 쓰던 모델 `claude-sonnet-4-20250514`는 2026-06-15에 퇴역했고 원본이 PR #1407에서 `claude-sonnet-5-5`로 옮겼습니다. 이 문서의 가짜 서버 기록은 옛 코드로 돌린 것이 섞여 있습니다(사전 준비, Step 5·6) · 예상 소요 100분(앱은 파일 하나 382줄이지만 가짜 MCP 서버와 가짜 Anthropic 서버를 직접 저장해 띄우고, 확인용 스크립트 넷을 저장해 돌리며 서버 쪽 기록과 앱의 동작을 맞대어 보는 시간이 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다. 실제 Anthropic 호출은 한 번도 하지 않았고 요금표도 확인하지 못했습니다) · 원본 앱: `mcp_ai_agents/multi_mcp_agent_router`
 
 ## 오늘 만들 것
 
-Streamlit 화면에 질문을 치면 에이전트 넷(코드 리뷰어·보안 감사관·리서처·BIM 엔지니어) 가운데 하나가 받아 MCP 서버의 도구로 답하는 앱입니다. 볼륨 9 "♾️ MCP AI Agents"의 여섯째 날입니다. 이름의 "라우터"가 가리키는 것은 모델이 아니라 파이썬 키워드 목록입니다. `classify_query`가 질문 속 낱말을 찾아 에이전트를 고르고(`agent_forge.py:121-138`), 화면에서 Manual을 고르면 사람이 고릅니다. 에이전트마다 가진 MCP 서버가 다르고, 서버는 `npx`가 내려받아 띄우는 자식 프로세스입니다. 모델 호출과 도구 반복은 에이전트 프레임워크 없이 Anthropic SDK로 파일 하나가 직접 짭니다.
+Streamlit 화면에 질문을 치면 에이전트 넷(코드 리뷰어·보안 감사관·리서처·BIM 엔지니어) 가운데 하나가 받아 MCP 서버의 도구로 답하는 앱입니다. 볼륨 9 "♾️ MCP AI Agents"의 여섯째 날입니다. 이름의 "라우터"가 가리키는 것은 모델이 아니라 파이썬 키워드 목록입니다. `classify_query`가 질문 속 낱말을 찾아 에이전트를 고르고(`agent_forge.py:123-140`), 화면에서 Manual을 고르면 사람이 고릅니다. 에이전트마다 가진 MCP 서버가 다르고, 서버는 `npx`가 내려받아 띄우는 자식 프로세스입니다. 모델 호출과 도구 반복은 에이전트 프레임워크 없이 Anthropic SDK로 파일 하나가 직접 짭니다.
 
 앞 날과 이어지는 부분은 이렇습니다. Day 130도 라이브러리 없이 도구 반복을 손으로 짰습니다. 그 날 앱은 OpenAI와 원격 MCP 서버 하나를 쓰고, 도구 호출 예산(`--max-tool-calls`, 기본 6)과 결과 12,000자 제한 같은 방어 코드를 갖췄습니다(Day 130 README에 있는 내용입니다). 오늘 앱에는 그런 방어가 없습니다. 이 앱이 쓰는 GitHub MCP 서버는 Day 128과 다릅니다. Day 128은 `docker`로 GitHub 공식 서버를 띄웠고, 오늘은 `npx`로 npm 패키지 `@modelcontextprotocol/server-github`를 띄웁니다.
 
@@ -12,9 +12,9 @@ Streamlit 화면에 질문을 치면 에이전트 넷(코드 리뷰어·보안 �
 
 ![완성 아키텍처](diagrams/overview.svg)
 
-그림의 화살표는 `agent_forge.py` 묶음 전체에서 나가고 들어오는 것으로 읽습니다. 실제로는 서버 쪽 화살표(`실행 · initialize · tools/list · tools/call`)가 서버 연결과 도구 루프에서, `ANTHROPIC_API_KEY`는 화면(`agent_forge.py:286`)에서, `환경 전체`는 서버 연결(`agent_forge.py:163`)로, Anthropic 쪽은 도구 루프에서 오갑니다. 앱 안의 호출은 Step 7의 보조 구조 그림이 화살표로 보여 줍니다.
+그림의 화살표는 `agent_forge.py` 묶음 전체에서 나가고 들어오는 것으로 읽습니다. 실제로는 서버 쪽 화살표(`실행 · initialize · tools/list · tools/call`)가 서버 연결과 도구 루프에서, `ANTHROPIC_API_KEY`는 화면(`agent_forge.py:297`)에서, `환경 전체`는 서버 연결(`agent_forge.py:166`)로, Anthropic 쪽은 도구 루프에서 오갑니다. 앱 안의 호출은 Step 7의 보조 구조 그림이 화살표로 보여 줍니다.
 
-직접 돌려 알게 된 것이 여섯입니다. 첫째, 앱의 모델은 2026-06-15에 퇴역했습니다(사전 준비). 둘째, 오늘 `requirements.txt`를 그대로 설치하면 `mcp` 2.3.0이 깔리고 첫 질문이 `'Tool' object has no attribute 'inputSchema'`로 죽습니다. `mcp<2`를 더해 1.30.0으로 돌립니다(Step 1, 5). 같은 처방을 Day 130(`mcp` 2.3.0에서 세 군데가 어긋남)과 Day 131(agno 2.2.13이 불러오는 `streamablehttp_client`가 2.3.0에 없음)이 이미 썼고, 오늘의 어긋남은 그 둘과 다른 곳입니다. 셋째, 네 에이전트 중 둘이 쓰는 `@modelcontextprotocol/server-fetch`는 npm 레지스트리에 없었고, 다른 하나가 쓰는 `server-github`는 npm에서 지원 종료로 표시돼 있습니다(Step 3). 넷째, 라우터는 낱말을 부분 문자열로 찾아서 "latest"가 코드 리뷰로, "architecture"가 BIM 엔지니어로 갑니다(Step 4). 다섯째, 서버는 질문마다 새로 뜨고 셸 환경 전체가 넘어가서 사이드바에 넣은 Anthropic 키까지 모든 서버가 받습니다(Step 5). 여섯째, 도구 반복에는 상한이 없고, 서버가 알려 준 도구 오류에는 `is_error`가 붙지 않으며, 두 번째 서버가 못 뜨면 첫 서버가 정리되지 않습니다(Step 5, 6).
+직접 돌려 알게 된 것이 여섯입니다(첫째, 둘째, 여섯째는 옛 코드로 돌린 것이고 원본이 이후 고쳤습니다). 첫째, 앱의 모델은 2026-06-15에 퇴역했습니다(사전 준비). 원본이 PR #1407에서 `claude-sonnet-5-5`로 옮겼습니다. 둘째, 그때의 `requirements.txt`를 그대로 설치하면 `mcp` 2.3.0이 깔리고 첫 질문이 `'Tool' object has no attribute 'inputSchema'`로 죽었습니다. 원본이 지금은 `mcp>=0.1.0,<2`로 묶어(`requirements.txt`) 1.30.0이 깔립니다(Step 1, 5). 같은 처방을 Day 130(`mcp` 2.3.0에서 세 군데가 어긋남)과 Day 131(agno 2.2.13이 불러오는 `streamablehttp_client`가 2.3.0에 없음)이 이미 썼고, 오늘의 어긋남은 그 둘과 다른 곳이었습니다. 셋째, 네 에이전트 중 둘이 쓰는 `@modelcontextprotocol/server-fetch`는 npm 레지스트리에 없었고, 다른 하나가 쓰는 `server-github`는 npm에서 지원 종료로 표시돼 있습니다(Step 3). 넷째, 라우터는 낱말을 부분 문자열로 찾아서 "latest"가 코드 리뷰로, "architecture"가 BIM 엔지니어로 갑니다(Step 4). 다섯째, 서버는 질문마다 새로 뜨고 셸 환경 전체가 넘어가서 사이드바에 넣은 Anthropic 키까지 모든 서버가 받습니다(Step 5). 여섯째, 도구 반복에는 상한이 없습니다(Step 6). 그때는 서버가 알려 준 도구 오류에 `is_error`가 붙지 않았고 두 번째 서버가 못 뜨면 첫 서버가 정리되지 않았는데, 원본이 PR #1367에서 둘 다 고쳤습니다(Step 5, 6).
 
 ## 사전 준비
 
@@ -27,7 +27,7 @@ Streamlit 화면에 질문을 치면 에이전트 넷(코드 리뷰어·보안 �
 | GitHub 토큰 | 진짜 `server-github`는 `GITHUB_PERSONAL_ACCESS_TOKEN`을 읽는다(서버 README). 앱은 이 변수를 따로 넣지 않으므로 셸에 있어야 한다. 이 문서는 쓰지 않는다 | GitHub 설정의 개인 액세스 토큰 |
 | 터미널 셋 | 가짜 Anthropic 서버, Streamlit 앱, 그리고 Step 3~6의 스크립트와 `tail`을 돌리는 터미널 | 별도 설치 없음 |
 
-앱이 쓰는 모델 `claude-sonnet-4-20250514`(`agent_forge.py:192, 203, 251`)를 Anthropic의 폐기 문서(https://platform.claude.com/docs/en/about-claude/model-deprecations, 2026-10-14에 내려받아 읽음)에서 찾았습니다. 이 모델은 "Retired"이고 폐기 공지 2026-04-14, 퇴역 2026-06-15, 권장 대체는 `claude-sonnet-5-5`입니다. 문서는 퇴역한 모델로 보낸 요청이 실패한다고 적습니다. 그러니 오늘 이 앱은 진짜 키를 넣어도 모델 호출 단계에서 실패할 것으로 보이지만, 실제 Anthropic은 부르지 않았으므로 어떤 오류가 오는지는 보지 못했습니다(Step 6의 404는 제 가짜 서버가 흉내 낸 것입니다). `anthropic` 1.13.0은 이 모델 이름을 알아보고 `messages.create`를 부를 때마다 Streamlit 터미널에 `DeprecationWarning: The model 'claude-sonnet-4-20250514' is deprecated and will reach end-of-life on June 15th, 2026.`을 찍었습니다(직접 확인). 세 곳의 모델 이름을 바꾸는 일은 "더 해보기"에 두었습니다.
+이 문서를 쓸 때 앱이 쓰던 모델 `claude-sonnet-4-20250514`(세 곳, 당시 192·203·251행)를 Anthropic의 폐기 문서(https://platform.claude.com/docs/en/about-claude/model-deprecations, 2026-10-14에 내려받아 읽음)에서 찾았습니다. 이 모델은 "Retired"이고 폐기 공지 2026-04-14, 퇴역 2026-06-15, 권장 대체는 `claude-sonnet-5-5`입니다. 문서는 퇴역한 모델로 보낸 요청이 실패한다고 적습니다. 원본이 PR #1407에서 이를 따라 상수 `CLAUDE_MODEL = "claude-sonnet-5-5"`(`agent_forge.py:27`)를 두고 세 호출(`agent_forge.py:198`, `agent_forge.py:211`, `agent_forge.py:261`)이 모두 이 상수를 쓰게 했고, 호출마다 `thinking={"type": "between_tools"}`를 더했으며 `anthropic>=0.47.0`을 요구합니다. 아래 가짜 서버 실습은 옛 코드로 돌린 것이라 `anth.log`의 모델은 옛 이름이었고, 새 코드로 다시 돌려 보지 않았습니다. 그때 `anthropic` 1.13.0은 옛 모델 이름을 알아보고 `messages.create`를 부를 때마다 Streamlit 터미널에 `DeprecationWarning: The model 'claude-sonnet-4-20250514' is deprecated and will reach end-of-life on June 15th, 2026.`을 찍었습니다(직접 확인). 진짜 Anthropic은 부르지 않았으므로 새 모델과 `thinking` 인자로 호출이 성공하는지는 보지 못했습니다.
 
 ## 아키텍처 한눈에 보기
 
@@ -36,18 +36,18 @@ Streamlit 화면에 질문을 치면 에이전트 넷(코드 리뷰어·보안 �
 | 에이전트 정의 (`Agent`, `AGENTS`) | 이름·시스템 프롬프트·MCP 서버 목록을 가진 에이전트 넷 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:30-120` |
 | 라우터 (`classify_query`) | 질문 속 낱말로 에이전트 id를 고름 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:123-140` |
 | 도구 변환 (`mcp_tool_to_anthropic`) | MCP 도구를 Anthropic 도구 모양으로 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:143-149` |
-| 서버 연결 (`connect_mcp_servers`) | 서버마다 자식 프로세스를 띄우고 도구를 모음 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:150-183` |
-| 도구 루프 (`run_agent_async`) | 모델 호출, 도구 호출, 결과 되돌리기를 반복하고 서버를 닫음 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:186-263` |
+| 서버 연결 (`connect_mcp_servers`) | 서버마다 자식 프로세스를 띄우고 도구를 모음. 중간에 실패하면 스택을 닫고 다시 던짐 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:152-189` |
+| 도구 루프 (`run_agent_async`) | 모델 호출, 도구 호출, 결과 되돌리기를 반복하고 서버를 닫음 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:192-274` |
 | 동기 감싸개 (`run_agent`) | 새 이벤트 루프를 만들어 위 함수를 돌림 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:277-283` |
 | 화면 (`main`) | 키 입력, 모드 선택, 채팅, 에이전트별 기록 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:286-378` |
-| MCP 서버 셋 | 앱 밖. `npx`가 띄우는 `server-github`·`server-filesystem`·`server-fetch`. 이 문서는 가짜 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:55-56, 76-77, 94-95, 115` |
+| MCP 서버 셋 | 앱 밖. `npx`가 띄우는 `server-github`·`server-filesystem`·`server-fetch`. 이 문서는 가짜 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:57-58, 78-79, 96-97, 117` |
 | Anthropic | 앱 밖. SDK의 기본 주소, 이 문서는 `ANTHROPIC_BASE_URL`로 가짜 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:360` |
 
 앱이 밖으로 여는 길은 둘입니다. 자식 프로세스로 뜬 MCP 서버(그 서버가 다시 GitHub·웹으로 나갑니다)와 Anthropic으로 가는 HTTP입니다. `anthropic` 1.13.0과 `mcp` 1.30.0 소스에서 `posthog`·`sentry`·`segment`·`mixpanel`·`amplitude`를 grep하면 둘 다 아무것도 안 나옵니다. 에이전트 프레임워크가 없으니 agno의 익명 통계(Day 047)도 이 앱과 상관없습니다. 브라우저로 화면을 열면 Streamlit의 사용 통계가 나가므로 아래 명령은 `--browser.gatherUsageStats false`를 붙입니다(Day 063이 같은 사실을 확인했습니다).
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — 설치는 되지만 `mcp`가 2.3.0입니다
+### Step 1. 환경 만들기 — `requirements.txt`가 `mcp`를 2 미만으로 묶습니다
 
 **목적.** 원본을 건드리지 않도록 복사본과 가상환경을 만들고, 이 앱이 `npx`로 가는 자리를 먼저 세어 둡니다.
 
@@ -59,10 +59,10 @@ cd forge-work
 cp <저장소>/mcp_ai_agents/multi_mcp_agent_router/agent_forge.py .
 cp <저장소>/mcp_ai_agents/multi_mcp_agent_router/requirements.txt .
 uv venv
-uv pip install -r requirements.txt "mcp<2"
+uv pip install -r requirements.txt
 ```
 
-(pip 대안: `python -m venv .venv`로 만들고 활성화한 뒤 `pip install -r requirements.txt "mcp<2"`.) 아래 PowerShell 줄은 실행해 보지 못했습니다(이 문서를 쓴 하네스가 PowerShell 실행을 막습니다).
+(pip 대안: `python -m venv .venv`로 만들고 활성화한 뒤 `pip install -r requirements.txt`.) 아래 PowerShell 줄은 실행해 보지 못했습니다(이 문서를 쓴 하네스가 PowerShell 실행을 막습니다).
 
 ```powershell
 mkdir forge-work
@@ -70,7 +70,7 @@ cd forge-work
 Copy-Item <저장소>\mcp_ai_agents\multi_mcp_agent_router\agent_forge.py .
 Copy-Item <저장소>\mcp_ai_agents\multi_mcp_agent_router\requirements.txt .
 uv venv
-uv pip install -r requirements.txt "mcp<2"
+uv pip install -r requirements.txt
 ```
 
 저장소 안에서 `uv run`은 루트 환경을 쓰려 하므로 이후 `uv run`에는 모두 `--no-project`를 붙입니다. 여기서 복사한 `agent_forge.py`는 읽기 전용으로만 씁니다. 이 파일을 그대로 `streamlit run`하고 질문을 치면 앱이 `npx -y`로 패키지를 내려받아 실행합니다. 파일 위쪽의 가져오기는 이렇습니다.
@@ -104,13 +104,11 @@ grep -c npx agent_forge.py
 
 ```text
 mcp 1.30.0 | anthropic 1.13.0 | streamlit 1.65.0
-192:            model="claude-sonnet-4-20250514",
-203:            model="claude-sonnet-4-20250514",
-251:                model="claude-sonnet-4-20250514",
+27:CLAUDE_MODEL = "claude-sonnet-5-5"
 7
 ```
 
-`"mcp<2"`를 빼고 설치하면 `mcp` 2.3.0이 깔립니다(이 문서는 두 번째 가상환경으로 직접 확인했습니다). 2.x의 `Tool`은 `inputSchema` 대신 `input_schema`를 쓰므로 Step 5의 변환 함수가 죽습니다. 이 어긋남은 Day 130 문제 해결 첫 행(스트림 개수)이나 Day 131의 `streamablehttp_client`와 다른 곳이고, 처방(`mcp<2`)만 같습니다. 숫자는 2026-10-14의 값입니다.
+이 문서를 쓸 때의 `requirements.txt`는 `mcp>=0.1.0`이어서 그대로 설치하면 `mcp` 2.3.0이 깔렸고(두 번째 가상환경으로 직접 확인), 2.x의 `Tool`은 `inputSchema` 대신 `input_schema`를 쓰므로 Step 5의 변환 함수가 죽었습니다. 그래서 그때는 `"mcp<2"`를 더해 설치했습니다. 원본이 지금은 `requirements.txt`에 `mcp>=0.1.0,<2`와 `anthropic>=0.47.0`을 적어 두어 위 명령만으로 1.x가 깔립니다. 이 어긋남은 Day 130 문제 해결 첫 행(스트림 개수)이나 Day 131의 `streamablehttp_client`와 다른 곳이고, 처방(`mcp<2`)만 같습니다. 숫자는 2026-10-14의 값입니다.
 
 ### Step 2. 가짜 서버 둘과 `npx` 자리 바꾸기
 
@@ -310,7 +308,7 @@ npx가 남은 줄: 0
 listening on 60657
 ```
 
-`npx`가 남은 줄이 0이어야 다음으로 갑니다. 앱이 Anthropic으로 가는 주소는 SDK가 정합니다. 앱은 `Anthropic(api_key=api_key)`만 부르고 주소 인자가 없으므로(`agent_forge.py:349`), `anthropic` 1.13.0의 `_client.py:235`가 읽는 환경변수 `ANTHROPIC_BASE_URL`이 주소가 됩니다(소스로 확인). 그래서 앱을 띄우는 터미널에서 먼저 이 변수를 가짜 서버의 포트로 겁니다. 변수 없이 키를 넣고 질문하면 요청이 실제 `api.anthropic.com`으로 갑니다.
+`npx`가 남은 줄이 0이어야 다음으로 갑니다. 앱이 Anthropic으로 가는 주소는 SDK가 정합니다. 앱은 `Anthropic(api_key=api_key)`만 부르고 주소 인자가 없으므로(`agent_forge.py:360`), `anthropic` 1.13.0의 `_client.py:235`가 읽는 환경변수 `ANTHROPIC_BASE_URL`이 주소가 됩니다(소스로 확인). 그래서 앱을 띄우는 터미널에서 먼저 이 변수를 가짜 서버의 포트로 겁니다. 변수 없이 키를 넣고 질문하면 요청이 실제 `api.anthropic.com`으로 갑니다.
 
 ```bash
 export ANTHROPIC_BASE_URL=http://127.0.0.1:<위에서 찍힌 포트>
@@ -372,7 +370,7 @@ class Agent:
     ),
 ```
 
-시스템 프롬프트는 "Revit에는 MCP 브리지를 쓰라"고 하지만 이 에이전트의 서버는 `filesystem` 하나입니다. 앱 README는 "Custom MCP (named pipes)"를 적지만 코드에는 그런 서버가 없습니다. 네 에이전트 모두 서버가 하나 이상이어서 서버가 없을 때의 갈래(`agent_forge.py:190-197`)는 한 번도 실행되지 않습니다.
+시스템 프롬프트는 "Revit에는 MCP 브리지를 쓰라"고 하지만 이 에이전트의 서버는 `filesystem` 하나입니다. 앱 README는 "Custom MCP (named pipes)"를 적지만 코드에는 그런 서버가 없습니다. 네 에이전트 모두 서버가 하나 이상이어서 서버가 없을 때의 갈래(`agent_forge.py:196-205`)는 한 번도 실행되지 않습니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -499,7 +497,7 @@ def mcp_tool_to_anthropic(tool) -> dict:
 
 연결 함수는 에이전트의 서버마다 차례로 자식 프로세스를 띄웁니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:150-183`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:152-189`
 
 ```python
 async def connect_mcp_servers(agent: Agent) -> tuple[AsyncExitStack, list[dict], dict[str, ClientSession]]:
@@ -514,31 +512,35 @@ async def connect_mcp_servers(agent: Agent) -> tuple[AsyncExitStack, list[dict],
     all_tools = []
     session_map = {}
 
-    for srv_config in agent.mcp_servers:
-        env = {**os.environ}
-        if "env" in srv_config:
-            env.update(srv_config["env"])
+    try:
+        for srv_config in agent.mcp_servers:
+            env = {**os.environ}
+            if "env" in srv_config:
+                env.update(srv_config["env"])
 
-        params = StdioServerParameters(
-            command=srv_config["command"],
-            args=srv_config.get("args", []),
-            env=env,
-        )
+            params = StdioServerParameters(
+                command=srv_config["command"],
+                args=srv_config.get("args", []),
+                env=env,
+            )
 
-        stdio_transport = await stack.enter_async_context(stdio_client(params))
-        read_stream, write_stream = stdio_transport
-        session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
-        await session.initialize()
+            stdio_transport = await stack.enter_async_context(stdio_client(params))
+            read_stream, write_stream = stdio_transport
+            session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
+            await session.initialize()
 
-        result = await session.list_tools()
-        for tool in result.tools:
-            all_tools.append(mcp_tool_to_anthropic(tool))
-            session_map[tool.name] = session
+            result = await session.list_tools()
+            for tool in result.tools:
+                all_tools.append(mcp_tool_to_anthropic(tool))
+                session_map[tool.name] = session
+    except BaseException:
+        await stack.aclose()
+        raise
 
     return stack, all_tools, session_map
 ```
 
-세 가지를 짚습니다. 첫째, `env = {**os.environ}`(163행)이라 셸 환경 전체가 서버 프로세스에 갑니다. `env` 인자를 주지 않으면 `mcp`가 이름 몇 개만 물려주고(`mcp` 1.30.0의 `mcp/client/stdio/__init__.py` 127행), 앱 방식은 전부 물려줍니다. 둘째, 이 함수는 `run_agent_async`가 질문마다 부르므로(`agent_forge.py:199`) 서버는 질문 하나에 새로 떴다가 닫힙니다. 셋째, `session_map`은 도구 이름으로 세션을 찾으므로 두 서버가 같은 이름의 도구를 내면 뒤의 것이 이깁니다(이 문서는 해 보지 않았습니다).
+세 가지를 짚습니다. 첫째, `env = {**os.environ}`(166행)이라 셸 환경 전체가 서버 프로세스에 갑니다. `env` 인자를 주지 않으면 `mcp`가 이름 몇 개만 물려주고(`mcp` 1.30.0의 `mcp/client/stdio/__init__.py` 127행), 앱 방식은 전부 물려줍니다. 둘째, 이 함수는 `run_agent_async`가 질문마다 부르므로(`agent_forge.py:207`) 서버는 질문 하나에 새로 떴다가 닫힙니다. 셋째, `session_map`은 도구 이름으로 세션을 찾으므로 두 서버가 같은 이름의 도구를 내면 뒤의 것이 이깁니다(이 문서는 해 보지 않았습니다). 원본이 PR #1367에서 `for` 반복 전체를 `try`로 감싸 어느 서버에서든 실패하면 `except BaseException:`이 `stack.aclose()`로 앞서 뜬 서버를 닫고 예외를 다시 던지게 했습니다(`agent_forge.py:164`, `agent_forge.py:185-187`).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -659,32 +661,33 @@ uv run --no-project python leak_test.py
 가짜 github 서버 [7460] 예외 1.5초 뒤 살아 있음: [True]
 ```
 
-(터미널에 `simulated launcher error`도 한 줄 찍힙니다.) 연결 함수가 서버를 하나 띄운 뒤 예외로 끝나면, 스택을 닫는 `finally`는 연결 함수 밖의 `try`(`agent_forge.py:201`) 안에 있어 아직 시작되지 않은 상태입니다. 그래서 먼저 뜬 서버가 남습니다. 이 문서는 1.5초 뒤까지만 재서 얼마나 오래 사는지는 모릅니다. 이 시험에서 Anthropic 요청은 0건이었습니다.
+(터미널에 `simulated launcher error`도 한 줄 찍힙니다. 이 출력은 PR #1367 전의 코드로 돌린 것입니다.) 그때는 연결 함수가 서버를 하나 띄운 뒤 예외로 끝나면, 스택을 닫는 `finally`가 연결 함수 밖의 `try`(`agent_forge.py:209`) 안에 있어 아직 시작되지 않은 상태였습니다. 그래서 먼저 뜬 서버가 남았습니다. 지금 코드는 연결 함수 안의 `except BaseException:`이 스택을 닫으므로 이 시험은 `[True]`를 찍지 않을 것으로 읽히지만, 새 코드로 다시 돌려 보지 않았습니다. 이 문서는 1.5초 뒤까지만 재서 얼마나 오래 사는지는 모릅니다. 이 시험에서 Anthropic 요청은 0건이었습니다.
 
-### Step 6. 도구 루프 — 상한이 없고, 서버의 오류 표시가 사라집니다
+### Step 6. 도구 루프 — 상한이 없습니다
 
 **목적.** 모델 호출과 도구 호출이 어떻게 이어지는지, 어떤 방어가 없는지 봅니다.
 
-**할 일.** 서버를 연결하고 첫 호출을 하는 부분입니다. 앞의 갈래(`agent_forge.py:190-197`)는 Step 3에서 본 대로 도달하지 않습니다.
+**할 일.** 서버를 연결하고 첫 호출을 하는 부분입니다. 앞의 갈래(`agent_forge.py:196-205`)는 Step 3에서 본 대로 도달하지 않습니다. 이 갈래는 원본이 PR #1407에서 `content[0].text` 대신 `text` 블록만 모아 잇도록 고쳤습니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:199-208`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:207-217`
 
 ```python
     stack, tools, session_map = await connect_mcp_servers(agent)
 
     try:
         response = client.messages.create(
-            model="claude-sonnet-4-20250514",
+            model=CLAUDE_MODEL,
             max_tokens=4096,
             system=agent.system_prompt,
             messages=messages,
             tools=tools,
+            thinking={"type": "between_tools"},
         )
 ```
 
 `client.messages.create`는 동기 함수인데 `async def` 안에서 `await` 없이 불립니다. 반복은 이어서 `stop_reason`이 `tool_use`인 동안 돕니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:211-248`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:220-258`
 
 ```python
         while response.stop_reason == "tool_use":
@@ -714,6 +717,7 @@ uv run --no-project python leak_test.py
                         "type": "tool_result",
                         "tool_use_id": tool_use.id,
                         "content": result_text,
+                        "is_error": bool(result.isError),
                     })
                 except Exception as e:
                     tool_results.append({
@@ -727,17 +731,18 @@ uv run --no-project python leak_test.py
             messages.append({"role": "user", "content": tool_results})
 ```
 
-알 수 있는 것이 셋입니다. 반복에 횟수 상한이 없습니다. 서버가 오류를 돌려줘도 `is_error`는 붙지 않고(`result.isError`를 보지 않습니다), 예외가 날 때와 모르는 이름일 때만 붙습니다. 결과 글은 길이를 자르지 않습니다. 끝은 이렇습니다.
+알 수 있는 것이 셋입니다. 반복에 횟수 상한이 없습니다. 서버가 돌려준 결과에는 `is_error`가 `bool(result.isError)`로 붙고(`agent_forge.py:247`), 예외가 날 때와 모르는 이름일 때는 `True`가 붙습니다. 이 문서를 쓸 때의 코드는 `result.isError`를 보지 않아 서버가 알린 도구 오류도 `is_error` 없이 모델에게 갔는데, 원본이 PR #1367에서 이를 고쳤습니다. 결과 글은 길이를 자르지 않습니다. 끝은 이렇습니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:250-263`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:260-274`
 
 ```python
             response = client.messages.create(
-                model="claude-sonnet-4-20250514",
+                model=CLAUDE_MODEL,
                 max_tokens=4096,
                 system=agent.system_prompt,
                 messages=messages,
                 tools=tools,
+                thinking={"type": "between_tools"},
             )
 
         # Extract final text
@@ -774,7 +779,7 @@ uv run --no-project python -c "import json; rs = [r['tool_results'] for r in map
 [{'is_error': True, 'head': "Error: Unknown tool 'nope'"}]
 ```
 
-서버가 예외를 `Error executing tool …` 글로 돌려줬는데도 `is_error`는 `None`(요청 JSON에서는 `null`)이라, 모델은 이것을 정상 결과로 받습니다. 이어서 같은 화면에서 세 번째 질문을 칩니다.
+이 출력은 PR #1367 전의 코드로 얻은 것입니다. 서버가 예외를 `Error executing tool …` 글로 돌려줬는데도 `is_error`는 `None`(요청 JSON에서는 `null`)이라, 모델은 이것을 정상 결과로 받았습니다. 지금 코드는 `result.isError`를 `is_error`에 싣습니다. 새 코드로 이 두 줄을 다시 얻지는 않았으므로 `boom`의 값은 직접 확인하지 못했습니다. 이어서 같은 화면에서 세 번째 질문을 칩니다.
 
 ```text
 Review this code @@loop
@@ -830,7 +835,7 @@ uv run --no-project python block_test.py
 
 (1.5초대의 값이 나오면 같은 결과입니다. 제 실행은 1.52와 1.53이었습니다.)
 
-가짜 서버가 1.5초 늦게 답하는 동안 같은 루프의 다른 작업이 1.5초쯤 멈췄습니다. 이 앱은 질문마다 새 루프를 만들고 그 안에 다른 작업이 없어(`run_agent`, `agent_forge.py:266-272`) 눈에 띄는 피해는 보지 못했습니다. 이 문서가 본 것은 루프가 멈춘다는 사실뿐입니다. 끝으로 `Review this @@retired`처럼 `@@retired`를 넣은 질문(Auto-Route에서 코드 리뷰어로 갑니다)은 가짜 서버가 404를 내서 Streamlit 화면에 예외를 그대로 올리고, 그때 두 서버 프로세스는 `finally` 덕분에 모두 닫혔습니다(Step 5의 누수와 달리 `try` 안이라서입니다). 이 404는 퇴역 모델이 실제로 주는 응답이 아닙니다.
+가짜 서버가 1.5초 늦게 답하는 동안 같은 루프의 다른 작업이 1.5초쯤 멈췄습니다. 이 앱은 질문마다 새 루프를 만들고 그 안에 다른 작업이 없어(`run_agent`, `agent_forge.py:277-283`) 눈에 띄는 피해는 보지 못했습니다. 이 문서가 본 것은 루프가 멈춘다는 사실뿐입니다. 끝으로 `Review this @@retired`처럼 `@@retired`를 넣은 질문(Auto-Route에서 코드 리뷰어로 갑니다)은 가짜 서버가 404를 내서 Streamlit 화면에 예외를 그대로 올리고, 그때 두 서버 프로세스는 `finally` 덕분에 모두 닫혔습니다(그때의 Step 5 누수와 달리 `try` 안이라서입니다). 이 404는 퇴역 모델이 실제로 주는 응답이 아닙니다.
 
 ### Step 7. 화면과 기록 — 키는 프로세스 전체가 공유합니다
 
@@ -898,11 +903,11 @@ uv run --no-project python block_test.py
             {"role": "assistant", "content": response, "avatar": agent.icon}
 ```
 
-화면이 부르고 받는 앱 안의 관계를 한 장으로 그리면 이렇습니다. 읽기(`agent_forge.py:352-353`)와 쓰기(`agent_forge.py:359-367`)가 서로 다른 화살표입니다.
+화면이 부르고 받는 앱 안의 관계를 한 장으로 그리면 이렇습니다. 읽기(`agent_forge.py:363-364`)와 쓰기(`agent_forge.py:370-378`)가 서로 다른 화살표입니다.
 
 ![앱 안의 구조](diagrams/extra-structure.svg)
 
-도구를 부른 중간 과정은 기록에 남지 않고, 에이전트마다 기록이 따로입니다. 키가 없으면 서버를 띄우기 전에 멈추는 것도 이 순서(`agent_forge.py:326-328`) 덕분입니다.
+도구를 부른 중간 과정은 기록에 남지 않고, 에이전트마다 기록이 따로입니다. 키가 없으면 서버를 띄우기 전에 멈추는 것도 이 순서(`agent_forge.py:337-339`) 덕분입니다.
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
@@ -921,7 +926,7 @@ n_messages 3 → 5     (두 번째 질문: 첫 요청이 이미 3)
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-화면은 질문을 기록(`messages`)에 더하고 다시 표시한 뒤 안내 줄을 찍습니다(`agent_forge.py:339-347`).
+화면은 질문을 기록(`messages`)에 더하고 다시 표시한 뒤 안내 줄을 찍습니다(`agent_forge.py:350-358`).
 
 ![질문 표시와 안내](diagrams/extra-echo.svg)
 
@@ -954,27 +959,27 @@ n_messages 3 → 5     (두 번째 질문: 첫 요청이 이미 3)
 - [ ] "latest news" 질문이 코드 리뷰어로, "architecture" 질문이 BIM 엔지니어로 간다
 - [ ] 같은 에이전트에 질문 두 개를 하면 `mcp.log`의 `pid`가 둘 다 새 값이다
 - [ ] `env_test.py`에서 앱 방식은 키 길이 15, `env` 인자 없음은 0이다
-- [ ] `boom` 결과의 `is_error`가 `null`이고 `nope`는 `true`다
+- [ ] `nope` 결과의 `is_error`가 `true`다(`boom`은 옛 코드에서는 `null`이었고, 지금 코드는 서버의 `isError` 값을 싣는다)
 - [ ] `@@loop` 질문 뒤 `anth.log`가 요청 26건 늘고 마지막 `n_messages`가 59다(기록이 비어 있으면 51)
-- [ ] `leak_test.py`가 `McpError | Connection closed`와 `[True]`를 찍는다
+- [ ] `leak_test.py`가 `McpError | Connection closed`를 찍는다(`[True]`는 PR #1367 전의 코드에서 나온 값이고 지금 코드는 먼저 뜬 서버를 닫는다)
 
 ## 문제 해결
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| 질문하면 `'Tool' object has no attribute 'inputSchema'` | `requirements.txt`의 `mcp>=0.1.0`이 오늘 2.3.0으로 풀림. 2.x의 `Tool`은 `input_schema` | `uv pip install -r requirements.txt "mcp<2"`. 2.x로 가려면 `agent_forge.py:146`을 `tool.input_schema`로 고침(이것 한 곳만 고친 복사본은 가짜 서버로 질문이 통과했고 다른 곳은 확인하지 않음) |
-| 진짜 서버에서 모델 호출이 실패함(`DeprecationWarning`이 먼저 찍힘) | 모델 `claude-sonnet-4-20250514`가 2026-06-15에 퇴역. 폐기 문서는 "Requests to retired models will fail."까지만 적고 오류 코드는 말하지 않음. 이 문서는 진짜 응답을 보지 못함(404는 제 가짜 서버가 흉내 낸 것) | 세 곳(`agent_forge.py:192, 203, 251`)의 모델 이름을 권장 대체 `claude-sonnet-5-5`로 바꾼다 |
+| 질문하면 `'Tool' object has no attribute 'inputSchema'` | `mcp` 2.x가 깔린 환경. 2.x의 `Tool`은 `input_schema`. 오늘의 `requirements.txt`(`mcp>=0.1.0,<2`)는 2.x를 풀지 않지만, 옛 사본이나 `mcp`를 따로 올린 환경에서 난다 | `uv pip install -r requirements.txt`로 다시 깔거나 `"mcp<2"`를 더한다. 2.x로 가려면 `agent_forge.py:148`을 `tool.input_schema`로 고침(이것 한 곳만 고친 복사본은 가짜 서버로 질문이 통과했고 다른 곳은 확인하지 않음) |
+| 진짜 서버에서 모델 호출이 실패함(`DeprecationWarning`이 먼저 찍힘) | 옛 사본의 모델 `claude-sonnet-4-20250514`가 2026-06-15에 퇴역. 폐기 문서는 "Requests to retired models will fail."까지만 적고 오류 코드는 말하지 않음. 이 문서는 진짜 응답을 보지 못함(404는 제 가짜 서버가 흉내 낸 것) | 지금 원본은 `agent_forge.py:27`의 `CLAUDE_MODEL`(`claude-sonnet-5-5`)을 쓴다. 옛 사본이면 세 곳의 모델 이름을 이 값으로 바꾼다 |
 | `Connection closed`로 질문이 죽음 | 서버 프로세스가 시작하자마자 종료. `server-fetch`처럼 패키지가 없거나 `npx`가 없는 경우를 이 문서는 시뮬레이션으로만 봄 | 에이전트의 서버 목록에서 그 서버를 빼거나 파이썬 참조 서버(`uvx mcp-server-fetch`)로 바꾼다 |
 | 가짜 서버 없이 키를 넣었더니 실제 `api.anthropic.com`으로 감 | `ANTHROPIC_BASE_URL`이 그 터미널에 없으면 SDK가 기본 주소를 씀(소스로 확인, 돌려 보지 않음) | 앱을 띄우기 전에 변수를 건다 |
 | 소프트웨어 질문이 BIM 엔지니어로 감 | 키워드 `architecture`·`detail`·`building`·`wall`을 부분 문자열로 찾음 | Manual로 고르거나 목록을 고친다 |
-| 도구가 오류를 냈는데 모델이 정상 결과처럼 답함 | 서버가 알린 오류에 `is_error`를 붙이지 않음 | `result.isError`를 보고 `is_error`를 넣는다 |
+| 도구가 오류를 냈는데 모델이 정상 결과처럼 답함 | PR #1367 전의 사본은 서버가 알린 오류에 `is_error`를 붙이지 않음 | 지금 원본은 `result.isError`를 `is_error`에 싣는다(`agent_forge.py:247`). 옛 사본이면 같게 고친다 |
 | 포트에 이미 뭔가 떠 있다는 오류 | 가짜 서버가 `allow_reuse_address = False`라 겹치지 않고 실패 | 다시 실행해 다른 임의 포트를 받는다 |
 
 ## 더 해보기
 
-- 모델을 바꿔 봅니다. 세 곳의 `claude-sonnet-4-20250514`를 `claude-sonnet-5-5`로 바꾸고 `agent_forge.py:146`의 `inputSchema`를 `input_schema`로 고친 뒤 `mcp` 2.3.0에서 가짜 서버 질문이 통과하는지 보세요. 진짜 Anthropic에서의 동작은 이 문서가 보지 못했습니다.
+- `mcp` 2.x로 옮겨 봅니다(원본은 지금 `mcp`를 `<2`로 막아 두었습니다). `agent_forge.py:148`의 `inputSchema`를 `input_schema`로 고친 뒤 `mcp` 2.3.0에서 가짜 서버 질문이 통과하는지 보세요. 진짜 Anthropic에서의 동작은 이 문서가 보지 못했습니다.
 - 도구 반복에 상한을 답니다. `while response.stop_reason == "tool_use":`에 횟수를 세어 Day 130처럼 예산을 넘으면 도구 없이 마지막으로 한 번 더 부르게 고치고, `@@loop`가 몇 번 만에 멈추는지 `anth.log`로 보세요.
-- `connect_mcp_servers`의 누수를 고칩니다. `async with`나 `try/except`로 예외 때 스택을 닫게 하고 `leak_test.py`가 `[False]`를 찍는지 보세요.
+- 고쳐진 `connect_mcp_servers`의 정리를 확인합니다. 지금 코드로 `leak_test.py`를 돌려 `[False]`를 찍는지 보세요. 이 문서는 새 코드로 돌려 보지 않았습니다.
 
 ## 다음 날 예고
 
