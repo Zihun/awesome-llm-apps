@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-이번 튜토리얼은 지금까지와 완전히 다른 패턴입니다 — agno도, `Agent`도, 도구 호출 루프도 없습니다. 대신 파이썬 표준 라이브러리 `asyncio`만으로 "여러 모델에게 같은 질문을 동시에 던지고, 그 답들을 다시 한 모델에게 모아서 합성시키는" **Mixture-of-Agents** 패턴을 직접 조립합니다. 서로 다른 오픈소스 모델 4개(Qwen2-72B-Instruct, Qwen1.5-72B-Chat, Mixtral-8x22B-Instruct-v0.1, dbrx-instruct) — 이 문서는 이들을 **제안자**라고 부릅니다 — 가 Together AI의 `AsyncTogether` 클라이언트로 동시에 호출되어 각자 원래 질문에만 답하고, 서로의 답은 전혀 보지 못합니다(단일 레이어 구성 — 레이어를 여러 겹 쌓아 다음 레이어가 이전 레이어의 답까지 보는 원 논문의 다층 구조를 이 앱이 그대로 구현하지는 않습니다). 이 4개 답은 쉼표로 이어붙여져 **집계자** 역할의 모델에게 다시 전달되고, 집계자는 "여러 모델의 답을 종합해 정제된 답 하나를 만들라"는 시스템 프롬프트와 함께 이를 받아 최종 답을 스트리밍으로 만들어냅니다. 이 앱의 핵심 반전은, 집계자로 쓰이는 모델(`mistralai/Mixtral-8x22B-Instruct-v0.1`)이 다름 아닌 4개 제안자 중 하나와 정확히 같은 모델이라는 점입니다(직접 확인) — 같은 모델이 한 번은 "네 명 중 한 명"으로, 한 번은 "심사위원"으로 두 번 불립니다. 이 폴더는 다른 4일과 달리 앱 자체 `README.md`가 없고, 엔트리 파일 이름도 `mixture-of-agents.py`로 하이픈이 들어 있어 `import`로 불러올 수 있는 유효한 파이썬 모듈명이 아닙니다(직접 확인) — 이 문서의 확인 명령들은 파일을 경로로 직접 실행하는 방식으로 이를 우회합니다. 완성하면 질문 하나를 넣어 4개 모델의 개별 답과, 그것을 합성한 최종 답을 함께 보는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
+이번 튜토리얼은 지금까지와 완전히 다른 패턴입니다 — agno도, `Agent`도, 도구 호출 루프도 없습니다. 대신 파이썬 표준 라이브러리 `asyncio`만으로 "여러 모델에게 같은 질문을 동시에 던지고, 그 답들을 다시 한 모델에게 모아서 합성시키는" **Mixture-of-Agents** 패턴을 직접 조립합니다. 서로 다른 오픈소스 모델 4개(Qwen2-72B-Instruct, Qwen1.5-72B-Chat, Mixtral-8x22B-Instruct-v0.1, dbrx-instruct) — 이 문서는 이들을 **제안자**라고 부릅니다 — 가 Together AI의 `AsyncTogether` 클라이언트로 동시에 호출되어 각자 원래 질문에만 답하고, 서로의 답은 전혀 보지 못합니다(단일 레이어 구성 — 레이어를 여러 겹 쌓아 다음 레이어가 이전 레이어의 답까지 보는 원 논문의 다층 구조를 이 앱이 그대로 구현하지는 않습니다). 이 답들은 모델 이름표와 원래 질문까지 붙은 하나의 메시지로 이어붙여져 **집계자** 역할의 모델에게 다시 전달되고(원본이 PR로 고치기 전에는 질문 없이 쉼표로만 이어붙였습니다), 집계자는 "여러 모델의 답을 종합해 정제된 답 하나를 만들라"는 시스템 프롬프트와 함께 이를 받아 최종 답을 스트리밍으로 만들어냅니다. 이 앱의 핵심 반전은, 집계자로 쓰이는 모델(`mistralai/Mixtral-8x22B-Instruct-v0.1`)이 다름 아닌 4개 제안자 중 하나와 정확히 같은 모델이라는 점입니다(직접 확인) — 같은 모델이 한 번은 "네 명 중 한 명"으로, 한 번은 "심사위원"으로 두 번 불립니다. 이 폴더는 다른 4일과 달리 앱 자체 `README.md`가 없고, 엔트리 파일 이름도 `mixture-of-agents.py`로 하이픈이 들어 있어 `import`로 불러올 수 있는 유효한 파이썬 모듈명이 아닙니다(직접 확인) — 이 문서의 확인 명령들은 파일을 경로로 직접 실행하는 방식으로 이를 우회합니다. 완성하면 질문 하나를 넣어 4개 모델의 개별 답과, 그것을 합성한 최종 답을 함께 보는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -22,8 +22,8 @@
 |---|---|---|
 | 사용자 | 키와 질문 입력 | 코드 없음 (브라우저) |
 | Streamlit UI | 키·질문 입력을 받고 버튼과 결과를 표시 | `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:7-10`, `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:30` |
-| 제안자 병렬 호출 (`run_llm`) | 4개 모델에 같은 질문을 동시에 보내 각자 답을 받음 | `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:18-23`, `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:32-40` |
-| 집계·표시 (`main`) | 4개 답을 모아 보여주고, 그중 한 모델에 다시 합성을 요청해 스트리밍으로 표시 | `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:42-69` |
+| 제안자 병렬 호출 (`run_llm`) | 4개 모델에 같은 질문을 동시에 보내 각자 답을 받음 | `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:18-23`, `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:32-42` |
+| 집계·표시 (`main`) | 성공한 답을 모아 보여주고(실패한 모델은 경고), 그중 한 모델에 질문과 답을 함께 주어 합성을 요청해 스트리밍으로 표시 | `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:44-91` |
 | 외부 API (Together AI) | 오픈소스 모델 4개의 추론(제안)과, 그중 1개 모델의 재호출(집계)을 수행 | 코드 없음 (외부 서비스) |
 
 ## 단계별 진행
@@ -189,7 +189,7 @@ True
 
 **할 일.**
 
-`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:32-40`
+`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:32-42`
 
 ```python
     async def run_llm(model):
@@ -200,16 +200,32 @@ True
             temperature=0.7,
             max_tokens=512,
         )
+        if not response.choices or not response.choices[0].message.content:
+            raise ValueError("The model returned no answer.")
         return model, response.choices[0].message.content
 ```
 
-`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:43`
+`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:45-59`
 
 ```python
-        results = await asyncio.gather(*[run_llm(model) for model in reference_models])
+        outcomes = await asyncio.gather(
+            *[run_llm(model) for model in reference_models], return_exceptions=True
+        )
+        results = []
+        for model, outcome in zip(reference_models, outcomes):
+            if isinstance(outcome, asyncio.CancelledError):
+                raise outcome
+            elif isinstance(outcome, Exception):
+                st.warning(f"Could not get a response from {model}: {outcome}")
+            else:
+                results.append(outcome)
+
+        if not results:
+            st.error("No reference model returned an answer. Please try again.")
+            return
 ```
 
-`run_llm`이 보내는 `messages`는 `[{"role": "user", "content": user_prompt}]` 하나뿐입니다 — 다른 모델 이름도, 다른 모델의 답도 들어 있지 않습니다(직접 확인: 소스 어디에도 다른 모델의 응답을 참조하는 코드가 없음). 즉 4개 제안자는 서로의 존재를 모른 채 원래 질문에만 각자 답합니다. `asyncio.gather(*[run_llm(model) for model in reference_models])`는 4개의 코루틴을 동시에 스케줄링해 가장 느린 응답이 끝날 때까지만 기다립니다 — 하나씩 순서대로 호출하는 것이 아닙니다.
+`run_llm`이 보내는 `messages`는 `[{"role": "user", "content": user_prompt}]` 하나뿐입니다 — 다른 모델 이름도, 다른 모델의 답도 들어 있지 않습니다(직접 확인: 소스 어디에도 다른 모델의 응답을 참조하는 코드가 없음). 즉 4개 제안자는 서로의 존재를 모른 채 원래 질문에만 각자 답합니다. `asyncio.gather(*[run_llm(model) for model in reference_models], return_exceptions=True)`는 4개의 코루틴을 동시에 스케줄링해 가장 느린 응답이 끝날 때까지만 기다립니다 — 하나씩 순서대로 호출하는 것이 아닙니다. 원본은 이 단계를 고쳐, 응답이 비어 있으면 `run_llm`이 `ValueError`를 던지고, `gather`는 `return_exceptions=True`라 실패를 예외 대신 결과 목록에 담아 돌려줍니다. 이어지는 루프가 실패한 모델은 `st.warning`으로 알리고 성공한 답만 `results`에 모으며, 하나도 없으면 `st.error`를 띄우고 `main()`을 끝냅니다(취소(`CancelledError`)는 삼키지 않고 다시 던집니다).
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -227,6 +243,8 @@ async def run_llm(model, prompt):
         temperature=0.7,
         max_tokens=512,
     )
+    if not response.choices or not response.choices[0].message.content:
+        raise ValueError('The model returned no answer.')
     return model, response.choices[0].message.content
 try:
     print(asyncio.run(run_llm('Qwen/Qwen2-72B-Instruct', 'hello')))
@@ -245,7 +263,7 @@ Error code: 401 - {'id': 'ozvKFa4-2kFHot-a39b0ac629d2ea9b', 'error': {'message':
 
 (`id` 값은 요청마다 무작위로 발급되는 것이라 실행마다 달라집니다.)
 
-이 예외는 `try/except` 없이 그대로 위로 튀어 오릅니다. 앱 코드에는 `run_llm`이나 `asyncio.gather`를 감싸는 예외 처리가 전혀 없다는 점을 Step 6에서 다시 확인합니다.
+이 확인 스크립트는 `run_llm`만 따로 부르므로 예외가 그대로 튀어 오릅니다. 실제 앱에서는 `asyncio.gather(..., return_exceptions=True)`가 이 예외를 결과 목록에 담고 `main()`이 경고로 바꿔 보여주는데, 이 흐름은 Step 6에서 확인합니다.
 
 ### Step 5. 집계자 모델과 프롬프트 구성
 
@@ -260,22 +278,28 @@ Error code: 401 - {'id': 'ozvKFa4-2kFHot-a39b0ac629d2ea9b', 'error': {'message':
     aggregator_system_prompt = """You have been provided with a set of responses from various open-source models to the latest user query. Your task is to synthesize these responses into a single, high-quality response. It is crucial to critically evaluate the information provided in these responses, recognizing that some of it may be biased or incorrect. Your response should not simply replicate the given answers but should offer a refined, accurate, and comprehensive reply to the instruction. Ensure your response is well-structured, coherent, and adheres to the highest standards of accuracy and reliability. Responses from models:"""
 ```
 
-`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:51-60`
+`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:67-82`
 
 ```python
         # Aggregate responses
         st.subheader("Aggregated Response:")
+        reference_answers = "\n\n".join(
+            f"{model}:\n{answer}" for model, answer in results
+        )
         finalStream = client.chat.completions.create(
             model=aggregator_model,
             messages=[
                 {"role": "system", "content": aggregator_system_prompt},
-                {"role": "user", "content": ",".join(response for _, response in results)},
+                {
+                    "role": "user",
+                    "content": f"Original question:\n{user_prompt}\n\nReference answers:\n{reference_answers}",
+                },
             ],
             stream=True,
         )
 ```
 
-집계 모델에 실제로 전달되는 "user" 메시지는 `",".join(response for _, response in results)` — 즉 4개 답을 콤마로 이어붙인 텍스트뿐입니다. 원래 질문 텍스트도, 어느 모델이 무슨 답을 했는지도 이 메시지에는 없습니다(직접 확인: 소스 어디에도 `user_prompt`를 집계 호출에 다시 넣는 코드가 없음). 집계 모델은 `aggregator_system_prompt`가 설명하는 상황("여러 모델이 최신 사용자 질의에 답했다")과 답 4개만 보고, 원래 질문이 무엇이었는지는 답변 내용에서 스스로 짐작해야 합니다. 그리고 이 호출은 제안자 호출과 달리 비동기 `async_client`가 아니라 동기 `client`로 이루어집니다 — `main()`이 `async def`여도 이 한 줄에는 `await`가 없으므로(직접 확인), 스트림을 받는 동안 이벤트 루프가 그대로 블로킹됩니다.
+집계 모델에 실제로 전달되는 "user" 메시지는 `Original question:` 아래에 원래 질문(`user_prompt`)을, `Reference answers:` 아래에 `reference_answers`를 담은 텍스트입니다. `reference_answers`는 성공한 제안자마다 `모델 이름:` 줄과 그 답을 붙여 빈 줄로 이어붙인 것이라, 집계 모델은 원래 질문이 무엇이었는지와 어느 모델이 무슨 답을 했는지를 모두 볼 수 있습니다. 원본이 이를 고치기 전에는 4개 답을 `",".join(...)`으로 콤마로만 이어붙여 질문도 모델 이름도 없었습니다. 실패한 제안자는 `results`에 없으므로 이 텍스트에서 빠지고, 남은 답만으로 집계합니다. 그리고 이 호출은 제안자 호출과 달리 비동기 `async_client`가 아니라 동기 `client`로 이루어집니다 — `main()`이 `async def`여도 이 한 줄에는 `await`가 없으므로(직접 확인), 스트림을 받는 동안 이벤트 루프가 그대로 블로킹됩니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -287,12 +311,14 @@ from together import Together
 client = Together(api_key='test-invalid-key')
 aggregator_system_prompt = 'You have been provided with a set of responses from various open-source models to the latest user query.'
 results = [('Qwen/Qwen2-72B-Instruct', 'answer one'), ('databricks/dbrx-instruct', 'answer two')]
+user_prompt = 'What is 2+2?'
+reference_answers = '\n\n'.join(f'{m}:\n{a}' for m, a in results)
 try:
     s = client.chat.completions.create(
         model='mistralai/Mixtral-8x22B-Instruct-v0.1',
         messages=[
             {'role': 'system', 'content': aggregator_system_prompt},
-            {'role': 'user', 'content': ','.join(r for _, r in results)},
+            {'role': 'user', 'content': f'Original question:\n{user_prompt}\n\nReference answers:\n{reference_answers}'},
         ],
         stream=True,
     )
@@ -317,7 +343,7 @@ Error code: 401 - {'id': 'ozvKUDo-2kFHot-a39b0bd08f6cf45e', 'error': {'message':
 
 ### Step 6. 실행과 결과 표시
 
-**목적.** "Get Answer"를 누르면 무슨 일이 벌어지는지 전체 흐름을 보고, 이 앱에는 예외 처리가 전혀 없어서 호출 5개(제안자 4 + 집계자 1) 중 하나라도 실패하면 화면 전체가 처리되지 않은 예외로 멈춘다는 것을 실제로 확인합니다.
+**목적.** "Get Answer"를 누르면 무슨 일이 벌어지는지 전체 흐름을 보고, 제안자 호출(4개)이 실패하면 경고로 알리고 계속 가지만, 4개가 모두 실패하면 오류 메시지를 띄우고 멈춘다는 것을 확인합니다. 집계자 호출(1개)에는 여전히 예외 처리가 없습니다.
 
 **할 일.**
 
@@ -331,11 +357,11 @@ Error code: 401 - {'id': 'ozvKUDo-2kFHot-a39b0bd08f6cf45e', 'error': {'message':
             st.warning("Please enter a question.")
 ```
 
-버튼을 누르면 `asyncio.run(main())`이 전부입니다 — `try/except`가 어디에도 없습니다. `main()` 내부의 `asyncio.gather`는 `return_exceptions=True`를 주지 않았으므로(직접 확인), 4개 제안자 호출 중 하나라도 실패하면 나머지를 기다리지 않고 그 예외를 즉시 밖으로 던집니다. 그 예외는 `main()`을 거쳐 `asyncio.run(main())`까지, 그리고 그 위를 감싸는 코드가 없으므로 Streamlit의 미처리 예외 화면까지 그대로 올라갑니다. 개별 응답을 표시하는 `st.expander` 루프(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:63-65`)와 집계 스트리밍(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:51-69`)은 `results`를 무사히 받은 뒤에만 실행됩니다.
+버튼을 누르면 `asyncio.run(main())`이 전부입니다 — 버튼 블록에는 `try/except`가 없습니다. 대신 `main()` 내부의 `asyncio.gather`가 `return_exceptions=True`를 받으므로, 4개 제안자 호출 중 일부가 실패해도 나머지 답은 그대로 받아 `results`에 모읍니다. 실패한 모델마다 `st.warning`이 뜨고, 하나도 성공하지 못하면 `st.error` 후 `return`으로 `main()`이 끝납니다. 개별 응답을 표시하는 `st.expander` 루프(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:63-65`)와 집계 스트리밍(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:67-91`)은 성공한 답이 하나라도 있을 때만 실행됩니다. 반면 집계 호출(`client.chat.completions.create`)은 여전히 아무것도 감싸지 않아, 여기서 나는 예외는 그대로 Streamlit의 미처리 예외 화면까지 올라갑니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
-**확인.** 실제 화면은 키가 없어 재현하지 못했습니다. 대신 `mixture-of-agents.py`를 `runpy`로 직접 실행해 `main()` 전체를 유효하지 않은 키로 호출하고, 정말 예외가 그대로 튀어나오는지 확인합니다.
+**확인.** 실제 화면은 키가 없어 재현하지 못했습니다. 대신 `mixture-of-agents.py`를 `runpy`로 직접 실행해 `main()` 전체를 유효하지 않은 키로 호출하고, 4개 제안자가 모두 실패했을 때 경고와 오류 메시지가 어떻게 나오는지 확인합니다.
 
 ```bash
 uv run --no-project python -c "
@@ -349,31 +375,32 @@ st.subheader = lambda *a, **k: None
 st.write = lambda *a, **k: None
 st.expander = __import__('contextlib').nullcontext
 st.empty = lambda *a, **k: type('X', (), {'markdown': lambda self, *a, **k: None})()
+st.warning = lambda msg: print('warning:', msg.split(': Error')[0])
+st.error = lambda msg: print('error:', msg)
 import runpy
 ns = runpy.run_path('mixture-of-agents.py')
 import asyncio
-try:
-    asyncio.run(ns['main']())
-except Exception as e:
-    print('EXCEPTION TYPE:', type(e).__name__)
-    print('EXCEPTION TEXT:', str(e)[:200])
+asyncio.run(ns['main']())
 "
 ```
 
-직접 확인한 출력:
+출력(코드에서 도출 — 아래 설명 참고):
 
 ```
-EXCEPTION TYPE: AuthenticationError
-EXCEPTION TEXT: Error code: 401 - {'id': 'ozvKs5Z-2kFHot-a39b0db28ac4f3ef', 'error': {'message': 'Invalid API key provided. You can find your API key at https://api.together.ai/settings/api-keys.', 'type': 'invalid_r
+warning: Could not get a response from Qwen/Qwen2-72B-Instruct
+warning: Could not get a response from Qwen/Qwen1.5-72B-Chat
+warning: Could not get a response from mistralai/Mixtral-8x22B-Instruct-v0.1
+warning: Could not get a response from databricks/dbrx-instruct
+error: No reference model returned an answer. Please try again.
 ```
 
-(`id` 값은 실행마다 달라집니다. `st.text_input`을 첫 호출엔 가짜 키를, 두 번째 호출엔 질문 문자열을 돌려주도록 바꿔치기하고, 화면 출력 계열 함수는 아무 것도 하지 않도록 비워 실제 `main()` 함수 객체를 그대로 호출했습니다. `except`로 감싼 것은 이 확인 스크립트이지, 리포 코드가 아닙니다 — 실제 앱이라면 이 지점에서 화면 전체가 멈춥니다.) 유효한 키가 있으면 이 자리에서 대신 4개의 `st.expander`와 실시간으로 채워지는 집계 응답이 표시됩니다.
+(`st.text_input`을 첫 호출엔 가짜 키를, 두 번째 호출엔 질문 문자열을 돌려주도록 바꿔치기하고, 화면 출력 계열 함수는 비우거나 `print`로 바꿔 실제 `main()` 함수 객체를 그대로 호출했습니다. 경고 문구는 `Could not get a response from {모델}: {예외}` 형식이라 `: Error` 앞까지만 찍게 했습니다. 이 출력은 원본이 수정된 뒤의 코드를 읽고 도출한 것으로 이 문서의 작성 시점에는 다시 실행해 보지 못했습니다. 예외 없이 `main()`이 정상 반환하므로 `try/except`도 필요 없습니다.) 유효한 키가 있으면 이 자리에서 대신 4개의 `st.expander`와 실시간으로 채워지는 집계 응답이 표시됩니다.
 
 ## 요청 한 건이 흐르는 과정
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-사용자가 Together 키와 질문을 입력하고 "Get Answer"를 누르면 `asyncio.run(main())`이 호출됩니다. `main()`은 먼저 4개 제안자 모델에 **동시에** 요청을 보냅니다 — 그림에서는 순서대로 그려져 있지만 `asyncio.gather`가 실제로 스케줄링하는 것은 병렬 실행이며, 각 요청에는 원래 질문만 담기고 다른 모델의 존재나 답은 전혀 섞이지 않습니다. 네 응답이 모두 도착하면(`asyncio.gather`는 가장 느린 것까지 기다립니다) `main()`은 먼저 그 네 응답을 화면에 개별 `st.expander`로 보여준 다음, 그중 하나와 정확히 같은 모델(Mixtral-8x22B-Instruct-v0.1)에게 두 번째로 요청을 보냅니다 — 이번에는 "여러 모델의 답을 종합하라"는 시스템 프롬프트와, 원래 질문 없이 네 답을 콤마로 이어붙인 텍스트만 담아서입니다. 이 두 번째 요청은 비동기 클라이언트가 아니라 동기 클라이언트로 스트리밍 모드로 이루어지고, 도착하는 조각마다 화면의 같은 자리(`st.empty()`)에 이어 붙여 실시간으로 채워지는 것처럼 보여줍니다. 이 다섯 번의 호출 중 어느 하나라도 실패하면 — Step 4·5·6에서 직접 확인했듯 — 예외가 `try/except` 없이 그대로 위로 올라가 화면 전체가 멈춥니다. 이 시퀀스 자체(제안자 4개 병렬 호출과 그중 하나의 모델을 집계자로 재호출하는 구조)는 소스 코드를 그대로 실행해 각 구간을 개별적으로 확인한 것이며, 유효한 키가 없어 처음부터 끝까지 한 번에 이어지는 것을 직접 보지는 못했습니다.
+사용자가 Together 키와 질문을 입력하고 "Get Answer"를 누르면 `asyncio.run(main())`이 호출됩니다. `main()`은 먼저 4개 제안자 모델에 **동시에** 요청을 보냅니다 — 그림에서는 순서대로 그려져 있지만 `asyncio.gather`가 실제로 스케줄링하는 것은 병렬 실행이며, 각 요청에는 원래 질문만 담기고 다른 모델의 존재나 답은 전혀 섞이지 않습니다. 네 응답이 모두 도착하면(`asyncio.gather`는 가장 느린 것까지 기다립니다) `main()`은 실패한 모델이 있으면 경고를 띄우고, 성공한 응답을 화면에 개별 `st.expander`로 보여준 다음, 그중 하나와 정확히 같은 모델(Mixtral-8x22B-Instruct-v0.1)에게 두 번째로 요청을 보냅니다 — 이번에는 "여러 모델의 답을 종합하라"는 시스템 프롬프트와, 원래 질문 및 모델 이름이 붙은 답들을 이어붙인 텍스트를 담아서입니다. 이 두 번째 요청은 비동기 클라이언트가 아니라 동기 클라이언트로 스트리밍 모드로 이루어지고, 도착하는 조각마다 화면의 같은 자리(`st.empty()`)에 이어 붙여 실시간으로 채워지는 것처럼 보여줍니다. 제안자 네 번의 호출 중 일부가 실패하면 경고만 띄우고 성공한 답으로 계속하며, 모두 실패하면 오류 메시지를 띄우고 끝납니다. 집계 호출이 실패하면 예외가 `try/except` 없이 그대로 위로 올라가 화면이 멈춥니다. 이 시퀀스 자체(제안자 4개 병렬 호출과 그중 하나의 모델을 집계자로 재호출하는 구조)는 소스 코드를 그대로 실행해 각 구간을 개별적으로 확인한 것이며, 유효한 키가 없어 처음부터 끝까지 한 번에 이어지는 것을 직접 보지는 못했습니다.
 
 ## 실행 체크리스트
 
@@ -383,22 +410,22 @@ EXCEPTION TEXT: Error code: 401 - {'id': 'ozvKs5Z-2kFHot-a39b0db28ac4f3ef', 'err
 - [ ] `uv run streamlit run mixture-of-agents.py`로 서버를 띄우고 `http://localhost:8501`에서 화면을 확인했다
 - [ ] `aggregator_model`이 `reference_models`의 세 번째 항목과 같다는 것을 코드로 확인했다
 - [ ] 질문을 입력하고 "Get Answer"를 눌러 4개 개별 응답과 집계된 최종 응답을 확인했다
-- [ ] 예외 처리가 없어 API 키가 잘못되면 화면 전체가 멈춘다는 것을 이해했다
+- [ ] 제안자 호출이 실패하면 경고로 알리고 성공한 답만으로 집계하며, 전부 실패하면 오류 메시지가 뜬다는 것을 이해했다
 
 ## 문제 해결
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `import mixture-of-agents`가 `SyntaxError: invalid syntax`로 실패 | 파일명에 하이픈이 있어 파이썬의 유효한 식별자가 아니다(직접 확인) | `streamlit run mixture-of-agents.py`처럼 경로로 실행하거나, 파이썬에서 내용을 확인해야 한다면 `runpy.run_path("mixture-of-agents.py")` 사용 |
-| Together 키가 잘못되면 친절한 오류 메시지 대신 화면 전체가 처리되지 않은 예외로 멈춤(`AuthenticationError`, HTTP 401) | 버튼 클릭부터 `asyncio.run(main())`까지 `try/except`가 전혀 없고, `asyncio.gather`도 `return_exceptions=True` 없이 호출돼 제안자·집계자 호출 5개 중 하나만 실패해도 예외가 그대로 위로 전파된다(직접 확인) | 유효한 Together 키인지 다시 확인. 코드를 고친다면 버튼 블록 전체를 `try/except`로 감싸는 것을 고려 |
+| Together 키가 잘못되면 "Could not get a response from ..." 경고가 모델마다 줄줄이 뜨고 이어서 "No reference model returned an answer."가 나옴(내부 예외는 `AuthenticationError`, HTTP 401) | 제안자 호출은 `asyncio.gather(..., return_exceptions=True)`로 실패를 모아 경고로 바꾸므로 화면이 죽지 않고, 4개가 모두 실패하면 `st.error` 후 끝난다. 원본이 이렇게 고치기 전에는 한 호출만 실패해도 예외가 그대로 위로 전파돼 화면이 멈췄다. 집계 호출은 여전히 감싸져 있지 않아 거기서 나는 예외는 그대로 화면에 뜬다 | 유효한 Together 키인지 다시 확인. 일부 모델만 경고가 뜨면 그 모델 슬러그가 아직 서비스되는지 확인 |
 | 클라이언트 생성까지는 아무 오류 없이 성공해 키가 맞는 줄 알았는데, 정작 `run_llm`/집계 호출에서야 401 인증 오류가 남 | `Together`/`AsyncTogether`는 생성 시점에는 키를 검증하지 않는다(직접 확인, Step 3) — 실제 검증은 `chat.completions.create()` 호출 시점에 서버가 응답할 때 일어남 | 클라이언트 생성 성공을 키가 유효하다는 근거로 삼지 말고, Step 4·5의 방식대로 실제 호출까지 해봐야 함 |
 
 ## 더 해보기
 
 - 실행 전에 https://api.together.ai/models 카탈로그에서 `reference_models`(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:18-23`)와 `aggregator_model`(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:24`)의 모델명 5개가 아직 서비스되는지 확인해보기 — Together는 종종 모델 슬러그를 폐지·교체하는데, 유효한 키가 없어 이 문서를 작성하는 시점에는 확인하지 못했다
-- 버튼 블록(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:93-97`)을 `try/except`로 감싸 API 호출이 실패해도 `st.error()`로 우아하게 알리도록 고쳐보기
+- 아직 감싸져 있지 않은 집계 호출(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:72-82`)을 `try/except`로 감싸 실패해도 `st.error()`로 우아하게 알리도록 고쳐보기
 - `reference_models`(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:18-23`)에 다섯 번째 모델을 추가해 제안자를 5개로 늘리고, 집계 응답이 어떻게 달라지는지 비교해보기
-- 집계자에게 원래 질문도 함께 보이도록 `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:57`의 `",".join(...)` 부분을 "질문: {user_prompt}\n\n답변들: ..." 형태로 바꿔, 집계 응답의 품질이 달라지는지 실험해보기
+- 집계자에게 보내는 메시지(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:69-79`)의 `Original question:`/`Reference answers:` 형식을 바꾸거나 질문 부분을 빼 보면서, 집계 응답의 품질이 달라지는지 실험해보기
 
 ## 다음 날 예고
 
