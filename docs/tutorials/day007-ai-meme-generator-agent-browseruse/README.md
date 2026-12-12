@@ -111,9 +111,9 @@ import re
 ```python
     if model_choice == "Claude":
         llm = ChatAnthropic(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-5",
             api_key=api_key,
-            temperature=0.3,
+            thinking={"type": "between_tools"},
         )
 ```
 
@@ -130,6 +130,8 @@ import re
         )
 ```
 
+Claude 분기는 `claude-sonnet-4-5`가 2026-11-30에 종료돼 `claude-sonnet-5-5`로 옮겨졌고, 이 모델 규칙에 맞춰 `temperature=0.3`을 빼고 `thinking={"type": "between_tools"}`를 보냅니다(커밋 메시지에 따르면 browser-use가 `tool_choice`를 auto로 쓰게 하는 효과도 있습니다). 
+
 Deepseek은 전용 클라이언트가 아니라 `ChatOpenAI`에 `base_url`만 바꿔 쓴다는 점이 핵심입니다 — Deepseek의 API가 OpenAI 호환이기 때문입니다. 나머지 두 분기(`ai_meme_generator_agent.py:22-26`의 Gemini는 `ChatGoogle`, `ai_meme_generator_agent.py:28-33`의 OpenAI는 `ChatOpenAI(model="gpt-4o", ...)`)도 같은 모양입니다. 앱 README의 "API keys required" 목록에는 Gemini가 없지만 코드에는 이렇게 온전한 네 번째 선택지로 들어 있습니다(직접 확인). 네 생성자 모두 Day 1의 `xAI(...)`처럼 이 시점에는 키를 검증하지 않습니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
@@ -139,7 +141,7 @@ Deepseek은 전용 클라이언트가 아니라 `ChatOpenAI`에 `base_url`만 �
 ```bash
 uv run --no-project python -c "
 from browser_use import ChatAnthropic, ChatOpenAI, ChatGoogle
-claude = ChatAnthropic(model='claude-sonnet-4-5', api_key='fake', temperature=0.3)
+claude = ChatAnthropic(model='claude-sonnet-5-5', api_key='fake', thinking={'type': 'between_tools'})
 deepseek = ChatOpenAI(base_url='https://api.deepseek.com/v1', model='deepseek-chat', api_key='fake', temperature=0.3, reasoning_effort=None)
 gemini = ChatGoogle(model='gemini-3-flash-preview', api_key='fake', temperature=0.3)
 openai_ = ChatOpenAI(model='gpt-4o', api_key='fake', temperature=0.0)
@@ -149,13 +151,13 @@ for llm in (claude, deepseek, gemini, openai_):
 ```
 
 ```
-ChatAnthropic claude-sonnet-4-5
+ChatAnthropic claude-sonnet-5-5
 ChatOpenAI deepseek-chat
 ChatGoogle gemini-3-flash-preview
 ChatOpenAI gpt-4o
 ```
 
-(앱 README는 Claude 모델을 "Claude 3.5 Sonnet"이라 안내하지만 코드가 실제로 쓰는 것은 `claude-sonnet-4-5`입니다 — 위 출력에서도 그대로 보입니다.)
+(앱 README의 Features는 원래 Claude 모델을 "Claude 3.5 Sonnet"이라 안내했지만, 모델을 옮긴 커밋이 "Claude Sonnet 5.5"로 고쳐 이제 코드와 맞습니다.)
 
 ### Step 3. 과제 설명과 에이전트 정의·실행
 
@@ -409,7 +411,7 @@ ST.ERROR: Error: expected string or bytes-like object, got 'NoneType'
 | 앱 README의 안내대로 `uv run playwright install --with-deps`를 실행하면 ``error: Failed to spawn: `playwright` `` / `Caused by: program not found` | `pyproject.toml`이 고정한 browser-use==0.13.8은 Playwright에 의존하지 않는다(직접 확인: `uv.lock`에 `playwright` 패키지 없음) — 대신 `BrowserSession`이 로컬 브라우저를 새 프로세스로 띄워 CDP로 붙는다(하나도 없으면 `uvx playwright install chromium`) | 이 설치 단계를 건너뛰고, 대신 Chromium 계열 브라우저(Chrome 등)가 설치돼 있는지만 확인. `uv run --no-project browser-use --doctor`는 `browser-harness` CLI의 진단이라 앱 경로의 연결 여부를 말해 주지 않는다 |
 | `uv sync --python 3.12`처럼 다른 버전을 지정하면 ``error: The requested interpreter resolved to Python 3.12.10, which is incompatible with the project's Python requirement: `==3.11.*` `` | `pyproject.toml`의 `requires-python = "==3.11.*"`를 `uv sync`가 엄격히 검사한다(직접 확인) — 단, 이 검사는 `uv sync`/`uv run` 같은 프로젝트 인식 명령에만 적용되고, `uv pip install -r requirements.txt`는 이 제약과 무관하게 아무 Python에나 설치된다(직접 확인: 3.12에서도 설치·임포트 성공) | `--python` 지정 없이 `uv sync`만 실행(로컬에 3.11이 없으면 uv가 자동 설치) |
 | 밈 생성이 실패하면 "밈 생성 실패" 대신 `Error: expected string or bytes-like object, got 'NoneType'`처럼 원인을 알기 어려운 오류가 표시됨 | `history.final_result()`가 `None`을 반환할 수 있는데(browser-use 소스에 `-> None | str`로 명시, 직접 확인) `ai_meme_generator_agent.py:62`의 `re.search(패턴, final_result)`가 `None`을 그대로 받으면 `TypeError`가 나고, 이를 감싸는 `except Exception`(`ai_meme_generator_agent.py:133`)이 이 예외 문구를 그대로 화면에 띄운다(직접 확인, Step 6) | 화면의 오류 문구가 이 패턴이면 실제로는 "에이전트가 끝내 답을 못 찾음"으로 이해하고 다른 프롬프트로 재시도 |
-| 앱 README의 Features에는 "Claude 3.5 Sonnet"이라 적혀 있지만 실제로는 다른 모델이 호출됨 | 코드는 `model="claude-sonnet-4-5"`를 쓴다(`ai_meme_generator_agent.py:10`, 직접 확인) — README가 갱신되지 않음. Gemini 선택지도 README의 기능 목록·필요 키 목록 어디에도 없지만 코드에는 있다(직접 확인) | README 문구는 무시하고 코드의 모델 이름을 기준으로 삼기 |
+| (예전 앱 README를 봤다면) Features에 "Claude 3.5 Sonnet"이라 적혀 있지만 실제로는 다른 모델이 호출됨 | 코드는 `model="claude-sonnet-5-5"`를 쓴다(`ai_meme_generator_agent.py:10`, 직접 확인). 앱 README는 모델 교체 커밋에서 "Claude Sonnet 5.5"로 고쳐졌다. Gemini 선택지는 README의 기능 목록·필요 키 목록 어디에도 없지만 코드에는 있다(직접 확인) | README 문구가 코드와 다르면 코드의 모델 이름을 기준으로 삼기 |
 
 ## 더 해보기
 
