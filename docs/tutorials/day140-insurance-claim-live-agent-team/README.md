@@ -1,10 +1,10 @@
 # Day 140 · 🛡️ Insurance Claim Live Agent Team
 
-> 볼륨 11 🗣️ Voice AI Agents · 난이도 ★★★ · 예상 소요 240분(원본은 약 6,100줄이고, Google 쪽 서버를 흉내 내는 가짜 서버를 포함해 파일 열을 직접 저장하고, 터미널 셋을 오가며 돌리고, 시퀀스 그림 열여섯 장·구조 그림 셋과 소스 여러 파일을 대조하는 손 시간이 본문을 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부르고 실제 Google은 한 번도 부르지 않았습니다. 진짜 키로 음성 통화를 하면 요금이 붙습니다. 가격표를 2026-10-15에 읽은 값은 `gemini-3.8-live`의 음성 입력 분당 $0.005·음성 출력 분당 $0.018이고, 호출해 확인한 것은 아닙니다. 사전 준비의 표) · 원본 앱: `voice_ai_agents/insurance_claim_live_agent_team`
+> 볼륨 11 🗣️ Voice AI Agents · 난이도 ★★★ · 예상 소요 240분(원본은 약 6,200줄이고, Google 쪽 서버를 흉내 내는 가짜 서버를 포함해 파일 열을 직접 저장하고, 터미널 셋을 오가며 돌리고, 시퀀스 그림 열여섯 장·구조 그림 셋과 소스 여러 파일을 대조하는 손 시간이 본문을 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부르고 실제 Google은 한 번도 부르지 않았습니다. 진짜 키로 음성 통화를 하면 요금이 붙습니다. 가격표를 2026-10-15에 읽은 값은 `gemini-3.8-live`의 음성 입력 분당 $0.005·음성 출력 분당 $0.018이고, 호출해 확인한 것은 아닙니다. 사전 준비의 표) · 원본 앱: `voice_ai_agents/insurance_claim_live_agent_team`
 
 ## 오늘 만들 것
 
-고객이 말하고, 카메라로 피해를 보여 주고, 에이전트가 그 사이에 청구 서류를 채워 가는 보험 청구 접수 도우미입니다. 보험에서 이 단계를 FNOL(first notice of loss, 사고 최초 통지)이라 부릅니다. 브라우저가 마이크 소리와 카메라 프레임을 WebSocket으로 FastAPI 서버에 보내고, 서버가 그것을 Gemini Live API(`gemini-3.8-live`)의 음성 세션에 이어 줍니다. Live 모델은 대화하다가 도구를 부릅니다. 정책 조회(`lookup_policy`), 청구 정리(`sync_claim_packet`), 사진 고정(`pin_evidence_photo`), 사고 스케치(`draw_incident_sketch`) 넷이고, 모두 대화를 멈추지 않는 비차단(`NON_BLOCKING`)으로 선언되어 있습니다. 그중 `sync_claim_packet`이 ADK(Agent Development Kit) 그래프를 돌립니다. 모델 둘이 대화에서 사실을 뽑고 분류하고, 나머지 다섯 단계는 모델이 없는 파이썬 규칙입니다. 볼륨 11 "🗣️ Voice AI Agents"의 마지막 날이고, 이 볼륨에서 가장 큰 앱입니다. 파이썬 3,148줄, 브라우저 쪽 JS·HTML·CSS 2,065줄, 시험 694줄이고 README·requirements·`.env.example`까지 더하면 약 6,100줄입니다(화면 예시 PNG 제외, `wc -l`).
+고객이 말하고, 카메라로 피해를 보여 주고, 에이전트가 그 사이에 청구 서류를 채워 가는 보험 청구 접수 도우미입니다. 보험에서 이 단계를 FNOL(first notice of loss, 사고 최초 통지)이라 부릅니다. 브라우저가 마이크 소리와 카메라 프레임을 WebSocket으로 FastAPI 서버에 보내고, 서버가 그것을 Gemini Live API(`gemini-3.8-live`)의 음성 세션에 이어 줍니다. Live 모델은 대화하다가 도구를 부릅니다. 정책 조회(`lookup_policy`), 청구 정리(`sync_claim_packet`), 사진 고정(`pin_evidence_photo`), 사고 스케치(`draw_incident_sketch`) 넷이고, 모두 대화를 멈추지 않는 비차단(`NON_BLOCKING`)으로 선언되어 있습니다. 그중 `sync_claim_packet`이 ADK(Agent Development Kit) 그래프를 돌립니다. 모델 둘이 대화에서 사실을 뽑고 분류하고, 나머지 다섯 단계는 모델이 없는 파이썬 규칙입니다. 볼륨 11 "🗣️ Voice AI Agents"의 마지막 날이고, 이 볼륨에서 가장 큰 앱입니다. 파이썬 3,142줄, 브라우저 쪽 JS·HTML·CSS 2,065줄, 시험 773줄이고 README·requirements·`.env.example`까지 더하면 약 6,200줄입니다(화면 예시 PNG 제외, `wc -l`).
 
 앞 날들과 이어지는 부분과 새로운 부분은 이렇습니다. Day 137~139의 앱 셋은 소스에 `audio.speech.create`가 있고(`grep`으로 확인) 마이크를 여는 코드는 없습니다. 글로 받은 질문에 글 답을 만든 뒤 OpenAI TTS로 소리를 입혀 돌려주는 구조입니다. 오늘 앱은 반대로 사람의 목소리가 소켓을 타고 모델에 실시간으로 들어가고, 답 소리도 같은 소켓으로 돌아옵니다. Day 034의 `realtime` 레슨은 OpenAI의 지속 WebSocket 세션(`RealtimeSession`)을 다뤘지만 오디오를 한 번도 보내지 않는 예제였다고 그 날 Step 2가 확인했습니다. 오늘은 같은 종류의 소켓에 오디오가 실제로 흐르는 코드(브라우저, 서버, Gemini Live)를 읽습니다. 다만 이 문서는 소리를 실제로 흘리지 않았습니다. Day 109의 발표 연습 앱은 올린 mp4 파일 하나를 분석했습니다. 오늘은 파일이 아니라 프레임이 1초에 한 장씩 소켓으로 갑니다. ADK는 Day 014~023이 다뤘고 Day 122·125가 ADK 앱을 다뤘습니다. 오늘 새로운 것은 ADK 그래프가 대화를 돌리는 주인이 아니라 Live 모델의 도구 하나로 일한다는 점입니다.
 
@@ -75,12 +75,13 @@
 | 청구 그래프 | ADK `SequentialAgent`: 모델 둘 + 함수 노드 다섯 | `voice_ai_agents/insurance_claim_live_agent_team/agent.py:148-447` |
 | 규칙 | 필수 필드 검사, 서류 목록, 응급·특별조사·정책 검토 라우팅, 패킷 | `voice_ai_agents/insurance_claim_live_agent_team/policies.py:253-712` |
 | 스키마 | 사실·분류·결정을 담는 pydantic 모델 | `voice_ai_agents/insurance_claim_live_agent_team/schemas.py:1-170` |
-| 모의 정책 | 가짜 정책 레코드 여섯과 조회·검토 | `voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:1-182` |
+| 모의 정책 | 가짜 정책 레코드 여섯과 조회·검토 | `voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:1-188` |
+| 날짜 읽기 | 접수 검증과 정책 기간 검사가 함께 쓰는 날짜 해석기 `parse_claim_date` | `voice_ai_agents/insurance_claim_live_agent_team/claim_dates.py:1-21` |
 | 화면: 대화·장치 | 소켓 연결, 마이크·카메라 입력, 소리 재생, 노트·스탬프 그리기 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:1-696` |
 | 화면: 아바타 | 선택 기능. 영상+음성 MP4 재생, 끊기, 실패 시 음성으로 되돌림 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/avatar.js:1-169` |
 | 화면: 마크업·스타일 | 세 칸 레이아웃(통화·노트·기록) | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/index.html:1-131`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/styles.css:1-1069` |
 | 데모 문장 | ADK Web용 예시 청구 문장 다섯 | `voice_ai_agents/insurance_claim_live_agent_team/examples.py:1-48` |
-| 시험 | 파이썬 셋(55개)과 Node 둘(25개) | `voice_ai_agents/insurance_claim_live_agent_team/tests/test_regressions.py:1-350` |
+| 시험 | 파이썬 넷(59개)과 Node 둘(25개) | `voice_ai_agents/insurance_claim_live_agent_team/tests/test_regressions.py:1-357` |
 | Google 모델 | Live·Flash·이미지(앱 밖). 이 문서는 가짜 서버 | `voice_ai_agents/insurance_claim_live_agent_team/agent.py:57` |
 
 앱 코드는 디스크에 아무것도 쓰지 않습니다(`open(`·`write_text`·`mkdir`가 앱 소스에 없음, `grep`으로 확인). 인테이크 상태는 서버 메모리의 `sessions` dict에만 있고, 패킷 ZIP은 메모리에서 만들어 바로 응답으로 보냅니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:682-694`). 이 문서에서 생기는 파일은 제가 저장한 스크립트가 만드는 `fake/fake.jsonl`과 `last_packet.md`뿐입니다. 홈 폴더는 임시 폴더로 돌려 실행했고 끝난 뒤 그 폴더가 비어 있었습니다(직접 확인). 바깥으로 나가는 길은 Gemini 호출뿐이어야 하는데, 이 문서는 파이썬 프로세스에 소켓 감시(비루프백 접속 시도를 기록하고 거절)를 걸어 둔 채 모든 실행을 했고 기록은 0건이었습니다(직접 확인). 감시는 제 확인용이라 독자 명령에 넣지 않았고, 독자 쪽 안전은 Step 2의 환경변수와 확인 줄이 맡습니다.
@@ -96,7 +97,7 @@
 ```bash
 mkdir claim-work
 cd claim-work
-cp -r <저장소>/voice_ai_agents/insurance_claim_live_agent_team/{__init__.py,agent.py,examples.py,policies.py,policy_directory.py,schemas.py,requirements.txt,live_demo,tests} .
+cp -r <저장소>/voice_ai_agents/insurance_claim_live_agent_team/{__init__.py,agent.py,claim_dates.py,examples.py,policies.py,policy_directory.py,schemas.py,requirements.txt,live_demo,tests} .
 uv venv --python 3.12
 uv pip install -r requirements.txt
 ```
@@ -107,7 +108,7 @@ uv pip install -r requirements.txt
 mkdir claim-work
 cd claim-work
 $src = "<저장소>\voice_ai_agents\insurance_claim_live_agent_team"
-Copy-Item -Recurse $src\__init__.py, $src\agent.py, $src\examples.py, $src\policies.py, $src\policy_directory.py, $src\schemas.py, $src\requirements.txt, $src\live_demo, $src\tests .
+Copy-Item -Recurse $src\__init__.py, $src\agent.py, $src\claim_dates.py, $src\examples.py, $src\policies.py, $src\policy_directory.py, $src\schemas.py, $src\requirements.txt, $src\live_demo, $src\tests .
 uv venv --python 3.12
 uv pip install -r requirements.txt
 ```
@@ -1447,7 +1448,7 @@ Ran 55 tests in 0.385s
 OK
 ```
 
-55개가 통과합니다(직접 확인). 첫 줄의 경고는 `starlette.testclient`가 `httpx` 대신 `httpx2` 설치를 권하는 폐기 예고이고 시험 결과와는 상관없습니다. 시험은 `test_regressions.py` 41개(규칙·세션·사진·스케치·보안), `test_live_turns.py` 7개(Live 이벤트 순서, 끊기, 첫 인사 복원), `test_avatar.py` 7개입니다. 네트워크는 쓰지 않았습니다(소켓 감시 0건). 서버의 접근 제한은 서버(터미널 B)가 떠 있을 때 `curl`로 확인합니다.
+위 출력은 원본에 `test_policy_date_formats.py`(3개)와 `test_regressions.py`의 시험 하나가 더해지기 전에 직접 확인한 것이고(55개), 지금은 파이썬 시험이 59개입니다(코드의 `def test_` 수를 센 것이고 돌려 보지는 않았습니다). 첫 줄의 경고는 `starlette.testclient`가 `httpx` 대신 `httpx2` 설치를 권하는 폐기 예고이고 시험 결과와는 상관없습니다. 시험은 `test_regressions.py` 42개(규칙·세션·사진·스케치·보안, 보고서·견인·상대 운전자 칸에 맞는 항목만 보이는지 보는 시험 하나 포함), `test_live_turns.py` 7개(Live 이벤트 순서, 끊기, 첫 인사 복원), `test_avatar.py` 7개, `test_policy_date_formats.py` 3개(접수가 받는 날짜 형식이 정책 기간 검사까지 같은 결정에 이르는지)입니다. 네트워크는 쓰지 않았습니다(소켓 감시 0건). 서버의 접근 제한은 서버(터미널 B)가 떠 있을 때 `curl`로 확인합니다.
 
 ```bash
 curl -s -i -w "\n" -X POST http://127.0.0.1:58231/api/sessions | sed -n '1p;$p'
@@ -1541,7 +1542,7 @@ Remove-Item Env:SSL_CERT_FILE, Env:GOOGLE_GEMINI_BASE_URL, Env:GOOGLE_API_KEY, E
 
 ![Step 8까지의 구성](diagrams/step8.svg)
 
-**확인.** 위 `curl` 넷이 `403`, `403`, 한 줄 JSON, `404`를 내고, 파이썬 시험이 `Ran 55 tests ... OK`로 끝나면 됩니다(직접 확인).
+**확인.** 위 `curl` 넷이 `403`, `403`, 한 줄 JSON, `404`를 내고, 파이썬 시험이 `Ran 59 tests ... OK`로 끝나면 됩니다(`Ran 55 tests`는 직접 확인한 옛 출력이고, 59는 지금 코드의 시험 수를 센 값입니다).
 
 ## 요청 한 건이 흐르는 과정
 
@@ -1594,7 +1595,7 @@ Remove-Item Env:SSL_CERT_FILE, Env:GOOGLE_GEMINI_BASE_URL, Env:GOOGLE_API_KEY, E
 - [ ] `live_config_probe.py`가 도구 넷 `NON_BLOCKING`과 `WHEN_IDLE`·`INTERRUPT`를 찍습니다(Step 4).
 - [ ] 구동기 `flood`가 `FINAL route needs_docs | progress 60`으로 끝나고 요청은 세 건입니다(Step 5).
 - [ ] 시나리오 넷이 모두 `FINAL`까지 갑니다(Step 6).
-- [ ] Node 시험 25개와 파이썬 시험 55개가 통과합니다(Step 7·8).
+- [ ] Node 시험 25개와 파이썬 시험 59개가 통과합니다(Step 7·8).
 - [ ] `curl` 넷이 `403`·`403`·JSON·`404`입니다(Step 8).
 - [ ] `.env`에 아바타 줄을 넣고 `check_env.py`를 돌리면, `envfake.sh`를 읽은 bash는 통과하고 아바타 변수가 셸에 없는 상태는 종료 코드 1입니다. 서버 줄은 이 검사 뒤에만 뜹니다(Step 8, PowerShell은 `$LASTEXITCODE`).
 - [ ] 서버 둘을 멈췄고 포트가 비었고, 실습 터미널의 변수를 풀거나 터미널을 닫았습니다(Step 8).
@@ -1627,4 +1628,4 @@ Remove-Item Env:SSL_CERT_FILE, Env:GOOGLE_GEMINI_BASE_URL, Env:GOOGLE_API_KEY, E
 
 ## 다음 날 예고
 
-[Day 141 · 🔍 AI Deep Research Agent](../day141-genui-deep-research-agent/README.md) — 볼륨 11이 오늘로 끝나고 볼륨 12 "🖼️ Generative UI"가 시작됩니다. 원본 앱 `generative_ui_agents/ai-deep-research-agent`는 파이썬 에이전트(`agent/agent.py` 96줄·`agent/main.py` 99줄·`agent/tools.py` 179줄)와 Next.js 화면(`src/app/page.tsx` 159줄, `src/components/ToolCard.tsx` 435줄·`Workspace.tsx` 350줄·`FileViewerModal.tsx` 175줄)으로 나뉘며, 앱 README는 CopilotKit·Deep Agents·AG-UI·Tavily 위에서 계획·검색·파일 쓰기를 하는 연구 도우미라고 소개합니다. 오늘이 한 프로세스 안의 파이썬이었다면 내일부터는 Node.js(앱 README는 18 이상이라 하지만 잠긴 `next` 16.1.1은 20.9 이상)와 파이썬 프로세스 둘이 맞물립니다. 기본 모델은 `OPENAI_MODEL`이 없으면 `gpt-5.5`(`generative_ui_agents/ai-deep-research-agent/agent/agent.py:69`)이고 OpenAI와 Tavily 키가 필요합니다(앱 README).
+[Day 141 · 🔍 AI Deep Research Agent](../day141-genui-deep-research-agent/README.md) — 볼륨 11이 오늘로 끝나고 볼륨 12 "🖼️ Generative UI"가 시작됩니다. 원본 앱 `generative_ui_agents/ai-deep-research-agent`는 파이썬 에이전트(`agent/agent.py` 96줄·`agent/main.py` 99줄·`agent/tools.py` 209줄)와 Next.js 화면(`src/app/page.tsx` 159줄, `src/components/ToolCard.tsx` 435줄·`Workspace.tsx` 350줄·`FileViewerModal.tsx` 175줄)으로 나뉘며, 앱 README는 CopilotKit·Deep Agents·AG-UI·Tavily 위에서 계획·검색·파일 쓰기를 하는 연구 도우미라고 소개합니다. 오늘이 한 프로세스 안의 파이썬이었다면 내일부터는 Node.js(앱 README는 18 이상이라 하지만 잠긴 `next` 16.1.1은 20.9 이상)와 파이썬 프로세스 둘이 맞물립니다. 기본 모델은 `OPENAI_MODEL`이 없으면 `gpt-5.5`(`generative_ui_agents/ai-deep-research-agent/agent/agent.py:69`)이고 OpenAI와 Tavily 키가 필요합니다(앱 README).
