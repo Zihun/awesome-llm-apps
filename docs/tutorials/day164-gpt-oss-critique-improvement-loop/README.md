@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-질문 하나를 넣으면 모델이 답을 쓰고, 같은 모델이 그 답의 결점을 짚고, 다시 고치는 일을 1~3번 되풀이하는 Streamlit 앱을 따라 봅니다. 앱은 `streamlit_app.py` 한 파일(228줄, 마지막 줄에 개행이 없어 `wc -l`은 227)이고, 모델은 Groq로 부르는 `openai/gpt-oss-120b`입니다(`streamlit_app.py:21`). 볼륨 17의 두 날(Day 162·163)이 브라우저 확장과 Node 서버였다면 오늘은 Python 한 파일로 돌아옵니다. 볼륨 18은 그동안 볼륨에 들지 않은 앱을 모은 "기타 LLM 앱"(`days.json`의 볼륨 이름)이고, 오늘 이 볼륨에서 새로 보는 것은 앱의 중심 꼴 하나입니다. 답을 만드는 모델과 답을 흠잡는 모델이 같은 모델이고, 흠잡은 글을 다시 입력으로 넣어 고치게 하는 **고리**입니다.
+질문 하나를 넣으면 모델이 답을 쓰고, 같은 모델이 그 답의 결점을 짚고, 다시 고치는 일을 1~3번 되풀이하는 Streamlit 앱을 따라 봅니다. 앱은 `streamlit_app.py` 한 파일(242줄, 마지막 줄에 개행이 있어 `wc -l`도 242. 이 문서를 처음 쓸 때는 228줄이고 개행이 없어 227이었습니다)이고, 모델은 Groq로 부르는 `openai/gpt-oss-120b`입니다(`streamlit_app.py:21`). 볼륨 17의 두 날(Day 162·163)이 브라우저 확장과 Node 서버였다면 오늘은 Python 한 파일로 돌아옵니다. 볼륨 18은 그동안 볼륨에 들지 않은 앱을 모은 "기타 LLM 앱"(`days.json`의 볼륨 이름)이고, 오늘 이 볼륨에서 새로 보는 것은 앱의 중심 꼴 하나입니다. 답을 만드는 모델과 답을 흠잡는 모델이 같은 모델이고, 흠잡은 글을 다시 입력으로 넣어 고치게 하는 **고리**입니다.
 
 이 문서는 진짜 Groq를 부르지 않았습니다. Groq 자리에는 **제가 쓴 가짜 서버**(`fake_groq.py`)가 있고, 이 서버는 모델이 아니라 요청을 기록하고 정해진 글(`CAND1`, `SYNTH1`…)을 돌려줍니다. 그래서 아래 출력은 "앱이 무엇을 몇 번 어떻게 보내는가"를 보이는 것이지 GPT-OSS가 답을 잘 고치는지는 보이지 않습니다. 화면은 브라우저 없이 Streamlit의 `AppTest`로 돌렸습니다. 알게 된 것은 여섯입니다.
 
@@ -13,7 +13,7 @@
 3. 후보 셋은 똑같은 요청입니다. 합성 글에 붙는 "Candidate 1·2·3"의 번호는 만든 순서가 아니라 **끝난 순서**입니다(Step 3).
 4. 비평과 수정 요청은 `user` 메시지 하나뿐이고 시스템 지시문이 없습니다. 두 번째 바퀴의 비평은 첫 바퀴의 비평을 보지 못합니다(Step 4).
 5. 멈춤 조건이 없습니다. 파일 머리 주석은 "Repeat if needed"라고 하지만 코드는 고른 횟수를 무조건 채웁니다. 화면의 "Total Iterations"는 바퀴 수가 아니라 초기 답을 포함한 `n+1`입니다(Step 4·5).
-6. 호출 하나가 실패하면 앱이 3번, 그 안에서 Groq 라이브러리가 최대 3번씩 요청해 **최대 9번**이 나가고, 끝내 실패하면 이미 만든 초기 답도 화면에 남지 않습니다(Step 5).
+6. 호출 하나가 실패하면 앱이 3번, 그 안에서 Groq 라이브러리가 최대 3번씩 요청해 **최대 9번**이 나가고, 끝내 실패하면 이미 만든 초기 답도 화면에 남지 않습니다(Step 5). 다만 후보 셋 가운데 실패하거나 빈 글인 것은 원본이 이후 걸러 내고 성공한 후보로 이어 가므로 이 말은 비평·수정·합성 호출에 해당합니다(Step 3).
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -44,11 +44,11 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 한 번의 호출 | 메시지 하나를 Groq에 보내고 글을 받는다. 실패하면 0.5초·1초 쉬며 3번까지 | `advanced_llm_apps/gpt_oss_critique_improvement_loop/streamlit_app.py:33-51` |
-| 초기 답 | 같은 질문을 스레드 셋으로 동시에 보내고, 후보 셋을 합쳐 달라고 한 번 더 부른다 | `streamlit_app.py:54-79` |
-| 비평 | 질문과 현재 답을 주고 결점을 불릿으로 쓰게 한다 | `streamlit_app.py:82-92` |
-| 수정 | 질문·현재 답·비평을 주고 고치게 한다 | `streamlit_app.py:95-106` |
-| 고리 | 위 셋을 이어 `max_iterations`번 되풀이하고 결과 딕셔너리를 만든다 | `streamlit_app.py:109-149` |
-| 화면 | 사이드바(키·반복 수), 질문 칸, 버튼 둘, 결과·기록·합계 | `streamlit_app.py:152-228` |
+| 초기 답 | 같은 질문을 스레드 셋으로 동시에 보내고, 후보 셋을 합쳐 달라고 한 번 더 부른다 | `streamlit_app.py:54-93` |
+| 비평 | 질문과 현재 답을 주고 결점을 불릿으로 쓰게 한다 | `streamlit_app.py:96-106` |
+| 수정 | 질문·현재 답·비평을 주고 고치게 한다 | `streamlit_app.py:109-120` |
+| 고리 | 위 셋을 이어 `max_iterations`번 되풀이하고 결과 딕셔너리를 만든다 | `streamlit_app.py:123-163` |
+| 화면 | 사이드바(키·반복 수), 질문 칸, 버튼 둘, 결과·기록·합계 | `streamlit_app.py:166-242` |
 | 이 문서의 가드·가짜 서버·시험 스크립트 | 루프백 가드, 가짜 Groq, 함수를 하나씩 부르는 스크립트, `AppTest` 구동 | 코드 없음(Step 1~5에서 직접 만듦) |
 
 ## 단계별 진행
@@ -372,11 +372,12 @@ hello
 
 **목적.** "Pro Mode"라고 불리는 첫 단계가 실제로 무엇을 몇 번 보내는지, 무엇이 나란히 도는지 봅니다.
 
-**읽기.** 같은 질문으로 `_one_completion`을 온도 0.9로 세 번 `ThreadPoolExecutor(max_workers=3)`에 맡기고 `as_completed` 순서대로 모읍니다(`streamlit_app.py:56-65`). 모은 글에 `--- Candidate {i+1} ---` 머리를 달아(`streamlit_app.py:68-70`) 합성 프롬프트에 넣고 온도 0.2로 한 번 더 부릅니다(`streamlit_app.py:72-79`).
+**읽기.** 같은 질문으로 `_one_completion`을 온도 0.9로 세 번 `ThreadPoolExecutor(max_workers=3)`에 맡기고 `as_completed` 순서대로 모읍니다(`streamlit_app.py:56-72`). 후보 호출이 `GroqError`로 끝내 실패하거나 빈 글을 돌려주면 그 후보만 버리고(원본이 이후 고친 부분입니다), 성공한 후보가 하나도 없으면 `RuntimeError`, 일부만 실패했으면 `st.warning`으로 알리고 이어 가며, 성공한 후보가 하나뿐이면 합성 없이 그 글을 그대로 돌려줍니다(`streamlit_app.py:74-79`). 둘 이상이면 모은 글에 `--- Candidate {i+1} ---` 머리를 달아(`streamlit_app.py:82-84`) 합성 프롬프트에 넣고(후보 수는 `len(candidates)`로 적습니다) 온도 0.2로 한 번 더 부릅니다(`streamlit_app.py:86-93`).
 
 ```python
     # Generate 3 candidates in parallel
     candidates = []
+    failures = []
     with cf.ThreadPoolExecutor(max_workers=3) as ex:
         futures = [
             ex.submit(_one_completion, client, 
@@ -384,10 +385,16 @@ hello
             for _ in range(3)
         ]
         for fut in cf.as_completed(futures):
-            candidates.append(fut.result())
+            try:
+                candidate = fut.result()
+                if not isinstance(candidate, str) or not candidate.strip():
+                    raise ValueError("Candidate response contained no text")
+                candidates.append(candidate)
+            except (GroqError, ValueError) as error:
+                failures.append(error)
 ```
 
-`as_completed`는 **끝나는 순서**로 돌려주므로 후보 번호는 만든 순서가 아닙니다. 그리고 세 후보는 입력이 같은 요청 셋입니다. 서로 다른 글이 나오는 것은 온도 0.9라는 무작위성 때문입니다. 스레드에서 Streamlit 함수는 부르지 않습니다(스레드가 부르는 것은 `_one_completion`뿐, `st.spinner`는 바깥의 주 스레드가 씁니다, `:120,132,135`).
+`as_completed`는 **끝나는 순서**로 돌려주므로 후보 번호는 만든 순서가 아닙니다. 그리고 세 후보는 입력이 같은 요청 셋입니다. 서로 다른 글이 나오는 것은 온도 0.9라는 무작위성 때문입니다. 스레드에서 Streamlit 함수는 부르지 않습니다(스레드가 부르는 것은 `_one_completion`뿐, `st.spinner`는 바깥의 주 스레드가 씁니다, `:134,146,149`. 위 실패 처리의 `st.warning`도 `as_completed`를 도는 주 스레드에서 부릅니다).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -432,7 +439,7 @@ Return the single best final answer.
 
 **목적.** 비평과 수정 프롬프트가 무엇을 싣는지, 고리가 몇 번 도는지 봅니다.
 
-**읽기.** 비평 프롬프트는 `Original question`, `Answer to critique`에 이어 "결점·빠진 정보·불분명한 설명을 나열하라, 건설적이되 철저하게, `•`로 시작하는 불릿 목록으로"를 시킵니다(`:84-90`, 온도 0.3). 수정 프롬프트는 질문·원래 답·비평을 싣고 "비평 항목을 **모두** 다루라, 좋은 부분은 유지하라"고 시킵니다(`:97-104`, 온도 0.2). 고리는 `for iteration in range(max_iterations)` 안에서 `current_answer`를 비평하고, 그 결과로 고친 답을 다시 `current_answer`로 둡니다.
+**읽기.** 비평 프롬프트는 `Original question`, `Answer to critique`에 이어 "결점·빠진 정보·불분명한 설명을 나열하라, 건설적이되 철저하게, `•`로 시작하는 불릿 목록으로"를 시킵니다(`:98-104`, 온도 0.3). 수정 프롬프트는 질문·원래 답·비평을 싣고 "비평 항목을 **모두** 다루라, 좋은 부분은 유지하라"고 시킵니다(`:111-118`, 온도 0.2). 고리는 `for iteration in range(max_iterations)` 안에서 `current_answer`를 비평하고, 그 결과로 고친 답을 다시 `current_answer`로 둡니다.
 
 ```python
     for iteration in range(max_iterations):
@@ -499,7 +506,7 @@ Revise the original answer to address every critique point. Maintain the good pa
 
 **목적.** 슬라이더를 누르고 버튼을 눌렀을 때 화면에 무엇이 나오는지, 호출이 모두 몇 번 나가는지, 실패하면 어떻게 되는지 봅니다. 브라우저 없이 Streamlit의 `AppTest`가 대본을 돌립니다.
 
-**읽기.** 화면은 사이드바에 키 입력칸(기본값이 환경변수 `GROQ_API_KEY`, 가려서 보임)과 슬라이더(1~3, 기본 2)를 두고(`:161-166`), 본문에 질문 칸과 버튼 둘을 둡니다. "🔄 Random Sample Prompt"는 앱에 박힌 예제 질문 넷 중 하나를 질문 칸에 넣을 뿐 모델을 부르지 않습니다(`:24-29,172-174,180`). 질문이 비었으면 `st.error`로 멈추고(`:185-187`), 고리가 예외를 던지면 `st.exception`으로 예외만 보이고 멈춥니다(`:189-193`). 성공하면 최종 답, "Show Improvement History" 확장기, 지표 셋(`Total Iterations`, `Improvement Rounds`, `Final Answer Length`)이 나옵니다(`:196-228`). 앞의 둘은 `results["total_iterations"]`와 슬라이더 값이고 끝의 하나는 최종 답의 글자 수입니다. `total_iterations`는 `len(results["iterations"])`라서 초기 답을 포함합니다(`:147`). 슬라이더가 2일 때 "Total Iterations"가 3으로 나오는 이유입니다.
+**읽기.** 화면은 사이드바에 키 입력칸(기본값이 환경변수 `GROQ_API_KEY`, 가려서 보임)과 슬라이더(1~3, 기본 2)를 두고(`:175-180`), 본문에 질문 칸과 버튼 둘을 둡니다. "🔄 Random Sample Prompt"는 앱에 박힌 예제 질문 넷 중 하나를 질문 칸에 넣을 뿐 모델을 부르지 않습니다(`:24-29,186-188,194`). 질문이 비었으면 `st.error`로 멈추고(`:199-201`), 고리가 예외를 던지면 `st.exception`으로 예외만 보이고 멈춥니다(`:203-207`). 성공하면 최종 답, "Show Improvement History" 확장기, 지표 셋(`Total Iterations`, `Improvement Rounds`, `Final Answer Length`)이 나옵니다(`:210-242`). 앞의 둘은 `results["total_iterations"]`와 슬라이더 값이고 끝의 하나는 최종 답의 글자 수입니다. `total_iterations`는 `len(results["iterations"])`라서 초기 답을 포함합니다(`:161`). 슬라이더가 2일 때 "Total Iterations"가 3으로 나오는 이유입니다.
 
 `AppTest`는 설치된 streamlit 1.66.0에 있습니다. `at.run()`으로 대본을 한 번 돌리고, 위젯을 찾아 값을 바꾸고 버튼을 `click()`하면 다시 돕니다.
 
@@ -667,7 +674,7 @@ ok
 
 **목적.** 진짜 키로 돌릴 때 달라지는 것과 한도를 정리합니다. 이 단계의 숫자는 공식 문서를 읽어 계산한 것이고 청구서로 확인하지 못했습니다.
 
-**할 일.** 앱 README는 `cd critique_improvement_streamlit_demo`로 시작하지만 그 폴더는 이 저장소에 없습니다(폴더 이름은 `gpt_oss_critique_improvement_loop`입니다). 독자의 진짜 환경에서는 가짜 서버·가드 없이 이렇게 돌립니다. `unset VIRTUAL_ENV`와 `--python`은 다른 가상환경이 켜진 셸에서 그쪽에 설치되는 것을 막고(Step 1과 같은 까닭), `--server.address 127.0.0.1`은 필수입니다. 앱이 사이드바 키 칸의 기본값을 환경변수 `GROQ_API_KEY`로 채우고(`streamlit_app.py:163`) 그 값이 브라우저로 실려 가므로, 주소를 정하지 않으면 같은 네트워크의 누구나 열어 진짜 키를 읽고 그 키로 고리를 돌릴 수 있습니다(Streamlit은 주소가 비면 모든 인터페이스에 엽니다, 설치된 1.66.0 소스로 확인).
+**할 일.** 앱 README는 `cd critique_improvement_streamlit_demo`로 시작하지만 그 폴더는 이 저장소에 없습니다(폴더 이름은 `gpt_oss_critique_improvement_loop`입니다). 독자의 진짜 환경에서는 가짜 서버·가드 없이 이렇게 돌립니다. `unset VIRTUAL_ENV`와 `--python`은 다른 가상환경이 켜진 셸에서 그쪽에 설치되는 것을 막고(Step 1과 같은 까닭), `--server.address 127.0.0.1`은 필수입니다. 앱이 사이드바 키 칸의 기본값을 환경변수 `GROQ_API_KEY`로 채우고(`streamlit_app.py:177`) 그 값이 브라우저로 실려 가므로, 주소를 정하지 않으면 같은 네트워크의 누구나 열어 진짜 키를 읽고 그 키로 고리를 돌릴 수 있습니다(Streamlit은 주소가 비면 모든 인터페이스에 엽니다, 설치된 1.66.0 소스로 확인).
 
 ```bash
 cd awesome-llm-apps/advanced_llm_apps/gpt_oss_critique_improvement_loop
@@ -682,7 +689,7 @@ uv run --no-project --python "$PY" streamlit run streamlit_app.py \
 
 `pip`를 쓰면 `pip install -r requirements.txt`입니다(가상환경을 켠 뒤). 마지막 두 플래그는 이 문서의 `serve.py`가 쓴 값과 같습니다. 사용 통계가 실제로 나가는지는 시험하지 않았습니다. 이 블록은 이 문서가 **실행하지 않았습니다**(진짜 Groq를 부르므로).
 
-**한도와 비용.** 상한은 호출마다 1,024토큰입니다(`:22`). Groq의 추론 문서(<https://console.groq.com/docs/reasoning>, 2026-10-21에 읽음)는 추론 모델 전반에 대해 `max_completion_tokens`의 기본이 1,024이고 복잡한 문제에는 더 높은 값이 필요할 수 있다고 안내합니다. 이 앱은 기본값에 맡기지 않고 1,024를 직접 넘기므로(`:22,42`) 요점은 "1,024가 낮을 수 있다"입니다. 추론에 쓴 토큰이 이 한도에 드는지는 그 문서가 적지 않아 **확인하지 못했습니다.** 들어간다면 추론이 길어진 호출은 본문이 짧게 잘리거나 비어 돌아올 수 있고, 앱은 `resp.choices[0].message.content`를 그대로 돌려주므로(`:46`) 빈 글이 합성·비평 프롬프트에 들어갑니다. 값은 공식 요금표(모델 문서, 2026-10-21에 읽음) 입력 $0.15·출력 $0.60(100만 토큰당)로 계산했습니다. 호출 하나의 출력이 1,024토큰을 넘을 수 없다고 보면(추론 토큰까지 이 한도에 드는지는 위에서 확인하지 못했습니다) `n=2`의 8번은 출력 8,192토큰 이하(약 $0.005), 입력은 가장 긴 호출(합성, 후보 셋 3,072토큰 남짓)을 넣어 합쳐도 1만 토큰 안팎(약 $0.0015)이라 **한 번에 1센트 미만**이 상한입니다. 429나 5xx가 되풀이되면 호출마다 최대 9번 요청이 나가고(Step 2), 거부된 요청이 요금으로 잡히는지는 확인하지 못했습니다.
+**한도와 비용.** 상한은 호출마다 1,024토큰입니다(`:22`). Groq의 추론 문서(<https://console.groq.com/docs/reasoning>, 2026-10-21에 읽음)는 추론 모델 전반에 대해 `max_completion_tokens`의 기본이 1,024이고 복잡한 문제에는 더 높은 값이 필요할 수 있다고 안내합니다. 이 앱은 기본값에 맡기지 않고 1,024를 직접 넘기므로(`:22,42`) 요점은 "1,024가 낮을 수 있다"입니다. 추론에 쓴 토큰이 이 한도에 드는지는 그 문서가 적지 않아 **확인하지 못했습니다.** 들어간다면 추론이 길어진 호출은 본문이 짧게 잘리거나 비어 돌아올 수 있고, 앱은 `resp.choices[0].message.content`를 그대로 돌려주므로(`:46`) 빈 글이 비평·수정 프롬프트에 들어갑니다(후보 셋은 원본이 이후 빈 글을 걸러 냅니다). 값은 공식 요금표(모델 문서, 2026-10-21에 읽음) 입력 $0.15·출력 $0.60(100만 토큰당)로 계산했습니다. 호출 하나의 출력이 1,024토큰을 넘을 수 없다고 보면(추론 토큰까지 이 한도에 드는지는 위에서 확인하지 못했습니다) `n=2`의 8번은 출력 8,192토큰 이하(약 $0.005), 입력은 가장 긴 호출(합성, 후보 셋 3,072토큰 남짓)을 넣어 합쳐도 1만 토큰 안팎(약 $0.0015)이라 **한 번에 1센트 미만**이 상한입니다. 429나 5xx가 되풀이되면 호출마다 최대 9번 요청이 나가고(Step 2), 거부된 요청이 요금으로 잡히는지는 확인하지 못했습니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -729,4 +736,4 @@ uv run --no-project --python "$PY" streamlit run streamlit_app.py \
 
 ## 다음 날 예고
 
-[Day 165 · 📄 Resume & Job Matcher](../day165-resume-job-matcher/README.md) — 짧은 Streamlit 앱 `app.py`(93줄)입니다. 올린 PDF·TXT 이력서와 직무 설명에서 글을 뽑아(PDF는 `pymupdf`의 `fitz`) 로컬 Ollama의 `/api/generate`로 보내 적합도 점수와 제안을 받습니다. 오늘 앱이 Groq(바깥 서버)에 보내던 요청이, 내일은 이 PC에서 도는 모델 서버로 갑니다.
+[Day 165 · 📄 Resume & Job Matcher](../day165-resume-job-matcher/README.md) — 짧은 Streamlit 앱 `app.py`(97줄)입니다. 올린 PDF·TXT 이력서와 직무 설명에서 글을 뽑아(PDF는 `pymupdf`의 `fitz`) 로컬 Ollama의 `/api/generate`로 보내 적합도 점수와 제안을 받습니다. 오늘 앱이 Groq(바깥 서버)에 보내던 요청이, 내일은 이 PC에서 도는 모델 서버로 갑니다.
