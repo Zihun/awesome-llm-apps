@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-Day 024가 세운 이 볼륨의 공통 축(`openai-agents` 패키지, `from agents import ...`, 단일 키 `OPENAI_API_KEY`)은 오늘도 그대로입니다 — 다시 설명하지 않습니다. 오늘의 `6_guardrails_validation`은 157줄짜리 `agent.py` 한 파일로, 이 볼륨에서 세 번째로 `requirements.txt`가 아예 없는 폴더입니다(Day 024가 이미 `3_tool_using_agent`·`5_context_management`·`6_guardrails_validation` 세 곳을 그렇게 지목해 두었습니다). Day 026이 `3_tool_using_agent`에서 한 것처럼, 이번에도 그 답을 그대로 베끼는 대신 이 파일 자신의 import 두 줄(`pydantic`, `agents`)만 직접 읽어 무엇을 설치해야 하는지 Step 1에서 다시 뽑아냅니다 — 도구 에이전트 레슨과 임포트 목록 자체가 다르기 때문입니다.
+Day 024가 세운 이 볼륨의 공통 축(`openai-agents` 패키지, `from agents import ...`, 단일 키 `OPENAI_API_KEY`)은 오늘도 그대로입니다 — 다시 설명하지 않습니다. 오늘의 `6_guardrails_validation`은 157줄짜리 `agent.py` 한 파일로, 이 볼륨에서 세 번째로 `requirements.txt`가 아예 없던 폴더입니다(Day 024가 이미 `3_tool_using_agent`·`5_context_management`·`6_guardrails_validation` 세 곳을 그렇게 지목해 두었는데, 원본이 d302add4에서 세 곳 모두에 `requirements.txt`를 더해 지금은 있습니다). Day 026이 `3_tool_using_agent`에서 한 것처럼, 이번에도 그 답을 그대로 베끼는 대신 이 파일 자신의 import 두 줄(`pydantic`, `agents`)만 직접 읽어 무엇을 설치해야 하는지 Step 1에서 다시 뽑아냅니다 — 도구 에이전트 레슨과 임포트 목록 자체가 다르기 때문입니다.
 
 이 날의 주제는 **가드레일**입니다. Day 019는 ADK의 콜백이 참값을 반환하면 실행 자체를 가로챈다는 것과, 에이전트·모델 레벨은 그 반환이 뒤따르는 after 훅까지 함께 건너뛰게 만들지만 도구 레벨은 그렇지 않다는 비대칭을 확인했습니다. OpenAI SDK의 가드레일은 같은 계열의 아이디어를 다른 메커니즘으로 구현합니다 — ADK 콜백은 값을 "반환"해서 그 값이 조용히 최종 결과를 갈아치우지만, 가드레일은 `tripwire_triggered=True`를 반환해도 호출자에게 어떤 결과도 주지 않고 대신 `InputGuardrailTripwireTriggered`/`OutputGuardrailTripwireTriggered`라는 타입 있는 예외를 던져 호출자가 반드시 `try/except`로 받아야 합니다. 그리고 이 SDK에만 있는 축이 하나 더 있습니다 — 입력 가드레일은 보호 대상 에이전트의 첫 모델 호출과 **동시에** 돌 수도, 그 앞에서 돌 수도 있는 반면(`run_in_parallel`), 출력 가드레일에는 그런 선택지 자체가 없습니다. 이 문서는 정확히 이 질문에 답합니다: 가드레일은 실행의 어느 지점에서 무엇을 보고, 트립됐을 때 무엇을 실제로 멈출 수 있으며, 무엇은 이미 늦었는가.
 
@@ -34,9 +34,9 @@ API 키가 없으면 보호 대상 에이전트의 모델 호출뿐 아니라 �
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — requirements.txt 없이, import에서 의존성을 뽑는다
+### Step 1. 환경 만들기 — requirements.txt와 대조하며 import에서 의존성을 뽑는다
 
-**목적.** 이 폴더에 `requirements.txt`가 정말 없다는 것을 확인하고, `agent.py`가 실제로 무엇을 import하는지 읽어 설치할 패키지를 정합니다.
+**목적.** 이 폴더의 `requirements.txt`(`openai-agents>=0.2.0`, `python-dotenv>=1.0.0`, `pydantic>=2.0.0` 세 줄)를 확인하고, `agent.py`가 실제로 무엇을 import하는지 읽어 설치할 패키지를 정해 대조합니다.
 
 **할 일.** 이 파일의 import는 두 줄뿐입니다.
 
@@ -57,7 +57,7 @@ from agents import (
 )
 ```
 
-서드파티 패키지는 `pydantic`과 `agents`(배포명 `openai-agents`) 둘뿐입니다 — `python-dotenv`는 어디에도 없고(`import os`도 없어 `OPENAI_API_KEY`를 명시적으로 검사하는 코드 자체가 이 파일엔 없습니다, Step 3), Day 026의 도구 레슨과 달리 `pydantic`을 별도로 설치할 필요도 없습니다 — Day 025가 이미 확인했듯 openai-agents 0.22.3은 `pydantic<3,>=2.12.2`를 전이 의존성으로 이미 선언하고 있습니다(같은 사실을 오늘 설치판에서 다시 확인: 아래 확인 블록). `env.example`(`ai_agent_framework_crash_course/openai_sdk_crash_course/6_guardrails_validation/env.example:1-1`)은 `OPENAI_API_KEY=your_openai_api_key_here` 한 줄뿐이지만, 이 파일을 읽어 들이는 `load_dotenv()` 호출이 코드 어디에도 없으므로 — Day 026이 형제 레슨에서 확인한 것과 같은 이유로 — `cp env.example .env`만으로는 아무 효과가 없습니다.
+서드파티 패키지는 `pydantic`과 `agents`(배포명 `openai-agents`) 둘뿐입니다 — `requirements.txt`가 적어 둔 `python-dotenv`는 코드 어디에도 없고(`import os`도 없어 `OPENAI_API_KEY`를 명시적으로 검사하는 코드 자체가 이 파일엔 없습니다, Step 3), Day 026의 도구 레슨과 달리 `pydantic`을 별도로 설치할 필요도 없습니다 — Day 025가 이미 확인했듯 openai-agents 0.22.3은 `pydantic<3,>=2.12.2`를 전이 의존성으로 이미 선언하고 있습니다(같은 사실을 오늘 설치판에서 다시 확인: 아래 확인 블록). `env.example`(`ai_agent_framework_crash_course/openai_sdk_crash_course/6_guardrails_validation/env.example:1-1`)은 `OPENAI_API_KEY=your_openai_api_key_here` 한 줄뿐이지만, 이 파일을 읽어 들이는 `load_dotenv()` 호출이 코드 어디에도 없으므로 — Day 026이 형제 레슨에서 확인한 것과 같은 이유로 — `cp env.example .env`만으로는 아무 효과가 없습니다.
 
 ```bash
 cd ai_agent_framework_crash_course/openai_sdk_crash_course/6_guardrails_validation
@@ -636,7 +636,7 @@ RAISED: OpenAIError openai
 
 ## 실행 체크리스트
 
-- [ ] 이 폴더에 `requirements.txt`가 없다는 것과, 이 파일이 실제로 필요로 하는 서드파티 패키지는 `pydantic`·`agents` 둘뿐이라는 것을 import에서 직접 확인했다
+- [ ] 이 폴더의 `requirements.txt`에는 쓰이지 않는 `python-dotenv`까지 세 줄이 있다는 것과, 이 파일이 실제로 필요로 하는 서드파티 패키지는 `pydantic`·`agents` 둘뿐이라는 것을 import에서 직접 확인했다
 - [ ] `pydantic`이 `openai-agents`의 전이 의존성이라 별도 설치가 필요 없다는 것을 `importlib.metadata`로 확인했다
 - [ ] `math_homework_guardrail`/`content_safety_guardrail`이 `@input_guardrail`/`@output_guardrail`을 거쳐 각각 `InputGuardrail`/`OutputGuardrail` 객체가 된다는 것을 확인했다
 - [ ] 두 가드레일의 트립와이어 조건이 단일 불리언이 아니라 두 조건의 AND라는 것을 소스로 확인했다
