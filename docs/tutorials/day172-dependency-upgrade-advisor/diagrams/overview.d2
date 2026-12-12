@@ -1,0 +1,23 @@
+...@../../_tools/theme
+direction: down
+
+user: "사용자 (AppTest)" { class: person }
+
+app: "앱 사본" {
+  class: group
+  label.near: top-left
+  guard: "가드 (lab_guard.py)" { class: ours }
+  ui: "화면 · 파일 읽기 (main)" { class: ours }
+  agent: "에이전트 (build_agent)" { class: ours }
+}
+
+openai: "OpenAI 자리 (가짜)" { class: ext }
+c7: "Context7 자리 (가짜)" { class: ext }
+dw: "DeepWiki 자리 (가짜)" { class: ext }
+
+user -> app.ui: "파일 · 버튼"
+app.ui -> app.agent: "질문"
+app.guard -> app.agent: "주소 바꿈"
+app.agent -> openai: "모델 호출"
+app.agent -> c7: "MCP"
+app.agent -> dw: "MCP"

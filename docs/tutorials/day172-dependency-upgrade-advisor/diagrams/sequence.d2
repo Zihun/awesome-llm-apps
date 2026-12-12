@@ -1,0 +1,21 @@
+...@../../_tools/theme
+shape: sequence_diagram
+
+user: 사용자 { class: person }
+ui: 화면 (main) { class: ours }
+agent: 에이전트 (Agent) { class: ours }
+model: 모델 (OpenAI) { class: ext }
+mcp: MCP 서버 둘 { class: ext }
+
+user -> ui: 파일 · Target · 버튼
+ui -> agent: 질문 글
+agent -> model: 메시지 · 도구 셋 (스트림)
+model -> agent: 도구 호출 요청 (resolve-library-id)
+agent -> mcp: 도구 호출
+agent -> model: 도구 결과를 붙여 다시 요청
+model -> agent: 도구 둘 호출 요청 (query-docs · ask_wiki_question)
+agent -> mcp: 도구 둘 호출
+agent -> model: 도구 결과 둘을 붙여 다시 요청
+model -> agent: 보고서 글 조각 (스트림)
+agent -> ui: 글 조각
+ui -> user: 보고서 · 상태 줄
