@@ -1,6 +1,6 @@
 # Day 165 · 📄 Resume & Job Matcher
 
-> 볼륨 18 🧪 기타 LLM 앱 · 난이도 ★☆☆ · 예상 소요 90분(앱은 93줄이지만 파일 여섯을 직접 만들고, 터미널 둘에서 가짜 서버와 명령을 돌리고, 실패 경로 여덟 가지의 출력을 소스와 맞대 보는 시간이 듭니다) · API 비용 대략 0원(이 문서는 진짜 Ollama를 한 번도 부르지 않았습니다. 앱 자체도 키가 필요 없습니다) · 원본 앱: `advanced_llm_apps/resume_job_matcher`
+> 볼륨 18 🧪 기타 LLM 앱 · 난이도 ★☆☆ · 예상 소요 90분(앱은 97줄이지만 파일 여섯을 직접 만들고, 터미널 둘에서 가짜 서버와 명령을 돌리고, 실패 경로 여덟 가지의 출력을 소스와 맞대 보는 시간이 듭니다) · API 비용 대략 0원(이 문서는 진짜 Ollama를 한 번도 부르지 않았습니다. 앱 자체도 키가 필요 없습니다) · 원본 앱: `advanced_llm_apps/resume_job_matcher`
 
 ## 오늘 만들 것
 
@@ -8,12 +8,12 @@
 
 이 문서는 진짜 Ollama를 부르지 않았고 브라우저도 띄우지 않았습니다. 앱은 **소스 그대로** 돌렸습니다. 다만 Ollama 자리에는 **내가 쓴 가짜 서버**가 있고(고정 응답을 돌려 줄 뿐 모델이 아닙니다), 화면은 Streamlit의 `AppTest`로 파일 올리기와 버튼 누르기를 코드로 했습니다. 그래서 아래의 "Fit Score 72%"는 배선이 이어졌다는 표시이지 `llama3`가 이력서를 잘 읽는다는 증거가 아닙니다. 알게 된 것은 여덟입니다.
 
-1. 모델 호출은 `app.py:66-69`의 `requests.post` 하나입니다. 주소(`http://localhost:11434/api/generate`)와 모델 이름(`llama3`)이 코드에 박혀 있고, 환경변수도 설정 화면도 없습니다. 키는 필요 없고 `.env`도 읽지 않습니다(소스로 확인).
+1. 모델 호출은 `app.py:66-70`의 `requests.post` 하나입니다. 주소(`http://localhost:11434/api/generate`)와 모델 이름(`llama3`)이 코드에 박혀 있고, 환경변수도 설정 화면도 없습니다. 키는 필요 없고 `.env`도 읽지 않습니다(소스로 확인).
 2. PDF의 글은 `fitz`(PyMuPDF)의 `page.get_text()`를 쪽마다 이어 붙인 것입니다. 글자 층이 없는 PDF(스캔본)는 빈 문자열이 되고, 앱은 그것을 막지 않습니다(Step 2).
 3. 프롬프트는 `f"""` 하나입니다. 템플릿 줄은 코드의 들여쓰기 8칸을 그대로 달고 가고, 이력서·공고 글은 앞뒤 표시 없이 그 사이에 들어갑니다(Step 4).
 4. 점수는 모델이 쓰는 글일 뿐 앱이 숫자로 읽지 않습니다. 화면에는 응답 마크다운 전체가 나옵니다.
 5. 글 뽑기는 `try` 바깥에 있어서, 깨진 PDF·0바이트 PDF·UTF-8이 아닌 TXT는 앱의 `st.error`가 아니라 Streamlit의 예외 화면이 됩니다(Step 5).
-6. 모델 쪽 오류는 조용히 "성공"이 됩니다. 응답 JSON에 `response`가 없으면 `⚠️ No response from model.`가 결과로 보이고, 세션에 저장되어 내려받는 보고서에도 그 문장이 들어갑니다(Step 5).
+6. 이 문서를 쓸 때(7c2cadac)의 앱은 모델 쪽 오류를 조용히 "성공"으로 만들었습니다. 응답 JSON에 `response`가 없으면 `⚠️ No response from model.`가 결과로 보이고, 세션에 저장되어 내려받는 보고서에도 그 문장이 들어갔습니다(Step 5의 출력이 그 판으로 잰 것입니다). 원본이 이후 `raise_for_status()`와 `timeout=(10, 600)`을 더하고 빈 응답을 `ValueError`로 막아 지금은 모두 `st.error`로 갑니다.
 7. 결과는 버튼을 누른 그 실행에서만 그려집니다. 이어지는 아무 조작(내려받기 포함)은 스크립트를 다시 돌려 분석 화면을 지우고 내려받기 버튼만 남깁니다(Step 4).
 8. `pymupdf`는 이제 설치 한 줄에 패키지를 여럿 끌고 오고, `import fitz`는 경고를 냅니다(Step 2). 그리고 Streamlit은 설정을 건드리지 않으면 사용 통계를 보내는 쪽이 기본입니다(Step 1).
 
@@ -36,9 +36,9 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 글 뽑기 | PDF 바이트를 열어 쪽마다 글을 이어 붙인다. PDF가 아니면 UTF-8로 읽는다 | `advanced_llm_apps/resume_job_matcher/app.py:21-33` |
-| 업로더·버튼 | 이력서와 공고를 PDF·TXT로 받고, 둘 다 있을 때만 분석한다 | `advanced_llm_apps/resume_job_matcher/app.py:36-44, 83-84` |
+| 업로더·버튼 | 이력서와 공고를 PDF·TXT로 받고, 둘 다 있을 때만 분석한다 | `advanced_llm_apps/resume_job_matcher/app.py:36-44, 87-88` |
 | 프롬프트 | 이력서·공고를 끼워 넣고 점수·강점·고칠 점을 시키는 `f"""` | `advanced_llm_apps/resume_job_matcher/app.py:47-62` |
-| 모델 호출 | Ollama `/api/generate`에 `stream: False`로 POST하고 `response`를 꺼낸다 | `advanced_llm_apps/resume_job_matcher/app.py:64-71` |
+| 모델 호출 | Ollama `/api/generate`에 `stream: False`와 시간 제한 `(10, 600)`으로 POST하고, 상태 코드를 검사한 뒤 `response`를 꺼낸다(비었으면 오류) | `advanced_llm_apps/resume_job_matcher/app.py:64-75` |
 | 결과·내려받기 | 마크다운으로 보이고, 세션에 두었다가 `.md`로 내려받게 한다 | `advanced_llm_apps/resume_job_matcher/app.py:77-97` |
 | 사이드바 안내 | Ollama 설치와 실행 순서(영어) | `advanced_llm_apps/resume_job_matcher/app.py:9-18` |
 | 이 문서의 가드·가짜 서버·시험 대본 | 루프백 가드, 가짜 Ollama, `AppTest` 대본 | 코드 없음(Step 1~4, 6에서 직접 만듦) |
@@ -222,7 +222,7 @@ empty.pdf   EmptyFileError: Cannot open empty stream.
 
 **목적.** 앱이 진짜 Ollama로 가지 못하게 하면서, 같은 요청을 받아 줄 서버를 둡니다.
 
-**읽기.** 앱은 `app.py:67`에서 `http://localhost:11434/api/generate`로 `{"model": "llama3", "prompt": …, "stream": False}`를 보냅니다. [Ollama의 `/api/generate` 문서](https://docs.ollama.com/api/generate)는 요청 필드로 `model`·`prompt`·`stream`(기본 `true`)을, 비스트리밍 응답 필드로 `response`(생성된 글)·`done` 등을 적습니다. 그 페이지는 오류 응답을 적지 않지만, [Ollama의 Errors 페이지](https://docs.ollama.com/api/errors)는 오류가 `application/json`이고 메시지가 `error` 속성에 있으며(예: `{"error": "the model failed to generate a response"}`) 모델이 없을 때를 포함해 `404 Not Found`를 쓴다고 적습니다. 가짜 서버의 "모델 없음" 응답(`404`과 `{"error": …}`)은 그 꼴을 따랐고 오류 문구는 내가 정한 것입니다. 진짜 Ollama가 같게 답하는지는 이 문서가 확인하지 않았습니다. 확실한 것은 그 응답에 `response` 키가 없으면 앱이 어떻게 되는가입니다(`app.py:71`).
+**읽기.** 앱은 `app.py:67`에서 `http://localhost:11434/api/generate`로 `{"model": "llama3", "prompt": …, "stream": False}`를 보냅니다. [Ollama의 `/api/generate` 문서](https://docs.ollama.com/api/generate)는 요청 필드로 `model`·`prompt`·`stream`(기본 `true`)을, 비스트리밍 응답 필드로 `response`(생성된 글)·`done` 등을 적습니다. 그 페이지는 오류 응답을 적지 않지만, [Ollama의 Errors 페이지](https://docs.ollama.com/api/errors)는 오류가 `application/json`이고 메시지가 `error` 속성에 있으며(예: `{"error": "the model failed to generate a response"}`) 모델이 없을 때를 포함해 `404 Not Found`를 쓴다고 적습니다. 가짜 서버의 "모델 없음" 응답(`404`과 `{"error": …}`)은 그 꼴을 따랐고 오류 문구는 내가 정한 것입니다. 진짜 Ollama가 같게 답하는지는 이 문서가 확인하지 않았습니다. 확실한 것은 그 응답에 `response` 키가 없으면 앱이 어떻게 되는가입니다. 이 문서를 쓸 때의 앱은 `data.get("response", "⚠️ No response from model.")`(그때의 `app.py:71`)로 안내 문장을 결과로 삼았고, 지금은 상태 코드를 먼저 보고(`app.py:71`) `response`가 없거나 비면 `ValueError`를 냅니다(`app.py:72-75`).
 
 **할 일.** 두 파일을 씁니다. `fake_ollama.py`는 `127.0.0.1`의 지정 포트에서만 듣고, 받은 요청 본문을 `rec/requests.jsonl`에 한 줄씩 남깁니다. `lab_guard.py`는 앱 프로세스 안에서 (1) 루프백 밖 연결과 이름 조회, 그리고 포트 11434로의 연결을 막고, (2) `requests.post`를 바꿔치기해 앱이 부르는 `localhost:11434/api/generate`를 가짜 서버 포트로 돌립니다. 바꿔치기한 함수는 그 주소 외의 URL을 받으면 예외를 내고, 프록시 설정을 읽지 않는 세션으로 보냅니다. `check()`는 가드가 정말 설치됐는지를 함수 비교로 확인하고, 문서용 예약 주소 `192.0.2.1`을 가드 함수에 직접 넣어 거부되는지 봅니다(실제로 연결하지 않습니다).
 
@@ -569,13 +569,15 @@ rm -f "${LAB:?}/rec/requests.jsonl" "${LAB:?}/rec/mode"
   제목=[] | 내려받기 버튼=0
 ```
 
-읽는 법은 다음과 같습니다.
+⚠ 위 출력은 7c2cadac의 앱으로 잰 것입니다. 원본이 이후 `requests.post`에 `timeout=(10, 600)`을, 그 뒤에 `response.raise_for_status()`를 더하고 `response`가 문자열이 아니거나 비면 `ValueError`를 내게 했습니다(`app.py:66-75`). 그래서 지금 앱에서는 `missing`(404)·`html502`(502)가 `HTTPError`로 `st.error`에 가고 결과 제목과 내려받기 버튼이 생기지 않을 것입니다. 다시 돌려 보지는 못했으므로 `[missing]`·`[html502]`·`[down]` 블록의 오류 문구는 옛 판의 것입니다. `blank`·`scan`·`bad`·`empty`·`latin1`은 이 줄들을 지나지 않거나 가짜 서버가 `response`를 채워 주므로 같게 나올 것입니다.
+
+읽는 법은 다음과 같습니다(`missing`·`html502`·`down`은 옛 판 기준입니다).
 
 - **`blank`·`scan`: 글이 없어도 모델을 부릅니다.** 프롬프트의 `Resume:`와 `Job Description:` 사이가 빈 줄뿐인 채로 요청이 나갑니다. 앱은 글 길이를 검사하지 않습니다. 진짜 모델이라면 빈 이력서에 어떤 점수를 줄지 이 문서는 모릅니다. 확실한 것은 독자가 "스캔본은 못 읽는다"는 말을 화면에서 듣지 못한다는 것입니다.
-- **`bad`·`empty`·`latin1`: 예외 화면입니다.** `exception`이 하나 있고 `error`는 없습니다. 글 뽑기(`app.py:42-44`)가 `try`(`app.py:64`) 앞에 있어서 `except Exception`(`app.py:80`)에 닿지 않습니다. 모델 호출은 0번입니다.
-- **`missing`: 오류가 성공처럼 보입니다.** 가짜 서버가 `{"error": …}`를 돌려주면 `data.get("response", "⚠️ No response from model.")`(`app.py:71`)이 안내 문장을 결과로 만들고, 그것이 `st.markdown`으로 보이고 `session_state["resume_match"]`에 저장되어 내려받기 버튼도 생깁니다. 상태 코드는 보지 않습니다(`response.raise_for_status()` 없음).
+- **`bad`·`empty`·`latin1`: 예외 화면입니다.** `exception`이 하나 있고 `error`는 없습니다. 글 뽑기(`app.py:42-44`)가 `try`(`app.py:64`) 앞에 있어서 `except Exception`(`app.py:84`)에 닿지 않습니다. 모델 호출은 0번입니다.
+- **`missing`: 오류가 성공처럼 보입니다.** 가짜 서버가 `{"error": …}`를 돌려주면 `data.get("response", "⚠️ No response from model.")`(그때의 `app.py:71`)이 안내 문장을 결과로 만들고, 그것이 `st.markdown`으로 보이고 `session_state["resume_match"]`에 저장되어 내려받기 버튼도 생깁니다. 상태 코드는 보지 않았습니다(그때는 `response.raise_for_status()`가 없었습니다. 지금은 `app.py:71`에 있습니다).
 - **`html502`: 본문이 JSON이 아니면** `response.json()`이 던진 예외를 `st.error`가 보여 줍니다. 메시지(`Expecting value: line 1 column 1 (char 0)`)는 무슨 일인지 말해 주지 않습니다.
-- **`down`: 서버가 없으면** `requests`의 연결 오류가 `st.error`로 나옵니다. 여기서는 바로 거부되지만 `requests.post`에는 `timeout`이 없어서(`app.py:66-69`), 연결은 되는데 응답이 안 오는 서버 앞에서는 `st.spinner`가 끝없이 돕니다(`requests` 문서의 기본값이 시간 제한 없음이라는 점으로 아는 것이고, 이 문서가 그 상황을 만들어 보지는 않았습니다).
+- **`down`: 서버가 없으면** `requests`의 연결 오류가 `st.error`로 나옵니다. 여기서는 바로 거부되지만 그때의 `requests.post`에는 `timeout`이 없어서, 연결은 되는데 응답이 안 오는 서버 앞에서는 `st.spinner`가 끝없이 돌았을 것입니다(`requests` 문서의 기본값이 시간 제한 없음이라는 점으로 아는 것이고, 이 문서가 그 상황을 만들어 보지는 않았습니다). 지금은 `timeout=(10, 600)`(연결 10초, 응답 600초, `app.py:69`)이 있어 그 기다림이 10분에서 끊깁니다.
 
 ### Step 6. 서버로 띄우는 길과 진짜 Ollama로 쓰는 길
 
@@ -641,7 +643,7 @@ ok
 - [ ] 설치가 끝났고 `pymupdf`·`streamlit`·`requests` 버전이 출력됐다
 - [ ] 터미널 A에서 가짜 Ollama가 떠 있고 `/api/tags`가 JSON을 돌려준다
 - [ ] Step 4의 `ok`에서 모델 호출이 1번이고 프롬프트가 보인다
-- [ ] Step 5의 `bad`·`empty`·`latin1`이 예외, `missing`이 "No response" 결과, `down`이 `st.error`다
+- [ ] Step 5의 `bad`·`empty`·`latin1`이 예외, `missing`이 "No response" 결과(7c2cadac 판. 지금 앱은 `st.error`일 것), `down`이 `st.error`다
 - [ ] `/_stcore/health`가 `ok`다
 - [ ] 진짜 Ollama는 한 번도 부르지 않았다 (`rec/requests.jsonl`이 가짜 서버가 받은 요청의 전부다)
 
@@ -657,13 +659,13 @@ ok
 | `import fitz`에서 `FutureWarning` | PyMuPDF 2.0이 `fitz` 이름을 deprecated로 둠 | 경고일 뿐이다. 고치려면 `app.py`의 import를 `import pymupdf as fitz`로(원본은 건드리지 않았다) |
 | 앱 화면에 분석이 나왔다가 내려받기를 누르면 사라짐 | 결과가 버튼 분기 안에서만 그려짐(Step 4) | 앱의 구조. 보이게 하려면 출력을 `session_state`로 그리도록 고쳐야 한다 |
 | 진짜 Ollama가 꺼져 있을 때 `An error occurred: HTTPConnectionPool(...)` | 연결 거부가 `st.error`로 나옴 | `ollama serve`를 켜고 `ollama list`에 `llama3`가 있는지 본다 |
-| 결과가 `⚠️ No response from model.` | 응답에 `response`가 없음. 모델이 없을 때 `404`와 `{"error": …}`가 온다고 [Errors 페이지](https://docs.ollama.com/api/errors)가 적음(이 문서는 진짜 Ollama로 확인하지 않음) | `ollama pull llama3`, 서버 쪽 로그 |
+| (옛 판) 결과가 `⚠️ No response from model.` | 응답에 `response`가 없음. 지금 앱은 이 문장을 내지 않고 `st.error`로 보입니다. 모델이 없을 때 `404`와 `{"error": …}`가 온다고 [Errors 페이지](https://docs.ollama.com/api/errors)가 적음(이 문서는 진짜 Ollama로 확인하지 않음) | `ollama pull llama3`, 서버 쪽 로그 |
 | 빨간 예외 화면(`FileDataError`·`UnicodeDecodeError`) | 깨진 PDF, 0바이트 파일, UTF-8이 아닌 TXT | 파일을 UTF-8 TXT나 정상 PDF로 다시 저장 |
 
 ## 더 해보기
 
 - **빈 글 막기.** `resume_text.strip()`과 `job_text.strip()`이 비었으면 `st.warning`을 내고 모델을 부르지 않게 하는 두 줄을 사본 `app.py`에 넣고, Step 5의 `blank`·`scan`에서 모델 호출이 0번이 되는지 봅니다.
-- **오류를 오류로 보이기.** `response.raise_for_status()`를 더하고 `timeout=`을 줘서 `missing`·`html502`가 `st.error`가 되게 합니다. `timeout`을 정할 때 `llama3`가 첫 응답까지 몇 초 걸릴지는 독자의 PC에서 재 봐야 합니다.
+- **오류를 오류로 보이기.** 원본이 이후 `response.raise_for_status()`와 `timeout=(10, 600)`을 더했습니다. 이 문서의 가짜 서버로 `missing`·`html502`를 다시 돌려 `st.error` 문구가 어떻게 바뀌었는지 확인해 보세요. `600`초가 `llama3`의 첫 응답까지 걸리는 시간에 맞는지는 독자의 PC에서 재 봐야 합니다.
 - **구분 표시 넣기.** 프롬프트에서 이력서와 공고를 `<resume>…</resume>`처럼 감싸고, 지시문의 들여쓰기를 `textwrap.dedent`로 걷어 봅니다. 가짜 서버가 받은 프롬프트로 바뀐 모양을 확인합니다. 모델이 더 잘 따르는지는 진짜 모델로만 알 수 있습니다.
 
 ## 다음 날 예고
