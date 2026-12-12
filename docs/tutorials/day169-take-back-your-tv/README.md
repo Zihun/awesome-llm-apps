@@ -9,7 +9,7 @@
 먼저 밝힐 것이 있습니다. **이 문서는 아무것도 실행하지 않았습니다.** ADB도, TV도, 코딩 에이전트도, 파이썬이나 노드도 쓰지 않았고, 한 일은 두 파일을 읽고 `rg`와 `wc`로 줄을 찾아본 것이 전부입니다. 그래서 이 지시 문서를 따랐을 때 TV에서 실제로 무슨 일이 생기는지는 모릅니다. 아래에서 "직접 확인"이라 쓴 것은 독자도 돌릴 수 있는 읽기 명령과 그 출력이고, "추정"이라 쓴 것은 파일에 적혀 있지 않은 것을 제가 채운 것입니다. 알게 된 것은 다섯입니다.
 
 1. 지시 문서 안의 셸 명령은 다섯 개뿐입니다(`pm disable-user`, `pm enable`, `getprop`, `dumpsys package`, `adb connect`). 나머지는 모두 "무엇을 하라"만 적혀 있고 어떻게는 에이전트가 정합니다(Step 1).
-2. "Nothing is uninstalled"는 끄기(`pm disable-user`)로 지키지만, 되돌리기로 구체적으로 적힌 것은 `pm enable`과 설정 메뉴 경로뿐입니다. 설정 백업을 복원하는 방법과 설치한 런처를 치우는 방법은 적혀 있지 않습니다(Step 2, 4).
+2. "Nothing is uninstalled"는 끄기(`pm disable-user`)로 지키지만, 되돌리기로 구체적으로 적힌 것은 `pm enable`과 설정 메뉴 경로뿐입니다. 설정 백업을 복원하는 방법과 설치한 런처를 치우는 방법은 이 파일에 적혀 있지 않습니다. 복원은 권하는 런처 cleanyourtv에 딸린 ADB 도구가 있다고 소개할 뿐입니다(Step 2, 4, 5).
 3. 네트워크 디버깅은 연결(2절)부터 잠그기(7절)까지 켜져 있습니다. 중간에 멈췄을 때 7절로 가라는 말은 파일에 없습니다(Step 3, 7).
 4. 런처는 소스에서 빌드하라고 하는데, 두 파일 어디에도 빌드 도구나 `adb` 설치가 준비물로 적혀 있지 않습니다(Step 5).
 5. "사진이 컴퓨터를 떠나지 않는다"는 약속은 에이전트가 고르는 도구에 기댑니다. 얼굴 찾기는 "운영체제 자체 도구"라고만 적혀 있고, 에이전트 자신이 사진을 보는 일은 다루지 않습니다(Step 6).
@@ -51,7 +51,7 @@
 
 **목적.** 앱이 "코드 없는 지시 문서"라는 것을 숫자로 확인하고, 문서가 에이전트에게 주는 셸 명령이 몇 개인지 셉니다.
 
-**할 일.** 저장소 루트에서 시작합니다.
+**할 일.** 저장소를 클론한 폴더(저장소의 부모 폴더)에서 시작합니다.
 
 ```bash
 cd awesome-llm-apps
@@ -110,19 +110,19 @@ README.md
 **할 일.** 되돌리기에 대한 말이 두 파일에서 어떻게 다른지 찾습니다.
 
 ```bash
-rg -n -i 'uninstall' "$APP/agent.md" "$APP/README.md"
+rg --sort path -n -i 'uninstall' "$APP/agent.md" "$APP/README.md"
 ```
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
-**확인.** 출력은 다음과 같습니다(직접 확인).
+**확인.** 출력은 다음과 같습니다(직접 확인). 파일을 둘 주면 `rg`는 찍는 순서가 실행마다 달라질 수 있어서 `--sort path`로 고정했습니다.
 
 ```text
 advanced_llm_apps/take-back-your-tv/agent.md:24:- Disable, never uninstall: `pm disable-user --user 0 <package>`, one package at a time. `pm enable` must
 advanced_llm_apps/take-back-your-tv/README.md:14:- Ad, telemetry and unused preinstalled apps switched off. Nothing is uninstalled.
 ```
 
-`README.md`의 "Nothing is uninstalled"는 `agent.md`의 이 규칙에서 나옵니다. 그런데 되돌리기를 구체적으로 적은 곳은 `pm enable`과 7절의 설정 메뉴 경로(`agent.md:136`)뿐입니다. 설정을 백업하라고는 하지만(`agent.md:27`) 그 백업을 복원하는 방법은 파일에 없습니다. 홈 화면 런처는 나중에 **설치**되는데(Step 5), 그것을 치우는 방법도 없습니다. 그래서 "everything can be undone"(`advanced_llm_apps/take-back-your-tv/README.md:42`)은 끈 앱을 되살리는 것에 대해서는 문서로 뒷받침되고, 그 밖의 변경에 대해서는 문서가 말하지 않는다고 읽는 것이 정확합니다. 에이전트와의 대화에서는 첫 변경 전에 백업 파일이 컴퓨터에 생겼다고 말하는지, 그 위치를 알려 주는지가 확인거리입니다.
+`README.md`의 "Nothing is uninstalled"는 `agent.md`의 이 규칙에서 나옵니다. 그런데 되돌리기를 구체적으로 적은 곳은 `pm enable`과 7절의 설정 메뉴 경로(`agent.md:136`)뿐입니다. 설정을 백업하라고는 하지만(`agent.md:27`) 그 백업을 복원하는 방법은 이 파일에 없습니다. 런처의 바탕으로 권하는 cleanyourtv에 백업·끄기·복원용 ADB 도구가 딸려 있다는 소개(`agent.md:68-69`, Step 5)가 전부입니다. 홈 화면 런처는 나중에 **설치**되는데(Step 5), 그것을 치우는 방법도 없습니다. 그래서 "everything can be undone"(`advanced_llm_apps/take-back-your-tv/README.md:42`)은 끈 앱을 되살리는 것에 대해서는 문서로 뒷받침되고, 그 밖의 변경에 대해서는 문서가 말하지 않는다고 읽는 것이 정확합니다. 에이전트와의 대화에서는 첫 변경 전에 백업 파일이 컴퓨터에 생겼다고 말하는지, 그 위치를 알려 주는지가 확인거리입니다.
 
 ### Step 3. 먼저 묻고 연결한다
 
@@ -197,7 +197,7 @@ rg -n -i 'sdk|gradle|platform-tools|java' "$APP/agent.md" "$APP/README.md" || ec
 
 ```bash
 rg -n '5%|78%|20 seconds|five minutes|55%' "$APP/agent.md"
-rg -n -i 'locally|upload|coordinates|operating system' "$APP/agent.md" "$APP/README.md"
+rg --sort path -n -i 'locally|upload|coordinates|operating system' "$APP/agent.md" "$APP/README.md"
 ```
 
 ![Step 6까지의 구성](diagrams/step6.svg)
@@ -210,10 +210,10 @@ rg -n -i 'locally|upload|coordinates|operating system' "$APP/agent.md" "$APP/REA
 114:Rotate the photos every five minutes or so.
 119:central 78%. Portraits and selfies sent in as they are lose the tops of heads.
 126:- About 20 seconds per photo.
-advanced_llm_apps/take-back-your-tv/README.md:44:- Your photos stay on your computer. Faces are detected locally.
 advanced_llm_apps/take-back-your-tv/agent.md:32:- Their photos, backups and screenshots stay on their computer. Don't upload them and don't commit them.
 advanced_llm_apps/take-back-your-tv/agent.md:104:2. Find the faces in each photo on the computer, using the operating system's own tools.
 advanced_llm_apps/take-back-your-tv/agent.md:112:   send coordinates to an online service.
+advanced_llm_apps/take-back-your-tv/README.md:44:- Your photos stay on your computer. Faces are detected locally.
 ```
 
 "사진이 컴퓨터를 떠나지 않는다"는 말은 두 가지로 읽어야 합니다. 첫째, 파일은 도구 이름을 대지 않고 "운영체제 자체 도구"라고만 하므로 얼굴 찾기가 정말 로컬인지는 에이전트가 고르는 도구에 달려 있습니다. 둘째, 문서가 다루지 않는 길이 있습니다(제 추정입니다). 에이전트가 시안을 만들거나 캡션을 쓰려고 사진을 직접 "보면", 그 이미지는 에이전트의 모델 제공자에게 가는 것이 보통입니다. TV 화면 캡처도 같습니다. 사진이 TV로 옮겨지는 것은 당연히 일어나는 일이고, 어떻게 옮기는지(어느 `adb` 명령인지)는 파일에 없습니다. 개인 사진이 걱정되면 에이전트에게 "사진 내용을 모델에게 보내지 않는 방식으로, 파일 속성과 로컬 도구로만"이라고 못 박아 두는 것이 안전하며, 이 요청이 지켜지는지는 에이전트의 설정과 도구에 달려 있습니다.
