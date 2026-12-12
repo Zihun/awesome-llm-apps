@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-"💾 LLM Apps with Memory" 볼륨의 마지막 날입니다. `requirements.txt`로 이 볼륨의 mem0 버전을 비교하면: Day 072만 `mem0ai` 버전을 고정하지 않아(그날 리포트 기준 2.2.1이 깔림) 최신 라이브러리에 예전 코드(Qdrant config의 없는 필드, 최상위 `user_id=` 인자)가 안 맞아 깨졌고, Day 073·074·075·076은 전부 `mem0ai==0.1.29`로 그보다 훨씬 오래된 버전을 고정해 각자 다른 지점에서 깨졌습니다(073·075는 신버전 `qdrant-client`가 지운 `.search()`를 부르다 `AttributeError`, 074는 키를 환경변수로 넘기지 않아 `Memory.from_config` 자체가 `openai.OpenAIError`, 076은 Ollama provider가 요구하는 별도 패키지가 없어 실패). 오늘 앱(`adk_career_coach_agent_memory.py`, 312줄)은 `mem0ai==2.0.14`를 고정합니다 — 073~076의 0.1.29보다는 새롭지만 072가 받은 2.2.1보다는 이전 버전이고, 코드도 그 버전의 API(`filters=`, `top_k=`)에 맞춰 쓰여 있습니다. 여기에 `llm`·`embedder`를 둘 다 명시적으로 Gemini로, `vector_store`를 Docker 없는 온디스크 Qdrant로 지정한 결과, `Memory.from_config(...)`가 실제로 예외 없이 성공하고 `get_all()`도 이 앱이 기대하는 `{"results": [...]}` 형태를 그대로 돌려줍니다(직접 확인, Step 4). 이 볼륨에서 mem0 설정 자체가 처음으로 별 탈 없이 맞물리는 날입니다. 대신 오늘의 진짜 주제는 **Google ADK의 멀티 에이전트**입니다 — Day 021(`8_simple_multi_agent`)에서 `sub_agents=`(전환, 복귀 보장 없음)와 `AgentTool`(호출-복귀)이 서로 다른 메커니즘이라는 것을 소스와 실행으로 확인했는데, 오늘 `career_orchestrator`는 이력서·인터뷰·스킬 로드맵·연봉 네 전문가를 **전부 `sub_agents=`로만** 붙입니다 — `AgentTool`은 코드 어디에도 없습니다(그렙 확인). 즉 오늘 앱은 Day 021이 다룬 두 메커니즘 중 한쪽만 골라 쓴, 더 단순한 라우터입니다. 여기에 mem0 기억이 끼어드는 지점이 특이합니다 — Day 073·075도 검색 결과로 같은 "Relevant past information:\n- ..." 블록을 만들어 사용자 메시지에 붙이는 것은 같지만, 오늘 앱은 여기에 도구가 기대하는 `"Candidate email: ..."` 줄까지 더해(`format_memories`, 226-231행) ADK 메시지 형식에 맞춥니다. 기억을 쓰는 방향도 다릅니다: Day 073은 AI의 답변만, Day 075는 질문과 답변을 각각 별도로 `memory.add()`했지만, 오늘은 **후보자의 질문만** 저장합니다(308행) — 코드 주석이 그 이유를 "메모리는 후보자에 대한 사실만 담아야 하고, 호출을 절반으로 줄여 추출 비용도 아낀다"고 직접 밝힙니다. `import mem0` 한 줄만으로도 홈 디렉터리에 `~/.mem0/`가 생기고 PostHog로 익명 통계가 나가려 하는 것은 mem0ai 2.0.14도 마찬가지입니다(Day 073에서 이미 확인한 부작용과 같음) — 이 문서의 모든 명령은 `MEM0_DIR`·`MEM0_TELEMETRY=False`를 임포트 전에 지정해 재현합니다. `requirements.txt` 4줄(버전 고정은 `mem0ai`뿐)로 오늘(2026-09-28) 설치하면 **streamlit 1.64.0**, **google-adk 2.10.0**, **mem0ai 2.0.14**, **qdrant-client 1.19.1**이 받아지고 파일도 그대로 컴파일됩니다(직접 확인, Step 1). API 키 없이도 이 문서는 `Memory.from_config`가 실제로 어디서 멈추는지, 네 에이전트가 정말 전부 형제 `sub_agents`인지, 그리고 모델 응답을 흉내 낸 콜백으로 "질문 → 위임 → 도구 호출 → 답변"이 실제로 어떻게 흐르는지를 전부 직접 실행해 확인합니다. 완성하면 브라우저에는 Google API 키 입력창 하나, 사이드바의 이메일 입력과 "View my memory" 버튼, 그리고 채팅창이 뜹니다. 아래는 완성된 아키텍처입니다.
+"💾 LLM Apps with Memory" 볼륨의 마지막 날입니다. `requirements.txt`로 이 볼륨의 mem0 버전을 비교하면: Day 072만 `mem0ai` 버전을 고정하지 않아(그날 리포트 기준 2.2.1이 깔림) 최신 라이브러리에 예전 코드(Qdrant config의 없는 필드, 최상위 `user_id=` 인자)가 안 맞아 깨졌고, Day 073·074·075·076은 전부 `mem0ai==0.1.29`로 그보다 훨씬 오래된 버전을 고정해 각자 다른 지점에서 깨졌습니다(073·075는 신버전 `qdrant-client`가 지운 `.search()`를 부르다 `AttributeError`, 074는 키를 환경변수로 넘기지 않아 `Memory.from_config` 자체가 `openai.OpenAIError`(원본이 이후 PR #1490에서 키를 config로 넘기도록 고쳤습니다), 076은 Ollama provider가 요구하는 별도 패키지가 없어 실패). 오늘 앱(`adk_career_coach_agent_memory.py`, 316줄)은 `mem0ai==2.0.14`를 고정합니다 — 073~076의 0.1.29보다는 새롭지만 072가 받은 2.2.1보다는 이전 버전이고, 코드도 그 버전의 API(`filters=`, `top_k=`)에 맞춰 쓰여 있습니다. 여기에 `llm`·`embedder`를 둘 다 명시적으로 Gemini로, `vector_store`를 Docker 없는 온디스크 Qdrant로 지정한 결과, `Memory.from_config(...)`가 실제로 예외 없이 성공하고 `get_all()`도 이 앱이 기대하는 `{"results": [...]}` 형태를 그대로 돌려줍니다(직접 확인, Step 4). 이 볼륨에서 mem0 설정 자체가 처음으로 별 탈 없이 맞물리는 날입니다. 대신 오늘의 진짜 주제는 **Google ADK의 멀티 에이전트**입니다 — Day 021(`8_simple_multi_agent`)에서 `sub_agents=`(전환, 복귀 보장 없음)와 `AgentTool`(호출-복귀)이 서로 다른 메커니즘이라는 것을 소스와 실행으로 확인했는데, 오늘 `career_orchestrator`는 이력서·인터뷰·스킬 로드맵·연봉 네 전문가를 **전부 `sub_agents=`로만** 붙입니다 — `AgentTool`은 코드 어디에도 없습니다(그렙 확인). 즉 오늘 앱은 Day 021이 다룬 두 메커니즘 중 한쪽만 골라 쓴, 더 단순한 라우터입니다. 여기에 mem0 기억이 끼어드는 지점이 특이합니다 — Day 073·075도 검색 결과로 같은 "Relevant past information:\n- ..." 블록을 만들어 사용자 메시지에 붙이는 것은 같지만, 오늘 앱은 여기에 도구가 기대하는 `"Candidate email: ..."` 줄까지 더해(`format_memories`, 230-235행) ADK 메시지 형식에 맞춥니다. 기억을 쓰는 방향도 다릅니다: Day 073은 AI의 답변만, Day 075는 질문과 답변을 각각 별도로 `memory.add()`했지만, 오늘은 **후보자의 질문만** 저장합니다(312행) — 코드 주석이 그 이유를 "메모리는 후보자에 대한 사실만 담아야 하고, 호출을 절반으로 줄여 추출 비용도 아낀다"고 직접 밝힙니다. `import mem0` 한 줄만으로도 홈 디렉터리에 `~/.mem0/`가 생기고 PostHog로 익명 통계가 나가려 하는 것은 mem0ai 2.0.14도 마찬가지입니다(Day 073에서 이미 확인한 부작용과 같음) — 이 문서의 모든 명령은 `MEM0_DIR`·`MEM0_TELEMETRY=False`를 임포트 전에 지정해 재현합니다. `requirements.txt` 4줄(버전 고정은 `mem0ai`뿐)로 오늘(2026-09-28) 설치하면 **streamlit 1.64.0**, **google-adk 2.10.0**, **mem0ai 2.0.14**, **qdrant-client 1.19.1**이 받아지고 파일도 그대로 컴파일됩니다(직접 확인, Step 1). API 키 없이도 이 문서는 `Memory.from_config`가 실제로 어디서 멈추는지, 네 에이전트가 정말 전부 형제 `sub_agents`인지, 그리고 모델 응답을 흉내 낸 콜백으로 "질문 → 위임 → 도구 호출 → 답변"이 실제로 어떻게 흐르는지를 전부 직접 실행해 확인합니다. 완성하면 브라우저에는 Google API 키 입력창 하나, 사이드바의 이메일 입력과 "View my memory" 버튼, 그리고 채팅창이 뜹니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -23,7 +23,7 @@ Qdrant는 Docker나 별도 서버가 필요 없습니다 — `MEM0_CONFIG`가 `p
 |---|---|---|
 | 사용자 (브라우저) | 이메일·질문 입력, 답변·사이드바 확인 | 코드 없음 (외부 UI) |
 | Streamlit UI | 제목·키 입력·사이드바·채팅 렌더링 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:238-282` |
-| `career_orchestrator` + Runner (ADK) | 메시지를 읽고 전문가 넷 중 하나에게 위임 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:119-223` |
+| `career_orchestrator` + Runner (ADK) | 메시지를 읽고 전문가 넷 중 하나에게 위임 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:119-227` |
 | 전문가 에이전트 4개 (`LlmAgent` + 목업 도구) | 이력서·인터뷰·스킬·연봉 각각 답변 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:85-172` |
 | mem0 Memory 계층 (Gemini LLM + Gemini 임베더) | 후보자별 과거 정보 검색·저장 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:19-37`, `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:212-219` |
 | Qdrant 저장소 (온디스크) | 후보자별 메모리 벡터 저장 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:28-36` (config), 코드 없음 (로컬 폴더 `qdrant_storage/`) |
@@ -135,7 +135,7 @@ $env:MEM0_TELEMETRY = "False"
 uv run --no-project python -c "<위와 같은 코드>"
 ```
 
-`adk_career_coach_agent_memory`를 임포트하면 최상단의 `from mem0 import Memory`(9행)도 함께 실행되므로, 이 명령을 포함해 이 모듈을 임포트하는 이 문서의 모든 명령은 `MEM0_DIR`·`MEM0_TELEMETRY=False`를 **임포트 전에** 지정합니다 — 안 그러면 `import mem0`가 홈 디렉터리에 `~/.mem0/`를 만들고 PostHog로 익명 통계를 보내려 합니다(Day 073에서 이미 확인). `GOOGLE_API_KEY=`를 빈 값으로 준 것도 같은 이유입니다: 값이 있으면 임포트 시점에 234-252행이 실행되어 `get_memory()`·`get_runner()`까지 함께 만들어집니다 — Step 4에서 이 부작용을 자세히 다룹니다.
+`adk_career_coach_agent_memory`를 임포트하면 최상단의 `from mem0 import Memory`(9행)도 함께 실행되므로, 이 명령을 포함해 이 모듈을 임포트하는 이 문서의 모든 명령은 `MEM0_DIR`·`MEM0_TELEMETRY=False`를 **임포트 전에** 지정합니다 — 안 그러면 `import mem0`가 홈 디렉터리에 `~/.mem0/`를 만들고 PostHog로 익명 통계를 보내려 합니다(Day 073에서 이미 확인). `GOOGLE_API_KEY=`를 빈 값으로 준 것도 같은 이유입니다: 값이 있으면 임포트 시점에 238-256행이 실행되어 `get_memory()`·`get_runner()`까지 함께 만들어집니다 — Step 4에서 이 부작용을 자세히 다룹니다.
 
 직접 확인한 출력:
 
@@ -330,7 +330,7 @@ def get_memory() -> Memory:
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
-**확인.** `GOOGLE_API_KEY`를 지정하지 않고 `Memory.from_config`만 호출해, 어느 컴포넌트가 먼저 실패하는지 봅니다(프록시로 외부 네트워크를 막았고, 생성자만 부르며 실제 요청 메서드는 부르지 않았습니다). `import mem0`는 그 자체로 홈 디렉터리에 `~/.mem0/`를 만들고 PostHog로 익명 통계를 보내려 하므로(Day 073에서 이미 확인한 것과 같은 부작용), 아래 모든 명령은 `MEM0_DIR`·`MEM0_TELEMETRY=False`를 **임포트 전에** 지정합니다. `GOOGLE_API_KEY=`를 빈 값으로 명시한 것은 독자의 셸에 이미 이 변수가 남아 있을 수 있기 때문입니다 — 값이 있으면 `adk_career_coach_agent_memory`를 임포트하는 순간 248-252행이 실행되어 `get_memory()`가 먼저 온디스크 Qdrant를 열어 버리므로, 아래에서 기대하는 `ValueError` 대신 곧 볼 잠금 충돌이 먼저 납니다.
+**확인.** `GOOGLE_API_KEY`를 지정하지 않고 `Memory.from_config`만 호출해, 어느 컴포넌트가 먼저 실패하는지 봅니다(프록시로 외부 네트워크를 막았고, 생성자만 부르며 실제 요청 메서드는 부르지 않았습니다). `import mem0`는 그 자체로 홈 디렉터리에 `~/.mem0/`를 만들고 PostHog로 익명 통계를 보내려 하므로(Day 073에서 이미 확인한 것과 같은 부작용), 아래 모든 명령은 `MEM0_DIR`·`MEM0_TELEMETRY=False`를 **임포트 전에** 지정합니다. `GOOGLE_API_KEY=`를 빈 값으로 명시한 것은 독자의 셸에 이미 이 변수가 남아 있을 수 있기 때문입니다 — 값이 있으면 `adk_career_coach_agent_memory`를 임포트하는 순간 252-256행이 실행되어 `get_memory()`가 먼저 온디스크 Qdrant를 열어 버리므로, 아래에서 기대하는 `ValueError` 대신 곧 볼 잠금 충돌이 먼저 납니다.
 
 ```bash
 GOOGLE_API_KEY= MEM0_DIR="$(pwd)/.mem0_local" MEM0_TELEMETRY=False HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 uv run --no-project python -c "
@@ -361,7 +361,7 @@ ValueError: No API key was provided. Please pass a valid API key. ...
 
 `llm`이 아니라 **임베더**가 먼저 만들어지다가 멈춥니다(`mem0/memory/main.py`의 `__init__` 순서, 패키지 소스로 확인). 화면에서 비어 있지 않은 아무 문자열이나(가짜 키) 입력하면 이 지점은 통과합니다 — `genai.Client`는 키의 형식이나 유효성을 생성 시점에 검사하지 않기 때문입니다.
 
-여기서부터가 이 스텝의 진짜 함정입니다: `GOOGLE_API_KEY`가 있는 채로 `adk_career_coach_agent_memory`를 다시 **임포트**하면, 234-252행의 최상위 코드가 그대로 실행되어 `get_memory()`(→`Memory.from_config(MEM0_CONFIG)`)와 `get_runner()`가 이미 한 번 불립니다 — 즉 임포트 자체가 온디스크 Qdrant 클라이언트를 엽니다. 그 상태에서 같은 경로로 `Memory.from_config`를 **또** 부르면 두 번째 클라이언트가 되어 실패합니다(직접 확인):
+여기서부터가 이 스텝의 진짜 함정입니다: `GOOGLE_API_KEY`가 있는 채로 `adk_career_coach_agent_memory`를 다시 **임포트**하면, 238-256행의 최상위 코드가 그대로 실행되어 `get_memory()`(→`Memory.from_config(MEM0_CONFIG)`)와 `get_runner()`가 이미 한 번 불립니다 — 즉 임포트 자체가 온디스크 Qdrant 클라이언트를 엽니다. 그 상태에서 같은 경로로 `Memory.from_config`를 **또** 부르면 두 번째 클라이언트가 되어 실패합니다(직접 확인):
 
 ```bash
 GOOGLE_API_KEY=fake-key-123 MEM0_DIR="$(pwd)/.mem0_local" MEM0_TELEMETRY=False HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 uv run --no-project python -c "
@@ -411,11 +411,15 @@ Memory OK: Memory
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:191-205`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:191-209`
 
 ```python
 async def ensure_session(session_service, user_id, session_id):
-    await session_service.create_session(app_name=APP_NAME, user_id=user_id, session_id=session_id)
+    session = await session_service.get_session(
+        app_name=APP_NAME, user_id=user_id, session_id=session_id)
+    if session is None:
+        await session_service.create_session(
+            app_name=APP_NAME, user_id=user_id, session_id=session_id)
 
 
 async def call_agent(runner, user_id, session_id, message_text) -> str:
@@ -430,6 +434,8 @@ async def call_agent(runner, user_id, session_id, message_text) -> str:
 def run_agent_sync(runner, user_id, session_id, message_text) -> str:
     return asyncio.run(call_agent(runner, user_id, session_id, message_text))
 ```
+
+`ensure_session`은 같은 `user_id`·`session_id`의 세션이 이미 있으면 새로 만들지 않고 그대로 둡니다 — 이 문서를 쓸 당시에는 무조건 `create_session`을 불렀지만, 원본이 PR #1421에서 `get_session`으로 먼저 확인하도록 고쳤습니다. 그래서 후보자를 바꿨다가 다시 돌아와도 그 후보자의 기존 대화 기록과 세션 상태가 유지됩니다(앱 자체 테스트 `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/test_session_reuse.py:18-34`가 `InMemorySessionService`로 확인합니다. 이 문서는 직접 실행하지 않았습니다).
 
 `call_agent`는 이벤트 스트림을 끝까지 순회하며 `is_final_response()`인 이벤트의 텍스트만 남깁니다 — 중간에 전환이 몇 번 일어나든, Day 021에서 본 것처럼 **마지막으로 응답한 에이전트**의 텍스트가 결과가 됩니다. Streamlit 스크립트의 최상단(Step 6·7에서 보는 부분)은 동기 코드로 실행되므로, 비동기 함수인 `call_agent`를 그 자리에서 바로 부를 수 없습니다 — `run_agent_sync`가 `asyncio.run`으로 감싸는 이유입니다.
 
@@ -571,7 +577,7 @@ if google_api_key:
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
-**확인.** 파일을 임포트하지 않고 소스를 AST로 파싱해 `st.title(...)` 호출 문자열만 뽑습니다(Streamlit 서버도, 모듈 임포트도 하지 않으므로 mem0 부작용이 없습니다). `n.func.value`가 `st` 자신인 호출만 걸러야 합니다 — 그냥 `attr == 'title'`로만 거르면 254행의 `st.sidebar.title("Candidate")`까지 같이 걸립니다.
+**확인.** 파일을 임포트하지 않고 소스를 AST로 파싱해 `st.title(...)` 호출 문자열만 뽑습니다(Streamlit 서버도, 모듈 임포트도 하지 않으므로 mem0 부작용이 없습니다). `n.func.value`가 `st` 자신인 호출만 걸러야 합니다 — 그냥 `attr == 'title'`로만 거르면 258행의 `st.sidebar.title("Candidate")`까지 같이 걸립니다.
 
 ```bash
 PYTHONIOENCODING=utf-8 uv run --no-project python -c "
@@ -651,7 +657,7 @@ Uvicorn server started on localhost:61437
         full_message = f"Candidate email: {user_id}\n{context}\nCandidate says: {prompt}"
 ```
 
-`memory.search(..., filters={"user_id": user_id}, top_k=5)`는 mem0ai 2.0.14의 현재 API를 그대로 씁니다 — `filters=` 딕셔너리 인자는 Day 073이 재현했던 옛 mem0ai 0.1.29의 최상위 `user_id=` 인자와 다르고, `top_k=`는 Day 072가 재현했던, 최신 mem0ai가 거부하는 `user_id=`+`limit=` 조합과도 다릅니다. `format_memories`(226-231행)가 이 결과를 "Relevant past information:" 블록으로 다듬고, 최종 메시지에 이메일·과거 정보·질문을 한 문자열로 합칩니다.
+`memory.search(..., filters={"user_id": user_id}, top_k=5)`는 mem0ai 2.0.14의 현재 API를 그대로 씁니다 — `filters=` 딕셔너리 인자는 Day 073이 재현했던 옛 mem0ai 0.1.29의 최상위 `user_id=` 인자와 다르고, `top_k=`는 Day 072가 재현했던, 최신 mem0ai가 거부하는 `user_id=`+`limit=` 조합과도 다릅니다. `format_memories`(230-235행)가 이 결과를 "Relevant past information:" 블록으로 다듬고, 최종 메시지에 이메일·과거 정보·질문을 한 문자열로 합칩니다.
 
 `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:300-316`
 
@@ -739,9 +745,9 @@ Day 021에서 확인했듯 이 전환에는 복귀 보장이 없고, 앱 지시�
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `uv venv`로 만든 환경에서 원본 README대로 `pip install -r requirements.txt`를 치면 `No module named pip` | `uv venv`가 만드는 가상환경에는 `pip`이 기본으로 들어 있지 않음(Day 014와 같은 원인, 직접 확인) | `uv pip install -r requirements.txt`를 대신 사용 |
-| Step 4의 재현 명령에서 `RuntimeError: Storage folder ./qdrant_storage is already accessed by another instance...`가 남 | 셸에 `GOOGLE_API_KEY`가 이미 있는 채로 `adk_career_coach_agent_memory`를 임포트하면 234-252행이 실행되어 `get_memory()`가 먼저 온디스크 Qdrant를 열고, 이어서 `Memory.from_config`를 다시 부르면 두 번째 클라이언트가 됨(직접 확인, Step 4) | 이미 임포트가 만들어 둔 `app.memory`를 그대로 쓰거나, 명령 앞에 `GOOGLE_API_KEY=`(빈 값)를 붙여 재현한다 |
+| Step 4의 재현 명령에서 `RuntimeError: Storage folder ./qdrant_storage is already accessed by another instance...`가 남 | 셸에 `GOOGLE_API_KEY`가 이미 있는 채로 `adk_career_coach_agent_memory`를 임포트하면 238-256행이 실행되어 `get_memory()`가 먼저 온디스크 Qdrant를 열고, 이어서 `Memory.from_config`를 다시 부르면 두 번째 클라이언트가 됨(직접 확인, Step 4) | 이미 임포트가 만들어 둔 `app.memory`를 그대로 쓰거나, 명령 앞에 `GOOGLE_API_KEY=`(빈 값)를 붙여 재현한다 |
 | 비어 있지 않은 아무 문자열을 키로 넣으면 `Memory.from_config`는 성공하지만(직접 확인) 실제 채팅에서는 인증 오류가 날 것으로 예상됨(요청을 보내지 않아 직접 보지는 못함) | `genai.Client(api_key=...)`가 생성 시점에는 키의 형식·유효성을 전혀 검사하지 않고, 실제 요청을 보낼 때만 Gemini가 거부함(생성자 통과는 직접 확인, Step 4) | 실제 Google API 키를 발급해 입력 |
-| Streamlit을 두 번째 프로세스로 띄우면 `Memory.from_config`가 "Storage folder ... already accessed by another instance"로 실패할 수 있음 | 온디스크 Qdrant는 저장 경로(`./qdrant_storage`)마다 파일 잠금을 하나만 허용함(코드 주석 210-214행, `get_memory` 자체가 `@st.cache_resource`로 이를 프로세스당 한 번으로 막음) | 같은 폴더에서 Streamlit 프로세스를 하나만 띄운다 |
+| Streamlit을 두 번째 프로세스로 띄우면 `Memory.from_config`가 "Storage folder ... already accessed by another instance"로 실패할 수 있음 | 온디스크 Qdrant는 저장 경로(`./qdrant_storage`)마다 파일 잠금을 하나만 허용함(코드 주석 214-218행, `get_memory` 자체가 `@st.cache_resource`로 이를 프로세스당 한 번으로 막음) | 같은 폴더에서 Streamlit 프로세스를 하나만 띄운다 |
 
 ## 더 해보기
 
