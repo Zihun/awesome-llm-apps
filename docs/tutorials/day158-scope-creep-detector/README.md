@@ -711,4 +711,4 @@ ls "${LAB:?}/marker.txt" && cat "${LAB:?}/marker.txt"
 
 ## 다음 날 예고
 
-[Day 159 · ⚰️ Project Graveyard](../day159-project-graveyard/README.md) — 같은 볼륨의 여섯째 스킬이고 오늘보다 큽니다. `agent_skills/project-graveyard`에는 `scripts/graveyard.py`(555줄), `references/causes-of-death.md`(92줄), `SKILL.md`(229줄)가 있습니다. 스크립트의 기본 탐색 뿌리가 `~/dev`·`~/projects`·`~/code` 등 홈 아래 폴더 일곱 곳(`graveyard.py:30`)이라서, 인자 없이 돌리면 내 개발 폴더를 훑는 스크립트입니다. 오늘은 한 저장소의 변경을 봤고, 다음 날은 여러 저장소의 이력을 봅니다.
+[Day 159 · ⚰️ Project Graveyard](../day159-project-graveyard/README.md) — 같은 볼륨의 여섯째 스킬이고 오늘보다 큽니다. `agent_skills/project-graveyard`에는 `scripts/graveyard.py`(565줄), `references/causes-of-death.md`(92줄), `SKILL.md`(229줄)가 있습니다. 스크립트의 기본 탐색 뿌리가 `~/dev`·`~/projects`·`~/code` 등 홈 아래 폴더 일곱 곳(`graveyard.py:30`)이라서, 인자 없이 돌리면 내 개발 폴더를 훑는 스크립트입니다. 오늘은 한 저장소의 변경을 봤고, 다음 날은 여러 저장소의 이력을 봅니다.
