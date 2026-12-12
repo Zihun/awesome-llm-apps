@@ -1,6 +1,6 @@
 # Day 131 · 🌍 AI Travel Planner MCP Agent
 
-> 볼륨 9 ♾️ MCP AI Agents · 난이도 ★★☆ ⚠ `requirements.txt`만 설치하면 앱이 import되지 않고(오늘은 agno 3.1.3이 풀려 `MultiMCPTools`와 `GoogleSearchTools`가 둘 다 없음, Step 1), 앱이 쓰는 모델 `gpt-4o`의 스냅숏은 OpenAI 폐기 문서에 종료일 2027-01-14로 올라 있습니다(오늘 2026-10-14에 공지됨, Step 4) · 예상 소요 160분(앱은 파일 하나 320줄이지만, 읽을 산문이 3,400낱말쯤이고 실습 파일 열 개를 저장해 터미널 둘에 가짜 서버를 띄운 채 실패 경로 넷을 일부러 일으켜 서버 쪽 기록과 앱 출력을 맞대어 보는 시간이 더해집니다) · API 비용 대략 한 건에 $0.05~0.15(⚠ 추정입니다. 이 문서는 OpenAI를 한 번도 부르지 않았습니다. 모델 호출은 도구를 쓰면 두 번 이상이고, 입력은 지시문 약 2,500자와 도구 정의 일곱, Airbnb 목록 같은 도구 결과가 쌓여 1만~3만 토큰, 출력은 "아주 자세한 일정"이라 3천~6천 토큰으로 어림했습니다. `gpt-4o` 요금은 OpenAI 모델 페이지에서 2026-10-14에 읽은 입력 $2.50·출력 $10.00 / 1M 토큰입니다. Google Maps API의 요금은 확인하지 못했습니다) · 원본 앱: `mcp_ai_agents/ai_travel_planner_mcp_agent_team`
+> 볼륨 9 ♾️ MCP AI Agents · 난이도 ★★☆ ⚠ `requirements.txt`만 설치하면 앱이 import되지 않고(오늘은 agno 3.1.3이 풀려 `MultiMCPTools`와 `GoogleSearchTools`가 둘 다 없음, Step 1), 앱이 쓰는 모델 `gpt-4o`의 스냅숏은 OpenAI 폐기 문서에 종료일 2027-01-14로 올라 있습니다(오늘 2026-10-14에 공지됨, Step 4) · 예상 소요 160분(앱은 파일 하나 323줄이지만, 읽을 산문이 3,400낱말쯤이고 실습 파일 열 개를 저장해 터미널 둘에 가짜 서버를 띄운 채 실패 경로 넷을 일부러 일으켜 서버 쪽 기록과 앱 출력을 맞대어 보는 시간이 더해집니다) · API 비용 대략 한 건에 $0.05~0.15(⚠ 추정입니다. 이 문서는 OpenAI를 한 번도 부르지 않았습니다. 모델 호출은 도구를 쓰면 두 번 이상이고, 입력은 지시문 약 2,500자와 도구 정의 일곱, Airbnb 목록 같은 도구 결과가 쌓여 1만~3만 토큰, 출력은 "아주 자세한 일정"이라 3천~6천 토큰으로 어림했습니다. `gpt-4o` 요금은 OpenAI 모델 페이지에서 2026-10-14에 읽은 입력 $2.50·출력 $10.00 / 1M 토큰입니다. Google Maps API의 요금은 확인하지 못했습니다) · 원본 앱: `mcp_ai_agents/ai_travel_planner_mcp_agent_team`
 
 ## 오늘 만들 것
 
@@ -47,7 +47,7 @@ $env:PYTHONIOENCODING = "utf-8"
 | 여행 에이전트 (`Agent`) | `gpt-4o`, 지시문, 도구 둘(`mcp_tools`, `GoogleSearchTools()`) | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:90-128` |
 | 프롬프트와 실행 | 조건을 끼운 긴 요청 글을 만들어 `arun`에 준다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:131-177` |
 | 일정 표시와 다운로드 | 결과 마크다운을 그리고 `.ics` 다운로드 버튼을 단다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:307-323` |
-| `generate_ics_content` | 일정 글에서 "Day N"을 찾아 하루짜리 종일 이벤트로 바꾼다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:15-62` |
+| `generate_ics_content` | 일정 글에서 "Day N"을 찾아 하루짜리 종일 이벤트로 바꾼다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:16-65` |
 | Airbnb MCP 서버 (`@openbnb/mcp-server-airbnb`) | 내 PC의 자식 프로세스. airbnb.com을 긁고 지오코더에 위치 문자열을 보낸다(서버 README) | 코드 없음 (외부 패키지, 이 문서는 실행하지 않음) |
 | 여행 플래너 MCP 서버 (`@gongrzhe/server-travelplanner-mcp`) | 내 PC의 자식 프로세스. Google Maps API로 장소·경로·시간대를 조회한다(서버 README) | 코드 없음 (외부 패키지, 이 문서는 실행하지 않음) |
 | OpenAI·구글 검색·agno 통계 | 모델 응답, `google.com/search` 긁기, 실행이 끝날 때의 익명 통계 | 코드 없음 (외부 서비스) |
@@ -109,7 +109,7 @@ Copy-Item "$APP\app.py" app.py
 
 이 단계의 코드는 앱의 맨 위 import입니다.
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:1-13`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:1-14`
 
 ```python
 import re
@@ -121,7 +121,8 @@ from agno.tools.mcp import MultiMCPTools
 from agno.tools.googlesearch import GoogleSearchTools
 from agno.models.openai import OpenAIChat
 from icalendar import Calendar, Event
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 import streamlit as st
 from datetime import date
 import os
@@ -143,8 +144,8 @@ uv run --no-project python -c "import app; print('import ok')" 2>/dev/null
 
 **할 일.** 앱이 띄우려는 진짜 서버 둘의 공개 README를 읽었습니다(2026-10-14, GitHub의 README 원문. 서버는 실행하지 않았습니다).
 
-- **Airbnb 서버(`@openbnb/mcp-server-airbnb`).** 도구는 `airbnb_search`와 `airbnb_listing_details` 둘입니다. 앱이 주는 `--ignore-robots-txt`는 README에서 "Bypass robots.txt restrictions when making requests to Airbnb", 권고는 "Keep disabled unless needed for testing purposes"입니다. 서버는 기본으로 airbnb.com의 robots.txt를 따르고, 이 플래그를 켜면 따르지 않습니다. 앱은 이 플래그를 항상 켭니다(`app.py:74`). 이 서버는 Airbnb의 공식 API가 아니라 airbnb.com의 페이지를 긁는 도구입니다(README의 "Efficient HTML parsing with Cheerio", "Respect Airbnb's Terms of Service"). 또 README의 "External Services"에 따르면 `placeId` 없이 `location` 문자열만 주면 서버가 그 문자열을 지오코더 둘(`photon.komoot.io`, 실패하면 `nominatim.openstreetmap.org`)에 보냅니다. 끄려면 환경변수 `DISABLE_GEOCODING=true`인데 앱은 주지 않습니다. 이 서버의 README에는 Google Maps 키가 필요하다는 말이 없습니다.
-- **여행 플래너 서버(`@gongrzhe/server-travelplanner-mcp`).** 이것이 앱 지시문이 말하는 "Google Maps MCP"입니다(8곳: `app.py:97`, `101`, `110`, `111`, `139`, `152`, `168`, `274`). 도구는 `searchPlaces`, `getPlaceDetails`, `calculateRoute`, `getTimeZone` 넷이고, 환경변수 `GOOGLE_MAPS_API_KEY`가 필수입니다(Places·Directions·Geocoding·Time Zone API를 켜야 함). 앱 README가 말하는 "Custom Google Maps MCP"는 앱이 만든 것이 아니라 이 외부 패키지입니다.
+- **Airbnb 서버(`@openbnb/mcp-server-airbnb`).** 도구는 `airbnb_search`와 `airbnb_listing_details` 둘입니다. 앱이 주는 `--ignore-robots-txt`는 README에서 "Bypass robots.txt restrictions when making requests to Airbnb", 권고는 "Keep disabled unless needed for testing purposes"입니다. 서버는 기본으로 airbnb.com의 robots.txt를 따르고, 이 플래그를 켜면 따르지 않습니다. 앱은 이 플래그를 항상 켭니다(`app.py:77`). 이 서버는 Airbnb의 공식 API가 아니라 airbnb.com의 페이지를 긁는 도구입니다(README의 "Efficient HTML parsing with Cheerio", "Respect Airbnb's Terms of Service"). 또 README의 "External Services"에 따르면 `placeId` 없이 `location` 문자열만 주면 서버가 그 문자열을 지오코더 둘(`photon.komoot.io`, 실패하면 `nominatim.openstreetmap.org`)에 보냅니다. 끄려면 환경변수 `DISABLE_GEOCODING=true`인데 앱은 주지 않습니다. 이 서버의 README에는 Google Maps 키가 필요하다는 말이 없습니다.
+- **여행 플래너 서버(`@gongrzhe/server-travelplanner-mcp`).** 이것이 앱 지시문이 말하는 "Google Maps MCP"입니다(8곳: `app.py:100`, `104`, `113`, `114`, `142`, `155`, `171`, `277`). 도구는 `searchPlaces`, `getPlaceDetails`, `calculateRoute`, `getTimeZone` 넷이고, 환경변수 `GOOGLE_MAPS_API_KEY`가 필수입니다(Places·Directions·Geocoding·Time Zone API를 켜야 함). 앱 README가 말하는 "Custom Google Maps MCP"는 앱이 만든 것이 아니라 이 외부 패키지입니다.
 - 앱의 둘째 명령 `npx @gongrzhe/server-travelplanner-mcp`에는 `-y`가 없습니다(첫째는 `npx -y`). npm 문서(https://docs.npmjs.com/cli/v11/commands/npm-exec, 2026-10-14에 읽음)는 설치되지 않은 패키지에 대해 `npx`가 설치 전에 묻고 `-y`가 그 질문을 막는다고 하면서, "When standard input is not a TTY or a CI environment is detected, `--yes` is assumed."라고 합니다. MCP의 stdio는 파이프라 표준 입력이 TTY가 아니므로 `-y`가 없는 둘째 명령도 묻지 않고 내려받아 실행될 것으로 읽히지만, `npx`를 실행하지 않아 확인하지는 못했습니다.
 
 이제 가짜 서버를 저장합니다. 도구 이름 여섯은 위 README에서 가져왔고, 인자는 줄였고, 돌려주는 내용은 내가 지었습니다. 진짜 서버의 응답 모양은 모릅니다. 서버는 시작할 때 받은 환경변수 **이름**(값은 적지 않음)과 도구 호출을 `mcp.log`에 한 줄씩 남깁니다.
@@ -228,7 +229,7 @@ rm mcp.log
 
 ### Step 3. 서버 둘 붙이기 — `MultiMCPTools`와 키의 행방
 
-**목적.** `app.py:64-84`가 서버를 언제 띄우고, 어떤 환경변수를 넘기고, 실패하면 어떻게 되는지 봅니다.
+**목적.** `app.py:67-87`가 서버를 언제 띄우고, 어떤 환경변수를 넘기고, 실패하면 어떻게 되는지 봅니다.
 
 **할 일.** 먼저 소스입니다.
 
@@ -263,7 +264,7 @@ async def run_mcp_travel_planner(destination: str, num_days: int, preferences: s
 - **명령은 문자열 하나씩입니다.** `commands`의 각 문자열을 `prepare_command`(`agno/utils/mcp.py`의 131번째 줄)가 `shlex`로 쪼개고 셸 메타문자(`&`, `|`, `;`, 백틱, `$`, 괄호)가 있으면 거부합니다(`ValueError`). 첫 낱말이 PATH에도 현재 폴더에도 없고 허용 목록(`python`·`uv`·`npx`·`node`·`docker` 등)에도 없으면 역시 `ValueError`입니다. 이 검사는 **만들 때**(`MultiMCPTools(...)` 줄) 일어나고, 서버는 아직 뜨지 않습니다.
 - **서버는 `connect()`에서 뜹니다**(`multi_mcp.py`의 156번째 줄, `_connect` 210-264). 서버를 **차례로** 띄우며 각각 `initialize`를 하고, 마지막에 모든 세션에서 `tools/list`를 불러 도구를 모읍니다(`build_tools`, 300-). 하나라도 실패하면 `ValueError("MCP connection failed")`를 던지고 그 뒤 서버는 시도하지 않지만, `connect()`는 그 예외를 잡아 `log_error`만 합니다(`multi_mcp.py`의 169-172번째 줄). 앱은 `connect()`의 반환값이나 도구 수를 확인하지 않습니다(Step 8).
 - **서버가 받는 환경변수.** `env=`로 준 것을 그대로 주지 않고 `mcp`의 `get_default_environment()`(Windows에서는 `APPDATA`·`PATH`·`TEMP`·`USERPROFILE` 등 열두 개이고, macOS·Linux는 `HOME`·`LOGNAME`·`PATH`·`SHELL`·`TERM`·`USER`)와 합칩니다(`multi_mcp.py`의 99-105번째 줄). 그러니 `OPENAI_API_KEY` 같은 다른 비밀은 서버로 가지 않고, `GOOGLE_MAPS_API_KEY`는 **두 서버 모두**에 갑니다(`env`가 `commands` 전체에 한 벌로 쓰이므로). Airbnb 서버는 그 키가 필요 없습니다(Step 2).
-- `app.py:69`의 `os.environ["GOOGLE_MAPS_API_KEY"] = google_maps_key`는 키를 이 앱 프로세스의 환경변수로도 올립니다. 서버로 가는 값은 위 발췌의 `env=`가 이미 주므로 이 줄이 하는 일은 확인하지 못했고, 같은 프로세스에서 이후에 부르는 다른 코드가 이 값을 볼 수 있다는 점만 사실입니다.
+- `app.py:72`의 `os.environ["GOOGLE_MAPS_API_KEY"] = google_maps_key`는 키를 이 앱 프로세스의 환경변수로도 올립니다. 서버로 가는 값은 위 발췌의 `env=`가 이미 주므로 이 줄이 하는 일은 확인하지 못했고, 같은 프로세스에서 이후에 부르는 다른 코드가 이 값을 볼 수 있다는 점만 사실입니다.
 - `timeout_seconds=60`은 서버 세션이 응답을 기다리는 시간(`ClientSession`의 `read_timeout_seconds`, `multi_mcp.py`의 224번째 줄)입니다. 앱 전체의 시간 제한이 아닙니다. 앱 README가 말하는 "60-second timeout"은 이 뜻입니다.
 
 이 단계의 확인을 위해 앱 복사본을 만듭니다. 원본 `app.py`를 읽어 두 명령 줄만 가짜 서버로 바꾸고, 맨 위에 `import lab_patch`를 한 줄 더합니다(`lab_patch`는 Step 4에서 저장합니다). 같은 스크립트가 Step 8의 실패 실험용 복사본도 만듭니다.
@@ -318,7 +319,7 @@ diff app.py app_lab.py
 >             "python fake_mcp.py maps",
 ```
 
-(PowerShell의 `diff`는 다른 명령(`Compare-Object`)이라 출력 모양이 다릅니다. `git diff --no-index app.py app_lab.py`를 쓰세요. 실행해 보지 못했습니다.) 바뀐 것은 이 세 군데뿐입니다. 이제 `app.py:72-84`와 같은 인자로 연결만 해 보는 스크립트를 저장합니다.
+(PowerShell의 `diff`는 다른 명령(`Compare-Object`)이라 출력 모양이 다릅니다. `git diff --no-index app.py app_lab.py`를 쓰세요. 실행해 보지 못했습니다.) 바뀐 것은 이 세 군데뿐입니다. 이제 `app.py:75-87`와 같은 인자로 연결만 해 보는 스크립트를 저장합니다.
 
 `travel-lab/probe.py`
 
@@ -379,7 +380,7 @@ rm mcp.log
         )
 ```
 
-- **모델.** `OpenAIChat(id="gpt-4o", api_key=openai_key)`에는 `base_url`이 없습니다. openai SDK가 `OPENAI_BASE_URL`을 읽어 주는지는 아래 확인에서 직접 봅니다. ⚠ **기본 스냅숏이 내려갑니다.** `gpt-4o` 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o, 2026-10-14에 읽음)는 이 모델의 "Default snapshot"을 `gpt-4o-2024-08-06`이라고 적습니다. 폐기 문서(https://developers.openai.com/api/docs/deprecations, 같은 날)에는 `gpt-4o`라는 id 자체의 종료 행은 없지만, 그 기본 스냅숏 `gpt-4o-2024-08-06`(과 `gpt-4o-2024-11-20`)이 "2026-10-14에 공지, 2027-01-14에 API에서 제거"로 올라 있고 권장 대체는 `gpt-6-luna`입니다. 별칭 `gpt-4o`가 그 뒤 어떻게 되는지는 두 문서 어디에도 적혀 있지 않아 이 문서도 확인하지 못했습니다. 2027-01-14 이후에 호출이 실패하면 `app.py:90`의 `OpenAIChat(id="gpt-4o", …)`를 새 모델로 바꿔야 할 수 있습니다. 종료일 뒤의 오류 문구와 `gpt-6-luna`로 바꿨을 때 이 앱이 도는지는 확인하지 못했습니다.
+- **모델.** `OpenAIChat(id="gpt-4o", api_key=openai_key)`에는 `base_url`이 없습니다. openai SDK가 `OPENAI_BASE_URL`을 읽어 주는지는 아래 확인에서 직접 봅니다. ⚠ **기본 스냅숏이 내려갑니다.** `gpt-4o` 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o, 2026-10-14에 읽음)는 이 모델의 "Default snapshot"을 `gpt-4o-2024-08-06`이라고 적습니다. 폐기 문서(https://developers.openai.com/api/docs/deprecations, 같은 날)에는 `gpt-4o`라는 id 자체의 종료 행은 없지만, 그 기본 스냅숏 `gpt-4o-2024-08-06`(과 `gpt-4o-2024-11-20`)이 "2026-10-14에 공지, 2027-01-14에 API에서 제거"로 올라 있고 권장 대체는 `gpt-6-luna`입니다. 별칭 `gpt-4o`가 그 뒤 어떻게 되는지는 두 문서 어디에도 적혀 있지 않아 이 문서도 확인하지 못했습니다. 2027-01-14 이후에 호출이 실패하면 `app.py:93`의 `OpenAIChat(id="gpt-4o", …)`를 새 모델로 바꿔야 할 수 있습니다. 종료일 뒤의 오류 문구와 `gpt-6-luna`로 바꿨을 때 이 앱이 도는지는 확인하지 못했습니다.
 - **지시문.** 지시문·프롬프트·화면 문구에 "Google Maps MCP"가 8번 나오지만, 모델이 보는 도구 이름은 `searchPlaces`·`calculateRoute` 같은 것뿐이고 "Google Maps"라는 이름의 도구는 없습니다. `add_datetime_to_context=True`는 현재 시각을 지시문 끝에 붙입니다(Step 5에서 확인).
 - **도구 둘.** `tools=[mcp_tools, GoogleSearchTools()]`. 구글 검색은 `agno.tools.googlesearch`(2.2.13의 `GoogleSearchTools`)이고 소스(`agno/tools/googlesearch.py`)를 읽으면 `from googlesearch import search`, 곧 `googlesearch-python` 라이브러리를 씁니다. 이 라이브러리는 API가 아니라 `https://www.google.com/search`를 `requests.get`으로 긁습니다. requirements의 `google-search-results`는 SerpApi용 패키지이고 이 경로와 관계가 없습니다.
 
@@ -562,7 +563,7 @@ def run_travel_planner(destination: str, num_days: int, preferences: str, budget
     return asyncio.run(run_mcp_travel_planner(destination, num_days, preferences, budget, openai_key, google_maps_key))
 ```
 
-프롬프트에는 목적지·일수·예산·취향만 들어갑니다. 화면의 **시작일**(`start_date`)은 `run_travel_planner`의 인자에 없고(`app.py:280-287`), 달력 파일을 만들 때만 쓰입니다(`app.py:307`). 모델이 아는 날짜는 `add_datetime_to_context`가 붙인 "현재 시각"뿐입니다. 호출은 `call_plan.py`가 앱 복사본의 `run_travel_planner`를 직접 부릅니다(화면 없이, 가짜 키로).
+프롬프트에는 목적지·일수·예산·취향만 들어갑니다. 화면의 **시작일**(`start_date`)은 `run_travel_planner`의 인자에 없고(`app.py:283-290`), 달력 파일을 만들 때만 쓰입니다(`app.py:310`). 모델이 아는 날짜는 `add_datetime_to_context`가 붙인 "현재 시각"뿐입니다. 호출은 `call_plan.py`가 앱 복사본의 `run_travel_planner`를 직접 부릅니다(화면 없이, 가짜 키로).
 
 `travel-lab/call_plan.py`
 
@@ -653,7 +654,7 @@ for l in open('openai.log', encoding='utf-8'):
 
 (`env -u AGNO_TELEMETRY`는 이 한 줄에서만 변수를 지워 통계를 켜고, 가짜 서버로 가는 것은 `LAB_AGNO_URL` 덕분입니다. `AGNO_TELEMETRY=`처럼 빈 값을 주면 소스(`agent.py`의 `_set_telemetry`)가 `"".lower() == "true"`로 읽어 꺼집니다. PowerShell은 `$env:LAB_AGNO_URL = "http://127.0.0.1:59612"`와 `Remove-Item Env:AGNO_TELEMETRY`를 먼저 하고 같은 `uv run`을 부르세요. 실행해 보지 못했습니다. 끝나면 `$env:AGNO_TELEMETRY = "false"`로 되돌립니다.) 질문 글·답·키는 들어 있지 않고 에이전트 id·모델·도구 유무 같은 필드뿐입니다. Day 127이 본 agno 3.1.3의 목록과 비교하면 `has_culture` 자리가 3.1.3에서는 `has_learnings`입니다.
 
-**`finally`의 함정.** `app.py:176-177`의 `finally: await mcp_tools.close()`는 `try` 안에서 `mcp_tools`가 만들어지기 전에 예외가 나면 `close()`를 부르다가 `UnboundLocalError`를 냅니다. `try`의 첫 줄(`os.environ[...] = google_maps_key`)이 `None` 키로 `TypeError`를 내는 경우로 직접 확인합니다(화면의 버튼은 키가 둘 다 있어야 눌리므로 원본 그대로는 이 경로에 닿기 어렵습니다).
+**`finally`의 함정.** `app.py:179-180`의 `finally: await mcp_tools.close()`는 `try` 안에서 `mcp_tools`가 만들어지기 전에 예외가 나면 `close()`를 부르다가 `UnboundLocalError`를 냅니다. `try`의 첫 줄(`os.environ[...] = google_maps_key`)이 `None` 키로 `TypeError`를 내는 경우로 직접 확인합니다(화면의 버튼은 키가 둘 다 있어야 눌리므로 원본 그대로는 이 경로에 닿기 어렵습니다).
 
 `travel-lab/unbound_probe.py`
 
@@ -682,7 +683,7 @@ UnboundLocalError | cannot access local variable 'mcp_tools' where it is not ass
 
 **목적.** Streamlit 화면의 흐름과 결과 안내 문구가 어떻게 정해지는지 봅니다.
 
-**할 일.** 화면은 위에서 아래로 한 번 흐릅니다. 사이드바(`app.py:200-219`)가 키 둘을 받고, 둘 다 있을 때만 폼(`222-260`)과 버튼(`266-302`)이 그려집니다. 결과 안내 문구는 이 몇 줄이 정합니다.
+**할 일.** 화면은 위에서 아래로 한 번 흐릅니다. 사이드바(`app.py:203-222`)가 키 둘을 받고, 둘 다 있을 때만 폼(`225-263`)과 버튼(`269-305`)이 그려집니다. 결과 안내 문구는 이 몇 줄이 정합니다.
 
 `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:292-301`
 
@@ -699,7 +700,7 @@ UnboundLocalError | cannot access local variable 'mcp_tools' where it is not ass
                             st.info("📝 Used general knowledge for accommodation suggestions (Airbnb MCP may have failed to connect)")
 ```
 
-문구는 도구가 실제로 쓰였는지가 아니라 **응답 글에 "Airbnb"가 있고 "listing"이나 "accommodation"이 있는지**로 정합니다. 프롬프트가 "3 specific Airbnb options"를 요구하므로(`app.py:148`) 모델은 도구 없이도 "Airbnb"와 "accommodation"을 쓸 수 있습니다. 반대로 도구를 잘 썼어도 글에 이 낱말이 없으면 "일반 지식을 썼다"고 나옵니다.
+문구는 도구가 실제로 쓰였는지가 아니라 **응답 글에 "Airbnb"가 있고 "listing"이나 "accommodation"이 있는지**로 정합니다. 프롬프트가 "3 specific Airbnb options"를 요구하므로(`app.py:151`) 모델은 도구 없이도 "Airbnb"와 "accommodation"을 쓸 수 있습니다. 반대로 도구를 잘 썼어도 글에 이 낱말이 없으면 "일반 지식을 썼다"고 나옵니다.
 
 화면을 브라우저 없이 한 번 돌려 확인합니다. Streamlit의 `AppTest`가 스크립트를 실제로 실행하고 위젯에 값을 넣고 버튼을 누릅니다.
 
@@ -778,22 +779,23 @@ uv run --no-project streamlit run app_lab.py --server.headless true --server.add
     days = day_pattern.findall(plan_text)
 ```
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:51-60`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:53-63`
 
 ```python
             # Create a single event for the entire day
             event = Event()
+            event.add('uid', str(uuid4()))
             event.add('summary', f"Day {day_num} Itinerary")
             event.add('description', day_content.strip())
 
             # Make it an all-day event
             event.add('dtstart', current_date.date())
             event.add('dtend', current_date.date() + timedelta(days=1))
-            event.add("dtstamp", datetime.now())
+            event.add("dtstamp", datetime.now(timezone.utc))
             cal.add_component(event)
 ```
 
-`Day (\d+)[:\s]+(.*?)(?=Day \d+|$)`는 "Day" 다음 숫자, 그다음 콜론이나 공백, 그다음 **다음 "Day 숫자"가 나오기 전까지**를 한 이벤트로 잡습니다. `Day N`을 못 찾으면 글 전체를 "Travel Itinerary" 이벤트 하나로 만듭니다. 이벤트 날짜는 `start_date + (N-1)일`이고 종일 이벤트(`DTSTART;VALUE=DATE`)입니다. 시작일은 화면의 날짜 칸 값입니다(`app.py:307`).
+`Day (\d+)[:\s]+(.*?)(?=Day \d+|$)`는 "Day" 다음 숫자, 그다음 콜론이나 공백, 그다음 **다음 "Day 숫자"가 나오기 전까지**를 한 이벤트로 잡습니다. `Day N`을 못 찾으면 글 전체를 "Travel Itinerary" 이벤트 하나로 만듭니다. 이벤트 날짜는 `start_date + (N-1)일`이고 종일 이벤트(`DTSTART;VALUE=DATE`)입니다. 시작일은 화면의 날짜 칸 값입니다(`app.py:310`).
 
 `travel-lab/ics_check.py`
 
@@ -857,7 +859,7 @@ uv run --no-project python ics_check.py 2>/dev/null
 uv run --no-project python -c "from datetime import datetime; import app_lab; print(app_lab.generate_ics_content('Day 1: arrive\nDay 2: museum\n', datetime(2027,3,1)).decode())" 2>/dev/null
 ```
 
-`DTSTAMP`는 파이썬이 `datetime.now()`(지역 시각)를 시간대 없이 넘긴 값인데 끝에 `Z`(UTC)가 붙어 나옵니다. 내 PC는 한국 시간이라 실제 UTC와 9시간 어긋났습니다.
+아래 출력은 원본이 `DTSTAMP`를 `datetime.now()`(지역 시각, 시간대 없음)로 넘기던 때 얻은 것입니다. 그때는 끝에 `Z`(UTC)가 붙은 값이 한국 시간 PC에서 실제 UTC와 9시간 어긋났습니다. 원본이 이를 고쳐 지금은 `datetime.now(timezone.utc)`를 넘기고(`app.py:45`, `app.py:62`), 이벤트마다 `UID`도 `uuid4()`로 더합니다(`app.py:40`, `app.py:55`). 그래서 새 코드의 출력에는 `UID:` 줄이 이벤트마다 하나씩 더 있고 `DTSTAMP`가 실제 UTC입니다. 아래 블록은 새 코드로 다시 뽑지 않았습니다.
 
 ```text
 BEGIN:VCALENDAR
@@ -1000,7 +1002,7 @@ error: ["Error: cannot access local variable 'mcp_tools' where it is not associa
 
 ![연결 닫기](diagrams/extra-close.svg)
 
-아홉째는 화면으로 돌아와 일정을 저장하고 `.ics`를 만들어 버튼을 다는 부분입니다. 이 가운데 `generate_ics_content`는 화면이 다시 그려질 때마다 불립니다(`app.py:307`은 버튼 옆 칸에서 `session_state.itinerary`가 있으면 매번 실행됨).
+아홉째는 화면으로 돌아와 일정을 저장하고 `.ics`를 만들어 버튼을 다는 부분입니다. 이 가운데 `generate_ics_content`는 화면이 다시 그려질 때마다 불립니다(`app.py:310`은 버튼 옆 칸에서 `session_state.itinerary`가 있으면 매번 실행됨).
 
 ![결과 표시](diagrams/extra-show.svg)
 
@@ -1024,7 +1026,7 @@ error: ["Error: cannot access local variable 'mcp_tools' where it is not associa
 | `ImportError: cannot import name 'MultiMCPTools'` | agno 3.x에는 `MultiMCPTools`가 없음 | `agno>=2.2.10,<2.3` (Step 1) |
 | ``ImportError: `mcp` not installed. Please install using `pip install mcp` `` — 설치돼 있는데도 | agno 2.2.13이 `mcp` 2.x에 없는 `streamablehttp_client`를 불러옴(문구가 거짓) | `"mcp<2"` |
 | `` ImportError: `googlesearch-python` not installed `` 또는 `pycountry` | requirements에 빠진 `GoogleSearchTools`의 의존성 | 둘을 설치 (Step 1) |
-| (아직 보지 못함) 2027-01-14 이후 `gpt-4o` 호출이 실패한다 | 기본 스냅숏 `gpt-4o-2024-08-06`이 그날 종료 예정이다(폐기 문서). 별칭의 동작은 문서에 없다 ⚠ | `app.py:90`의 `OpenAIChat(id="gpt-4o", ...)`를 새 모델 id(권장 대체 `gpt-6-luna`)로 바꿔 시험한다(이 문서는 시험하지 못했다) (Step 4) |
+| (아직 보지 못함) 2027-01-14 이후 `gpt-4o` 호출이 실패한다 | 기본 스냅숏 `gpt-4o-2024-08-06`이 그날 종료 예정이다(폐기 문서). 별칭의 동작은 문서에 없다 ⚠ | `app.py:93`의 `OpenAIChat(id="gpt-4o", ...)`를 새 모델 id(권장 대체 `gpt-6-luna`)로 바꿔 시험한다(이 문서는 시험하지 못했다) (Step 4) |
 | 로그에 `'str' object has no attribute 'url'` | `GoogleSearchTools`가 `googlesearch`의 주소 문자열을 객체로 읽음 | 도구를 `advanced=True`로 부르는 자체 도구로 바꾼다("더 해보기"). 이 문서는 고쳐 보지 못했다 (Step 4) |
 | `ERROR Failed to connect to <MultiMCPTools …>: MCP connection failed: [WinError 2]`가 두 번 | Node(`npx`)가 없거나 PATH에 없음. 앱은 도구 없이 계속 진행 | Node를 설치하거나 PATH를 고친다. 일정이 그려져도 도구는 쓰이지 않았다 (Step 8) |
 | `ERROR Failed to get MCP tools: Connection closed` | 서버 프로세스가 시작 직후 끝남. 앞선 서버가 죽으면 뒤 서버는 시작도 안 함, 뒤가 죽으면 앞 서버의 도구도 사라짐 | 서버 명령을 터미널에서 따로 돌려 보고, 원인을 고친 뒤 다시 (Step 8) |
@@ -1036,10 +1038,10 @@ error: ["Error: cannot access local variable 'mcp_tools' where it is not associa
 ## 더 해보기
 
 - **서버 하나가 죽어도 나머지를 쓰기.** 복사본의 `MultiMCPTools(...)` 인자에 `allow_partial_failure=True`를 더합니다. `app_mapsdown.py`에 이 줄을 더해 돌렸을 때 모델에게 간 도구가 `['airbnb_listing_details', 'airbnb_search', 'google_search']`이었고 Airbnb 서버가 정상 호출됐습니다(직접 확인). 대신 연결 실패가 여전히 로그로만 보입니다. 도구 수가 기대와 다르면 화면에 경고를 띄우는 코드를 `run_mcp_travel_planner`에 더해 보세요.
-- **시작일을 모델에게 알리기.** 프롬프트 글(`app.py:128-171`)에 시작일 줄을 더하고 `run_travel_planner`에 인자를 하나 더 거쳐 보냅니다. `bodies.log`의 `user` 메시지에 날짜가 들어가는지로 확인하세요. 진짜 모델이 그 날짜로 날씨나 개장 시간을 바꿔 답하는지는 확인하지 못했습니다.
+- **시작일을 모델에게 알리기.** 프롬프트 글(`app.py:131-174`)에 시작일 줄을 더하고 `run_travel_planner`에 인자를 하나 더 거쳐 보냅니다. `bodies.log`의 `user` 메시지에 날짜가 들어가는지로 확인하세요. 진짜 모델이 그 날짜로 날씨나 개장 시간을 바꿔 답하는지는 확인하지 못했습니다.
 - **구글 검색 도구 고치기.** agno의 `GoogleSearchTools`를 쓰지 말고, `googlesearch.search(..., advanced=True)`로 `title`·`url`·`description`을 내놓는 함수 하나를 `tools=`에 줍니다. `search_probe.py`로 같은 가짜 HTML에서 JSON이 나오는지 확인하세요.
 - **진짜로 돌리기(스스로 책임질 일).** Node가 있는 PC에서 원본 `app.py`를 쓰면 `npx`가 두 서버를 내려받아 실행하고, Airbnb 서버는 airbnb.com을 robots.txt 없이 긁고 위치 문자열을 지오코더에 보내며, Google Maps API는 과금될 수 있습니다. 이 문서는 하지 않았습니다.
 
 ## 다음 날 예고
 
-[Day 132 · 🔀 Multi-MCP Agent Router](../day132-multi-mcp-agent-router/README.md) — 오늘은 agno가 서버 둘을 한 에이전트에 몰아 줬다면, 다음 앱(`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py`, Streamlit 371줄)은 agno 없이 Anthropic SDK와 `mcp` 클라이언트로 도구 루프를 직접 짜고, 에이전트마다 다른 MCP 서버 묶음을 연결합니다(파일 맨 위 설명과 import로 확인, 실행하지 않았습니다).
+[Day 132 · 🔀 Multi-MCP Agent Router](../day132-multi-mcp-agent-router/README.md) — 오늘은 agno가 서버 둘을 한 에이전트에 몰아 줬다면, 다음 앱(`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py`, Streamlit 382줄)은 agno 없이 Anthropic SDK와 `mcp` 클라이언트로 도구 루프를 직접 짜고, 에이전트마다 다른 MCP 서버 묶음을 연결합니다(파일 맨 위 설명과 import로 확인, 실행하지 않았습니다).
