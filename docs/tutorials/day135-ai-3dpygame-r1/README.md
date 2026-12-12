@@ -91,12 +91,13 @@ uv pip install pygame
 
 (PowerShell 줄은 실행해 보지 못했습니다. pip 대안은 `python -m venv .venv`로 만들고 활성화한 뒤 `pip install -r requirements.txt`와 `pip install pygame`입니다.) 이후 모든 명령은 `pygame-lab` 폴더에서 `uv run --no-project`로 돌립니다. 이유는 공통 사전 준비에 있습니다.
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_3dpygame_r1/requirements.txt:1-3`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_3dpygame_r1/requirements.txt:1-4`
 
 ```text
 agno>=2.2.10
 browser-use==0.13.8
 streamlit
+openai
 ```
 
 ![Step 1까지의 구성](diagrams/step1.svg)
@@ -140,7 +141,7 @@ compiled
 0
 ```
 
-설치는 `requirements.txt` 기준 125개입니다(직접 확인). 읽을 것이 다섯입니다. 첫째, `openai`는 `requirements.txt`에 없지만 `browser-use`가 `openai==2.16.0`을 정확히 고정해 끌고 옵니다(패키지 메타데이터로 확인). 둘째, 같은 방식으로 `google-genai==1.65.0`도 들어오는데 이것은 앱이 쓰는 `google.generativeai`가 아니라 새 SDK입니다(Step 5). 셋째, `agno`는 3~5행에서 가져오기만 하고 이름 셋 모두 그 뒤 어디에도 쓰이지 않습니다(위 `grep`이 이 세 줄뿐). 3~5행을 지운 사본으로도 같은 요청이 끝났고 `agno`는 불러지지 않았습니다(직접 확인, Step 4의 `fenced`와 같은 요청). 그러니 `agno>=2.2.10`은 설치 시간만 늘립니다. 넷째, `playwright`는 설치되지 않습니다. 이 버전의 `browser-use`는 CDP로 브라우저를 직접 조종하고 Day 007도 설치 목록에 `playwright`가 없다는 같은 사실을 적었습니다. 다섯째, 앱 README의 DeepSeek Reasoner·"OpenAI로 코드 추출" 설명은 코드와 맞지 않습니다. 안내 5번("Browser use automatically opens your web browser")은 귀속이 틀립니다. 헤드리스가 아닌 `streamlit run`이 앱 주소를 브라우저로 여는 것이고, `browser-use`는 시각화 버튼을 누를 때에야 Chrome을 띄웁니다. `grep -ci deepseek`가 0이고, 코드 추출이라고 부를 만한 모델 호출은 없습니다(Step 4). 폴더 이름의 `r1`은 DeepSeek R1의 흔적입니다.
+설치는 `requirements.txt` 기준 125개입니다(직접 확인). 읽을 것이 다섯입니다. 첫째, `openai`는 이 문서를 쓸 때 `requirements.txt`에 없었고 `browser-use`가 `openai==2.16.0`을 정확히 고정해 끌고 왔습니다(패키지 메타데이터로 확인). 원본이 이후 `requirements.txt`에 `openai`를 한 줄 직접 적어(앱이 직접 쓰는 패키지를 명시하는 PR) 지금은 버전 제한 없이 선언돼 있으며, `browser-use`의 고정은 그대로라 설치되는 판은 같을 것으로 읽힙니다(새로 설치해 보지는 않았습니다). 둘째, 같은 방식으로 `google-genai==1.65.0`도 들어오는데 이것은 앱이 쓰는 `google.generativeai`가 아니라 새 SDK입니다(Step 5). 셋째, `agno`는 3~5행에서 가져오기만 하고 이름 셋 모두 그 뒤 어디에도 쓰이지 않습니다(위 `grep`이 이 세 줄뿐). 3~5행을 지운 사본으로도 같은 요청이 끝났고 `agno`는 불러지지 않았습니다(직접 확인, Step 4의 `fenced`와 같은 요청). 그러니 `agno>=2.2.10`은 설치 시간만 늘립니다. 넷째, `playwright`는 설치되지 않습니다. 이 버전의 `browser-use`는 CDP로 브라우저를 직접 조종하고 Day 007도 설치 목록에 `playwright`가 없다는 같은 사실을 적었습니다. 다섯째, 앱 README의 DeepSeek Reasoner·"OpenAI로 코드 추출" 설명은 코드와 맞지 않습니다. 안내 5번("Browser use automatically opens your web browser")은 귀속이 틀립니다. 헤드리스가 아닌 `streamlit run`이 앱 주소를 브라우저로 여는 것이고, `browser-use`는 시각화 버튼을 누를 때에야 Chrome을 띄웁니다. `grep -ci deepseek`가 0이고, 코드 추출이라고 부를 만한 모델 호출은 없습니다(Step 4). 폴더 이름의 `r1`은 DeepSeek R1의 흔적입니다.
 
 ### Step 2. 가짜 서버와 자리표시자 — 바깥으로 나가지 않는 실습장
 
