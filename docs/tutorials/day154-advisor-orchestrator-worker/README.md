@@ -358,7 +358,7 @@ echo "guard 기록 줄 수: $(wc -l < guard.log)"
 )
 ```
 
-**확인.** 기대 출력입니다(첫 줄이 이 스킬의 것입니다).
+**확인.** 기대 출력입니다(첫 줄이 이 스킬의 것입니다). 아래는 `SKILL.md`가 있는 폴더가 일곱일 때 받은 출력입니다. 원본이 그 뒤 새 스킬 `notary`를 더해 지금은 폴더가 여덟이므로 `PASS  notary: …` 줄이 하나 더 나오고 끝줄의 수도 달라집니다. 새 판으로는 돌려 보지 못했습니다.
 
 ```text
 PASS  advisor-orchestrator-worker: 3 positives clear 3 near-misses (weakest 2.02 vs strongest 1.51)
@@ -381,7 +381,7 @@ evals.json
 trigger-cases.json
 ```
 
-그다음 `ls`가 다른 스킬의 `test_*.py` 파일 다섯과 도구 시험 하나(`tools/test_registry_lint.py`)를 나열하는데, 이 스킬의 폴더(`evals/advisor-orchestrator-worker/`)에는 `evals.json`과 `trigger-cases.json`만 있습니다. 끝은 이렇습니다.
+그다음 `ls`가 다른 스킬의 `test_*.py` 파일 다섯과 도구 시험 하나(`tools/test_registry_lint.py`)를 나열하는데(원본이 그 뒤 `dependency-doctor`의 `test_online_findings.py`와 새 스킬 `notary`의 `test_notary.py`를 더해 지금은 일곱입니다), 이 스킬의 폴더(`evals/advisor-orchestrator-worker/`)에는 `evals.json`과 `trigger-cases.json`만 있습니다. 끝은 이렇습니다.
 
 ```text
 eval 1 - 12 expectations | Orchestrate this across a model team: produce a competitive 
