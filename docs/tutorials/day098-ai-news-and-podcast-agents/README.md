@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-이 앱은 폴더 이름이 `ai_news_and_podcast_agents`이고 스스로는 "Beifong"이라 부릅니다. 내가 고른 RSS 뉴스 소스를 계속 모아 기사로 쌓고, AI가 요약·분류·임베딩까지 해 둔 그 기사와 웹 검색을 재료로 두 진행자(ALEX·MORGAN)의 팟캐스트 대본·배너·음성을 만들어 웹 UI에서 재생합니다. 백엔드는 FastAPI(`beifong/`)이고 UI는 미리 빌드된 React(`web/build`)를 백엔드가 그대로 서빙하며, 저장은 SQLite 파일과 FAISS 색인입니다. 팟캐스트를 만드는 길은 둘입니다 — 스케줄러가 처리기 스크립트를 서브프로세스로 돌리는 **예약 경로**, 그리고 Celery와 Redis 위에서 agno 에이전트가 사람의 확인을 받아 가며 진행하는 **Studio 채팅 경로**. 이 문서는 예약 경로 하나, **뉴스 소스 → 기사 → 임베딩 색인 → 대본 → 오디오 → 재생**만 따라가고, Studio는 워커와 API가 다루는 프로세스와 저장소를 그림 둘로 정리했으며 소셜 스크래퍼·Slack은 파일 단위로 표에만 적었습니다(소스로 확인). 이 길을 고른 까닭은 단계 사이의 경계가 SQLite 표·FAISS·파일이라서, RSS·기사 사이트·OpenAI·Chromium·TTS 같은 바깥 호출 자리만 가짜로 바꿔 끼우면 키 없이도 각 단계를 실제 코드로 돌려 볼 수 있기 때문입니다. 그렇게 돌려 보니 소스만 읽어서는 보이지 않던 것이 여럿 드러났습니다. `&` 하나가 든 피드가 통째로 버려지고, RSS 날짜는 SQLite가 읽지 못해 날짜 필터에서 빠지며, "유사도 85%" 필터가 코사인 0.75짜리도 통과시키고, 설정 화면의 세 필드가 생성에 쓰이지 않으며, Windows에서는 배치가 만든 팟캐스트의 오디오 주소가 재생 파일이 아닌 화면을 가리킵니다(모두 직접 확인, 각 Step). 이 문서의 명령 확인은 API 키 없이 이 컴퓨터 안에서만 돌렸습니다(UI 화면이 CDN과 Google 파비콘 서비스를 부르는 것은 Step 1과 Step 8에 적었습니다). 아래는 완성된 아키텍처, 예약 경로입니다.
+이 앱은 폴더 이름이 `ai_news_and_podcast_agents`이고 스스로는 "Beifong"이라 부릅니다. 내가 고른 RSS 뉴스 소스를 계속 모아 기사로 쌓고, AI가 요약·분류·임베딩까지 해 둔 그 기사와 웹 검색을 재료로 두 진행자(ALEX·MORGAN)의 팟캐스트 대본·배너·음성을 만들어 웹 UI에서 재생합니다. 백엔드는 FastAPI(`beifong/`)이고 UI는 React 소스(`web/src`)를 빌드해 둔 `web/build`를 백엔드가 그대로 서빙하며(원본이 b4e0062f에서 빌드 산출물을 저장소에서 뺐으므로 직접 빌드해야 합니다), 저장은 SQLite 파일과 FAISS 색인입니다. 팟캐스트를 만드는 길은 둘입니다 — 스케줄러가 처리기 스크립트를 서브프로세스로 돌리는 **예약 경로**, 그리고 Celery와 Redis 위에서 agno 에이전트가 사람의 확인을 받아 가며 진행하는 **Studio 채팅 경로**. 이 문서는 예약 경로 하나, **뉴스 소스 → 기사 → 임베딩 색인 → 대본 → 오디오 → 재생**만 따라가고, Studio는 워커와 API가 다루는 프로세스와 저장소를 그림 둘로 정리했으며 소셜 스크래퍼·Slack은 파일 단위로 표에만 적었습니다(소스로 확인). 이 길을 고른 까닭은 단계 사이의 경계가 SQLite 표·FAISS·파일이라서, RSS·기사 사이트·OpenAI·Chromium·TTS 같은 바깥 호출 자리만 가짜로 바꿔 끼우면 키 없이도 각 단계를 실제 코드로 돌려 볼 수 있기 때문입니다. 그렇게 돌려 보니 소스만 읽어서는 보이지 않던 것이 여럿 드러났습니다. `&` 하나가 든 피드가 통째로 버려지고, RSS 날짜는 SQLite가 읽지 못해 날짜 필터에서 빠지며, "유사도 85%" 필터가 코사인 0.75짜리도 통과시키고, 설정 화면의 세 필드가 생성에 쓰이지 않으며, Windows에서는 배치가 만든 팟캐스트의 오디오 주소가 재생 파일이 아닌 화면을 가리킵니다(모두 직접 확인, 각 Step). 이 문서의 명령 확인은 API 키 없이 이 컴퓨터 안에서만 돌렸습니다(UI 화면이 CDN과 Google 파비콘 서비스를 부르는 것은 Step 1과 Step 8에 적었습니다). 아래는 완성된 아키텍처, 예약 경로입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -26,19 +26,19 @@
 |---|---|---|
 | FastAPI 백엔드 | 시작 시 폴더·SQLite 초기화, 라우터 7개(엔드포인트 65개), 오디오 Range 스트리밍, `web/build` 서빙 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/main.py:22-36`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/main.py:50-56`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/main.py:59-98` |
 | 저장소 초기화 | SQLite 파일별 표 정의(`sources`·`feed_entries`·`crawled_articles`·`podcasts`·`tasks` 등)와 그것을 부르는 초기화 함수, 경로 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/db_init.py:24-345`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/db_init.py:347-365`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/db/config.py:7-18` |
-| 소스·기사·팟캐스트·작업 API | 라우터 → 서비스 → SQLite로 이어지는 CRUD | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/source_service.py:158-181`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/article_service.py:11-102`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/podcast_service.py:97-179`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/task_service.py:75-118` |
+| 소스·기사·팟캐스트·작업 API | 라우터 → 서비스 → SQLite로 이어지는 CRUD | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/source_service.py:158-181`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/article_service.py:11-109`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/podcast_service.py:97-179`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/task_service.py:75-118` |
 | 스케줄러 | `tasks` 표에서 지금 돌 작업을 찾아 `command`를 서브프로세스로 실행. APScheduler의 작업 저장소로 `scheduler.sqlite`를 씀 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:85-92`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:121-138`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:169-171` |
 | 처리기 1~5 | 피드 → 항목 → 기사 → AI 분석 → 임베딩 → FAISS 색인 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/feed_processor.py:15-75`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/url_processor.py:7-45`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/ai_analysis_processor.py:28-118`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/embedding_processor.py:128-165`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/faiss_indexing_processor.py:168-232` |
 | 팟캐스트 생성기(처리기 6) | 검색 → 스크랩 → 대본 → 배너 → 오디오 → 저장을 함수 하나가 순서대로 부름 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/podcast_generator_processor.py:36-190` |
 | 파이프라인 에이전트 4개 | 검색·스크랩·대본·배너, 각각 agno `Agent`(배너만 gpt-4o, 나머지 gpt-4o-mini). 스크랩 에이전트는 이 경로에서 모델을 부르지 않음(`use_agent=False`) | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/search_agent.py:63-90`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/scrape_agent.py:127-136`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/script_agent.py:90-120`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/image_generate_agent.py:58-81` |
-| 검색 도구 7개 | Google News·DuckDuckGo·Wikipedia·Jikan(애니)·`embedding_search`·`social_media.db`를 읽는 소셜 도구 둘 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/search_agent.py:72-80`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/embedding_search.py:94-163`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/social_media_search.py:10-14` |
+| 검색 도구 7개 | Google News·DuckDuckGo·Wikipedia·Jikan(애니)·`embedding_search`·`social_media.db`를 읽는 소셜 도구 둘 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/search_agent.py:72-80`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/embedding_search.py:94-174`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/social_media_search.py:10-14` |
 | 브라우저 크롤러 | Playwright Chromium으로 페이지를 열고 newspaper4k로 본문을 뽑음 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/browser_crawler.py:19-58`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/browser_crawler.py:119-137` |
 | TTS 선택기와 엔진 3개 | `elevenlabs`·`kokoro`(로컬)·`openai` 중 하나로 WAV를 조립 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/utils/tts_engine_selector.py:14-84`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/utils/text_to_audio_openai.py:119-210` |
 | Studio 채팅 경로 | `agent_chat` Celery 작업 → 오케스트레이터 agno 에이전트가 도구 10개(검색·스크랩·UI 상태·소스 선택·언어·대본·배너·오디오·제목·종료)를 호출 → 세션 상태를 SQLite에 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/async_podcast_agent_service.py:63-98`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/celery_tasks.py:29-64`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/db/agent_config_v2.py:119-145`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/agents/search_agent.py:65-105` |
 | Celery·Redis | 작업 큐, 세션 락(10분) | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/celery_app.py:20-70`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/celery_worker.py:1-13` |
 | 소셜 미디어 수집 | X·Facebook 피드를 창을 띄우는 Playwright(`headless=False`)로 긁어 감성 분석해 `social_media.db`에 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/social/browser.py:75-89`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/social/x_scraper.py:8-91`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/x_scraper_processor.py:8-24` |
 | Slack 연동 | 같은 API의 클라이언트(스레드 하나가 세션 하나), `slack_bolt` 필요 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/integrations/slack/chat.py:15-24`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/integrations/slack/chat.py:1223-1227` |
-| 웹 UI | React 19 페이지 13개 — Home·Sources·Articles·Podcasts·Studio·Voyager(작업·설정)·Social. 소스(`web/src`)와 미리 빌드한 `web/build`가 모두 저장소에 있고 백엔드는 `web/build`를 서빙 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/web/src/App.js:1-142`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/web/src/services/api.js:1-18` |
+| 웹 UI | React 19 페이지 13개 — Home·Sources·Articles·Podcasts·Studio·Voyager(작업·설정)·Social. 저장소에는 소스(`web/src`)만 있고(미리 빌드한 `web/build`는 b4e0062f에서 삭제됨), 백엔드는 빌드해 둔 `web/build`를 서빙 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/web/src/App.js:1-142`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/web/src/services/api.js:1-18` |
 | 그 밖 | 데모 데이터 내려받기·압축, API를 부르는 스크립트형 테스트, 인트로 음악 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/bootstrap_demo.py:54-64`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/pack_demo.py:8-21`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tests/agent_agno_test.py:1-12`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/static/musics/intro_audio.mp3` |
 
 개요 그림은 사용자 쪽 관계를 한 방향(화면 → 사용자)만 그렸습니다. 서로 다른 데이터를 나르는 두 방향을 화살표 넷으로 따로 그리면 아래와 같습니다. 사용자는 소스·작업 등록과 재생 조작을 화면에 넣고, 화면은 목록과 재생 화면을 보여 줍니다. 화면은 `/api/*`를 요청하고, 백엔드는 화면 파일·JSON·오디오 조각으로 답합니다. 개요에 자리가 없는 바깥 관계도 이 그림에 더했습니다. 화면은 Tailwind 스크립트를 CDN에서 받고, 팟캐스트 상세 화면은 출처 도메인마다 Google 파비콘 서비스에서 아이콘을 받습니다.
@@ -125,7 +125,7 @@ FastAPI 65
 False False
 ```
 
-서버가 떠 있는 상태에서 API 목록·UI 화면·UI 번들을 확인합니다. 브라우저로 `http://localhost:7000`을 열면 React UI가 뜹니다(스크래치 서버를 헤드리스 브라우저로 열어 홈 화면 "Hub"의 메뉴까지 그려지는 것을 직접 확인).
+서버가 떠 있는 상태에서 API 목록·UI 화면·UI 번들을 확인합니다. 아래 둘째·셋째 명령과 출력은 `web/build`가 저장소에 있던 때의 것이라, 지금은 `web/` 안에서 UI를 직접 빌드해 `web/build`를 만든 뒤에야 같은 결과가 나옵니다(`web/build`가 없으면 시작할 때 `WARNING: React client build path not found`만 찍힙니다). 브라우저로 `http://localhost:7000`을 열면 React UI가 뜹니다(스크래치 서버를 헤드리스 브라우저로 열어 홈 화면 "Hub"의 메뉴까지 그려지는 것을 직접 확인).
 
 ```bash
 uv run --no-project python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:7000/api/podcasts/').read().decode())"
@@ -330,7 +330,7 @@ print(bad['is_rss_feed'], bad['parsed_entries'])
 ```
 
 ```text
-True 200 2 1ff4c790ddfe440ba5174654fb5e7220
+True 200 2 909d660ac0e04ff9dd094adaa0c5692a
 {'title': 'Faiss adds HNSW', 'link': 'https://example.com/a1', 'summary': 'HNSW index arrives.', 'content': 'HNSW index arrives.', 'published_date': 'Tue, 29 Sep 2026 10:00:00 GMT', 'entry_id': 'a1'}
 2 0
 1 2
@@ -456,13 +456,13 @@ date_from filter: 0
 
 ```python
 def l2_distance_to_cosine_similarity(distance: float) -> float:
-    """Convert FAISS L2 distance to cosine similarity for unit-normalized embeddings.
+    """Convert FAISS squared L2 distance to cosine similarity for unit vectors.
 
     OpenAI text-embedding-3 vectors are length-1, so:
         ||a - b||^2 = 2 - 2 * cos(a, b)
         cos(a, b) = 1 - ||a - b||^2 / 2
     """
-    similarity = 1.0 - (float(distance) ** 2) / 2.0
+    similarity = 1.0 - float(distance) / 2.0
     return float(max(0.0, min(1.0, similarity)))
 ```
 
@@ -481,7 +481,7 @@ def l2_distance_to_cosine_similarity(distance: float) -> float:
                     results_with_metrics.append((idx, distance, similarity, article_id))
 ```
 
-주석의 유도는 맞지만 FAISS의 L2 색인은 이미 **제곱** 거리를 돌려주므로(`D = 2 − 2cos`), 함수가 그것을 다시 제곱합니다. 임베딩 호출은 돌리지 않고 단위 벡터를 손으로 만들어 확인합니다.
+FAISS의 L2 색인은 이미 **제곱** 거리를 돌려주므로(`D = 2 − 2cos`) 함수는 거리를 그대로 2로 나눠 뺍니다. 원본이 4712faa9에서 이를 고쳐, 예전에는 이 거리를 한 번 더 제곱해 유사도가 부풀었습니다. 임베딩 호출은 돌리지 않고 단위 벡터를 손으로 만들어 확인합니다.
 
 ```bash
 uv run --no-project python -c "
@@ -501,12 +501,12 @@ for cos in (0.9, 0.75, 0.5):
 ```
 
 ```text
-true cosine 0.9 | faiss D 0.2 | app similarity 0.98 | passes 0.85: True
-true cosine 0.75 | faiss D 0.5 | app similarity 0.875 | passes 0.85: True
+true cosine 0.9 | faiss D 0.2 | app similarity 0.9 | passes 0.85: True
+true cosine 0.75 | faiss D 0.5 | app similarity 0.75 | passes 0.85: False
 true cosine 0.5 | faiss D 1.0 | app similarity 0.5 | passes 0.85: False
 ```
 
-코사인 0.75가 0.875로 부풀어 필터를 통과합니다. 통과선 0.85를 거꾸로 풀면 실제 코사인 약 0.73입니다. 스케줄러가 부르는 색인 처리기의 기본 색인 종류는 `hnsw`이고(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/faiss_indexing_processor.py:309-314`), 아래는 저장된 벡터를 색인에 넣은 뒤 진짜 `embedding_search`를 질의 임베딩 자리만 가짜로 바꿔 부른 결과입니다.
+앱 유사도가 실제 코사인과 같아져, 코사인 0.75는 필터에서 걸러집니다. 통과선 0.85가 곧 실제 코사인 0.85입니다. 스케줄러가 부르는 색인 처리기의 기본 색인 종류는 `hnsw`이고(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/faiss_indexing_processor.py:309-314`), 아래는 저장된 벡터를 색인에 넣은 뒤 진짜 `embedding_search`를 질의 임베딩 자리만 가짜로 바꿔 부른 결과입니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -544,10 +544,10 @@ ID mapping saved to databases/faiss/article_id_map.npy
 Marked 2 embeddings as indexed in the database
 {'processed': 2, 'added': 2, 'errors': 0, 'total_vectors': 2, 'index_type': 'hnsw', 'status': 'success'}
 Embedding Search Input: vector search
-[('Faiss adds HNSW (Relevance: 100%)', 1.0, False), ('Whisper for podcasts (Relevance: 87%)', 0.875, False)]
+[('Faiss adds HNSW (Relevance: 100%)', 1.0, False)]
 ```
 
-기사 둘이 색인에 들어가고, 질의에 코사인 0.75인 둘째 기사가 "Relevance: 87%"로 함께 돌아옵니다.
+기사 둘이 색인에 들어가지만, 질의와 코사인 0.75인 둘째 기사는 유사도 0.75라서 0.85 필터에서 빠지고 첫째 기사만 돌아옵니다.
 
 ### Step 6. 팟캐스트 생성기 (처리기 6) — 검색·스크랩·대본을 함수 하나가 부른다
 
@@ -1125,7 +1125,7 @@ TTS 선택기가 엔진을 골라 대사를 음성으로 받아 옵니다. 그�
 - [ ] 일곱 SQLite 파일과 표를 확인하고, 소스 등록이 중복 피드에서 409와 고아 행을 남기는 것을 확인했다
 - [ ] `&`가 든 RSS가 `is_rss_feed: False`로 버려지는 것을 확인했다
 - [ ] AI 분석 결과가 있어야 `/api/articles/`에 기사가 나오고 RSS 날짜는 날짜 필터에서 빠지는 것을 확인했다
-- [ ] 코사인 0.75가 앱 유사도 0.875로 필터를 통과하는 것을 확인했다
+- [ ] 코사인 0.75가 앱 유사도 0.75로 계산되어 0.85 필터에서 걸러지는 것을 확인했다
 - [ ] 설정의 `time_range_hours`·`limit_articles`·`podcast_script_prompt`가 생성에 쓰이지 않는 것을 확인했다
 - [ ] 예약 경로는 키가 없으면 `main()`에서 종료 코드 1로 끝나는 것을 확인했다
 - [ ] 가짜 외부 호출로 생성기가 `podcasts` 표에 한 행을 넣는 것과 오디오 조립 결과(5.4초)를 확인했다
@@ -1187,7 +1187,7 @@ ModuleNotFoundError No module named 'slack_bolt'
 
 ## 더 해보기
 
-- 사본에서 `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/embedding_search.py:22`의 식을 `1.0 - float(distance) / 2.0`으로 바꾸고 Step 5의 두 명령을 다시 돌려, 코사인 0.75짜리가 걸러지는지 확인해 보기
+- 사본에서 `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/embedding_search.py:22`의 식을 `1.0 - float(distance) ** 2 / 2.0`처럼 예전 방식으로 되돌리고 Step 5의 두 명령을 다시 돌려, 코사인 0.75짜리가 다시 필터를 통과하는지 확인해 보기
 - `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/utils/rss_feed_parser.py:55`의 판정을 "`bozo`이고 항목이 하나도 없을 때만 거부"로 바꾸는 사본을 만들어, `&`가 든 피드에서 항목이 몇 개 살아나는지 Step 3 명령으로 확인해 보기
 - Redis를 띄우고(`REDIS_HOST`·`REDIS_PORT` 확인) 별도 터미널에서 `uv run --no-project python -m celery_worker`를 켠 뒤 Studio 채팅에서 메시지를 한 번 보내, 세션 상태가 `internal_sessions.db`에 쌓이는 모습을 표로 확인해 보기(OpenAI 키 필요)
 
