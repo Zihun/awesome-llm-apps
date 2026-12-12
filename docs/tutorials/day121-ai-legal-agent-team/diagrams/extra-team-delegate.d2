@@ -2,7 +2,7 @@
 shape: sequence_diagram
 
 team: 팀 리더 (Team) { class: ours }
-openai: OpenAI gpt-5 { class: ext }
+openai: OpenAI gpt-6.2-sol { class: ext }
 
 team -> openai: 검색 결과 (tool 메시지)
 openai -> team: delegate_task_to_member(\ncontract-analyst, task)

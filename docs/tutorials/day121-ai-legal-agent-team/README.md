@@ -1,14 +1,16 @@
 # Day 121 · 👨‍⚖️ AI Legal Agent Team (Cloud & Local)
 
-> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★★ ⚠ 앱이 쓰는 `gpt-5`는 별칭이 가리키는 스냅숏 `gpt-5-2025-08-07`이 2026-12-11에 종료됩니다(OpenAI 폐기 문서, 2026-10-09 확인) · 예상 소요 130분(앱은 클라우드판 394줄(마지막 줄에 개행이 없어 `wc -l`은 393)·로컬판 270줄이지만 설치 직후 문서를 올리는 곳에서 막히고, 가짜 서버와 대역 파일을 직접 저장해 터미널 둘로 돌려 봐야 하고, 로컬판은 다섯 곳을 고치며 따라가야 해서 읽는 시간보다 손으로 돌려 보는 시간이 더 걸립니다) · API 비용 대략 분석 1회에 $0.1~0.3(대본 기준으로 `gpt-5` 호출이 "Contract Review"는 7번, "Compliance Check"는 14번이었고, 모델 페이지의 입력 $1.25·출력 $10(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-5, 2026-10-09 확인)에 입력 호출당 약 4,000토큰, 출력은 추론 토큰을 포함해 호출당 약 1,000토큰을 가정한 어림입니다. 키가 없어 실제 토큰 수는 재지 못했고 추론 토큰이 얼마나 나올지는 확인하지 못했습니다. 임베딩 `text-embedding-3-small`은 $0.02, 같은 곳 확인. 로컬판은 무료) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team`
+> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★★ ⚠ 이 문서를 만들 때 앱이 쓰던 `gpt-5`는 스냅숏 `gpt-5-2025-08-07`이 2026-12-11에 종료됩니다(OpenAI 폐기 문서, 2026-10-09 확인). 원본이 나중에(커밋 ce1c3ea1) 모델을 `gpt-6.2-sol`(`OPENAI_MODEL`로 바꿀 수 있음)로, 호출 방식을 `OpenAIResponses`로 바꿨습니다 · 예상 소요 130분(앱은 클라우드판 414줄·로컬판 270줄이지만 설치 직후 문서를 올리는 곳에서 막히고, 가짜 서버와 대역 파일을 직접 저장해 터미널 둘로 돌려 봐야 하고, 로컬판은 다섯 곳을 고치며 따라가야 해서 읽는 시간보다 손으로 돌려 보는 시간이 더 걸립니다) · API 비용 대략 분석 1회에 $0.1~0.3(대본 기준으로 `gpt-5` 호출이 "Contract Review"는 7번, "Compliance Check"는 14번이었고(이 문서를 만들 때의 코드), 모델 페이지의 입력 $1.25·출력 $10(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-5, 2026-10-09 확인)에 입력 호출당 약 4,000토큰, 출력은 추론 토큰을 포함해 호출당 약 1,000토큰을 가정한 어림입니다. 키가 없어 실제 토큰 수는 재지 못했고 추론 토큰이 얼마나 나올지는 확인하지 못했습니다. 임베딩 `text-embedding-3-small`은 $0.02, 같은 곳 확인. 로컬판은 무료) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team`
 
 ## 오늘 만들 것
 
 계약서 같은 PDF 한 편을 올리고 분석 유형을 고르면, 에이전트 셋(Legal Researcher, Contract Analyst, Legal Strategist)과 이들을 이끄는 팀 리더가 문서를 읽고 "분석", "핵심 요약", "권고" 탭 셋을 채워 주는 Streamlit 앱입니다. 앞 날들에서 agno `Team`은 Day 079(영화 제작)가 처음 다뤘고, 이 볼륨의 첫날 Day 112가 멤버 둘짜리 `Team`을 AgentOS로 올렸습니다(각 날 README로 확인). 오늘은 거기에 **문서 지식 베이스**가 붙습니다. 팀 리더와 멤버 모두 `search_knowledge_base` 도구로 Qdrant에 저장된 PDF 조각을 찾아 근거로 씁니다. Qdrant를 서버로 쓰거나 `:memory:`로 대신하는 방법과 `add_content`가 사라진 일은 Day 047(Step 2·3)이 먼저 다뤘으므로 여기서는 가리키기만 합니다.
 
-원본 폴더에는 판이 둘입니다. 클라우드판 `legal_agent_team.py`(OpenAI `gpt-5`, 임베딩 `text-embedding-3-small`, Qdrant 클라우드, DuckDuckGo)와 로컬판 `local_ai_legal_agent_team/local_legal_agent.py`(Ollama `llama3.1:8b`, 임베딩 `openhermes`, 내 PC의 Qdrant)입니다. 오늘은 **클라우드판을 중심**으로 합니다. 앱 README(`README.md`)와 `requirements.txt`가 실행 대상으로 가리키는 파일이 이쪽이고, 로컬판 폴더의 `README.md`는 0바이트 빈 파일이며, 두 판의 구조가 거의 같아서 클라우드판을 따라가면 로컬판은 달라지는 곳만 보면 되기 때문입니다(Step 8).
+원본 폴더에는 판이 둘입니다. 클라우드판 `legal_agent_team.py`(OpenAI `gpt-6.2-sol`(이 문서를 만들 때는 `gpt-5`), 임베딩 `text-embedding-3-small`, Qdrant 클라우드, DuckDuckGo)와 로컬판 `local_ai_legal_agent_team/local_legal_agent.py`(Ollama `llama3.1:8b`, 임베딩 `openhermes`, 내 PC의 Qdrant)입니다. 오늘은 **클라우드판을 중심**으로 합니다. 앱 README(`README.md`)와 `requirements.txt`가 실행 대상으로 가리키는 파일이 이쪽이고, 로컬판 폴더의 `README.md`는 0바이트 빈 파일이며, 두 판의 구조가 거의 같아서 클라우드판을 따라가면 로컬판은 달라지는 곳만 보면 되기 때문입니다(Step 8).
 
-직접 돌려 보고 알게 된 것이 여섯입니다. 첫째, `requirements.txt`를 그대로 설치하면 import가 막힙니다(`ddgs` 빠짐, Step 1). 둘째, 그것을 풀어도 오늘 설치되는 agno 3.1.2에는 `add_content`가 없어 문서를 올리는 순간 빨간 오류 셋이 뜨고, 올린 PDF의 사본이 임시 폴더에 남습니다(Step 3). 셋째, 화면의 "Successfully connected to Qdrant!"는 연결 확인이 아니라 객체를 만들었다는 뜻입니다(Step 2). 넷째, "분석 유형"은 팀의 멤버를 정하지 않습니다. 질문 글에 이름이 들어갈 뿐이고, 버튼 한 번에 팀이 세 번 실행됩니다(Step 5·6). 다섯째, 저장소에는 문서가 쌓이기만 합니다. 같은 파일을 새 세션에서 다시 올리면 중복되고, 저장된 문서 이름은 임시 파일 이름이며, 검색은 올린 문서 전부를 가로지릅니다(Step 7). 여섯째, 로컬판은 설치 직후 다섯 곳이 연달아 막히고, 그 가운데 하나는 화면이 "처리했다"고 말하는데 저장소는 비어 있습니다(Step 8). 앱 코드와 앱 README 어디에도 법률 조언이 아니라는 고지는 없습니다(grep으로 확인). 앱 README는 "Uses GPT-4o"라고 쓰지만 코드는 `gpt-5`입니다.
+⚠ 원본이 이 문서를 만든 뒤 고쳐졌습니다(커밋 ce1c3ea1, d302add4). 모델이 `gpt-5`(`OpenAIChat`)에서 `gpt-6.2-sol`(`OpenAIResponses`, 환경변수 `OPENAI_MODEL`로 변경)로 바뀌었고, 에이전트 넷을 만드는 코드가 `build_legal_team` 함수로 모였으며, `requirements.txt`가 `agno>=3.1.2`와 `ddgs`가 되고 `add_content`가 `insert`로 고쳐졌습니다. 그래서 아래 첫째·둘째 문제는 지금 코드에서는 나지 않을 것입니다. 가짜 서버로 받은 모델 요청 기록(`/v1/chat/completions`, `gpt-5`)은 이 문서를 만들 때의 `OpenAIChat` 호출을 잰 것이고, 새 코드의 `OpenAIResponses`(`/v1/responses`)로는 다시 돌려 보지 못했습니다. 각 곳에 그렇게 적었습니다.
+
+직접 돌려 보고 알게 된 것이 여섯입니다(이 문서를 만들 때의 코드 기준). 첫째, `requirements.txt`를 그대로 설치하면 import가 막힙니다(`ddgs` 빠짐, Step 1). 둘째, 그것을 풀어도 오늘 설치되는 agno 3.1.2에는 `add_content`가 없어 문서를 올리는 순간 빨간 오류 셋이 뜨고, 올린 PDF의 사본이 임시 폴더에 남습니다(Step 3). 셋째, 화면의 "Successfully connected to Qdrant!"는 연결 확인이 아니라 객체를 만들었다는 뜻입니다(Step 2). 넷째, "분석 유형"은 팀의 멤버를 정하지 않습니다. 질문 글에 이름이 들어갈 뿐이고, 버튼 한 번에 팀이 세 번 실행됩니다(Step 5·6). 다섯째, 저장소에는 문서가 쌓이기만 합니다. 같은 파일을 새 세션에서 다시 올리면 중복되고, 저장된 문서 이름은 임시 파일 이름이며, 검색은 올린 문서 전부를 가로지릅니다(Step 7). 여섯째, 로컬판은 설치 직후 다섯 곳이 연달아 막히고, 그 가운데 하나는 화면이 "처리했다"고 말하는데 저장소는 비어 있습니다(Step 8). 앱 코드와 앱 README 어디에도 법률 조언이 아니라는 고지는 없습니다(grep으로 확인). 앱 README는 이 문서를 만들 때 "Uses GPT-4o"라고 썼지만 코드는 `gpt-5`였고(원본이 나중에 README를 `gpt-6.2-sol`로 고쳤습니다), 지금 코드는 `gpt-6.2-sol`입니다.
 
 이 문서는 OpenAI·Qdrant 클라우드·DuckDuckGo·Agno 통계 서버, 그리고 내 PC의 실제 Ollama와 Qdrant 어디에도 요청을 보내지 않고, 모델은 내 PC의 가짜 서버로, 벡터 저장소는 프로세스 안의 `:memory:`로 대신해 확인했습니다. 가짜 서버의 답은 대본이라 어떤 법률 판단의 근거도 아니고, 진짜 `gpt-5`나 Ollama 모델이 위임을 이렇게 하는지는 확인하지 못했습니다. 문서는 직접 만든 가짜 계약서(가상의 회사)만 썼습니다. 실제 앱에서는 올린 PDF의 모든 쪽 텍스트가 OpenAI 임베딩 서버와 Qdrant 클라우드로 가고, 질문과 검색된 조각이 `gpt-5`로 갑니다(소스로 확인). 기밀 문서를 올리기 전에 그 점을 먼저 따져 보세요. 아래는 완성된 아키텍처입니다.
 
@@ -20,7 +22,7 @@
 |---|---|---|
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 참고 |
 | Python | 이 문서는 3.13.3으로 확인했다 | 공통 사전 준비와 같음 |
-| OpenAI API 키 | 에이전트 넷의 `gpt-5` 호출과 `text-embedding-3-small` 임베딩. 앱은 화면의 입력란에서 키를 받아 `os.environ['OPENAI_API_KEY']`에 쓴다. 이 문서는 가짜 값 `sk-fake`와 가짜 서버로 확인한다 | https://platform.openai.com/api-keys |
+| OpenAI API 키 | 에이전트 넷의 `gpt-6.2-sol` 호출(이 문서를 만들 때는 `gpt-5`)과 `text-embedding-3-small` 임베딩. 앱은 화면의 입력란에서 키를 받아 `os.environ['OPENAI_API_KEY']`에 쓴다. 이 문서는 가짜 값 `sk-fake`와 가짜 서버로 확인한다 | https://platform.openai.com/api-keys |
 | Qdrant 클라우드 | 클라우드판의 벡터 저장소. 화면에서 URL과 API 키를 모두 받는다(키가 비어 있으면 연결 객체를 만들지 않는다). 무료 등급은 1GB 메모리 노드 하나이고 카드가 필요 없다고 공식 문서에 적혀 있다(https://qdrant.tech/documentation/cloud/create-cluster/, 2026-10-09 확인). 이 문서는 쓰지 않는다 | https://cloud.qdrant.io |
 | Ollama와 Qdrant 서버 | 로컬판 전용(Step 8). `llama3.1:8b`는 4.9GB, `openhermes`는 4.1GB(Ollama 라이브러리 페이지, 2026-10-09 확인). Qdrant는 `http://localhost:6333` 고정. 이 문서는 어느 쪽도 받거나 띄우지 않는다 | https://ollama.com, Docker의 `qdrant/qdrant`(Day 047 참고) |
 
@@ -35,7 +37,7 @@ $env:PYTHONIOENCODING = "utf-8"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 ```
 
-모델 `gpt-5`는 OpenAI 모델 페이지(https://developers.openai.com/api/docs/models/gpt-5, 2026-10-10 확인)의 Snapshots 목록에서 별칭 `gpt-5`가 스냅숏 `gpt-5-2025-08-07`을 가리키고, 그 스냅숏에 Deprecated 표시가 붙어 있습니다. 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-09 확인)도 `gpt-5-2025-08-07`을 2026-12-11 종료로 올렸습니다. 별칭 이름 `gpt-5`는 폐기 표에 없고 `gpt-4-0314`·`gpt-4-1106-preview`·`gpt-4-0125-preview` 세 행의 대체 모델 칸에만 나옵니다. 그래서 머리말에 ⚠를 달았습니다. 종료된 뒤에도 쓰려면 코드의 네 곳(171·188·202·216행의 `OpenAIChat(id="gpt-5")`)을 다른 모델로 바꿔야 합니다. `text-embedding-3-small`은 폐기 표에 없고 첫 세대 임베딩 모델들의 대체 모델 칸에만 나옵니다(같은 원문).
+모델 `gpt-5`는 OpenAI 모델 페이지(https://developers.openai.com/api/docs/models/gpt-5, 2026-10-10 확인)의 Snapshots 목록에서 별칭 `gpt-5`가 스냅숏 `gpt-5-2025-08-07`을 가리키고, 그 스냅숏에 Deprecated 표시가 붙어 있습니다. 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-09 확인)도 `gpt-5-2025-08-07`을 2026-12-11 종료로 올렸습니다. 별칭 이름 `gpt-5`는 폐기 표에 없고 `gpt-4-0314`·`gpt-4-1106-preview`·`gpt-4-0125-preview` 세 행의 대체 모델 칸에만 나옵니다. 그래서 머리말에 ⚠를 달았습니다. 이 문서를 만들 때는 종료된 뒤에도 쓰려면 코드의 네 곳(171·188·202·216행의 `OpenAIChat(id="gpt-5")`)을 다른 모델로 바꿔야 했습니다. 원본이 나중에 `build_legal_team`(`legal_agent_team.py:25-89`)에서 네 곳을 `OpenAIResponses(id=model_id)`로 바꾸고 기본값을 `gpt-6.2-sol`(`OPENAI_MODEL`이 비어 있지 않으면 그 값)로 두었습니다. `text-embedding-3-small`은 폐기 표에 없고 첫 세대 임베딩 모델들의 대체 모델 칸에만 나옵니다(같은 원문).
 
 ## 아키텍처 한눈에 보기
 
@@ -43,15 +45,15 @@ $env:PYTHONIOENCODING = "utf-8"
 |---|---|---|
 | 사이드바 | OpenAI 키·Qdrant 키·Qdrant URL을 받고, 셋이 갖춰지면 문서 업로드 위젯을 연다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:189-232` |
 | 저장소 연결 (`init_qdrant`) | agno `Qdrant` 객체와 `OpenAIEmbedder`를 만든다. 만들 때는 서버에 접속하지 않는다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:112-130` |
-| 문서 처리 (`process_document`) | 업로드를 임시 `.pdf`로 쓰고 `Knowledge`에 넣은 뒤 임시 파일을 지운다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:53-101` |
-| 지식 베이스 (`Knowledge`) | PDF를 쪽 단위 조각으로 나누고 임베딩해 Qdrant에 넣고, 에이전트에게 `search_knowledge_base` 도구를 준다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:78-85` |
-| Legal Researcher (`Agent`) | 검색 담당 멤버. DuckDuckGo 도구와 지식 검색을 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:168-183` |
-| Contract Analyst (`Agent`) | 계약 검토 담당 멤버. 지식 검색만 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:185-197` |
-| Legal Strategist (`Agent`) | 전략 담당 멤버. 지식 검색만 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:199-211` |
-| 팀 리더 (`Team`) | 멤버 명단을 보고 위임 도구로 일을 나눠 맡기고 답을 종합한다. 자기 지식 검색도 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:214-229` |
+| 문서 처리 (`process_document`) | 업로드를 임시 `.pdf`로 쓰고 `Knowledge`에 넣은 뒤 임시 파일을 지운다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:132-181` |
+| 지식 베이스 (`Knowledge`) | PDF를 쪽 단위 조각으로 나누고 임베딩해 Qdrant에 넣고, 에이전트에게 `search_knowledge_base` 도구를 준다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:157-165` |
+| Legal Researcher (`Agent`) | 검색 담당 멤버. DuckDuckGo 도구와 지식 검색을 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:29-44` |
+| Contract Analyst (`Agent`) | 계약 검토 담당 멤버. 지식 검색만 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:46-58` |
+| Legal Strategist (`Agent`) | 전략 담당 멤버. 지식 검색만 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:60-72` |
+| 팀 리더 (`Team`) | 멤버 명단을 보고 위임 도구로 일을 나눠 맡기고 답을 종합한다. 자기 지식 검색도 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:74-89` |
 | 분석 화면 | 분석 유형 다섯의 질문·멤버 이름표(`analysis_configs`)와 Analyze 버튼, 결과 탭 셋 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:275-410` |
 
-외부 호출은 모델(`gpt-5`, 팀 리더와 멤버 셋이 각자), OpenAI 임베딩(문서 쪽마다, 검색어마다), Qdrant 클라우드, DuckDuckGo(Legal Researcher만), 그리고 Agno 사용 통계 API입니다. 먼저 팀과 멤버, 지식 베이스가 어떻게 이어지는지입니다.
+외부 호출은 모델(`gpt-6.2-sol`, 이 문서를 만들 때는 `gpt-5`. 팀 리더와 멤버 셋이 각자), OpenAI 임베딩(문서 쪽마다, 검색어마다), Qdrant 클라우드, DuckDuckGo(Legal Researcher만), 그리고 Agno 사용 통계 API입니다. 먼저 팀과 멤버, 지식 베이스가 어떻게 이어지는지입니다.
 
 ![팀·멤버·도구·지식 베이스의 구조](diagrams/extra-structure.svg)
 
@@ -96,15 +98,15 @@ uv pip install -r requirements.txt
 `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/requirements.txt:1-6`
 
 ```text
-agno>=2.2.10
+agno>=3.1.2
 streamlit
 qdrant-client
 openai
 pypdf
-duckduckgo-search
+ddgs
 ```
 
-2026-10-09에 77개가 설치됐고 agno 3.1.2, openai 3.26.1, qdrant-client 1.19.1, streamlit 1.65.0, pypdf 6.20.0, duckduckgo-search 8.1.1이 포함됩니다(직접 확인). `agno>=2.2.10`처럼 하한만 있거나 버전이 아예 없어 그날의 최신판이 풀립니다.
+이 문서를 만들 때(2026-10-09)의 파일은 첫 줄이 `agno>=2.2.10`, 끝 줄이 `duckduckgo-search`였고, 그 파일로 77개가 설치돼 agno 3.1.2, openai 3.26.1, qdrant-client 1.19.1, streamlit 1.65.0, pypdf 6.20.0, duckduckgo-search 8.1.1이 포함됐습니다(직접 확인). 원본이 나중에(커밋 ce1c3ea1, d302add4) agno 하한을 3.1.2로 올리고 `duckduckgo-search`를 `ddgs`로 바꿨으므로 지금 파일에서는 아래 `ddgs` 오류가 나지 않을 것입니다(새 파일로 다시 설치해 보지 못했습니다). `agno>=3.1.2`처럼 하한만 있거나 버전이 아예 없어 그날의 최신판이 풀립니다.
 
 **확인.**
 
@@ -113,14 +115,14 @@ uv run --no-project python -m py_compile legal_agent_team.py && echo compiled
 uv run --no-project python -c "import agno.tools.duckduckgo"
 ```
 
-(PowerShell 5.1에는 `&&`가 없으므로 첫 줄은 `uv run --no-project python -m py_compile legal_agent_team.py; if ($?) { echo compiled }`로 씁니다. 실행해 보지 못했습니다.) 직접 확인한 출력(각 명령의 마지막 줄)입니다.
+(PowerShell 5.1에는 `&&`가 없으므로 첫 줄은 `uv run --no-project python -m py_compile legal_agent_team.py; if ($?) { echo compiled }`로 씁니다. 실행해 보지 못했습니다.) 이 문서를 만들 때의 `requirements.txt`로 직접 확인한 출력(각 명령의 마지막 줄)입니다.
 
 ```text
 compiled
 ImportError: `ddgs` not installed. Please install using `pip install ddgs`
 ```
 
-`py_compile`은 문법만 보므로 통과합니다. 앱은 `from agno.tools.duckduckgo import DuckDuckGoTools`로 시작하는데, agno의 검색 도구는 `ddgs` 패키지를 import합니다(agno 3.1.2의 `agno/tools/websearch.py`를 소스로 확인). `requirements.txt`의 `duckduckgo-search`는 설치돼도 쓰이지 않습니다. 같은 증상을 Day 112가 겪었습니다.
+`py_compile`은 문법만 보므로 통과합니다. 앱은 `from agno.tools.duckduckgo import DuckDuckGoTools`로 시작하는데, agno의 검색 도구는 `ddgs` 패키지를 import합니다(agno 3.1.2의 `agno/tools/websearch.py`를 소스로 확인). 그때의 `requirements.txt`가 적은 `duckduckgo-search`는 설치돼도 쓰이지 않았습니다. 같은 증상을 Day 112가 겪었습니다. 지금 `requirements.txt`는 `ddgs`를 직접 적으므로 이 오류는 새로 설치하면 나지 않을 것입니다.
 
 ```bash
 uv pip install ddgs
@@ -194,7 +196,7 @@ def init_qdrant():
                 st.error(f"Failed to connect to Qdrant: {str(e)}")
 ```
 
-세 값(OpenAI 키, Qdrant 키, URL)은 `st.session_state`에 쌓입니다. 키와 URL이 **둘 다** 비어 있지 않아야 `init_qdrant`가 객체를 만들므로(35행), 키 칸이 비면 업로드 위젯이 열리지 않습니다. 키 없이 도는 로컬 Qdrant 서버에는 아무 값이나 넣으면 열릴 것으로 보이지만 확인하지는 않았습니다. 성공 메시지(144행)는 `init_qdrant`가 예외 없이 돌아오면 찍힙니다. 그런데 agno의 `Qdrant`는 만들 때 서버에 접속하지 않습니다(agno 3.1.2의 `agno/vectordb/qdrant/qdrant.py`를 소스로 확인, `client` 속성이 처음 쓸 때 `QdrantClient`를 만듭니다).
+세 값(OpenAI 키, Qdrant 키, URL)은 `st.session_state`에 쌓입니다. 키와 URL이 **둘 다** 비어 있지 않아야 `init_qdrant`가 객체를 만들므로(114행), 키 칸이 비면 업로드 위젯이 열리지 않습니다. 키 없이 도는 로컬 Qdrant 서버에는 아무 값이나 넣으면 열릴 것으로 보이지만 확인하지는 않았습니다. 성공 메시지(224행)는 `init_qdrant`가 예외 없이 돌아오면 찍힙니다. 그런데 agno의 `Qdrant`는 만들 때 서버에 접속하지 않습니다(agno 3.1.2의 `agno/vectordb/qdrant/qdrant.py`를 소스로 확인, `client` 속성이 처음 쓸 때 `QdrantClient`를 만듭니다).
 
 **확인.** 아무도 듣지 않는 포트(이 문서는 59999)를 가리켜 봅니다. 이 명령은 외부로 나가지 않습니다.
 
@@ -224,11 +226,11 @@ exists() 실패: ResponseHandlingException [WinError 10061] 대상 컴퓨터에�
 
 ### Step 3. 문서 넣기 — `add_content`가 없어 빨간 오류 셋이 뜹니다
 
-**목적.** PDF가 조각으로 쪼개져 Qdrant에 들어가는 길을 확인하고, 오늘의 agno에서 막히는 줄을 고칩니다. 이 단계에서 가짜 서버와 하네스를 처음 저장합니다.
+**목적.** PDF가 조각으로 쪼개져 Qdrant에 들어가는 길을 확인하고, 오늘의 agno에서 막히는 줄을 고칩니다. 이 단계에서 가짜 서버와 하네스를 처음 저장합니다. 이 문서를 만들 때의 코드는 `knowledge_base.add_content(`를 불러 막혔고, 원본이 나중에(커밋 ce1c3ea1) 이를 `insert`로 고쳐 지금 코드에서는 아래 첫 번째 실패와 복사본 고치기가 필요 없습니다. 첫 번째 출력은 그때 코드로 직접 확인한 것입니다.
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:69-97`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:148-177`
 
 ```python
     try:
@@ -247,7 +249,8 @@ exists() 실패: ResponseHandlingException [WinError 10061] 대상 컴퓨터에�
         # Add the document to the knowledge base
         with st.spinner('📤 Loading documents into knowledge base...'):
             try:
-                knowledge_base.add_content(path=temp_file_path)
+                # agno 3.x renamed Knowledge.add_content to Knowledge.insert.
+                knowledge_base.insert(path=temp_file_path)
                 st.success("✅ Documents stored successfully!")
             except Exception as e:
                 st.error(f"Error loading documents: {str(e)}")
@@ -262,7 +265,7 @@ exists() 실패: ResponseHandlingException [WinError 10061] 대상 컴퓨터에�
         return knowledge_base
 ```
 
-`os.environ['OPENAI_API_KEY']`는 이 함수 앞쪽(67행)에서 이미 써 둔 뒤입니다. 임시 파일은 `delete=False`로 만들어 `insert`가 끝난 뒤에야 지워집니다. 문서를 다루는 코드는 이것이 전부입니다. 쪼개기·임베딩·저장은 모두 `Knowledge` 안에서 일어납니다.
+`os.environ['OPENAI_API_KEY']`는 이 함수 앞쪽(146행)에서 이미 써 둔 뒤입니다. 임시 파일은 `delete=False`로 만들어 `insert`가 끝난 뒤에야 지워집니다. 문서를 다루는 코드는 이것이 전부입니다. 쪼개기·임베딩·저장은 모두 `Knowledge` 안에서 일어납니다.
 
 실제 서비스에 닿지 않고 이 줄들을 돌리려고 파일 넷을 작업 폴더에 저장합니다. 먼저 가짜 계약서를 만드는 `make_pdf.py`입니다. 라이브러리 없이 PDF를 직접 써서 가상의 회사 둘이 맺은 계약(쪽 둘)과, Step 7에서 쓸 NDA(쪽 하나)를 만듭니다.
 
@@ -532,9 +535,9 @@ uv run --no-project python drive.py 2>&1 | Select-String "^>>"
 >> 팀이 만들어지지 않아 여기서 끝냅니다
 ```
 
-빨간 오류 셋이 같은 원인을 세 번 말합니다. 앱의 `except`가 안쪽에서 한 번(88행), 바깥에서 한 번(100행), 호출한 쪽에서 한 번(234행) 화면에 찍기 때문입니다. agno 3.0.5와 3.1.2의 `Knowledge`에는 `add_content`가 없고 같은 일을 `insert`가 합니다. 2.9.0에는 `add_content`가 `insert`를 부르는 폐기 예정 래퍼로 남아 있었습니다(세 판을 설치해 소스로 확인). Day 047 Step 3이 먼저 본 변화입니다. 또 하나, 이 실패 뒤 임시 폴더에 올린 PDF의 사본(`tmp*.pdf`, 1842바이트)이 지워지지 않고 남았습니다(직접 확인). 지우는 줄(93행)이 성공 경로에만 있기 때문입니다. 법률 문서를 다루는 앱에서는 눈여겨볼 점입니다.
+빨간 오류 셋이 같은 원인을 세 번 말합니다. 앱의 `except`가 안쪽에서 한 번(지금 168행), 바깥에서 한 번(180행), 호출한 쪽에서 한 번(255행) 화면에 찍기 때문입니다. agno 3.0.5와 3.1.2의 `Knowledge`에는 `add_content`가 없고 같은 일을 `insert`가 합니다. 2.9.0에는 `add_content`가 `insert`를 부르는 폐기 예정 래퍼로 남아 있었습니다(세 판을 설치해 소스로 확인). Day 047 Step 3이 먼저 본 변화입니다. 또 하나, 이 실패 뒤 임시 폴더에 올린 PDF의 사본(`tmp*.pdf`, 1842바이트)이 지워지지 않고 남았습니다(직접 확인). 지우는 줄(지금 173행)이 성공 경로에만 있기 때문입니다. 법률 문서를 다루는 앱에서는 눈여겨볼 점입니다.
 
-복사본의 한 줄을 고칩니다. 원본은 건드리지 않습니다.
+복사본의 한 줄을 고칩니다(지금 원본은 이미 `insert`라 이 치환은 아무것도 바꾸지 않습니다). 원본은 건드리지 않습니다.
 
 ```bash
 uv run --no-project python -c "p='legal_agent_team.py'; s=open(p,encoding='utf-8').read(); open(p,'w',encoding='utf-8').write(s.replace('knowledge_base.add_content(','knowledge_base.insert('))"
@@ -587,53 +590,55 @@ Contract Analyst와 Legal Strategist가 차례로 만들어집니다.
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:168-183`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:29-44`
 
 ```python
-                                legal_researcher = Agent(
-                                    name="Legal Researcher",
-                                    role="Legal research specialist",
-                                    model=OpenAIChat(id="gpt-5"),
-                                    tools=[DuckDuckGoTools()],
-                                    knowledge=st.session_state.knowledge_base,
-                                    search_knowledge=True,
-                                    instructions=[
-                                        "Find and cite relevant legal cases and precedents",
-                                        "Provide detailed research summaries with sources",
-                                        "Reference specific sections from the uploaded document",
-                                        "Always search the knowledge base for relevant information"
-                                    ],
-                                    debug_mode=True,
-                                    markdown=True
-                                )
+    legal_researcher = Agent(
+        name="Legal Researcher",
+        role="Legal research specialist",
+        model=OpenAIResponses(id=model_id),
+        tools=[DuckDuckGoTools()],
+        knowledge=knowledge_base,
+        search_knowledge=True,
+        instructions=[
+            "Find and cite relevant legal cases and precedents",
+            "Provide detailed research summaries with sources",
+            "Reference specific sections from the uploaded document",
+            "Always search the knowledge base for relevant information"
+        ],
+        debug_mode=True,
+        markdown=True
+    )
 ```
 
-Contract Analyst(185~197행)와 Legal Strategist(199~211행)는 같은 모양에 `tools`와 `debug_mode`가 없습니다. 이어서 팀 리더입니다.
+이 문서를 만들 때는 이 네 에이전트가 `main()` 안(168~229행)에서 `OpenAIChat(id="gpt-5")`로 만들어졌고, 원본이 나중에(커밋 ce1c3ea1) `build_legal_team(knowledge_base, model_id)` 함수로 옮겨 `OpenAIResponses(id=model_id)`를 씁니다. `model_id`는 `OPENAI_MODEL`이 비어 있지 않으면 그 값, 아니면 `gpt-6.2-sol`입니다(`get_openai_model_id`, 20~22행). 주석은 gpt-6.2-sol이 도구 호출을 Responses API로만 하고 이 앱의 에이전트가 모두 도구(지식 검색·웹 검색·멤버 위임)를 쓰기 때문이라고 설명합니다. 이 아래 코드는 지금 것이고, 뒤의 가짜 서버 출력(요청 경로·모델 이름)은 `OpenAIChat`을 쓰던 때의 것입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:214-229`
+Contract Analyst(46~58행)와 Legal Strategist(60~72행)는 같은 모양에 `tools`와 `debug_mode`가 없습니다. 이어서 팀 리더입니다.
+
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:74-89`
 
 ```python
-                                st.session_state.legal_team = Team(
-                                    name="Legal Team Lead",
-                                    model=OpenAIChat(id="gpt-5"),
-                                    members=[legal_researcher, contract_analyst, legal_strategist],
-                                    knowledge=st.session_state.knowledge_base,
-                                    search_knowledge=True,
-                                    instructions=[
-                                        "Coordinate analysis between team members",
-                                        "Provide comprehensive responses",
-                                        "Ensure all recommendations are properly sourced",
-                                        "Reference specific parts of the uploaded document",
-                                        "Always search the knowledge base before delegating tasks"
-                                    ],
-                                    debug_mode=True,
-                                    markdown=True
-                                )
+    return Team(
+        name="Legal Team Lead",
+        model=OpenAIResponses(id=model_id),
+        members=[legal_researcher, contract_analyst, legal_strategist],
+        knowledge=knowledge_base,
+        search_knowledge=True,
+        instructions=[
+            "Coordinate analysis between team members",
+            "Provide comprehensive responses",
+            "Ensure all recommendations are properly sourced",
+            "Reference specific parts of the uploaded document",
+            "Always search the knowledge base before delegating tasks"
+        ],
+        debug_mode=True,
+        markdown=True
+    )
 ```
 
-`mode`를 정하지 않아 `coordinate`이고, 리더가 `delegate_task_to_member`로 위임한다는 것은 Day 079 Step 5가 확인했습니다. 새로 붙는 것이 `knowledge`와 `search_knowledge=True`입니다. 리더도 멤버도 같은 `Knowledge` 객체를 받습니다. 모델은 넷 모두 `gpt-5`이고 `debug_mode=True`라 agno의 `DEBUG` 줄이 터미널에 쏟아집니다.
+`mode`를 정하지 않아 `coordinate`이고, 리더가 `delegate_task_to_member`로 위임한다는 것은 Day 079 Step 5가 확인했습니다. 새로 붙는 것이 `knowledge`와 `search_knowledge=True`입니다. 리더도 멤버도 같은 `Knowledge` 객체를 받습니다. 모델은 넷 모두 같은 `model_id`(기본 `gpt-6.2-sol`)이고 `debug_mode=True`라 agno의 `DEBUG` 줄이 터미널에 쏟아집니다. 화면은 이 팀을 `build_legal_team(st.session_state.knowledge_base)`로 만들어 `st.session_state.legal_team`에 넣습니다(248~250행).
 
-**확인.** Step 3의 `drive.py`가 팀을 읽어 찍은 줄입니다(직접 확인).
+**확인.** Step 3의 `drive.py`가 팀을 읽어 찍은 줄입니다(이 문서를 만들 때의 `OpenAIChat(id="gpt-5")` 코드로 직접 확인한 것이고, 지금 코드는 모델 칸이 `gpt-6.2-sol`일 것입니다. 다시 돌려 보지 못했습니다).
 
 ```text
 >> 팀: Legal Team Lead | gpt-5 | coordinate | search_knowledge: True
@@ -684,7 +689,7 @@ Legal Researcher만 웹 검색 두 함수를 쥡니다. 나머지 둘은 지식 
         }
 ```
 
-`agents` 목록은 화면의 "Active Legal AI Agents" 줄(301행)과 질문 글의 "Focus Areas" 줄(328·339행), 핵심 요약·권고 요청의 "Focus on insights from"·"Provide specific recommendations from" 줄(363·379행)에만 쓰입니다. 팀을 만드는 코드(214~229행)는 유형과 상관없이 멤버 셋을 모두 넣습니다. 질문을 만드는 곳과 팀을 부르는 곳입니다.
+`agents` 목록은 화면의 "Active Legal AI Agents" 줄(322행)과 질문 글의 "Focus Areas" 줄(349·360행), 핵심 요약·권고 요청의 "Focus on insights from"·"Provide specific recommendations from" 줄(384·400행)에만 쓰입니다. 팀을 만드는 코드(`build_legal_team`, 74~89행)는 유형과 상관없이 멤버 셋을 모두 넣습니다. 질문을 만드는 곳과 팀을 부르는 곳입니다.
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:343-363`
 
@@ -712,7 +717,7 @@ Legal Researcher만 웹 검색 두 함수를 쥡니다. 나머지 둘은 지식 
                         response: RunOutput = st.session_state.legal_team.run(combined_query)
 ```
 
-핵심 요약과 권고는 같은 `legal_team.run`을 두 번 더 부릅니다(358행과 374행). 앞 분석 글을 새 질문에 붙여 넣을 뿐 대화 기록은 이어지지 않는 별개의 실행입니다. `st.tabs` 안의 코드는 탭을 누를 때가 아니라 버튼을 누를 때 모두 실행되므로, Analyze 한 번에 팀 실행이 셋입니다.
+핵심 요약과 권고는 같은 `legal_team.run`을 두 번 더 부릅니다(379행과 395행). 앞 분석 글을 새 질문에 붙여 넣을 뿐 대화 기록은 이어지지 않는 별개의 실행입니다. `st.tabs` 안의 코드는 탭을 누를 때가 아니라 버튼을 누를 때 모두 실행되므로, Analyze 한 번에 팀 실행이 셋입니다.
 
 **확인.** Step 6에서 가짜 서버 로그로 봅니다. 요점만 먼저 적으면 "Contract Review"의 리더 요청에는 멤버 명단 3명과 `Focus Areas: Contract Analyst`가 함께 들어가고, 팀 실행은 셋이며 뒤의 둘은 `roles=['developer', 'user']`로 시작합니다.
 
@@ -721,6 +726,8 @@ Legal Researcher만 웹 검색 두 함수를 쥡니다. 나머지 둘은 지식 
 ### Step 6. 가짜 서버로 분석 한 번 — 모델 호출 일곱 번
 
 **목적.** 외부 서비스 없이 분석 한 번이 팀을 통과하는 전 과정을 로컬에서 봅니다.
+
+⚠ 이 절의 가짜 서버는 `OpenAIChat`이 보내는 `POST /v1/chat/completions`를 받도록 짠 것이고 모델 이름 `gpt-5`가 찍혀 있습니다. 지금 앱은 `OpenAIResponses`(Responses API, 보통 `/v1/responses`)로 호출하므로 이 가짜 서버와 아래 출력(호출 횟수·요청 모양·모델 이름)은 이 문서를 만들 때의 호출 방식을 잰 것이고, 새 코드로는 다시 돌려 보지 못했습니다.
 
 **할 일.** 가짜 서버의 대본(`fake_server.py`의 `chat`)은 이렇게 움직입니다. 리더에게는 지식 검색 → `Focus Areas`에 적힌 멤버를 하나씩 위임 → 종합을, 멤버에게는 지식 검색(Legal Researcher는 이어서 웹 검색) → 보고를, 핵심 요약·권고 요청에는 곧장 답을 시킵니다. 지식 검색 결과는 대본이 아니라 앱이 Qdrant에서 찾은 조각이 그대로 돌아와, 멤버의 보고 첫머리에 실립니다. 모델 호출 번호를 처음부터 세려고 Step 3의 서버를 터미널 A에서 Ctrl+C로 멈추고 새로 띄웁니다. 터미널 B에서 돌립니다.
 
@@ -798,7 +805,7 @@ uv run --no-project python spy.py "Contract Review" 2>&1 | Select-String "^>> �
 
 bash에서 앞 명령의 `AGNO_TELEMETRY=false`는 그 명령에만 걸린 것이라 이 줄에는 남지 않습니다. 같은 터미널에서 `export`로 걸어 두었다면 `unset AGNO_TELEMETRY`로 지우고 돌리세요.
 
-직접 확인한 출력입니다. 멤버 하나와 팀의 세 실행, 모두 넷입니다. `AGNO_TELEMETRY=false`를 걸고 다시 돌리면 한 줄도 나오지 않았습니다.
+직접 확인한 출력입니다(`gpt-5`·`OpenAIChat` 시절. 지금 코드는 `model_id`가 `gpt-6.2-sol`로 찍힐 것이고 다시 돌려 보지 못했습니다). 멤버 하나와 팀의 세 실행, 모두 넷입니다. `AGNO_TELEMETRY=false`를 걸고 다시 돌리면 한 줄도 나오지 않았습니다.
 
 ```text
 >> 통계 전송 시도: agent {'team_id': None, 'agent_id': 'contract-analyst', 'model_id': 'gpt-5', 'member_count': None, 'has_knowledge': True}
@@ -869,7 +876,7 @@ uv run --no-project python accumulate.py 2>&1 | Select-String "^>>"
 >> 검색 결과: tmp9nl5k2hk.pdf | SAMPLE MUTUAL NDA FICTIONAL This agreement is
 ```
 
-두 문서의 조각이 한 컬렉션(`legal_documents`)에 섞이고, 검색은 어느 문서인지 가리지 않아 계약서의 책임 조항을 찾는 검색어에도 NDA 조각이 둘째 후보로 올라옵니다. 저장된 이름은 임시 이름뿐이라 조각이 어느 파일에서 왔는지 이름으로는 알 수 없습니다. 세션 안에서는 `processed_files`(165행)가 같은 파일 이름의 재처리를 막습니다. 그런데 이 기록은 세션 상태에만 있습니다. 폴더에 저장하는 모드로 같은 스크립트를 두 번, 별개의 프로세스로 돌려 새 세션을 흉내 냅니다.
+두 문서의 조각이 한 컬렉션(`legal_documents`)에 섞이고, 검색은 어느 문서인지 가리지 않아 계약서의 책임 조항을 찾는 검색어에도 NDA 조각이 둘째 후보로 올라옵니다. 저장된 이름은 임시 이름뿐이라 조각이 어느 파일에서 왔는지 이름으로는 알 수 없습니다. 세션 안에서는 `processed_files`(245행)가 같은 파일 이름의 재처리를 막습니다. 그런데 이 기록은 세션 상태에만 있습니다. 폴더에 저장하는 모드로 같은 스크립트를 두 번, 별개의 프로세스로 돌려 새 세션을 흉내 냅니다.
 
 ```bash
 mkdir qstore
@@ -1091,8 +1098,8 @@ ERROR    Error inserting document: Failed to generate embedding: Client.embed() 
 
 ## 실행 체크리스트
 
-- [ ] `uv pip install -r requirements.txt` 뒤 `uv pip install ddgs`로 `agno.tools.duckduckgo`가 import된다
-- [ ] 복사본에서 `knowledge_base.add_content(`를 `knowledge_base.insert(`로 고쳤다
+- [ ] `uv pip install -r requirements.txt`로 `agno.tools.duckduckgo`가 import된다(이 문서를 만들 때는 `uv pip install ddgs`가 더 필요했다)
+- [ ] `knowledge_base.insert(`가 쓰인다(이 문서를 만들 때는 복사본에서 `add_content(`를 고쳐야 했다)
 - [ ] 아무도 듣지 않는 포트를 가리킨 `Qdrant(...)`가 만들어지고 `exists()`에서야 실패함을 봤다
 - [ ] 가짜 서버와 `drive.py`로 PDF 두 쪽이 조각 둘로 저장되고 `name`이 임시 이름임을 봤다
 - [ ] "Contract Review" 한 번에 모델 호출 일곱 번과 임베딩 넷(문서 둘, 검색 둘)이 찍혔다
@@ -1107,7 +1114,7 @@ ERROR    Error inserting document: Failed to generate embedding: Client.embed() 
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | 앱을 열자마자 ``ImportError: `ddgs` not installed`` | agno의 검색 도구는 `ddgs`를 import하는데 `requirements.txt`는 `duckduckgo-search`만 적었다 | `uv pip install ddgs`(Step 1) |
-| 문서를 올리면 빨간 오류 셋, `'Knowledge' object has no attribute 'add_content'` | agno 3.0 이후 `add_content`가 없고 `insert`가 같은 일을 한다 | 85행을 `knowledge_base.insert(path=temp_file_path)`로, 또는 `agno<3`으로 고정(Step 3) |
+| 문서를 올리면 빨간 오류 셋, `'Knowledge' object has no attribute 'add_content'` | agno 3.0 이후 `add_content`가 없고 `insert`가 같은 일을 한다. 이 문서를 만들 때의 코드 증상이고 원본이 나중에 `insert`로 고쳐 지금은 나지 않을 것이다 | 예전 코드라면 85행(지금은 165행)을 `knowledge_base.insert(path=temp_file_path)`로, 또는 `agno<3`으로 고정(Step 3) |
 | 처리에 실패한 뒤에도 임시 폴더에 올린 PDF의 사본이 남아 있다 | 지우는 줄이 성공 경로에만 있다 | 임시 폴더의 `tmp*.pdf`를 직접 지운다(Step 3) |
 | "Successfully connected to Qdrant!"가 떴는데 문서를 올리면 연결 거부 오류가 난다 | 성공 메시지는 객체 생성 뒤에 뜨고 접속은 첫 호출 때 한다 | URL·포트·키를 먼저 확인한다. URL에 포트가 없으면 `qdrant-client` 1.19.1이 6333을 쓴다(소스로 확인, Step 2) |
 | Qdrant 키를 비워 두면 업로드 위젯이 안 나온다 | `init_qdrant`가 키와 URL이 모두 있어야 객체를 만든다 | 키 칸에 값을 넣는다. 키가 필요 없는 로컬 서버라면 아무 값이나 넣으면 열릴 것으로 보이나 확인하지 않았다. 로컬 저장소를 쓰려면 로컬판(Step 8) |
@@ -1120,12 +1127,12 @@ ERROR    Error inserting document: Failed to generate embedding: Client.embed() 
 | 로컬판: 버튼을 누를 때마다 느려지고 같은 조각이 쌓인다 | 문서 처리가 화면이 다시 그려질 때마다 돈다 | `st.session_state`에 처리한 파일 이름을 두는 클라우드판의 방식으로 감싼다(더 해보기) |
 | `fake_server.py`가 `PermissionError: [WinError 10013] ...`로 죽는다. 서버가 죽은 채 `drive.py`를 돌리면 오류 없이 세 탭에 `Connection error.`만 나온다 | 고른 포트가 Windows의 TCP 제외 범위에 들어 있다(이 PC의 제외 범위 `58726-58825`에 든 포트로 서버를 띄워 재현했습니다. 범위는 PC마다 다릅니다) | 다른 포트를 고른다. 가짜 서버의 첫 줄 `가짜 모델 서버: 127.0.0.1:포트`가 찍혔는지 먼저 본다 |
 | `\| grep "^>>"`가 `Binary file (standard input) matches`만 내거나 `drive.py`가 ``UnicodeEncodeError: 'cp949' codec can't encode character '\U0001f916'``로 죽는다 | 한국어 Windows에서 파이프 출력의 기본 인코딩이 `cp949`다 | 사전 준비의 `PYTHONIOENCODING=utf-8`을 건다 |
-| 머리말의 ⚠: 나중에 `gpt-5` 호출이 모델 없음으로 실패한다 | `gpt-5-2025-08-07` 스냅숏이 2026-12-11에 종료된다 | 네 곳의 `OpenAIChat(id="gpt-5")`를 다른 모델로 바꾼다 |
+| 머리말의 ⚠: `gpt-5` 호출이 모델 없음으로 실패한다 | `gpt-5-2025-08-07` 스냅숏이 2026-12-11에 종료된다 | 이 문서를 만들 때의 코드라면 네 곳의 `OpenAIChat(id="gpt-5")`를 바꾼다. 지금 코드는 기본이 `gpt-6.2-sol`이고 `OPENAI_MODEL` 환경변수로 바꿀 수 있다 |
 
 ## 더 해보기
 
-- `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:214-229`의 `Team(...)`을 분석 유형마다 `analysis_configs`의 `agents`에 든 멤버만으로 만들도록 바꾸고, Step 6의 가짜 서버 로그에서 리더 시스템 메시지의 `<member id=` 개수가 1로 줄어드는지 세어 보세요. 위임 대본(`Focus Areas`)은 그대로 둬도 됩니다.
-- `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:77-85`의 `Knowledge.insert` 호출에 이름만 줘서는 중복이 줄지 않습니다(Step 7). 해시에 임시 경로가 들어가기 때문입니다. 임시 경로 대신 고정된 경로를 쓰거나, PDF 바이트의 해시를 직접 계산해 이미 저장된 문서면 `insert`를 건너뛰는 방법을 설계하고 Step 7을 다시 돌려 조각이 늘지 않는지 확인해 보세요.
+- `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:74-89`의 `Team(...)`을 분석 유형마다 `analysis_configs`의 `agents`에 든 멤버만으로 만들도록 바꾸고, Step 6의 가짜 서버 로그에서 리더 시스템 메시지의 `<member id=` 개수가 1로 줄어드는지 세어 보세요. 위임 대본(`Focus Areas`)은 그대로 둬도 됩니다.
+- `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:157-165`의 `Knowledge.insert` 호출에 이름만 줘서는 중복이 줄지 않습니다(Step 7). 해시에 임시 경로가 들어가기 때문입니다. 임시 경로 대신 고정된 경로를 쓰거나, PDF 바이트의 해시를 직접 계산해 이미 저장된 문서면 `insert`를 건너뛰는 방법을 설계하고 Step 7을 다시 돌려 조각이 늘지 않는지 확인해 보세요.
 - `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/local_ai_legal_agent_team/local_legal_agent.py:70-74`의 `if uploaded_file:` 블록을 클라우드판의 `processed_files` 방식(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:236-245`)으로 감싸 상호작용마다 조각이 6개로 늘던 것이 2개에 머무는지 `drive_local.py`로 확인해 보세요.
 
 ## 다음 날 예고
