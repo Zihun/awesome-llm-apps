@@ -1,12 +1,12 @@
 # Day 084 · 📑 AI Meeting Agent
 
-> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ · 예상 소요 85분(에이전트 4개짜리 크루를 조립해야 하고, `anthropic` 패키지가 빠진 것·잘못된 버전(게다가 uv 버전에 따라 고치는 명령까지 달라짐)·폐기된 모델이라는 세 겹의 함정을 직접 재현하는 손 시간이 읽는 시간보다 깁니다) · API 비용 대략 회의 준비 1회에 권장 대체 모델 `claude-sonnet-4-6` 기준(Anthropic 공식 요금표: 입력 $3/출력 $15, 1M 토큰당) 순차 LLM 호출 6회와 누적되는 컨텍스트를 고려하면 대략 $0.2~0.5 — 원래 코드에 박힌 모델은 폐기되어 호출 자체가 안 되므로(문제 해결) 실측치는 아닙니다 · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_meeting_agent`
+> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ · 예상 소요 85분(에이전트 4개짜리 크루를 조립해야 하고, 원본이 `crewai[anthropic]`로 옮겨 가기 전의 `anthropic` 패키지 부재·잘못된 버전·폐기된 모델이라는 세 겹의 함정을 직접 재현해 보는 손 시간이 읽는 시간보다 깁니다) · API 비용 대략 회의 준비 1회에 `claude-sonnet-4-6` 요금 기준(Anthropic 공식 요금표: 입력 $3/출력 $15, 1M 토큰당) 순차 LLM 호출 6회와 누적되는 컨텍스트를 고려하면 대략 $0.2~0.5 — 지금 코드의 기본 모델 `claude-sonnet-5-5`의 요금은 확인하지 못했고 키가 없어 실측도 못 했으므로 어림값입니다 · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_meeting_agent`
 
 ## 오늘 만들 것
 
 이 앱은 186줄(마지막 줄에 개행이 없어 `wc -l`은 185로 세지만 편집기·GitHub에서는 186번째 줄까지 보입니다, 직접 확인) 단일 파일 Streamlit 앱입니다. crewai 패키지 자체는 이 시리즈에 이미 나왔습니다 — Day 017이 Google ADK 크래시 코스에서 crewai 1.15.22와 crewai-tools를 설치하고 `CrewaiTool` 어댑터로 CrewAI의 스크레이핑 도구를 ADK 에이전트에 감싸 썼습니다. 오늘 처음인 것은 `Agent`(역할·목표·배경 이야기), `Task`(지시문과 기대 출력), `Crew`(에이전트와 Task를 묶어 실행), `Process.sequential`(Task를 순서대로 실행)로 **직접 크루를 짜는 것**입니다. 앱은 회사명·회의 목표·참석자·소요 시간·주요 관심사를 입력받아, 같은 `claude` LLM 객체를 공유하는 에이전트 4개 — 컨텍스트 분석(`context_analyzer`), 산업 분석(`industry_insights_generator`), 전략 수립(`strategy_formulator`), 경영진 브리핑(`executive_briefing_creator`) — 를 차례로 돌려 회의 준비 자료를 만듭니다. 이 중 검색 도구(`SerperDevTool`)를 쥔 것은 앞의 두 에이전트뿐이고(코드에서 `tools=[search_tool]`이 있는 것도 이 둘뿐입니다, 직접 확인), 전략·브리핑 에이전트는 도구 없이 앞 단계의 결과만으로 씁니다. `Process.sequential`은 각 Task의 `context` 필드를 명시하지 않으면(오늘 코드가 그렇습니다) 이전 Task들의 출력을 자동으로 다음 Task의 컨텍스트에 이어 붙입니다 — crewai 자신의 `NOT_SPECIFIED` 기본값과 `Crew._get_context`가 하는 일입니다(소스로 확인, crewai 1.15.22).
 
-오늘 재현에서 겹으로 확인한 문제가 셋입니다. 첫째, `requirements.txt` 4줄(`streamlit`, `crewai`, `crewai-tools`, `openai`)에는 Anthropic 모델을 쓰는 코드에 정작 필요한 `anthropic` 패키지가 빠져 있습니다 — crewai의 `LLM` 팩토리는 모델 이름이 `claude-`로 시작하면 네이티브 Anthropic 공급자(`AnthropicCompletion`)로 라우팅하는데, 이 클래스를 불러오는 모듈이 `anthropic` SDK를 최상단에서 `import`하고 없으면 즉시 `ImportError`를 던집니다 — 이 오류는 `try/except`로 감싸이지 않고 `LLM.__new__` 밖으로 그대로 빠져나갑니다(소스로 확인, crewai 1.15.22). 그 결과 사이드바에 키 2개를 모두 입력하는 순간(Streamlit이 스크립트를 다시 실행하는 순간) 22행의 `LLM(...)` 생성에서 앱이 그대로 죽습니다 — 회의 정보 입력창도, Prepare Meeting 버튼도 뜨기 전입니다(직접 재현, Step 3). 둘째, 이 문제를 그냥 `uv pip install anthropic`로 넘기면 **더 조용한 실패**가 기다립니다 — 이 문서를 쓸 때 풀리는 anthropic 1.x(설치 시점에 따라 1.8.0·1.9.0 등)는 v1.0부터 `temperature`·`top_p`·`top_k` 매개변수를 아예 없앴는데, 22행은 `temperature=0.7`을 넘기고 crewai 1.15.22는 이 값을 그대로 `messages.create(**params)`에 담아 호출하므로 Claude에 요청을 보내기도 전에 로컬에서 `TypeError`가 납니다(직접 서명 대조로 확인, Step 3). crewai가 스스로 요구하는 것은 `crewai[anthropic]` extra(`anthropic~=0.73.0`)이고, 이 버전에는 `temperature`가 그대로 있습니다 — 단 이미 `anthropic` 1.x가 깔려 있으면 uv 버전에 따라 `crewai[anthropic]`만으로는 안 내려갈 수 있어 `--reinstall-package anthropic`을 붙여야 합니다(Step 3). 셋째, 이 둘을 모두 바로잡아도 코드가 못박은 스냅샷 `claude-3-5-sonnet-20240620`은 Anthropic 공식 문서 기준 2025-10-28부로 **폐기(retired)** 되어 있습니다 — 권장 대체는 `claude-sonnet-4-6`입니다(Anthropic 공식 모델 폐기 문서로 확인).
+이 문서를 처음 쓴 뒤 원본이 커밋 `37cd51e7`로 아래 세 문제를 한꺼번에 고쳤습니다(`requirements.txt`는 `crewai[anthropic]`, 22행은 `LLM(model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5"), api_key=...)`로 `temperature` 인자 없이). 아래 재현과 출력은 고치기 전 코드(`crewai` 단독 + `claude-3-5-sonnet-20240620` + `temperature=0.7`)로 얻은 것이라 그대로 남겨 둡니다. 고치기 전에는 겹으로 확인한 문제가 셋이었습니다. 첫째, `requirements.txt` 4줄(`streamlit`, `crewai`, `crewai-tools`, `openai`)에는 Anthropic 모델을 쓰는 코드에 정작 필요한 `anthropic` 패키지가 빠져 있었습니다 — crewai의 `LLM` 팩토리는 모델 이름이 `claude-`로 시작하면 네이티브 Anthropic 공급자(`AnthropicCompletion`)로 라우팅하는데, 이 클래스를 불러오는 모듈이 `anthropic` SDK를 최상단에서 `import`하고 없으면 즉시 `ImportError`를 던집니다 — 이 오류는 `try/except`로 감싸이지 않고 `LLM.__new__` 밖으로 그대로 빠져나갑니다(소스로 확인, crewai 1.15.22). 그 결과 사이드바에 키 2개를 모두 입력하는 순간(Streamlit이 스크립트를 다시 실행하는 순간) 22행의 `LLM(...)` 생성에서 앱이 그대로 죽습니다 — 회의 정보 입력창도, Prepare Meeting 버튼도 뜨기 전입니다(직접 재현, Step 3). 둘째, 이 문제를 그냥 `uv pip install anthropic`로 넘기면 **더 조용한 실패**가 기다립니다 — 이 문서를 쓸 때 풀리는 anthropic 1.x(설치 시점에 따라 1.8.0·1.9.0 등)는 v1.0부터 `temperature`·`top_p`·`top_k` 매개변수를 아예 없앴는데, 22행은 `temperature=0.7`을 넘기고 crewai 1.15.22는 이 값을 그대로 `messages.create(**params)`에 담아 호출하므로 Claude에 요청을 보내기도 전에 로컬에서 `TypeError`가 납니다(직접 서명 대조로 확인, Step 3). crewai가 스스로 요구하는 것은 `crewai[anthropic]` extra(`anthropic~=0.73.0`)이고, 이 버전에는 `temperature`가 그대로 있습니다 — 단 이미 `anthropic` 1.x가 깔려 있으면 uv 버전에 따라 `crewai[anthropic]`만으로는 안 내려갈 수 있어 `--reinstall-package anthropic`을 붙여야 합니다(Step 3). 셋째, 이 둘을 모두 바로잡아도 코드가 못박은 스냅샷 `claude-3-5-sonnet-20240620`은 Anthropic 공식 문서 기준 2025-10-28부로 **폐기(retired)** 되어 있습니다 — 권장 대체는 `claude-sonnet-4-6`이었습니다(Anthropic 공식 모델 폐기 문서로 확인). 원본의 수정 커밋 메시지도 같은 이유(폐기된 모델이라 모든 호출이 404, Sonnet 5.5는 기본값이 아닌 `temperature`를 거부)를 들어 기본 모델을 `claude-sonnet-5-5`로 옮기고 `ANTHROPIC_MODEL` 환경변수로 바꿀 수 있게 했습니다.
 
 앱 자체 README는 "OpenAI의 GPT-4와 Anthropic의 Claude를 함께 쓴다"고 소개하지만, `meeting_agent.py`에는 OpenAI 모델을 만드는 코드가 한 줄도 없습니다(그렙으로 확인) — `requirements.txt`의 `openai` 줄은 지연 의존성이 아니라 그냥 중복입니다. crewai 1.15.22 자체가 `openai<3,>=2.30.0`을 extra 없는 필수 의존성으로 갖고 있어(METADATA로 확인) crewai만 설치해도 openai는 항상 함께 깔립니다. 한 가지 더, `kickoff()`가 시작되면 crewai가 OpenTelemetry span을 만들어 기본값으로 `telemetry.crewai.com:4319`에 백그라운드 전송을 시도하고, `Crew()`를 만드는 순간 곧바로 `%LOCALAPPDATA%\CrewAI\<실행 폴더 이름>\latest_kickoff_task_outputs.db`에 빈 SQLite 파일이 생겼다가 실제 `kickoff()`를 실행할 때마다 그 안에 Task 입력·출력이 저장됩니다(직접 재현 — 문제 해결). 완성하면 사이드바에 키 입력창 2개, 본문에 회의 정보 입력창 5개와 Prepare Meeting 버튼이 뜨고, 버튼을 누르면(키와 모델이 온전하다는 전제 아래) 네 에이전트가 순서대로 실행되며 마지막에 실행 결과가 마크다운으로 표시됩니다. 아래는 완성된 아키텍처입니다.
 
@@ -16,7 +16,7 @@
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| Anthropic API 키 | 네 에이전트가 공유하는 `claude` LLM 객체 인증(코드에 박힌 스냅샷은 폐기되어 최신 모델로 바꿔야 실제 호출이 됩니다 — 문제 해결) | https://console.anthropic.com 가입 후 발급, 사이드바 입력창에 붙여넣기 |
+| Anthropic API 키 | 네 에이전트가 공유하는 `claude` LLM 객체 인증(기본 모델은 `claude-sonnet-5-5`, `ANTHROPIC_MODEL` 환경변수로 바꿀 수 있습니다) | https://console.anthropic.com 가입 후 발급, 사이드바 입력창에 붙여넣기 |
 | Serper API 키 | `SerperDevTool`이 컨텍스트·산업 분석 에이전트의 웹 검색에 사용 | https://serper.dev 가입 후 발급(무료 크레디트 2,500회), 사이드바 입력창에 붙여넣기 — 이 문서는 키 없이 진행합니다 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | 인터넷 연결 | PyPI 설치, Anthropic API 호출, Serper 검색, crewai 자체 사용 통계 전송(문제 해결) | 별도 설치 없음 |
@@ -28,7 +28,7 @@
 |---|---|---|
 | Streamlit UI / 사이드바 키 입력 | 페이지 제목, 사이드바에 Anthropic·Serper 키 입력창 2개 | `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:7-14` |
 | 입력 게이트 | 키 2개가 모두 있어야 이하 코드가 실행됨 | `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:17` |
-| LLM (`claude`) | 4개 에이전트가 공유하는 crewai `LLM` 객체(Anthropic 네이티브 공급자로 라우팅) | `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:22` |
+| LLM (`claude`) | 4개 에이전트가 공유하는 crewai `LLM` 객체(Anthropic 네이티브 공급자로 라우팅, 모델은 `ANTHROPIC_MODEL` 환경변수 또는 기본값 `claude-sonnet-5-5`) | `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:22` |
 | 검색 도구 (`SerperDevTool`) | Serper API로 웹 검색(컨텍스트·산업 분석 에이전트만 사용) | `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:23` |
 | 회의 정보 입력 필드 | 회사명·목표·참석자·소요 시간·포커스 5개 입력 | `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:26-30` |
 | 컨텍스트 분석 에이전트 (`context_analyzer`) | 회사 배경 조사(검색 도구 사용) | `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:33-41` |
@@ -47,9 +47,9 @@
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — `requirements.txt`에 빠진 `anthropic` 패키지
+### Step 1. 환경 만들기 — `requirements.txt`의 `crewai[anthropic]`
 
-**목적.** 격리된 가상환경에 `requirements.txt`를 설치하고, 오늘 실제로 풀리는 버전에서 이 186줄이 곧바로 컴파일되는지, 그리고 Anthropic 모델을 쓰는데도 `anthropic` 패키지가 빠져 있다는 사실을 확인합니다.
+**목적.** 격리된 가상환경에 `requirements.txt`를 설치하고, 오늘 실제로 풀리는 버전에서 이 186줄이 곧바로 컴파일되는지, 그리고 Anthropic 모델을 쓰는 이 앱에 `anthropic` 패키지가 어떻게 들어오는지(원본이 고치기 전에는 빠져 있었습니다) 확인합니다.
 
 **할 일.**
 
@@ -79,7 +79,7 @@ OK
 1.15.22 1.64.0
 ```
 
-`requirements.txt` 4줄 중 어느 것도 버전을 고정하지 않아, 이 문서를 쓰며 설치했을 때는 crewai **1.15.22**, crewai-tools **1.15.22**, streamlit **1.64.0**, openai **2.54.0**이 풀렸습니다. 눈에 띄는 점은 `anthropic` 패키지가 이 4줄 어디에도 없다는 것입니다 — 22행의 `LLM(model="claude-3-5-sonnet-20240620", ...)`은 Anthropic 모델을 쓰는데도입니다. 이 문제는 Step 3에서 실제로 재현합니다.
+`requirements.txt` 4줄 중 어느 것도 버전을 고정하지 않아, 이 문서를 쓰며 설치했을 때는 crewai **1.15.22**, crewai-tools **1.15.22**, streamlit **1.64.0**, openai **2.54.0**이 풀렸습니다(이 출력은 `crewai` 줄이 아직 extra 없이 적혀 있던 때의 것입니다). 지금은 둘째 줄이 `crewai[anthropic]`라서 crewai가 요구하는 `anthropic` SDK가 함께 설치됩니다. 고치기 전에는 `anthropic` 패키지가 4줄 어디에도 없었고, 이 문제는 Step 3에서 재현합니다.
 
 ### Step 2. Streamlit 골격과 입력 폼 — 사이드바 키 2개, 회의 정보 5개
 
@@ -152,18 +152,20 @@ Uvicorn server started on localhost:58421
 
 이 문서의 모든 재현 명령은 프록시·네트워크 차단 변수(`HTTP_PROXY` 등)와 PATH에서 루트 `.venv`를 뺀 상태로 실행했습니다 — 이것들은 이 문서를 쓰는 재현 환경을 격리하기 위한 것이라 독자가 그대로 셸에 `export`할 필요는 없습니다. 루트에 `.venv`가 활성화되어 있어 `streamlit`이 그쪽 것을 집는다면(`which streamlit`으로 확인) PATH에서 그 부분만 빼면 됩니다.
 
-### Step 3. 모델 연결 — 빠진 패키지, 잘못된 버전, 폐기된 스냅샷
+### Step 3. 모델 연결 — 빠졌던 패키지, 잘못된 버전, 폐기된 스냅샷
 
-**목적.** crewai의 `LLM` 팩토리가 모델 이름에서 공급자를 어떻게 추론하는지, 그리고 이 앱이 왜 세 겹으로 깨지는지(패키지 부재 → `anthropic` 아무 버전이나 넣으면 `temperature` 인자 충돌 → 올바른 버전으로 고쳐도 모델 폐기) 소스와 재현으로 확인합니다.
+**목적.** crewai의 `LLM` 팩토리가 모델 이름에서 공급자를 어떻게 추론하는지, 그리고 이 앱이 고치기 전에 왜 세 겹으로 깨졌는지(패키지 부재 → `anthropic` 아무 버전이나 넣으면 `temperature` 인자 충돌 → 올바른 버전으로 고쳐도 모델 폐기) 소스와 재현으로 확인합니다.
 
 **할 일.**
 
 `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:22-23`
 
 ```python
-    claude = LLM(model="claude-3-5-sonnet-20240620", temperature= 0.7, api_key=anthropic_api_key)
+    claude = LLM(model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5"), api_key=anthropic_api_key)
     search_tool = SerperDevTool()
 ```
+
+지금 코드는 모델을 `ANTHROPIC_MODEL` 환경변수에서 읽고 없으면 `claude-sonnet-5-5`를 쓰며, `temperature`는 아예 넘기지 않습니다. 아래 소스 분석과 재현은 고치기 전 줄(`LLM(model="claude-3-5-sonnet-20240620", temperature=0.7, api_key=...)`)을 대상으로 한 것입니다.
 
 crewai 1.15.22의 `LLM.__new__`는 모델 문자열에 공급자 접두사(`anthropic/…`)가 없으면 `_infer_provider_from_model`로 넘어가는데, 이 함수는 먼저 자신의 `ANTHROPIC_MODELS` 상수 목록(오늘 버전은 `claude-sonnet-5`·`claude-opus-5` 같은 2025년 이후 모델만 담고 있어 2024년 스냅샷은 없습니다)을 보고, 없으면 `claude` 접두사 패턴으로 판정합니다 — 어느 쪽이든 결과는 `"anthropic"`입니다(소스로 확인). 이어서 `_get_native_provider("anthropic")`가 `crewai.llms.providers.anthropic.completion`에서 `AnthropicCompletion`을 불러오는데, 이 모듈은 맨 위에서 `from anthropic import Anthropic, AsyncAnthropic, ...`를 시도하고 실패하면 `ImportError('Anthropic native provider not available, to install: uv add "crewai[anthropic]"')`를 곧바로 던집니다 — 이 예외는 `LLM.__new__`의 `try/except`가 감싸는 범위 **밖**(공급자 클래스를 가져오는 줄 자체)에서 일어나므로 그대로 밖으로 전파됩니다(소스로 확인, crewai 1.15.22). 직접 재현(격리 가상환경, 프록시로 외부 요청 차단, 가짜 키만 사용):
 
@@ -223,7 +225,7 @@ bind OK
 
 (처음부터 `anthropic`을 따로 설치하지 않고 `uv pip install "crewai[anthropic]"`만 실행하는 새 환경이라면 uv 버전과 상관없이 바로 0.73.0이 깔립니다 — 이 문제는 "이미 깔린 1.x 위에 extra만 더할 때"만 일어납니다.)
 
-이걸로 첫 번째 문제(패키지 부재)와 두 번째 문제(`temperature` 제거)가 함께 풀립니다. 하지만 세 번째 문제가 남습니다: `claude-3-5-sonnet-20240620`은 Anthropic 공식 모델 폐기 문서 기준 **2025-08-13에 폐기 공지, 2025-10-28에 완전히 폐기(retired)** 되었고, 권장 대체는 `claude-sonnet-4-6`입니다 — "폐기(retired)"는 "요청 자체가 실패한다"는 뜻이라고 같은 문서가 명시합니다. 이 리포 코드는 고치지 않으므로, 실제로 이 앱을 돌리려면 22행의 모델 문자열을 직접 바꿔야 합니다(더 해보기).
+이걸로 첫 번째 문제(패키지 부재)와 두 번째 문제(`temperature` 제거)가 함께 풀립니다. 하지만 세 번째 문제가 남습니다: `claude-3-5-sonnet-20240620`은 Anthropic 공식 모델 폐기 문서 기준 **2025-08-13에 폐기 공지, 2025-10-28에 완전히 폐기(retired)** 되었고, 권장 대체는 `claude-sonnet-4-6`입니다 — "폐기(retired)"는 "요청 자체가 실패한다"는 뜻이라고 같은 문서가 명시합니다. 원본은 이후 커밋 `37cd51e7`에서 `crewai[anthropic]`로 옮기고 22행을 `claude-sonnet-5-5` 기본값(`ANTHROPIC_MODEL`로 덮어쓰기)에 `temperature` 없이 바꿔 이 세 문제를 모두 없앴습니다. 단 이 문서의 재현은 그 전 코드로 한 것이고, 고친 뒤의 `claude-sonnet-5-5` 호출은 키가 없어 확인하지 못했습니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -462,8 +464,8 @@ button count: 1
 ## 실행 체크리스트
 
 - [ ] `uv venv && uv pip install -r requirements.txt`로 격리 환경을 만들었다
-- [ ] `uv pip install "crewai[anthropic]" --reinstall-package anthropic`을 추가로 설치했다(맨 `anthropic`만 먼저 넣었다면 1.x가 남아 `temperature`로 깨지고, uv 0.7.2 등 일부 버전은 `crewai[anthropic]`만으로는 안 내려감 — Step 3) — 없으면 `LLM(...)` 생성에서 바로 `ImportError`
-- [ ] 22행의 `model="claude-3-5-sonnet-20240620"`을 살아 있는 모델(예: `claude-sonnet-4-6`)로 바꿨다 — 원래 스냅샷은 폐기됨
+- [ ] `requirements.txt`의 `crewai[anthropic]`로 `anthropic` SDK가 함께 설치됐다(이미 `anthropic` 1.x가 깔린 환경이라면 `uv pip install "crewai[anthropic]" --reinstall-package anthropic`로 0.73.0으로 내린다 — Step 3) — 없으면 `LLM(...)` 생성에서 바로 `ImportError`
+- [ ] 쓸 모델을 정했다 — 기본은 `claude-sonnet-5-5`이고 다른 Claude 모델은 `ANTHROPIC_MODEL` 환경변수로 지정한다(22행)
 - [ ] Anthropic·Serper API 키를 발급받았다
 - [ ] `uv run --no-project streamlit run meeting_agent.py`로 앱을 띄웠다(headless 확인이면 `--server.headless true --server.address localhost`)
 - [ ] 사이드바에 키 2개, 본문에 회의 정보 5개를 입력했다
@@ -473,9 +475,9 @@ button count: 1
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| 키 2개를 입력하는 순간 `ImportError: Anthropic native provider not available, to install: uv add "crewai[anthropic]"` | `requirements.txt`에 `anthropic` 패키지가 빠져 있어 crewai의 네이티브 Anthropic 공급자를 불러오지 못함(직접 재현, Step 3) | `uv pip install "crewai[anthropic]"`(리포 코드는 고치지 않음) — 맨 `anthropic`만 넣으면 다음 증상으로 넘어갈 뿐임 |
-| 위 문제를 `uv pip install anthropic`(버전 미지정)으로 넘기면 `TypeError: got an unexpected keyword argument 'temperature'` | 이 문서를 쓸 때 풀리는 anthropic 1.x(1.8.0·1.9.0 등, 패치 번호는 설치 시점마다 바뀜)가 v1.0부터 `temperature`·`top_p`·`top_k`를 없앴는데 22행은 `temperature=0.7`을 넘김(직접 서명 대조로 확인, Step 3) | `uv pip install "crewai[anthropic]" --reinstall-package anthropic`로 anthropic **0.73.0**을 설치해야 함 — `anthropic`을 먼저 넣은 채로 `--reinstall-package` 없이 `crewai[anthropic]`만 실행하면 uv 0.7.2 등 일부 버전은 이미 설치된 1.x를 그대로 둠(직접 재현, Step 3, 리포 코드는 고치지 않음) |
-| 위 둘을 고쳐도 Claude 호출 자체가 실패할 것으로 보임(키가 없어 최종 확인은 못함) | 22행에 박힌 `claude-3-5-sonnet-20240620`이 Anthropic 공식 문서 기준 2025-10-28 폐기(retired) — "요청 자체가 실패한다"고 문서가 명시 | 22행의 모델 문자열을 `claude-sonnet-4-6`(Anthropic 권장 대체) 등 살아 있는 모델로 바꿔야 함(리포 코드는 고치지 않음) |
+| 키 2개를 입력하는 순간 `ImportError: Anthropic native provider not available, to install: uv add "crewai[anthropic]"` | 옛 `requirements.txt`(extra 없는 `crewai`)로 설치해 `anthropic` 패키지가 없어 crewai의 네이티브 Anthropic 공급자를 불러오지 못함(직접 재현, Step 3). 원본이 `37cd51e7`에서 `crewai[anthropic]`로 고쳤습니다 | 현재 `requirements.txt`로 다시 설치 — 맨 `anthropic`만 넣으면 다음 증상으로 넘어갈 뿐임 |
+| 위 문제를 `uv pip install anthropic`(버전 미지정)으로 넘기면 `TypeError: got an unexpected keyword argument 'temperature'` | 이 문서를 쓸 때 풀리는 anthropic 1.x(1.8.0·1.9.0 등, 패치 번호는 설치 시점마다 바뀜)가 v1.0부터 `temperature`·`top_p`·`top_k`를 없앴는데 옛 22행은 `temperature=0.7`을 넘김(직접 서명 대조로 확인, Step 3). 지금 22행은 `temperature`를 넘기지 않음 | `uv pip install "crewai[anthropic]" --reinstall-package anthropic`로 anthropic **0.73.0**을 설치해야 함 — `anthropic`을 먼저 넣은 채로 `--reinstall-package` 없이 `crewai[anthropic]`만 실행하면 uv 0.7.2 등 일부 버전은 이미 설치된 1.x를 그대로 둠(직접 재현, Step 3) |
+| 옛 코드에서는 위 둘을 고쳐도 Claude 호출 자체가 실패할 것으로 보임(키가 없어 최종 확인은 못함) | 옛 22행에 박힌 `claude-3-5-sonnet-20240620`이 Anthropic 공식 문서 기준 2025-10-28 폐기(retired) — "요청 자체가 실패한다"고 문서가 명시. 원본이 `37cd51e7`에서 기본 모델을 `claude-sonnet-5-5`로 옮김 | 최신 코드를 받음. 다른 모델을 쓰려면 `ANTHROPIC_MODEL` 환경변수로 지정 |
 | 앱 자체 README가 "OpenAI의 GPT-4와 Anthropic의 Claude를 함께 쓴다"고 소개하지만 실제로는 Claude만 씀 | `meeting_agent.py`에 `OpenAI(...)`나 OpenAI 모델을 만드는 코드가 없음(그렙으로 확인) — `requirements.txt`의 `openai` 줄은 crewai 1.15.22 자신의 필수 의존성(`openai<3,>=2.30.0`, extra 없음)과 겹치는 중복일 뿐임(METADATA로 확인) | 리포 코드·README는 고치지 않음, 실제로는 Claude 단일 모델 앱으로 이해하면 됨 |
 | `streamlit run`을 `--server.address localhost` 없이 headless로 띄우면 시작할 때 외부로 요청이 나감 | Streamlit이 headless이면서 주소를 지정하지 않으면 외부 IP를 알아내려고 `checkip.amazonaws.com`에 요청을 보냄(Day 060에서 확인, 이번 streamlit 1.64.0에서는 소스로만 같은 조건을 재확인 — 주소 미지정 headless 기동은 재현하지 않음) | headless로 띄울 때는 항상 `--server.headless true --server.address localhost`를 함께 씀 |
 | 검색 결과가 비거나 도구 호출이 실패함(키가 없어 실제로는 보지 못함) | `SerperDevTool()`은 생성 시점에는 조용하지만 실제 검색 시 `SERPER_API_KEY` 환경변수를 요구함(소스로 확인) | 사이드바에 Serper 키를 입력했는지 확인 |
@@ -484,7 +486,7 @@ button count: 1
 
 ## 더 해보기
 
-- `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:22`의 `model="claude-3-5-sonnet-20240620"`을 `claude-sonnet-4-6`으로 바꾸고 `uv pip install "crewai[anthropic]" --reinstall-package anthropic` 후 실제 키로 실행해, 네 에이전트가 실제로 순서대로 도는지, 그리고 검색 Task마다 LLM이 두 번씩 불리는지 확인해보기
+- `advanced_ai_agents/single_agent_apps/ai_meeting_agent/meeting_agent.py:22`의 기본 모델 `claude-sonnet-5-5`(또는 `ANTHROPIC_MODEL`로 지정한 모델)로 실제 키를 넣고 실행해, 네 에이전트가 실제로 순서대로 도는지, 그리고 검색 Task마다 LLM이 두 번씩 불리는지 확인해보기
 - `strategy_formulator`와 `executive_briefing_creator`에도 `tools=[search_tool]`을 추가하면 전략·브리핑 단계가 검색 없이 앞 단계 요약만으로 쓰는 지금과 결과가 어떻게 달라지는지 비교해보기
 - 네 번째 Task(`executive_brief_task`)에 `context=[strategy_development_task]`처럼 이전 Task 하나만 명시적으로 좁혀 보고, `Process.sequential`의 자동 전달(모든 이전 Task 포함)과 어떻게 다른 프롬프트가 만들어지는지 비교해보기
 
