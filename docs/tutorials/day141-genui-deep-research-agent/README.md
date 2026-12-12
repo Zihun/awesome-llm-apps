@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-질문 하나를 주면 계획을 세우고, 웹을 검색하고, 보고서 파일을 쓰는 연구 도우미를 따라 봅니다. 볼륨 이름의 Generative UI를 `generative_ui_agents/README.md`는 이렇게 설명합니다. LLM이 글만 내놓는 대신 풍부한 프런트엔드 컴포넌트를 내놓고, 무엇을 보일지는 모델이 정하고, 프런트엔드가 실제 컴포넌트를 그리고, 사용자가 누르고 고치고 답하는 고리입니다. 앱 README는 이 앱의 방식을 "tool-rendered components with a sidecar workspace"(도구가 그리는 컴포넌트와 곁에 붙은 작업 공간)라고 부릅니다. 에이전트가 도구를 부를 때마다 채팅에 상태 카드가 한 장씩 그려지고, 오른쪽 작업 공간에 계획·파일·출처가 쌓입니다. 프런트엔드는 Next.js와 CopilotKit이고, 에이전트는 LangGraph 위의 deepagents(계획·가상 파일·하위 에이전트 도구를 한 번에 얹어 주는 라이브러리)이며, 둘 사이는 AG-UI라는 이벤트 스트림으로 이어집니다. 원본 폴더의 추적 파일은 29개이고 잠금 파일 둘과 이미지 하나를 빼면 26개, 2,587줄입니다(`git ls-files`와 `wc -l`로 직접 셈).
+질문 하나를 주면 계획을 세우고, 웹을 검색하고, 보고서 파일을 쓰는 연구 도우미를 따라 봅니다. 볼륨 이름의 Generative UI를 `generative_ui_agents/README.md`는 이렇게 설명합니다. LLM이 글만 내놓는 대신 풍부한 프런트엔드 컴포넌트를 내놓고, 무엇을 보일지는 모델이 정하고, 프런트엔드가 실제 컴포넌트를 그리고, 사용자가 누르고 고치고 답하는 고리입니다. 앱 README는 이 앱의 방식을 "tool-rendered components with a sidecar workspace"(도구가 그리는 컴포넌트와 곁에 붙은 작업 공간)라고 부릅니다. 에이전트가 도구를 부를 때마다 채팅에 상태 카드가 한 장씩 그려지고, 오른쪽 작업 공간에 계획·파일·출처가 쌓입니다. 프런트엔드는 Next.js와 CopilotKit이고, 에이전트는 LangGraph 위의 deepagents(계획·가상 파일·하위 에이전트 도구를 한 번에 얹어 주는 라이브러리)이며, 둘 사이는 AG-UI라는 이벤트 스트림으로 이어집니다. 원본 폴더의 추적 파일은 31개이고 잠금 파일 둘과 이미지 하나를 빼면 28개, 2,766줄입니다(`git ls-files`와 `wc -l`로 직접 셈).
 
 오늘이 볼륨 12의 첫날입니다. 앞 볼륨 11(Day 137~140)은 음성을 다뤘고 앱이 한 프로세스 안의 파이썬이었습니다. 오늘부터는 파이썬 에이전트와 Node.js 화면, 프로세스가 둘입니다. LangGraph의 상태 그래프는 Day 059·061이, 사람이 계획을 승인하는 LangGraph 앱은 Day 106이 다뤘습니다. Next.js 화면을 설치하지 않고 소스로만 읽는 방식은 Day 124가 `client/`에서 썼고 오늘도 같습니다. 새로운 것은 AG-UI입니다. 앞 날 어디서도 가르치지 않았습니다(Day 119는 그 앱의 README가 AG-UI를 소개하지만 코드에는 없다고 적었고, Day 140은 오늘 앱을 소개하며 이름만 불렀습니다). Day 140의 "다음 날 예고"가 말한 줄 수(`agent.py` 96·`main.py` 99·`tools.py` 179, 화면 파일 넷)와 기본 모델 `gpt-5.5`(`generative_ui_agents/ai-deep-research-agent/agent/agent.py:69`)는 소스와 같았습니다. Node.js 요구는 앱 README의 18 이상이 아니라 잠금 파일의 `next` 16.1.1이 요구하는 20.9 이상이고, Day 140의 예고도 이미 그렇게 바로잡혀 있습니다(Step 6).
 
@@ -17,7 +17,7 @@
 5. 서버는 기본으로 `0.0.0.0`에 열리고 `reload=True`이며, 복사하라는 `.env.example`이 같은 값과 `gpt-5.2`를 줍니다(Step 4).
 6. 모델에 닿지 못하면 스트림은 오류 이벤트 없이 끊깁니다(Step 5).
 7. 파일 카드의 제목이 읽는 인자 `args.path`는 deepagents의 실제 인자 `file_path`와 달라 소스상 "Writing: file"로 나옵니다(Step 7, 화면은 띄우지 않음).
-8. 작업 공간의 출처 상태 `scraped`·`failed`는 서버가 만들지 않는 값입니다(Step 7).
+8. 작업 공간의 출처 상태 `scraped`는 서버가 만들지 않는 값입니다. `failed`는 원본이 실패한 검색을 출처로 싣도록 고친 뒤로 서버가 만듭니다(Step 7).
 
 이 문서는 OpenAI와 Tavily 어디에도 요청을 보내지 않았습니다. 그 자리에는 `127.0.0.1`의 가짜 서버를 두고, 키는 모두 가짜 값이며, 앱을 띄우는 모든 줄 앞에 루프백 가드(`guard.py`)를 두었습니다. Node.js 쪽은 설치도 실행도 하지 않았습니다. 화면을 읽을 때는 `package-lock.json`이 가리키는 `@copilotkit/*`·`@ag-ui/client` 패키지 압축 파일을 내려받아 `integrity` 해시를 맞춘 뒤 파일로만 열었습니다. 그래서 카드 모양, 레이아웃, 애니메이션은 확인하지 못했고 소스가 하는 일만 적습니다. 답·검색 결과·계획은 모두 내가 정한 고정 문장이라 진짜 모델이 무엇을 할지의 근거가 아닙니다. 아래는 완성된 아키텍처입니다.
 
@@ -55,8 +55,8 @@
 |---|---|---|
 | 에이전트 조립 (`build_agent`) | 키를 검사하고 `ChatOpenAI`를 만들고 `create_deep_agent`로 그래프를 만든다 | `generative_ui_agents/ai-deep-research-agent/agent/agent.py:50-96` |
 | 코디네이터 지시문 | 계획 → 검색 → 보고서 순서와 "JSON을 내보내지 말라"는 규칙 | `generative_ui_agents/ai-deep-research-agent/agent/agent.py:21-47` |
-| `research` 도구 | 별도 스레드에서 안쪽 에이전트를 돌려 검색하고 `{summary, sources}`를 돌려준다 | `generative_ui_agents/ai-deep-research-agent/agent/tools.py:82-179` |
-| `internet_search` | Tavily를 부르고 본문을 3,000자로 자른다. 실패는 `[{"error": ...}]`로 삼킨다 | `generative_ui_agents/ai-deep-research-agent/agent/tools.py:19-79` |
+| `research` 도구 | 별도 스레드에서 안쪽 에이전트를 돌려 검색하고 `{summary, sources}`를 돌려준다 | `generative_ui_agents/ai-deep-research-agent/agent/tools.py:96-209` |
+| `internet_search` | Tavily를 부르고 본문을 3,000자로 자른다. 실패는 `[{"error": ..., "query": ...}]`로 삼킨다 | `generative_ui_agents/ai-deep-research-agent/agent/tools.py:20-93` |
 | AG-UI 서버 | FastAPI 앱. CORS 모두 허용, `/health`, 루트 경로에 AG-UI 엔드포인트 | `generative_ui_agents/ai-deep-research-agent/agent/main.py:20-78` |
 | 서버 실행기 (`main()`) | `SERVER_HOST` 기본 `0.0.0.0`, 포트 8123, `reload=True` | `generative_ui_agents/ai-deep-research-agent/agent/main.py:81-99` |
 | CopilotKit 런타임 | `research_assistant`라는 이름의 에이전트를 `LANGGRAPH_DEPLOYMENT_URL`로 잇는다 | `generative_ui_agents/ai-deep-research-agent/src/app/api/copilotkit/route.ts:1-29` |
@@ -336,10 +336,14 @@ FAKE_BASE=http://127.0.0.1:58317 ../latest-venv/Scripts/python.exe -B show_tools
 
 **할 일.** `research`는 `tools.py`에서 가장 긴 함수이고 안쪽에 에이전트를 하나 더 만듭니다. 검색부터 봅니다.
 
-`generative_ui_agents/ai-deep-research-agent/agent/tools.py:35-42`
+`generative_ui_agents/ai-deep-research-agent/agent/tools.py:32-43`
 
 ```python
     try:
+        # A missing key is reported like any other failed search.
+        tavily_key = os.environ.get("TAVILY_API_KEY")
+        if not tavily_key:
+            raise RuntimeError("TAVILY_API_KEY not set")
         client = TavilyClient(api_key=tavily_key)
         results = client.search(
             query=query,
@@ -349,7 +353,7 @@ FAKE_BASE=http://127.0.0.1:58317 ../latest-venv/Scripts/python.exe -B show_tools
         )
 ```
 
-검색은 Tavily의 `search`에 `include_raw_content=False`로 한 번 부릅니다. 결과는 `url`·`title`·`content` 셋으로 줄이고 본문을 3,000자로 자릅니다(44~55행). 예외는 `[{"error": ...}]`로 삼키고(60~62행) 에이전트에게 그대로 돌려주므로, 키가 틀려도 서버는 오류 없이 돌고 요약 글이 이상해질 뿐입니다. 안쪽 에이전트는 이렇게 만들고 돌립니다.
+검색은 Tavily의 `search`에 `include_raw_content=False`로 한 번 부릅니다. 결과는 `url`·`title`·`content` 셋으로 줄이고 본문을 3,000자로 자릅니다(45~56행). 예외는 질의를 붙여 `[{"error": ..., "query": ...}]`로 삼키고(61~63행) 에이전트에게 그대로 돌려줍니다. 키가 없는 경우도 이제 `try` 안에서 검사하므로(33~36행) 같은 방식으로 돌아와, 키가 없거나 틀려도 서버는 오류 없이 돌고 요약 글이 이상해질 뿐입니다. 이 실패는 아래 `research`가 `failed` 출처로 화면에 싣습니다(Step 7). 안쪽 에이전트는 이렇게 만들고 돌립니다.
 
 `generative_ui_agents/ai-deep-research-agent/agent/tools.py:167-175`
 
@@ -377,7 +381,7 @@ FAKE_BASE=http://127.0.0.1:58317 ../latest-venv/Scripts/python.exe -B show_tools
         result = future.result()  # Blocks until complete
 ```
 
-부모 에이전트의 이벤트 스트림에 안쪽 에이전트의 글과 도구 호출이 섞이는 것을 막으려는 것입니다. 호출한 쪽은 결과가 올 때까지 막힙니다. 마지막으로 모델 이름은 여기서 `OPENAI_MODEL`을 다시 읽고(128행) 안쪽 에이전트의 `ChatOpenAI`도 `temperature=0.7`을 주지만 같은 이유로 버려집니다. `sources`의 `status`는 항상 `"found"`로 고정입니다(164행).
+부모 에이전트의 이벤트 스트림에 안쪽 에이전트의 글과 도구 호출이 섞이는 것을 막으려는 것입니다. 호출한 쪽은 결과가 올 때까지 막힙니다. 마지막으로 모델 이름은 여기서 `OPENAI_MODEL`을 다시 읽고(149행) 안쪽 에이전트의 `ChatOpenAI`도 `temperature=0.7`을 주지만 같은 이유로 버려집니다. 안쪽 에이전트의 지시문은 검색을 "ONCE" 한 번만 하라고 하는데(162행), 원본이 이를 고치기 전에는 지시문뿐이었습니다. 지금은 `internet_search_tracked`가 `Lock`과 `search_attempted` 플래그로 두 번째 호출을 막고 "The one-search budget is exhausted" 오류를 돌려줍니다(126~147행). 요약 글도 `messages[-1].content` 대신 마지막 AI 메시지의 글만 뽑는 `_final_text`(66~76행)로 읽고, 글이 없으면 "The research returned no findings."를 씁니다(177행). `sources`의 `status`는 성공한 검색이면 `"found"`(194행), 실패한 검색이면 `"failed"`(187행)입니다.
 
 가짜 서버로 돌리려면 길이 하나 막혀 있습니다. `TavilyClient`는 기본 주소를 환경변수로 바꿀 수 없고 생성자 인자 `api_base_url`로만 바꿉니다(`tavily-python` 0.7.20, 소스로 확인). 앱은 그 인자를 주지 않으므로, Step 4의 실행기가 클래스를 한 번 감싸 줍니다. 그 외에는 앱 코드를 고치지 않습니다.
 
@@ -1061,7 +1065,7 @@ agent/main.py:67:            name="research_assistant",
 
 작업 공간은 세 구역(계획·파일·출처)을 접고 펼 수 있는 `Section`으로 그리고, 비어 있으면 "No tasks yet"·"No files yet"·"No sources yet"을 보입니다. 파일을 누르면 `FileViewerModal`이 내용을 `react-markdown`으로 그립니다. 이 앱에는 원시 HTML을 켜는 플러그인(`rehype-raw`)도 `dangerouslySetInnerHTML`도 없습니다(`src`를 찾은 결과). 그러니 모델이나 웹 글이 HTML을 섞어도 글자로 나옵니다. 출처는 목록에서 `<a href={source.url}>`로 새 탭에 열립니다.
 
-출처 구역은 상태를 세 가지로 그립니다(`scraped` 초록 체크, `failed` 빨간 엑스와 "Failed to scrape this source", 그 밖에는 빈 동그라미). 그런데 서버가 만드는 값은 `"found"` 하나입니다(`tools.py:164`). 앞 두 분기는 오늘 코드로는 도달하지 않습니다. 같은 코드가 앞 버전의 "스크랩" 도구를 쓰던 때의 흔적으로 보입니다(추정).
+출처 구역은 상태를 세 가지로 그립니다(`scraped` 초록 체크, `failed` 빨간 엑스와 "Failed to scrape this source", 그 밖에는 빈 동그라미). 그런데 서버가 만드는 값은 `"found"`(`tools.py:194`)와 `"failed"`(`tools.py:187`) 둘입니다. `failed`는 실패한 검색을 출처 목록에 싣도록 원본이 고친 뒤의 값이고, 그 전에는 실패한 검색이 출처에서 빠져 이 분기가 도달하지 않았습니다. `scraped` 분기는 오늘 코드로도 도달하지 않습니다. 같은 코드가 앞 버전의 "스크랩" 도구를 쓰던 때의 흔적으로 보입니다(추정).
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
@@ -1074,11 +1078,12 @@ grep -c "scraped\|failed" src/components/Workspace.tsx
 ```
 
 ```text
-164:                "status": "found",
+187:                    "status": "failed",
+194:                    "status": "found",
 7
 ```
 
-(직접 확인한 출력입니다.) 서버가 만드는 `status`는 `found` 하나이고, 화면은 `scraped`·`failed`를 일곱 줄에서 다룹니다.
+(`found` 한 줄만 나오던 옛 출력을 지금 코드의 `tools.py`에 맞게 줄 번호와 `failed` 줄을 고쳐 적었습니다. 돌려 보지는 않았습니다.) 서버가 만드는 `status`는 `found`와 `failed` 둘이고, 화면은 `scraped`·`failed`를 일곱 줄에서 다룹니다.
 
 ## 요청 한 건이 흐르는 과정
 
@@ -1129,7 +1134,7 @@ grep -c "scraped\|failed" src/components/Workspace.tsx
 - [ ] `show_log.py`가 모델 호출 아홉(코디네이터 다섯·안쪽 넷)과 검색 둘을 센다(Step 5)
 - [ ] `"with ls"` 질문에서 목록에 없는 `ls` 호출이 스트림에 나온다(Step 5)
 - [ ] `research_assistant`가 `route.ts`·`layout.tsx`·`main.py`에서 같다(Step 6)
-- [ ] `tools.py`는 `"status": "found"`만 만든다(Step 7)
+- [ ] `tools.py`는 `"status": "found"`와 `"failed"`만 만든다(Step 7)
 - [ ] 원본 폴더에는 아무 파일도 생기지 않았다(`git status --short -- generative_ui_agents/ai-deep-research-agent`가 비어 있다)
 
 ## 문제 해결
@@ -1212,4 +1217,4 @@ uv run python -c "import importlib.metadata as m; print(m.version('deepagents'),
 
 ## 다음 날 예고
 
-[Day 142 · 🪙 AI Financial Coach Agent](../day142-genui-financial-coach-agent/README.md) — 같은 볼륨의 다음 앱입니다. 원본 `generative_ui_agents/ai-financial-coach-agent`는 LangGraph 대신 Google ADK와 `ag-ui-adk` 위의 파이썬 에이전트(`agent/main.py` 507줄)와 Next.js 화면(`src/components/`의 카드 다섯 파일)으로 나뉩니다. 앱 README는 코치가 채팅 한 턴을 알맞은 도구로 보내고(재무 프로필 갱신, 예산·저축·부채 단계 하나 또는 전부), 도구가 돌 때마다 채팅에 상태 알약이 흐르고 보고서 탭에 카드가 나타난다고 소개합니다. 모델 `gemini-3.5-flash`는 같은 파일의 170·193·216·462행에 있고, `generative_ui_agents/ai-financial-coach-agent/agent/main.py:514`은 오늘처럼 `host="0.0.0.0"`으로 서버를 엽니다. 금융 조언을 다루는 앱이라 앱과 문서가 실제 조언이 아니라고 밝히는지도 살펴봅니다.
+[Day 142 · 🪙 AI Financial Coach Agent](../day142-genui-financial-coach-agent/README.md) — 같은 볼륨의 다음 앱입니다. 원본 `generative_ui_agents/ai-financial-coach-agent`는 LangGraph 대신 Google ADK와 `ag-ui-adk` 위의 파이썬 에이전트(`agent/main.py` 514줄)와 Next.js 화면(`src/components/`의 카드 다섯 파일)으로 나뉩니다. 앱 README는 코치가 채팅 한 턴을 알맞은 도구로 보내고(재무 프로필 갱신, 예산·저축·부채 단계 하나 또는 전부), 도구가 돌 때마다 채팅에 상태 알약이 흐르고 보고서 탭에 카드가 나타난다고 소개합니다. 모델 `gemini-3.5-flash`는 같은 파일의 171·194·217·469행에 있고, `generative_ui_agents/ai-financial-coach-agent/agent/main.py:514`은 오늘처럼 `host="0.0.0.0"`으로 서버를 엽니다. 금융 조언을 다루는 앱이라 앱과 문서가 실제 조언이 아니라고 밝히는지도 살펴봅니다.
