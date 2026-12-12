@@ -48,7 +48,7 @@ uv pip install -r requirements.txt
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-`rag_tutorials/autonomous_rag/requirements.txt:1-10`은 열 줄 모두 버전 고정이 없습니다. 이 문서를 작성하며 설치했을 때는 **streamlit 1.64.0**, **agno 3.0.10**, **openai 3.18.0**, **psycopg-binary 3.3.6**, **pgvector 0.5.0**, **sqlalchemy 2.0.54**, **pypdf 6.19.0**, **duckduckgo-search 8.1.1**, **nest-asyncio 1.6.0**이 받아졌습니다(직접 확인). `agno`는 Day 038이 이미 만났던 것과 같은 버전(3.0.10)입니다 — 오늘도 같은 최신판이 잡힙니다.
+`rag_tutorials/autonomous_rag/requirements.txt:1-10`은 열 줄 모두 버전 고정이 없습니다. 이 문서를 작성하며 설치했을 때는 **streamlit 1.64.0**, **agno 3.0.10**, **openai 3.18.0**, **psycopg-binary 3.3.6**, **pgvector 0.5.0**, **sqlalchemy 2.0.54**, **pypdf 6.19.0**, **duckduckgo-search 8.1.1**, **nest-asyncio 1.6.0**이 받아졌습니다(직접 확인, 아홉 번째 줄이 `duckduckgo-search`이던 때의 설치 결과입니다. 원본이 PR #1381에서 이 줄을 `ddgs`로 바꿔 지금은 `ddgs`가 설치되지만, 다시 설치해 보지는 않았습니다). `agno`는 Day 038이 이미 만났던 것과 같은 버전(3.0.10)입니다 — 오늘도 같은 최신판이 잡힙니다.
 
 `requirements.txt`의 `pgvector`는 Postgres 확장이 아니라 그 확장을 파이썬에서 다루는 **클라이언트 패키지**입니다. 실제 확장(서버 쪽 `CREATE EXTENSION vector`)은 데이터베이스 이미지 쪽 몫입니다 — 두 "pgvector"를 혼동하지 않아야 합니다.
 
@@ -112,10 +112,10 @@ docker run -d \
   -v pgvolume:/var/lib/postgresql/data \
   -p 5532:5432 \
   --name pgvector \
-  phidata/pgvector:16
+  agnohq/pgvector:16
 ```
 
-포트(5532)·DB명·사용자·비밀번호(모두 `ai`) 네 값 모두 `DB_URL`과 정확히 맞습니다. 다만 이 문서는 Docker를 실행하지 않았으므로, 이 이미지 태그가 오늘도 그대로 받아지는지는 확인하지 못했습니다. 이 서버가 없을 때 실제로 무엇이 나는지는 Step 4에서 직접 확인합니다.
+포트(5532)·DB명·사용자·비밀번호(모두 `ai`) 네 값 모두 `DB_URL`과 정확히 맞습니다. 다만 이 문서는 Docker를 실행하지 않았으므로, 이 이미지 태그가 오늘도 그대로 받아지는지는 확인하지 못했습니다. 원본이 PR #1381에서 이미지 이름을 `phidata/pgvector:16`에서 `agnohq/pgvector:16`으로 바꿨습니다. 이 서버가 없을 때 실제로 무엇이 나는지는 Step 4에서 직접 확인합니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -418,7 +418,7 @@ functions on <class 'agno.knowledge.reader.pdf_reader.PDFReader'>
         ],
 ```
 
-`DuckDuckGoTools`의 임포트도 Day 038과 같은 이유로 막힙니다 — `agno.tools.duckduckgo`가 상속하는 `agno.tools.websearch`가 `requirements.txt`의 `duckduckgo-search`가 아니라 `ddgs` 패키지를 가져오기 때문입니다(agno 3.0.10 소스로 확인). 이번엔 익스트라 하나만 더 설치하면 풀립니다.
+`DuckDuckGoTools`의 임포트도 처음 쓸 때는 Day 038과 같은 이유로 막혔습니다 — `agno.tools.duckduckgo`가 상속하는 `agno.tools.websearch`가 당시 `requirements.txt`의 `duckduckgo-search`가 아니라 `ddgs` 패키지를 가져오기 때문입니다(agno 3.0.10 소스로 확인). 원본이 PR #1381에서 `requirements.txt`의 해당 줄을 `ddgs`로 바꿔 지금은 `requirements.txt`만으로 이 패키지가 설치됩니다. 아래 확인은 `duckduckgo-search`이던 때의 것이며, 지금의 `requirements.txt`로 다시 돌려 보지는 않았습니다. 그때는 익스트라 하나만 더 설치하면 풀렸습니다.
 
 ```bash
 uv run --no-project python -c "from agno.tools.duckduckgo import DuckDuckGoTools"
@@ -564,7 +564,7 @@ iterable: False
 
 - [ ] `uv venv && uv pip install -r requirements.txt`로 기본 의존성을 설치했다
 - [ ] `psycopg-binary`만으로는 `import psycopg`가 안 되어 `uv pip install psycopg`를 추가했다
-- [ ] `uv pip install ddgs`로 `DuckDuckGoTools` 임포트를 고쳤다
+- [ ] (PR #1381 이전 `requirements.txt`에서) `uv pip install ddgs`로 `DuckDuckGoTools` 임포트를 고쳤다
 - [ ] 나머지 4개 임포트(`PDFReader`·`PDFUrlKnowledgeBase`·`OpenAIEmbedder`·`PostgresAgentStorage`)는 익스트라 설치로 고쳐지지 않고 모듈 자체가 옮겨갔다는 것을 확인했다
 - [ ] `DB_URL`이 `localhost:5532`의 `ai/ai/ai` PostgreSQL을 가정한다는 것과, 그 서버가 없으면 `ConnectionTimeout`이 난다는 것을 코드로 확인했다
 - [ ] `search_knowledge=True`와 `instructions` 세 문장이 "지식 베이스 우선"을 강제가 아니라 프롬프트로만 유도한다는 것을 이해했다
@@ -575,7 +575,7 @@ iterable: False
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `from agno.document.reader.pdf_reader import PDFReader`, `from agno.knowledge.pdf_url import PDFUrlKnowledgeBase`, `from agno.embedder.openai import OpenAIEmbedder`, `from agno.storage.agent.postgres import PostgresAgentStorage`가 각각 `ModuleNotFoundError`로 실패 | agno 3.0.10에서 `agno.document`·`agno.embedder`·`agno.storage` 패키지가 통째로 없어지고 `agno.knowledge.pdf_url`도 사라졌다(직접 확인). 익스트라 설치로 고쳐지는 문제가 아니다 | 리포 코드를 고치지 않는 것이 이 시리즈의 방침이므로 그대로 둔다. 대응 클래스는 각각 `agno.knowledge.reader.pdf_reader.PDFReader`, `agno.knowledge.knowledge.Knowledge`, `agno.knowledge.embedder.openai.OpenAIEmbedder`, `agno.db.postgres.postgres.PostgresDb`다(agno 3.0.10 소스로 확인) |
-| `from agno.tools.duckduckgo import DuckDuckGoTools`가 ``ImportError: `ddgs` not installed…``로 실패(안쪽 원인은 `ModuleNotFoundError: No module named 'ddgs'`, 직접 확인) | `agno.tools.duckduckgo`가 상속하는 `agno.tools.websearch`가 `requirements.txt`의 `duckduckgo-search`가 아니라 `ddgs`를 가져온다(agno 3.0.10 소스로 확인, Day 038과 동일한 원인) | `uv pip install ddgs` |
+| (PR #1381 이전 `requirements.txt`에서) `from agno.tools.duckduckgo import DuckDuckGoTools`가 ``ImportError: `ddgs` not installed…``로 실패(안쪽 원인은 `ModuleNotFoundError: No module named 'ddgs'`, 직접 확인) | `agno.tools.duckduckgo`가 상속하는 `agno.tools.websearch`가 당시 `requirements.txt`의 `duckduckgo-search`가 아니라 `ddgs`를 가져온다(agno 3.0.10 소스로 확인, Day 038과 동일한 원인) | 원본이 PR #1381에서 `requirements.txt`를 `ddgs`로 바꿔 지금은 해당하지 않는다. 옛 환경이라면 `uv pip install ddgs` |
 | `import psycopg`가 `requirements.txt`의 `psycopg-binary` 설치만으로는 `ModuleNotFoundError`로 실패 | `psycopg-binary`는 컴파일된 확장 모듈 `psycopg_binary`만 제공하고, SQLAlchemy가 실제로 가져오는 `psycopg` 패키지 자신은 별도다(직접 확인) | `uv pip install psycopg` 추가 설치 |
 | `Agent(..., storage=..., knowledge_base=...)`가 `TypeError: unexpected keyword argument 'storage'`로 실패 | 오늘의 `Agent.__init__`은 `storage=`·`knowledge_base=`를 모른다 — 각각 `db=`·`knowledge=`로 이름이 바뀌었다(직접 확인). 같은 `Agent(...)` 호출의 `show_tool_calls=True`(`rag_tutorials/autonomous_rag/autorag.py:55`)와 `PDFUrlKnowledgeBase(..., num_documents=3)`(`rag_tutorials/autonomous_rag/autorag.py:47`)도 각각 `TypeError`로 막힌다(직접 확인) — 오늘은 `Agent`에 그 인자가 없고, 문서 개수는 `Knowledge(max_results=...)`가 대신한다 | 리포 코드는 고치지 않는다. 이름이 바뀐 것을 알고 넘어가면 됨 |
 | `PgVector(..., collection="auto_rag_docs")`가 `TypeError: unexpected keyword argument 'collection'`로 실패 | 오늘의 `PgVector.__init__`은 `collection=` 대신 필수 인자 `table_name=`을 받는다(직접 확인) | 리포 코드는 고치지 않는다 |
