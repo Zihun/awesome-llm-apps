@@ -12,7 +12,7 @@
 
 그림의 묶음 안 화살표는 묶음 전체의 것입니다. 묶음 안의 이어짐은 보조 구조 그림이 보여 줍니다. 에이전트 묶음은 Step 2의 `extra-agent`와 Step 5의 `extra-agent-out`, 화면 묶음은 Step 6의 `extra-ui`, 그래프의 노드와 갈래는 Step 4의 `extra-graph`·`extra-branch`, 스키마가 두 번 실리는 길은 Step 3·4의 `extra-schema`·`extra-twice`, 원본의 실행 경로는 Step 8의 `extra-dev`에 있습니다. 그림 오른쪽의 `글꼴` 구름은 화면이 `index.html`에서 부르는 바깥 호스트입니다(Step 8). 앞 날과 이어지는 곳은 이렇습니다. 같은 LangGraph `create_agent`·CopilotKit 미들웨어·AG-UI 서버는 [Day 143](../day143-genui-generative-ui-starter-project/README.md)의 Step 2~3이 가드·가짜 서버·그래프 읽기로 다뤘고, 같은 스택의 다른 앱과 Next.js 쪽 소스 읽기는 [Day 141](../day141-genui-deep-research-agent/README.md)의 Step 4·6이 다뤘습니다. 오늘 새로 나오는 것은 `response_format`을 요청마다 갈아 끼우는 미들웨어, 반쯤 온 JSON을 그리는 hashbrown, 그리고 이 앱이 ag-ui-langgraph에 덧대는 패치 셋입니다.
 
-직접 돌려 알게 된 것이 일곱입니다. 첫째, 잠금 파일대로 설치되고 키가 없으면 `main.py:30`에서 멈춥니다(Step 1). 둘째, 원본 `main.py`를 건드리지 않고 `127.0.0.1`에만 열 수 있고, 헬스 체크 주소는 `/health`가 아니라 `//health`입니다(Step 2). 셋째, 화면의 스키마는 약 1만 자이고(Step 3), 모델 요청에 문맥 글(약 1.2만 자)과 `response_format`(약 1.1만 자)으로 두 번 실립니다(Step 4). 넷째, 같은 스레드의 다음 턴마다 문맥 글이 하나씩 쌓입니다(Step 7). 다섯째, `crawl_site`는 `instructions`를 `max_depth` 자리에 넘깁니다(Step 5). 여섯째, 모델의 마지막 답이 JSON이 아니면 에이전트 서버의 스트림이 오류 신호 없이 끊깁니다(Step 5). 일곱째, `BoundedMemorySaver`는 오래된 스레드의 `storage`만 지우고 `writes`·`blobs`는 남깁니다(Step 7).
+직접 돌려 알게 된 것이 일곱입니다. 첫째, 잠금 파일대로 설치되고 키가 없으면 `main.py:30`에서 멈춥니다(Step 1). 둘째, 원본 `main.py`를 건드리지 않고 `127.0.0.1`에만 열 수 있고, 헬스 체크 주소는 `/health`가 아니라 `//health`입니다(Step 2). 셋째, 화면의 스키마는 약 1만 자이고(Step 3), 모델 요청에 문맥 글(약 1.2만 자)과 `response_format`(약 1.1만 자)으로 두 번 실립니다(Step 4). 넷째, 같은 스레드의 다음 턴마다 문맥 글이 하나씩 쌓입니다(Step 7). 다섯째, `crawl_site`는 `instructions`를 `max_depth` 자리에 넘깁니다(Step 5). 여섯째, 모델의 마지막 답이 JSON이 아니면 에이전트 서버의 스트림이 오류 신호 없이 끊깁니다(Step 5). 일곱째, `BoundedMemorySaver`는 원본이 고치기 전에는 오래된 스레드의 `storage`만 지우고 `writes`·`blobs`는 남겼고, 지금은 `delete_thread`로 셋 다 지웁니다(Step 7).
 
 ## 사전 준비
 
@@ -39,7 +39,7 @@
 | 미들웨어 둘 (`middleware.py`) | 문맥 항목을 사전으로 바꾸고, 문맥에서 `output_schema`를 꺼내 모델의 `response_format`으로 씀 | `generative_ui_agents/ai-shadcn-component-generator/apps/agent/src/middleware.py:7-56` |
 | 검색 도구 (`search.py`) | Tavily의 `search`·`extract`·`crawl`을 도구 셋으로 | `generative_ui_agents/ai-shadcn-component-generator/apps/agent/src/search.py:5-28` |
 | 패치 (`patches.py`) | ag-ui-langgraph의 메서드 셋을 바꿔 끼움 | `generative_ui_agents/ai-shadcn-component-generator/apps/agent/src/patches.py:12-43` |
-| 체크포인터 (`bounded_memory_saver.py`) | 스레드 200개까지만 메모리에 두는 `MemorySaver` | `generative_ui_agents/ai-shadcn-component-generator/apps/agent/src/bounded_memory_saver.py:30-55` |
+| 체크포인터 (`bounded_memory_saver.py`) | 스레드 200개까지만 메모리에 두는 `MemorySaver` | `generative_ui_agents/ai-shadcn-component-generator/apps/agent/src/bounded_memory_saver.py:30-59` |
 | 런타임 (`server.ts`) | Hono 앱에 CopilotKit 단일 경로 엔드포인트를 얹고 에이전트로 프록시 | `generative_ui_agents/ai-shadcn-component-generator/apps/runtime/server.ts:11-43` |
 | 화면 진입 (`App.tsx`) | `CopilotKit` 공급자, `output_schema`를 문맥으로 등록, 채팅 | `generative_ui_agents/ai-shadcn-component-generator/apps/ui/src/App.tsx:10-42` |
 | UI 키트 (`chat-kit.tsx`) | 모델이 쓸 수 있는 부품 열여섯 개와 그 속성의 스키마 | `generative_ui_agents/ai-shadcn-component-generator/apps/ui/src/components/chat/chat-kit.tsx:20-185` |
@@ -1232,7 +1232,7 @@ COMPONENT_MAP = {
 
 def fmt(v):
     if isinstance(v, str):
-        return f'"{v}"'                                  # 따옴표를 이스케이프하지 않는다(원본도 그렇다)
+        return "{" + json.dumps(v, ensure_ascii=False) + "}"   # JSON.stringify 처럼 이스케이프해 표현식으로 넣는다(원본도 그렇다)
     if isinstance(v, bool):
         return "{" + ("true" if v else "false") + "}"
     if isinstance(v, (int, float)):
@@ -1242,7 +1242,7 @@ def fmt(v):
 
 def node_to_jsx(node, indent, imports):
     if isinstance(node, str):
-        return "  " * indent + node
+        return "  " * indent + "{" + json.dumps(node, ensure_ascii=False) + "}"
     if not isinstance(node, dict) or not node:
         return ""
     tag, data = next(iter(node.items()))
@@ -1263,7 +1263,7 @@ def node_to_jsx(node, indent, imports):
     if not children:
         return f"{pad}<{name}{props_str} />"
     if isinstance(children, str):
-        return f"{pad}<{name}{props_str}>{children}</{name}>"
+        return f"{pad}<{name}{props_str}>{{{json.dumps(children, ensure_ascii=False)}}}</{name}>"
     inner = "\n".join(filter(None, (node_to_jsx(c, indent + 1, imports) for c in children)))
     return f"{pad}<{name}{props_str}>\n{inner}\n{pad}</{name}>"
 
@@ -1312,10 +1312,10 @@ export default function GeneratedComponent() {
   return (
     <>
     <Card>
-      <Column gap="4" align="stretch" justify="start">
-        <Row gap="4" align="center" justify="between">
-          <SimpleChart type="bar" labels={["Q1","Q2"]} values={[120,150]} label="Revenue" color="#EB6C36" />
-          <Button variant="outline" size="sm">Refresh</Button>
+      <Column gap={"4"} align={"stretch"} justify={"start"}>
+        <Row gap={"4"} align={"center"} justify={"between"}>
+          <SimpleChart type={"bar"} labels={["Q1","Q2"]} values={[120,150]} label={"Revenue"} color={"#EB6C36"} />
+          <Button variant={"outline"} size={"sm"}>{"Refresh"}</Button>
         </Row>
       </Column>
     </Card>
@@ -1326,9 +1326,9 @@ export default function GeneratedComponent() {
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
-**확인.** 내보낸 글의 import 경로는 `@/components/ui/layout`·`simple-chart` 같은 이 저장소 안의 경로입니다. `Row`·`Column`·`SimpleChart`·`SimpleSelect`·`CodeBlock`은 shadcn 레지스트리의 부품이 아니라 이 앱이 직접 짠 파일이므로, 다른 프로젝트에 붙이려면 그 파일도 함께 가져가야 합니다. 문자열 속성은 따옴표를 이스케이프하지 않고 그대로 넣습니다(`tree-to-jsx.ts:20`).
+**확인.** 내보낸 글의 import 경로는 `@/components/ui/layout`·`simple-chart` 같은 이 저장소 안의 경로입니다. `Row`·`Column`·`SimpleChart`·`SimpleSelect`·`CodeBlock`은 shadcn 레지스트리의 부품이 아니라 이 앱이 직접 짠 파일이므로, 다른 프로젝트에 붙이려면 그 파일도 함께 가져가야 합니다. 문자열 속성과 문자열 자식은 `JSON.stringify`로 이스케이프해 `{"…"}` 표현식으로 넣습니다(`tree-to-jsx.ts:20`, `28`, `61`). 원본이 이를 고치기 전에는 따옴표를 이스케이프하지 않고 그대로 넣어서 속성 값에 `"`가 있거나 자식 글에 `<`·`{`가 있으면 내보낸 코드가 깨질 수 있었습니다. 위 출력은 옛 `tree_to_jsx.py`의 출력(`gap="4"` 꼴)을 지금 코드에 맞게 손으로 고쳐 적은 것이고 다시 돌려 보지는 않았습니다.
 
-### Step 7. 두 번째 턴과 패치 — 쌓이는 문맥, 지켜지지 않는 상한
+### Step 7. 두 번째 턴과 패치 — 쌓이는 문맥, 밀려난 스레드의 데이터
 
 **목적.** 같은 스레드의 다음 요청에서 일어나는 일과, `patches.py`·`BoundedMemorySaver`가 하는 일을 재현으로 봅니다.
 
@@ -1412,7 +1412,7 @@ ValueError: Message ID not found in history
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
-패치가 있는 서버(57132)는 요청을 받아 끝까지 달렸고, 패치를 끈 서버(57133)는 이벤트 0건입니다. 서버 로그에 `ValueError: Message ID not found in history`가 남습니다. 셋째 패치(`set_message_in_progress`의 `None` 처리)가 막는 경우는 재현하지 못했습니다. 마지막은 `BoundedMemorySaver`입니다. `bounded_memory_saver.py:46-54`는 스레드가 `max_threads`를 넘으면 가장 오래된 스레드를 `del self.storage[oldest_thread]`로 지웁니다. 파일 머리 주석은 Render 512MB 플랜의 메모리 폭주를 막으려는 것이라고 합니다. `MemorySaver`는 `storage` 말고도 `writes`와 `blobs`에 스레드별 데이터를 담습니다(`delete_thread`는 셋 다 지웁니다). 한도를 3으로 낮춰 같은 그래프를 여섯 스레드에 돌려 봅니다.
+패치가 있는 서버(57132)는 요청을 받아 끝까지 달렸고, 패치를 끈 서버(57133)는 이벤트 0건입니다. 서버 로그에 `ValueError: Message ID not found in history`가 남습니다. 셋째 패치(`set_message_in_progress`의 `None` 처리)가 막는 경우는 재현하지 못했습니다. 마지막은 `BoundedMemorySaver`입니다. `bounded_memory_saver.py:46-54`는 스레드가 `max_threads`를 넘으면 가장 오래 전에 쓴 스레드를 `self.delete_thread(oldest_thread)`로 지웁니다(57~59행의 `delete_thread`는 부모의 것을 부르고 순서 목록에서도 뺍니다). 파일 머리 주석은 Render 512MB 플랜의 메모리 폭주를 막으려는 것이라고 합니다. `MemorySaver`는 `storage` 말고도 `writes`와 `blobs`에 스레드별 데이터를 담고 `delete_thread`는 셋 다 지웁니다. 원본이 이를 고치기 전에는 `del self.storage[oldest_thread]`로 `storage`만 지워서 `writes`와 `blobs`가 남았습니다. 아래 실험과 출력은 그 옛 코드로 직접 확인한 것이고, 지금 코드의 출력은 돌려 보지 못했습니다. 한도를 3으로 낮춰 같은 그래프를 여섯 스레드에 돌려 봅니다.
 
 ```bash
 cat > saver_test.py <<'EOF'
@@ -1472,7 +1472,7 @@ blobs 가 가리키는 스레드: ['t1', 't2', 't3', 't4', 't5', 't6']
 가드: 루프백 밖으로 나가려던 시도 0건 []
 ```
 
-**확인.** `storage`는 3에서 멈추지만 `writes`와 `blobs`는 스레드마다 계속 늘고, 밀려난 스레드 `t1`~`t3`의 데이터가 그대로 남았습니다. `blobs`는 채널 값, 곧 메시지가 들어가는 곳이므로 이 상한은 메모리를 묶어 두지 못합니다. 이 판의 `langgraph-checkpoint` 3.0.1 기준이고 서버에서 200스레드까지 돌려 보지는 않았습니다.
+**확인.** (옛 코드에서) `storage`는 3에서 멈추지만 `writes`와 `blobs`는 스레드마다 계속 늘고, 밀려난 스레드 `t1`~`t3`의 데이터가 그대로 남았습니다. 지금 코드는 `delete_thread`로 셋 다 지우므로 `writes`·`blobs`도 남은 스레드 몫에서 멈출 것으로 코드를 읽어 판단했습니다. `blobs`는 채널 값, 곧 메시지가 들어가는 곳이므로 옛 코드의 상한은 메모리를 묶어 두지 못했습니다. 이 판의 `langgraph-checkpoint` 3.0.1 기준이고 서버에서 200스레드까지 돌려 보지는 않았습니다.
 
 ### Step 8. 런타임과 원본 실행 경로 — 읽기만 했습니다
 
@@ -1622,8 +1622,8 @@ put 10 put_writes 9
 
 - `search.py:26`을 `crawl(website, instructions=instructions)`로 고친 복사본으로 `/crawl` 본문이 어떻게 바뀌는지 가짜 서버 기록에서 확인해 보세요. `extract_site`가 `urls` 인자로 문자열을 받는 것도 시그니처로 확인하세요.
 - `App Context` 시스템 메시지가 쌓이지 않게 하려면 `normalize_context`에 이미 있는 `App Context:` 메시지를 상태에서 지우는 로직을 넣거나, 새 메시지에 이전 메시지의 `id`를 주면 됩니다. 어느 쪽이든 두 번째 턴의 모델 요청에서 `App Context`가 하나만 남는지 `show_requests.py`로 확인해 보세요.
-- `BoundedMemorySaver.put`의 제거 부분을 `self.delete_thread(oldest_thread)`로 바꾸면 `writes`·`blobs`도 지워집니다. `saver_test.py`로 확인해 보세요. 그런 뒤에도 "그 스레드의 진행 중 요청"이 있을 때 안전한지는 따로 따져야 합니다.
+- 사본의 `BoundedMemorySaver.put`에서 `self.delete_thread(oldest_thread)`를 옛 방식인 `del self.storage[oldest_thread]`로 되돌려 `saver_test.py`의 `writes`·`blobs`가 어떻게 남는지 확인해 보세요(지금 코드로도 돌려 `writes`·`blobs`가 줄어드는지 맞대 봅니다). 지금 코드에서도 "그 스레드의 진행 중 요청"이 있을 때 안전한지는 따로 따져야 합니다.
 
 ## 다음 날 예고
 
-[Day 148 · 📰 Always-on Hacker News Briefing Agent](../day148-always-on-hn-briefing-agent/README.md) — 볼륨 13 "🛰️ Always-on Agents"의 첫날입니다. `always_on_agents/always_on_hn_briefing_agent`는 Google ADK 에이전트(`agent.py` 46줄, `gemini-3-flash-preview`가 25행)가 Hacker News를 훑어 브리핑을 만들고, 수집·순위 코드(`scout.py` 388줄), 발송 코드(`delivery.py` 202줄), FastAPI 스케줄러 훅(`scheduler_api.py` 116줄)이 이를 받칩니다. 사람이 열어 둔 화면 없이 스케줄러가 깨우는 백엔드라는 점이 볼륨 12와 다르고, 앱 README는 기본이 dry-run이라 자격 증명을 따로 설정하지 않으면 발송하지 않는다고 적습니다.
+[Day 148 · 📰 Always-on Hacker News Briefing Agent](../day148-always-on-hn-briefing-agent/README.md) — 볼륨 13 "🛰️ Always-on Agents"의 첫날입니다. `always_on_agents/always_on_hn_briefing_agent`는 Google ADK 에이전트(`agent.py` 46줄, `gemini-3-flash-preview`가 25행)가 Hacker News를 훑어 브리핑을 만들고, 수집·순위 코드(`scout.py` 396줄), 발송 코드(`delivery.py` 202줄), FastAPI 스케줄러 훅(`scheduler_api.py` 117줄)이 이를 받칩니다. 사람이 열어 둔 화면 없이 스케줄러가 깨우는 백엔드라는 점이 볼륨 12와 다르고, 앱 README는 기본이 dry-run이라 자격 증명을 따로 설정하지 않으면 발송하지 않는다고 적습니다.
