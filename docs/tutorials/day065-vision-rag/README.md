@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-오늘은 텍스트가 아니라 **이미지 자체**를 검색 대상으로 삼는 Vision RAG를 다룹니다. Cohere의 멀티모달 임베딩 모델 `embed-v4.0`이 차트·인포그래픽·PDF 페이지를 OCR 없이 그대로 벡터로 바꾸고, 질문이 오면 같은 모델로 질문도 벡터화해 내적(dot product)이 가장 큰 이미지를 고른 뒤, 그 이미지를 Google Gemini 2.5 Flash에 통째로 넘겨 답을 받습니다. Day 047부터 이 볼륨이 반복해 온 "임베딩 → 저장 → 검색 → 생성"이라는 두 단계 RAG 골격은 다시 설명하지 않고, 오늘 새로 얹히는 것 — 텍스트 청크 대신 이미지를 직접 임베딩하는 것, PDF를 페이지 단위 PNG로 렌더링해 같은 파이프라인에 태우는 것 — 에 집중합니다. 그런데 이 554줄을 실제로 설치해 보면(직접 확인, Step 1), 앱 자체의 `requirements.txt` 8줄이 코드가 실제로 쓰는 패키지 이름을 틀리게 적어 두어서, 안내 그대로 설치하면 `from google import genai`가 곧바로 `ImportError`를 냅니다. 또한 이 앱은 Day 057·060·061과 달리 `st.stop()`을 어디에도 쓰지 않아서, API 키를 하나도 넣지 않아도 사이드바 아래 화면 전체가 끝까지 그려집니다(직접 확인, Step 2) — 다만 "샘플 이미지 로드" 버튼 자체가 사라질 뿐입니다. 아래는 완성된 아키텍처입니다.
+오늘은 텍스트가 아니라 **이미지 자체**를 검색 대상으로 삼는 Vision RAG를 다룹니다. Cohere의 멀티모달 임베딩 모델 `embed-v4.0`이 차트·인포그래픽·PDF 페이지를 OCR 없이 그대로 벡터로 바꾸고, 질문이 오면 같은 모델로 질문도 벡터화해 내적(dot product)이 가장 큰 이미지를 고른 뒤, 그 이미지를 Google Gemini 2.5 Flash에 통째로 넘겨 답을 받습니다. Day 047부터 이 볼륨이 반복해 온 "임베딩 → 저장 → 검색 → 생성"이라는 두 단계 RAG 골격은 다시 설명하지 않고, 오늘 새로 얹히는 것 — 텍스트 청크 대신 이미지를 직접 임베딩하는 것, PDF를 페이지 단위 PNG로 렌더링해 같은 파이프라인에 태우는 것 — 에 집중합니다. 그런데 이 문서를 처음 쓴 시점(`7c2cadac`)의 554줄을 실제로 설치해 보면(당시 직접 확인, Step 1), 앱 자체의 `requirements.txt` 8줄이 코드가 실제로 쓰는 패키지 이름을 틀리게 적어 두어서, 안내 그대로 설치하면 `from google import genai`가 곧바로 `ImportError`를 냈습니다. 원본이 `d302add4`에서 이 줄을 `google-genai>=1.0.0`으로 고쳐 지금은 안내 그대로 설치해도 됩니다. 앱은 `588f1d9e`에서 PDF 업로드를 재실행 사이에 다시 처리하지 않도록 바뀌어 지금은 563줄입니다. 또한 이 앱은 Day 057·060·061과 달리 `st.stop()`을 어디에도 쓰지 않아서, API 키를 하나도 넣지 않아도 사이드바 아래 화면 전체가 끝까지 그려집니다(직접 확인, Step 2) — 다만 "샘플 이미지 로드" 버튼 자체가 사라질 뿐입니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | Cohere API 키 | 이미지·질문 임베딩(`embed-v4.0`) 인증. 비어 있으면 클라이언트가 만들어지지 않고 관련 버튼이 숨음(Step 2) | https://dashboard.cohere.com/api-keys |
 | Google API 키(Gemini) | 답변 생성(`gemini-2.5-flash`) 인증 | https://aistudio.google.com/app/apikey |
-| `google-genai` 패키지(별도 설치) | 코드가 실제로 쓰는 `from google import genai`가 이 패키지에서 옴 — `requirements.txt`엔 없음(Step 1에서 직접 확인) | `uv pip install google-genai` |
+| `google-genai` 패키지 | 코드가 실제로 쓰는 `from google import genai`가 이 패키지에서 옴 — 원본이 `d302add4`에서 `requirements.txt`에 `google-genai>=1.0.0`으로 넣어 기본 설치에 포함됨(소스로 확인, 그 전에는 없었음 — Step 1) | `uv pip install -r requirements.txt`에 포함 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 
 ## 아키텍처 한눈에 보기
@@ -22,10 +22,10 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 질문 입력, 이미지·PDF 업로드 | 코드 없음 (브라우저) |
-| 사이드바 키 입력·클라이언트 초기화 | 키 2개를 받아 Cohere·Gemini 클라이언트를 만듦. 게이트(`st.stop()`)는 없음 | `rag_tutorials/vision_rag/vision_rag.py:19-56` |
+| 사이드바 키 입력·클라이언트 초기화 | 키 2개를 받아 Cohere·Gemini 클라이언트를 만듦. 게이트(`st.stop()`)는 없음 | `rag_tutorials/vision_rag/vision_rag.py:19-58` |
 | 샘플 이미지 로더 (`download_and_embed_sample_images`) | 고정 URL 6개를 내려받아 Cohere로 임베딩, 1시간 캐시 | `rag_tutorials/vision_rag/vision_rag.py:221-304` |
-| 업로드 처리 (`process_pdf_file`, 업로드 배선) | 이미지 업로드 또는 PDF를 페이지별 PNG로 렌더링 후 임베딩 | `rag_tutorials/vision_rag/vision_rag.py:150-217`, `rag_tutorials/vision_rag/vision_rag.py:416-480` |
-| 세션 임베딩 저장소 (`st.session_state`) | `image_paths` 리스트와 `doc_embeddings` numpy 배열, 메모리에만 존재 | `rag_tutorials/vision_rag/vision_rag.py:38-41` |
+| 업로드 처리 (`process_pdf_file`, 업로드 배선) | 이미지 업로드 또는 PDF를 페이지별 PNG로 렌더링 후 임베딩 | `rag_tutorials/vision_rag/vision_rag.py:152-219`, `rag_tutorials/vision_rag/vision_rag.py:418-489` |
+| 세션 임베딩 저장소 (`st.session_state`) | `image_paths` 리스트, `doc_embeddings` numpy 배열, 처리한 PDF 업로드를 기억하는 `processed_pdf_ids` 집합, 모두 메모리에만 존재 | `rag_tutorials/vision_rag/vision_rag.py:38-43` |
 | 이미지 파일 (`img/`·`uploaded_img/`·`pdf_pages/`) | 샘플·업로드·PDF 페이지 이미지를 로컬 디스크에 저장, `answer`가 다시 열어 읽음 | `rag_tutorials/vision_rag/vision_rag.py:360` |
 | 검색 (`search`) | 질문 임베딩과 저장된 임베딩의 내적으로 최상위 이미지 1장 선택 | `rag_tutorials/vision_rag/vision_rag.py:306-348` |
 | 답변 생성 (`answer`) | 질문과 선택된 이미지를 Gemini에 함께 전달 | `rag_tutorials/vision_rag/vision_rag.py:350-377` |
@@ -35,9 +35,9 @@
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — `requirements.txt`가 가리키는 패키지가 틀렸다
+### Step 1. 환경 만들기 — `requirements.txt`의 패키지 이름은 원본이 고쳤다
 
-**목적.** 격리된 가상환경에 의존성을 설치하고, 코드가 실제로 import하는 패키지가 `requirements.txt`에 정말 있는지 직접 확인합니다.
+**목적.** 격리된 가상환경에 의존성을 설치하고, 코드가 실제로 import하는 패키지가 `requirements.txt`에 정말 있는지 확인합니다.
 
 **할 일.**
 
@@ -56,7 +56,7 @@ uv pip install -r requirements.txt
 ```text
 streamlit>=1.32.0
 cohere>=5.0.0
-google-generativeai>=0.3.0
+google-genai>=1.0.0
 Pillow>=10.0.0
 requests>=2.31.0
 numpy>=1.24.0
@@ -64,7 +64,7 @@ tqdm>=4.66.0
 PyMuPDF>=1.23.0
 ```
 
-`vision_rag.py:11`은 `from google import genai`로 임포트하는데, 이건 `google-genai` 패키지가 제공하는 이름입니다. 위 목록의 `google-generativeai`는 **다른 패키지**(구버전 SDK, `import google.generativeai as genai` 형태로 씀)라서, 이 목록 그대로 설치하면 `genai.Client(...)`를 쓰는 이 앱의 실제 코드와 맞지 않습니다.
+`vision_rag.py:11`은 `from google import genai`로 임포트하는데, 이건 `google-genai` 패키지가 제공하는 이름입니다. `7c2cadac` 시점의 3번째 줄은 **다른 패키지**인 `google-generativeai>=0.3.0`(구버전 SDK, `import google.generativeai as genai` 형태로 씀)이라서 `genai.Client(...)`를 쓰는 이 앱의 실제 코드와 맞지 않았습니다. 원본이 `d302add4`(EOL인 `google-generativeai` 교체)에서 이 줄을 `google-genai>=1.0.0`으로 바꿔 지금은 이름이 맞습니다(소스로 확인). 아래 `ImportError`와 `uv pip install google-genai` 기록은 옛 파일 기준입니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -78,19 +78,19 @@ uv run --no-project python -m py_compile vision_rag.py && echo COMPILE_OK
 COMPILE_OK
 ```
 
-`requirements.txt` 그대로 설치한 환경에서 실제 임포트를 시도합니다.
+옛 `requirements.txt` 그대로 설치한 환경에서 실제 임포트를 시도합니다(고쳐진 파일로 다시 설치해 확인하지는 않았습니다).
 
 ```bash
 uv run --no-project python -c "from google import genai"
 ```
 
-직접 확인한 출력:
+당시 직접 확인한 출력:
 
 ```
 ImportError: cannot import name 'genai' from 'google' (unknown location)
 ```
 
-`google-generativeai==0.8.6`은 실제로 설치되어 있었지만(`uv pip install -r requirements.txt`가 받는 전체 73개 패키지 중 하나로, `grpcio==1.84.0`도 함께 딸려 옴), `google-genai`는 그 안에 없었습니다. 별도로 설치하면 해결됩니다.
+`google-generativeai==0.8.6`은 실제로 설치되어 있었지만(옛 파일의 `uv pip install -r requirements.txt`가 받는 전체 73개 패키지 중 하나로, `grpcio==1.84.0`도 함께 딸려 옴), `google-genai`는 그 안에 없었습니다. 옛 파일이라면 별도로 설치하면 해결됩니다.
 
 ```bash
 uv pip install google-genai
@@ -106,7 +106,7 @@ Installed 4 packages in 140ms
 OK
 ```
 
-`google-genai`가 새로 설치한 것은 `distro`·`sniffio`·`tenacity` 3개뿐이지만, 이것만으로는 gRPC를 안 쓴다고 말할 수 없습니다 — `grpcio==1.84.0`은 이미 `google-generativeai`가 깔아 둔 것이라 이 3개 추가 설치와 무관하게 환경에 남아 있기 때문입니다. 실제 증거는 패키지 메타데이터입니다.
+`google-genai`가 새로 설치한 것은 `distro`·`sniffio`·`tenacity` 3개뿐이지만, 이것만으로는 gRPC를 안 쓴다고 말할 수 없습니다 — `grpcio==1.84.0`은 당시 이미 `google-generativeai`가 깔아 둔 것이라 이 3개 추가 설치와 무관하게 환경에 남아 있기 때문입니다(지금의 `requirements.txt`에는 `google-generativeai`가 없습니다). 실제 증거는 패키지 메타데이터입니다.
 
 ```bash
 uv run --no-project python -c "
@@ -177,7 +177,7 @@ else:
     st.info("Enter your API keys in the sidebar to start.")
 ```
 
-Day 057·060·061은 키가 없으면 `st.stop()`으로 화면을 아예 멈췄지만, 이 파일엔 `st.stop()`이 한 번도 나오지 않습니다. 즉 키가 없어도 554행 전체가 끝까지 실행되고 "Load Sample Images"·"Upload Your Images"·"Ask a Question" 세 구획이 모두 그려집니다 — 다만 `co`가 `None`으로 남아 그 아래 위젯들이 조건부로 숨거나 비활성화됩니다.
+Day 057·060·061은 키가 없으면 `st.stop()`으로 화면을 아예 멈췄지만, 이 파일엔 `st.stop()`이 한 번도 나오지 않습니다. 즉 키가 없어도 563행 전체가 끝까지 실행되고 "Load Sample Images"·"Upload Your Images"·"Ask a Question" 세 구획이 모두 그려집니다 — 다만 `co`가 `None`으로 남아 그 아래 위젯들이 조건부로 숨거나 비활성화됩니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
@@ -204,7 +204,7 @@ subheaders: ['📊 Load Sample Images', '📤 Upload Your Images', '❓ Ask a Qu
 buttons: [('Run Vision RAG', True)]
 ```
 
-세 구획 제목이 모두 뜨는데 "Load Sample Images" 버튼은 `buttons` 목록에 아예 없습니다(379-403행의 `if cohere_api_key and co:` 분기 때문). 이제 가짜 키를 넣고 클라이언트 생성만 실행합니다 — `embed()`나 `generate_content()` 같은 실제 요청 메서드는 절대 부르지 않습니다. (이 문서는 이 확인을 루프백 외 소켓·DNS 차단 + 프록시 환경변수(`HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 grpc_proxy=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1`)까지 건 상태에서 수행해 네트워크 시도가 전혀 없음을 확인했습니다 — 아래 명령 자체는 이 차단 없이 그대로 실행해도 같은 성공 메시지가 나옵니다.)
+세 구획 제목이 모두 뜨는데 "Load Sample Images" 버튼은 `buttons` 목록에 아예 없습니다(381-405행의 `if cohere_api_key and co:` 분기 때문). 이제 가짜 키를 넣고 클라이언트 생성만 실행합니다 — `embed()`나 `generate_content()` 같은 실제 요청 메서드는 절대 부르지 않습니다. (이 문서는 이 확인을 루프백 외 소켓·DNS 차단 + 프록시 환경변수(`HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 grpc_proxy=http://127.0.0.1:9 NO_PROXY=localhost,127.0.0.1`)까지 건 상태에서 수행해 네트워크 시도가 전혀 없음을 확인했습니다 — 아래 명령 자체는 이 차단 없이 그대로 실행해도 같은 성공 메시지가 나옵니다.)
 
 ```bash
 uv run --no-project python -c "
@@ -291,7 +291,7 @@ def resize_image(pil_image: PIL.Image.Image) -> None:
         pil_image.thumbnail((new_width, new_height))
 ```
 
-`max_pixels`는 `vision_rag.py:80`에서 `1568*1568`(약 246만 화소)로 정해져 있습니다. 이어서 이미지를 Cohere에 보낼 base64로 바꾸는 `rag_tutorials/vision_rag/vision_rag.py:128-147`의 `compute_image_embedding`은 `@st.cache_data(ttl=3600, show_spinner=False)`로 캐시되는데, 매개변수 이름이 `_cohere_client`처럼 밑줄로 시작하면 Streamlit이 그 인자를 캐시 키 계산에서 제외합니다 — 그래서 같은 이미지를 다른 클라이언트 인스턴스로 다시 불러도 캐시가 재사용됩니다.
+`max_pixels`는 `vision_rag.py:82`에서 `1568*1568`(약 246만 화소)로 정해져 있습니다. 이어서 이미지를 Cohere에 보낼 base64로 바꾸는 `rag_tutorials/vision_rag/vision_rag.py:128-147`의 `compute_image_embedding`은 `@st.cache_data(ttl=3600, show_spinner=False)`로 캐시되는데, 매개변수 이름이 `_cohere_client`처럼 밑줄로 시작하면 Streamlit이 그 인자를 캐시 키 계산에서 제외합니다 — 그래서 같은 이미지를 다른 클라이언트 인스턴스로 다시 불러도 캐시가 재사용됩니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -389,7 +389,7 @@ PowerShell: `Remove-Item logo.png`
             pdf_progress.progress((i + 1) / len(doc))
 ```
 
-PDF 렌더링(PyMuPDF `get_pixmap(dpi=150)`)은 순수 로컬 연산이라 키나 네트워크 없이 실제로 끝까지 재현할 수 있습니다. 임베딩 부분만 스텁으로 대체하면 `process_pdf_file` 전체를 진짜로 호출해 볼 수 있습니다.
+참고로 업로드 배선(418-489행)은 `588f1d9e`에서 바뀌어, PDF는 페이지 경로가 업로드 파일 경로와 달라 매 재실행마다 모든 페이지를 다시 렌더링하던 것을 `uploaded_file.file_id`를 `st.session_state.processed_pdf_ids`에 기록해 건너뜁니다(소스로 확인, 실제 업로드 실행은 하지 않았습니다). PDF 렌더링(PyMuPDF `get_pixmap(dpi=150)`)은 순수 로컬 연산이라 키나 네트워크 없이 실제로 끝까지 재현할 수 있습니다. 임베딩 부분만 스텁으로 대체하면 `process_pdf_file` 전체를 진짜로 호출해 볼 수 있습니다.
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -409,7 +409,7 @@ doc.close()
 
 class FakeUpload:
     name = 'sample.pdf'
-    def read(self): return pdf_bytes
+    def getvalue(self): return pdf_bytes
 
 class Stub:
     calls = []
@@ -427,7 +427,7 @@ print('embed() 호출:', Stub.calls)
 "
 ```
 
-직접 확인한 출력:
+원본이 `588f1d9e`에서 PDF 바이트를 `pdf_file.read()` 대신 `pdf_file.getvalue()`(173행)로 읽도록 바꿔(Streamlit 재실행에서 `read()`는 두 번째부터 빈 바이트를 돌려주기 때문), 위 스크립트의 `FakeUpload`도 `getvalue()`를 갖도록 고쳤습니다. 아래 출력은 `read()`를 쓰던 `7c2cadac` 시점에 직접 확인한 값이며, 고친 스크립트로 다시 실행해 확인하지는 않았습니다.
 
 ```
 paths: ['pdf_pages\\sample\\page_1.png', 'pdf_pages\\sample\\page_2.png']
@@ -522,7 +522,7 @@ print('길이 불일치:', app.search('q', Stub(), embeddings[:2], paths))
 "
 ```
 
-직접 확인한 출력(340-341행이 늘 먼저 찍는 두 줄 포함):
+직접 확인한 출력(342-343행이 늘 먼저 찍는 두 줄 포함):
 
 ```
 Question: what is the profit?
@@ -572,7 +572,7 @@ Question: {question}""", img]
         return f"Failed to generate answer: {e}"
 ```
 
-프롬프트는 텍스트 문자열과 `PIL.Image` 객체를 같은 리스트에 담아 `contents=`로 그대로 넘깁니다 — `google-genai`가 이 혼합 리스트를 이미지+텍스트 멀티모달 입력으로 받아들이는 형태입니다(소스로 확인). 앱 자체의 README는 "How It Works" 절에서 모델 이름을 `gemini-2.5-flash-preview-04-17`이라고 적어 두었지만, 실제 호출 문자열(366행)은 항상 `gemini-2.5-flash`입니다 — README 쪽이 낡았습니다.
+프롬프트는 텍스트 문자열과 `PIL.Image` 객체를 같은 리스트에 담아 `contents=`로 그대로 넘깁니다 — `google-genai`가 이 혼합 리스트를 이미지+텍스트 멀티모달 입력으로 받아들이는 형태입니다(소스로 확인). 앱 자체의 README는 "How It Works" 절에서 모델 이름을 `gemini-2.5-flash-preview-04-17`이라고 적어 두었지만, 실제 호출 문자열(368행)은 항상 `gemini-2.5-flash`입니다 — README 쪽이 낡았습니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -622,7 +622,7 @@ run_button = st.button("Run Vision RAG", key="main_run_button",
                              caption = f"Retrieved content for: '{question}' (Source: {pdf_name}.pdf, {page_name.replace('.png','')})"
 ```
 
-533행의 `"pdf_pages/"`는 슬래시(`/`)를 하드코딩한 문자열입니다. 그런데 Step 4에서 직접 확인했듯 이 경로는 `os.path.join`이 만든 것이라 Windows에서는 백슬래시(`pdf_pages\sample\page_1.png`)입니다 — 그래서 `startswith("pdf_pages/")`가 Windows에서는 항상 거짓이 되고, 534행의(플랫폼에 맞는) `os.sep` 분할 코드까지는 아예 도달하지 못합니다. 결과가 틀리지는 않지만(531행의 기본 캡션 `Source: {os.path.basename(...)}`으로 조용히 대체되어 `Source: page_1.png`가 됨 — 폴더 구분이 사라져 서로 다른 PDF가 우연히 같은 페이지 번호를 쓰면 어느 문서에서 왔는지 구분할 수 없습니다), POSIX였다면 나왔을 `Source: sample.pdf, page_1` 형태의 더 자세한 캡션은 이 플랫폼에서 나오지 않습니다.
+542행의 `"pdf_pages/"`는 슬래시(`/`)를 하드코딩한 문자열입니다. 그런데 Step 4에서 직접 확인했듯 이 경로는 `os.path.join`이 만든 것이라 Windows에서는 백슬래시(`pdf_pages\sample\page_1.png`)입니다 — 그래서 `startswith("pdf_pages/")`가 Windows에서는 항상 거짓이 되고, 543행의(플랫폼에 맞는) `os.sep` 분할 코드까지는 아예 도달하지 못합니다. 결과가 틀리지는 않지만(540행의 기본 캡션 `Source: {os.path.basename(...)}`으로 조용히 대체되어 `Source: page_1.png`가 됨 — 폴더 구분이 사라져 서로 다른 PDF가 우연히 같은 페이지 번호를 쓰면 어느 문서에서 왔는지 구분할 수 없습니다), POSIX였다면 나왔을 `Source: sample.pdf, page_1` 형태의 더 자세한 캡션은 이 플랫폼에서 나오지 않습니다.
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
@@ -676,7 +676,7 @@ HTTP_STATUS:200
 ## 실행 체크리스트
 
 - [ ] Cohere API 키와 Google API 키(Gemini)를 준비했다
-- [ ] `requirements.txt` 그대로 설치하면 `from google import genai`가 실패하고, `uv pip install google-genai`로 해결된다는 것을 직접 확인했다
+- [ ] 옛 `requirements.txt`(`google-generativeai`)로는 `from google import genai`가 실패했고, 지금은 `google-genai>=1.0.0`으로 고쳐졌다는 것을 확인했다
 - [ ] 이 앱엔 `st.stop()`이 없어 키가 없어도 화면 전체가 끝까지 그려지지만 "Load Sample Images" 버튼은 사라진다는 것을 `AppTest`로 확인했다
 - [ ] `cohere.ClientV2`·`genai.Client`는 생성자만 호출해도 예외 없이 성공한다는 것을 직접 확인했다(요청 메서드는 호출하지 않았다)
 - [ ] `process_pdf_file`을 합성 PDF로 실제 호출해 페이지별 PNG 생성과 임베딩 호출 횟수를 확인했다
@@ -687,11 +687,11 @@ HTTP_STATUS:200
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `requirements.txt` 설치 후 `from google import genai`에서 `ImportError` | 코드는 `google-genai` 패키지를 쓰는데 `requirements.txt`엔 다른 패키지 `google-generativeai`만 있음(직접 확인, Step 1) | `uv pip install google-genai` 별도 설치 |
+| `requirements.txt` 설치 후 `from google import genai`에서 `ImportError` | 코드는 `google-genai` 패키지를 쓰는데 옛 `requirements.txt`엔 다른 패키지 `google-generativeai`만 있었음(당시 직접 확인, Step 1) — 원본이 `d302add4`에서 고침 | 최신 `requirements.txt`로 다시 설치(옛 사본이면 `uv pip install google-genai`) |
 | `import fitz` 시 `The 'fitz' API is deprecated...` 경고 | 설치되는 PyMuPDF 1.28.2가 옛 이름 `fitz`를 곧 없앨 예정이라고 경고(직접 확인) | 오류 아님. 무시해도 이번 버전에서는 동작함 |
-| "Load Sample Images" 버튼이 안 보임 | `cohere_api_key and co`가 참이어야 버튼 블록이 그려짐(379행) — 키 하나라도 비면 버튼 자체가 없음 | Cohere·Google 키를 모두 입력 |
-| PDF를 올렸는데 캡션에 "Source: sample.pdf, page_1"이 안 뜨고 "Source: page_1.png"만 나옴 | 533행이 `"pdf_pages/"`(슬래시)를 하드코딩해 검사하는데 Windows의 실제 경로는 백슬래시라 항상 거짓(직접 확인, Step 7) | 리포 코드는 고치지 않는 방침. 서로 다른 PDF가 같은 페이지 번호를 쓰면 기본 캡션만으로는 어느 문서인지 구분 못함(직접 확인) |
-| 앱 자체 README의 "How It Works"가 `gemini-2.5-flash-preview-04-17`을 언급 | 실제 호출 문자열(366행)은 항상 `gemini-2.5-flash` — README 서술이 코드보다 낡음(소스로 확인) | 실제 동작에는 영향 없음. 코드 쪽을 신뢰 |
+| "Load Sample Images" 버튼이 안 보임 | `cohere_api_key and co`가 참이어야 버튼 블록이 그려짐(381행) — 키 하나라도 비면 버튼 자체가 없음 | Cohere·Google 키를 모두 입력 |
+| PDF를 올렸는데 캡션에 "Source: sample.pdf, page_1"이 안 뜨고 "Source: page_1.png"만 나옴 | 542행이 `"pdf_pages/"`(슬래시)를 하드코딩해 검사하는데 Windows의 실제 경로는 백슬래시라 항상 거짓(직접 확인, Step 7) | 리포 코드는 고치지 않는 방침. 서로 다른 PDF가 같은 페이지 번호를 쓰면 기본 캡션만으로는 어느 문서인지 구분 못함(직접 확인) |
+| 앱 자체 README의 "How It Works"가 `gemini-2.5-flash-preview-04-17`을 언급 | 실제 호출 문자열(368행)은 항상 `gemini-2.5-flash` — README 서술이 코드보다 낡음(소스로 확인) | 실제 동작에는 영향 없음. 코드 쪽을 신뢰 |
 
 ## 더 해보기
 
