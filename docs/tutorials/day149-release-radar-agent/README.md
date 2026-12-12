@@ -6,7 +6,7 @@
 
 `requirements.txt`나 `package.json`을 읽고, 들어 있는 의존성 가운데 이름을 아는 것들의 GitHub 릴리스를 가져와서, 깨지는 변경·지원 중단·보안 수정·철회된 릴리스·메이저 버전 올림만 골라 글과 HTML 브리프로 만드는 앱을 따라 봅니다. 앱 README는 이 앱을 "an always-on dependency briefing agent built with Google ADK"라고 부르고, "interactively in ADK Web or as a scheduled FastAPI service"로 돈다고 말합니다. 표본 모드는 "makes no GitHub requests"이고, 전송은 "defaults to dry-run and remains off until Gmail or webhook settings are present"라고 합니다.
 
-오늘은 볼륨 13을 닫는 날이고, Day 148의 앱(`always_on_agents/always_on_hn_briefing_agent`)과 같은 짝입니다. 두 앱의 `scheduler_api.py`를 `diff`로 맞대 보면 경로 이름(`/agent-scout/…` 대 `/release-radar/…`), `top_n`의 기본값과 상한(5·10 대 10·25), 느린 일을 스레드 풀로 넘기는 `run_in_threadpool`, `pubsub`의 입력 방어 두 줄(`isinstance(message, dict)` 확인과 `UnicodeDecodeError` 처리)이 이 앱에서만 다르고 나머지는 같은 뼈대입니다(소스로 확인). 그래서 같은 설계가 낳는 결과, 곧 인증이 없는 엔드포인트, 전송이 실패해도 돌려주는 200, 평가 설정이 ADK 형식이 아닌 것은 [Day 148](../day148-always-on-hn-briefing-agent/README.md)이 다룬 대로이고 이 문서는 오늘 앱에서 직접 본 증거만 짧게 붙입니다. Day 148의 "다음 날 예고"가 말한 줄 수(`agent.py` 53, `radar.py` 396, `ranker.py` 124, `delivery.py` 310, `scheduler_api.py` 122)와 모델 줄(`agent.py:30`의 `gemini-3-flash-preview`), 고정판 세 줄은 소스와 같았습니다(`wc -l`과 `cat`으로 직접 확인). ADK 에이전트와 함수 도구는 Day 014~023(특히 Day 017)이, 가짜 Gemini 서버를 `GOOGLE_GEMINI_BASE_URL`로 가리키는 방법은 Day 142·144가, `adk web`과 `.adk/`는 Day 122·125가 다뤘으니 되풀이하지 않습니다.
+오늘은 볼륨 13을 닫는 날이고, Day 148의 앱(`always_on_agents/always_on_hn_briefing_agent`)과 같은 짝입니다. 두 앱의 `scheduler_api.py`를 `diff`로 맞대 보면 경로 이름(`/agent-scout/…` 대 `/release-radar/…`), `top_n`의 기본값과 상한(5·10 대 10·25), 느린 일을 스레드 풀로 넘기는 `run_in_threadpool`, `pubsub`의 입력 방어 두 줄(`isinstance(message, dict)` 확인과 `UnicodeDecodeError` 처리)이 이 앱에서만 다르고 나머지는 같은 뼈대입니다(소스로 확인). 그래서 같은 설계가 낳는 결과, 곧 인증이 없는 엔드포인트, 전송이 실패해도 돌려주는 200, 평가 설정이 ADK 형식이 아닌 것은 [Day 148](../day148-always-on-hn-briefing-agent/README.md)이 다룬 대로이고 이 문서는 오늘 앱에서 직접 본 증거만 짧게 붙입니다. Day 148의 "다음 날 예고"가 말한 줄 수(`agent.py` 53, `radar.py` 396, `ranker.py` 124. 원본이 그 뒤 고쳐져 지금은 `radar.py` 407, `ranker.py` 138, `delivery.py` 310, `scheduler_api.py` 122)와 모델 줄(`agent.py:30`의 `gemini-3-flash-preview`), 고정판 세 줄은 소스와 같았습니다(`wc -l`과 `cat`으로 직접 확인). ADK 에이전트와 함수 도구는 Day 014~023(특히 Day 017)이, 가짜 Gemini 서버를 `GOOGLE_GEMINI_BASE_URL`로 가리키는 방법은 Day 142·144가, `adk web`과 `.adk/`는 Day 122·125가 다뤘으니 되풀이하지 않습니다.
 
 오늘 새로 나오는 것은 네 가지입니다. 첫째, 순위가 모델이 아니라 낱말 목록과 점수 산수입니다. 둘째, GitHub REST API를 `urllib`로 직접 부르는 길(비인증 한도, 토큰, 오류 처리)입니다. 셋째, 의존성이 하한(`>=`)으로만 적혀 있을 때 "현재 버전"이 무엇이 되는지입니다. 넷째, 앱이 1년 넘게 묵은 고정판 `google-adk==1.9.0`(2025-07-31 공개)에 묶여 있어서 앱 README의 안내와 어긋나는 곳이 여럿이라는 점입니다.
 
@@ -55,9 +55,9 @@
 |---|---|---|
 | 에이전트 (`root_agent`) | 지침과 도구 하나를 가진 `LlmAgent`. 모델 `gemini-3-flash-preview` | `always_on_agents/release_radar_agent/agent.py:28-52` |
 | 도구 함수 | `run_release_radar(manifest_path, live=None, top_n)`를 그대로 부름 | `always_on_agents/release_radar_agent/agent.py:10-25` |
-| 의존성 파서 | `requirements*.txt`와 `package.json`을 읽어 이름·현재 버전·GitHub 저장소로 | `always_on_agents/release_radar_agent/radar.py:61-138` |
-| 릴리스 수집 | 표본 데이터, GitHub `releases` 호출, 후보 만들기, 한 번의 전체 실행 | `always_on_agents/release_radar_agent/radar.py:141-396` |
-| 순위 | 낱말 목록과 점수로 분류하고 정렬 | `always_on_agents/release_radar_agent/ranker.py:14-124` |
+| 의존성 파서 | `requirements*.txt`와 `package.json`을 읽어 이름·현재 버전·GitHub 저장소로 | `always_on_agents/release_radar_agent/radar.py:64-146` |
+| 릴리스 수집 | 표본 데이터, GitHub `releases` 호출, 후보 만들기, 한 번의 전체 실행 | `always_on_agents/release_radar_agent/radar.py:149-407` |
+| 순위 | 낱말 목록과 점수로 분류하고 정렬 | `always_on_agents/release_radar_agent/ranker.py:15-138` |
 | 글 만들기 | 텍스트와 HTML 브리프 | `always_on_agents/release_radar_agent/delivery.py:32-148` |
 | 전달 | 방식 고르기, Gmail(토큰 교환 + 전송), 웹훅 | `always_on_agents/release_radar_agent/delivery.py:23-29`, `159-310` |
 | 스케줄러 API | FastAPI. `/health`, `/release-radar/dry-run`, `/release-radar/trigger`, `/release-radar/pubsub` | `always_on_agents/release_radar_agent/scheduler_api.py:25-122` |
@@ -65,7 +65,7 @@
 | 평가 설정 | 프롬프트 셋과 기대 행동을 글로 적은 YAML | `always_on_agents/release_radar_agent/tests/eval/eval_config.yaml:1-22` |
 | GitHub·Gmail·웹훅·Gemini | 릴리스, 메일, 알림, 모델 | 코드 없음 (외부 서비스) |
 
-원본 폴더의 파이썬은 `__init__.py` 9줄, `agent.py` 53줄, `radar.py` 396줄, `ranker.py` 124줄, `delivery.py` 310줄, `scheduler_api.py` 122줄입니다(`wc -l`로 직접 확인).
+원본 폴더의 파이썬은 `__init__.py` 9줄, `agent.py` 53줄, `radar.py` 407줄, `ranker.py` 138줄, `delivery.py` 310줄, `scheduler_api.py` 122줄입니다(`wc -l`로 직접 확인).
 
 ## 단계별 진행
 
@@ -532,7 +532,7 @@ curl -s --noproxy '*' -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:53149/g
 
 **목적.** `radar.py`의 파서가 매니페스트를 어떻게 읽는지, 어떤 의존성이 GitHub 저장소로 이어지는지를 봅니다.
 
-**할 일.** 규칙은 `always_on_agents/release_radar_agent/radar.py:61-138`에 있습니다. `requirements*.txt`는 줄마다 ` #` 뒤 주석을 자르고, 빈 줄과 `-`·`#`로 시작하는 줄(`-r base.txt` 같은)을 건너뛰고, `;` 뒤 환경 마커를 떼고, 대괄호 추가 항목(`[standard]`)을 무시하고, 남은 글에서 **처음 나오는 숫자 모양**(`1.2.3`)을 현재 버전으로 씁니다(`_extract_version`, `radar.py:65-69`의 주석이 이유를 말합니다. 마지막 숫자는 `<2.0.0` 같은 상한이기 때문입니다). `package.json`은 `dependencies`와 `devDependencies`를 읽고 `^`·`~`는 숫자 앞이라 저절로 떨어집니다. 저장소는 두 가지로 정해집니다. 명세에 `github.com/소유자/이름`이나 `github:소유자/이름`이 있으면 그것이고, 아니면 앱 안의 표 열한 개(`KNOWN_GITHUB_REPOS`, `radar.py:16-28`: anthropic, fastapi, google-adk, langchain, openai, pydantic, react, requests, urllib3, vite, zod)에서 찾습니다. 표에 없으면 저장소가 없는 의존성이고, 브리프의 "스캔 메모"에 `No GitHub repository mapping for …`로 남습니다(`radar.py:289-292`).
+**할 일.** 규칙은 `always_on_agents/release_radar_agent/radar.py:64-146`에 있습니다. `requirements*.txt`는 줄마다 ` #` 뒤 주석을 자르고, 빈 줄과 `-`·`#`로 시작하는 줄(`-r base.txt` 같은)을 건너뛰고, `;` 뒤 환경 마커를 떼고, 대괄호 추가 항목(`[standard]`)을 무시하고, 남은 글에서 **처음 나오는 숫자 모양**(`1.2.3`)을 현재 버전으로 씁니다(`_extract_version`, `radar.py:68-72`의 주석이 이유를 말합니다. 마지막 숫자는 `<2.0.0` 같은 상한이기 때문입니다). `package.json`은 `dependencies`와 `devDependencies`를 읽고 `^`·`~`는 숫자 앞이라 저절로 떨어집니다. 저장소는 두 가지로 정해집니다. 명세에 `github.com/소유자/이름`이나 `github:소유자/이름`이 있으면 그것이고, 아니면 앱 안의 표 열한 개(`KNOWN_GITHUB_REPOS`, `radar.py:16-28`: anthropic, fastapi, google-adk, langchain, openai, pydantic, react, requests, urllib3, vite, zod)에서 찾습니다. 표에 없으면 저장소가 없는 의존성이고, 브리프의 "스캔 메모"에 `No GitHub repository mapping for …`로 남습니다(`radar.py:297-300`).
 
 시험용 매니페스트 둘을 저장합니다. 첫째는 하한만 적은 `requirements-demo.txt`이고, 일부러 표에 없는 `uvicorn`, VCS 주소로 저장소를 알리는 `internal-tool`, 가짜 대역이 403을 돌려줄 `slowpoke`를 넣었습니다. 둘째는 이름이 꼭 `package.json`이어야 해서 폴더 안에 둡니다(`radar.py:134`).
 
@@ -607,7 +607,7 @@ $PY deps.py always_on_agents/release_radar_agent/README.md 2>&1 | tail -1
 ValueError: Release Radar supports requirements*.txt and package.json manifests.
 ```
 
-마지막으로 표본 모드를 한 번 돌려 둡니다. `brief.py`는 파이프라인 전체(읽기 → 릴리스 → 순위 → 글)를 서버 없이 한 번 돌려 요약을 찍습니다. 표본은 GitHub 모양의 JSON을 앱 안에서 만들어 쓰고(`radar.py:182-250`), 네트워크를 쓰지 않습니다.
+마지막으로 표본 모드를 한 번 돌려 둡니다. `brief.py`는 파이프라인 전체(읽기 → 릴리스 → 순위 → 글)를 서버 없이 한 번 돌려 요약을 찍습니다. 표본은 GitHub 모양의 JSON을 앱 안에서 만들어 쓰고(`radar.py:190-258`), 네트워크를 쓰지 않습니다.
 
 ```bash
 cat > brief.py <<'EOF'
@@ -661,13 +661,13 @@ react 18.2.0 -> 19.0.0 major ('major version',) 70
 
 **목적.** 라이브 모드를 켜는 길이 어디인지, GitHub에 어떤 요청이 가는지, 실패하면 무엇이 남는지를 봅니다.
 
-**할 일.** 라이브인지는 세 곳에서 정해집니다. 환경변수 `RELEASE_RADAR_LIVE_GITHUB`가 `1`·`true`·`yes`면 켜지고(`radar.py:348-353`), `run_release_radar(live=…)` 인자가 `None`이 아니면 그 값이 환경변수를 이깁니다(`radar.py:370`). ADK 도구는 `live=None`으로 부르니(`agent.py:23`) 환경변수만 보고, 스케줄러는 요청 본문의 `live`가 있으면 그것을 씁니다(`scheduler_api.py:58`). 곧 **`GET /release-radar/dry-run?live=true`도 GitHub로 나갑니다.** "dry-run"은 전송을 하지 않는다는 뜻이지 바깥에 묻지 않는다는 뜻이 아닙니다.
+**할 일.** 라이브인지는 세 곳에서 정해집니다. 환경변수 `RELEASE_RADAR_LIVE_GITHUB`가 `1`·`true`·`yes`면 켜지고(`radar.py:359-364`), `run_release_radar(live=…)` 인자가 `None`이 아니면 그 값이 환경변수를 이깁니다(`radar.py:381`). ADK 도구는 `live=None`으로 부르니(`agent.py:23`) 환경변수만 보고, 스케줄러는 요청 본문의 `live`가 있으면 그것을 씁니다(`scheduler_api.py:58`). 곧 **`GET /release-radar/dry-run?live=true`도 GitHub로 나갑니다.** "dry-run"은 전송을 하지 않는다는 뜻이지 바깥에 묻지 않는다는 뜻이 아닙니다.
 
-가져오는 함수는 `fetch_github_releases`입니다(`radar.py:253-278`). 요청은 `https://api.github.com/repos/{저장소}/releases?per_page=5`이고, 헤더는 `Accept: application/vnd.github+json`, `User-Agent: release-radar-agent`, `X-GitHub-Api-Version: 2022-11-28`, 그리고 `RELEASE_RADAR_GITHUB_TOKEN`이 있을 때만 `Authorization: Bearer …`입니다. 제한 시간은 15초이고, 오류(`HTTPError`·`URLError`·시간 초과)는 `RuntimeError`로 바꿔 스캔 메모에 한 줄로 남깁니다. 저장소 하나에 요청 하나이고(중복은 합칩니다), 스레드 최대 여덟 개로 동시에 보냅니다(`_live_release_data`, `radar.py:323-345`).
+가져오는 함수는 `fetch_github_releases`입니다(`radar.py:261-286`). 요청은 `https://api.github.com/repos/{저장소}/releases?per_page=5`이고, 헤더는 `Accept: application/vnd.github+json`, `User-Agent: release-radar-agent`, `X-GitHub-Api-Version: 2022-11-28`, 그리고 `RELEASE_RADAR_GITHUB_TOKEN`이 있을 때만 `Authorization: Bearer …`입니다. 제한 시간은 15초이고, 오류(`HTTPError`·`URLError`·시간 초과)는 `RuntimeError`로 바꿔 스캔 메모에 한 줄로 남깁니다. 저장소 하나에 요청 하나이고(중복은 합칩니다), 스레드 최대 여덟 개로 동시에 보냅니다(`_live_release_data`, `radar.py:334-356`).
 
 공식 문서로 이 요청의 조건을 확인했습니다(https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api, 2026-10-17에 받아 읽음). 비인증 요청은 "The primary rate limit for unauthenticated requests is 60 requests per hour."이고 IP 주소에 묶이며, 개인 액세스 토큰을 쓰면 "personal rate limit of 5,000 requests per hour"입니다. 한도를 넘으면 "you will receive a 403 or 429 response, and the x-ratelimit-remaining header will be 0"입니다. 릴리스 목록 문서(https://docs.github.com/en/rest/releases/releases)는 "This endpoint can be used without authentication or the aforementioned permissions if only public resources are requested."라고 하고(초안 릴리스는 "Only users with push access will receive listings for draft releases."), `per_page`는 기본 30·최대 100이라고 합니다(앱은 5). API 버전 문서(https://docs.github.com/en/rest/about-the-rest-api/api-versions)는 헤더가 없으면 2022-11-28이 기본이고 이 버전은 March 10, 2028까지 지원된다고 표로 적습니다. 산수로 옮기면 이렇습니다. 토큰 없이 매핑되는 저장소가 61개 이상인 매니페스트는 한 번의 실행이 시간당 한도를 넘고, `live=true`인 dry-run을 부를 때마다 같은 수가 소비됩니다. 한도 초과의 403이 오면 앱은 `exc`를 문자열로 바꿔 `HTTP Error 403: Forbidden`만 남기고 응답 헤더와 본문은 읽지 않습니다(`radar.py:272-273`). 아래 출력의 `ratelimited/demo` 줄이 그 모양입니다.
 
-후보를 거르는 규칙도 `build_release_candidates`에 있습니다(`radar.py:281-320`). 초안(`draft`)·시험판(`prerelease`)은 건너뛰고, 태그에서 숫자 버전을 못 뽑으면 건너뛰고, 현재와 같거나 옛 버전도 건너뜁니다. 현재 버전을 모르면(`None`) 건너뛰지 않고 `unknown`으로 둡니다.
+후보를 거르는 규칙도 `build_release_candidates`에 있습니다(`radar.py:281-320`). 초안(`draft`)·시험판(`prerelease`)은 건너뛰고, 태그가 `langchain-core==1.8.5`나 `create-vite@9.4.0`처럼 다른 패키지의 이름을 달고 있으면(모노레포) 건너뛰고(`_tag_package`, `radar.py:83-86`), 태그에서 숫자 버전을 못 뽑으면 건너뛰고, 옛 버전도 건너뜁니다. 현재와 같은 버전은 원본이 이후 후보에 남기도록 고쳐(`radar.py:312`) 순위 단계가 걸러 냅니다(아래 `classify_release`). 현재 버전을 모르면(`None`) 건너뛰지 않고 `unknown`으로 둡니다.
 
 ```bash
 : > fakes.log      # 대역 서버가 쓰는 기록 파일만 비웁니다(서버는 그대로 둡니다)
@@ -713,7 +713,7 @@ github 요청 6건
 
 **목적.** 무엇이 "알릴 만한 변경"으로 분류되는지, 그 기준이 어디서 어긋나는지를 봅니다.
 
-**할 일.** `ranker.py`는 파이썬 표준 라이브러리만 씁니다(모델을 부르는 코드가 없습니다, 소스로 확인). 분류는 릴리스 제목과 노트를 소문자로 합친 글에 낱말 조각이 **들어 있는지**를 봅니다(`classify_release`, `ranker.py:75-105`). 낱말 조각과 점수는 이렇습니다(`ranker.py:14-39`).
+**할 일.** `ranker.py`는 파이썬 표준 라이브러리만 씁니다(모델을 부르는 코드가 없습니다, 소스로 확인). 분류는 릴리스 제목과 노트를 소문자로 합친 글에 낱말 조각이 **들어 있는지**를 봅니다(`classify_release`, `ranker.py:82-119`). 낱말 조각과 점수는 이렇습니다(`ranker.py:15-40`).
 
 | 이유 | 점수 | 낱말 조각 |
 |---|---|---|
@@ -723,7 +723,7 @@ github 요청 6건
 | major version | 70 | 낱말이 아니라 `version_delta == "major"`일 때 |
 | deprecation | 60 | `deprecated`, `deprecation`, `will be removed` |
 
-점수는 이유 가운데 최댓값에, 이유가 둘 이상이면 추가 이유 하나마다 5점을 더합니다. 그래서 `pydantic 2.0.0`(breaking change, major version, deprecation)이 90 + 10 = 100점입니다. 정렬 키는 (점수, 게시 시각, 버전 글자)의 내림차순이고, 이유가 하나도 없으면 목록에서 빠집니다. `_why_you_care`가 만드는 "왜 중요한지" 한 줄은 이유 우선순위에 따른 고정 문장입니다(`ranker.py:63-72`).
+점수는 이유 가운데 최댓값에, 이유가 둘 이상이면 추가 이유 하나마다 5점을 더합니다. 그래서 `pydantic 2.0.0`(breaking change, major version, deprecation)이 90 + 10 = 100점입니다. 정렬 키는 (점수, 게시 시각, 버전 글자)의 내림차순이고, 이유가 하나도 없으면 목록에서 빠집니다. 현재 버전과 같은 릴리스(`same`)는 제목에 `yanked`·`withdrawn`이 있거나 노트가 "this release was yanked"처럼 그 릴리스 자체의 철회를 밝힐 때만 `yanked release`로 남고 아니면 바로 빠집니다(`ranker.py:43-49`, `91-97`). `_why_you_care`가 만드는 "왜 중요한지" 한 줄은 이유 우선순위에 따른 고정 문장입니다(`ranker.py:70-79`).
 
 낱말 맞추기이니 어긋나는 곳이 있습니다. 아래 스크립트가 여덟 문장을 분류기에 넣어 봅니다(`ReleaseCandidate`를 직접 만들어 `classify_release`만 부르고, 네트워크도 모델도 쓰지 않습니다).
 
@@ -774,7 +774,7 @@ unknown  'Small fixes.'                                             -> 걸러짐
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
-**확인.** 출력 여덟 줄이 위와 같으면 됩니다. 앱 안에서 이 분류의 기준을 바꾸고 싶으면 `SIGNAL_TERMS`(`ranker.py:14-31`)만 고치면 됩니다.
+**확인.** 출력 여덟 줄이 위와 같으면 됩니다. 앱 안에서 이 분류의 기준을 바꾸고 싶으면 `SIGNAL_TERMS`(`ranker.py:15-32`)만 고치면 됩니다.
 
 ### Step 5. 글 만들기와 전달 — 방식 고르기와 Gmail 요청의 모양
 
@@ -1557,7 +1557,7 @@ venv-latest/Scripts/python.exe dotenv_probe.py 53149
 
 **목적.** 앱에 들어 있는 시험 둘(단위 테스트, 평가 설정)이 무엇을 확인하고 무엇을 비워 두는지 봅니다.
 
-**할 일.** 단위 테스트는 열여섯 개입니다(`test_radar.py` 5, `test_ranker.py` 6, `test_scheduler_api.py` 5, `pytest --collect-only`로 센 값, 직접 확인). 앱 README의 명령은 `python3 -m pytest always_on_agents/release_radar_agent/tests/unit -q`이고 **저장소 루트에서** 돌립니다. 테스트가 `always_on_agents.release_radar_agent`를 패키지 이름으로 가져오기 때문입니다. 가드 아래서 돌립니다.
+**할 일.** 단위 테스트는 열여섯 개입니다(`test_radar.py` 5, `test_ranker.py` 6, `test_scheduler_api.py` 5, `pytest --collect-only`로 센 값, 직접 확인). 원본이 그 뒤 `test_radar.py`에 하나, 새 `test_yanked_releases.py`에 여섯을 더해 지금은 스물셋입니다(`def test_`를 세어 봤고 돌려 보지는 않았습니다). 아래 출력(`16 passed`)과 커버리지 표는 열여섯 개 시절에 잰 것입니다. 앱 README의 명령은 `python3 -m pytest always_on_agents/release_radar_agent/tests/unit -q`이고 **저장소 루트에서** 돌립니다. 테스트가 `always_on_agents.release_radar_agent`를 패키지 이름으로 가져오기 때문입니다. 가드 아래서 돌립니다.
 
 ```bash
 cat > pytest_guarded.py <<'EOF'
@@ -1661,7 +1661,7 @@ ADK 1.9.0의 `EvalSet`이 요구하는 `evalId`와 `conversation`이 사례마�
 
 1. 스케줄러가 `POST /release-radar/trigger`를 보냅니다. 본문은 `{dry_run: false, live: true}`입니다.
 2. `scheduler_api.py`가 `_as_bool`·`_as_top_n`으로 본문을 정리합니다(`dry_run=False`, `live=True`, `top_n=10`).
-3. `run_release_radar(live=True, top_n=10)`을 부릅니다. 매니페스트 인자는 없어서 `radar.py`가 환경변수를 봅니다(`radar.py:364`).
+3. `run_release_radar(live=True, top_n=10)`을 부릅니다. 매니페스트 인자는 없어서 `radar.py`가 환경변수를 봅니다(`radar.py:375`).
 4. `radar.py`가 `RELEASE_RADAR_MANIFEST`가 가리키는 파일을 읽고 의존성 목록을 얻습니다.
 
 둘째 그림은 GitHub에서 릴리스를 가져와 순위를 매기기까지입니다.
@@ -1720,8 +1720,8 @@ ADK 1.9.0의 `EvalSet`이 요구하는 `evalId`와 `conversation`이 사례마�
 
 ## 더 해보기
 
-- `requirements-demo.txt`의 `requests>=2.0.0`을 `requests==2.32.3`으로 바꿔 `brief.py --live`를 다시 돌려, 같은 릴리스가 같은 버전(`same`)으로 걸러지는지 보세요. 하한과 고정 사이의 차이가 브리프에 얼마나 나는지 보입니다.
-- `rank_probe.py`에 "Security: fixed a buffer overflow." 같은 문장과 부정문을 더해 어느 것이 걸러지는지 보세요. `SIGNAL_TERMS`(`ranker.py:14-31`)에 낱말을 더하거나 부정 앞의 문장을 거르는 규칙을 복사본에서 시험해 보세요.
+- `requirements-demo.txt`의 `requests>=2.0.0`을 `requests==2.32.3`으로 바꿔 `brief.py --live`를 다시 돌려, 같은 릴리스가 같은 버전(`same`)이라 순위 단계에서 걸러지는지 보세요(철회 표시가 없는 경우). 하한과 고정 사이의 차이가 브리프에 얼마나 나는지 보입니다.
+- `rank_probe.py`에 "Security: fixed a buffer overflow." 같은 문장과 부정문을 더해 어느 것이 걸러지는지 보세요. `SIGNAL_TERMS`(`ranker.py:15-32`)에 낱말을 더하거나 부정 앞의 문장을 거르는 규칙을 복사본에서 시험해 보세요.
 - `send_brief` 앞에 "릴리스가 하나도 없으면 보내지 않는다"는 조건을 복사본에 넣고 Step 6의 마지막 사례를 다시 돌려 `hook 요청 0건`이 되는지 확인해 보세요.
 - `serve_adk.py`의 `.env` 건너뛰기를 빼고 `dotenv_probe.py`가 보인 덮어쓰기를 `adk web`에서 재현하되, 루프백 주소(`GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:53149/gemini`)가 든 `.env`로만 해 보세요. 가짜 서버 기록의 키 앞 다섯 글자가 `.env`의 값으로 바뀌는지 볼 수 있습니다.
 
