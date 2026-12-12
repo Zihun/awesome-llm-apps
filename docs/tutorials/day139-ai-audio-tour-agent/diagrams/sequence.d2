@@ -8,7 +8,7 @@ printer: "진행 표시 (printer.py)" { class: ours }
 mgr: "투어 매니저 (manager.py)" { class: ours }
 
 user -> ui: "장소 · 관심사 · 길이,\nGenerate Tour 클릭"
-ui -> sdk: "set_default_openai_key(사이드바 키)\n(재실행마다, 48행)"
+ui -> sdk: "set_default_openai_key(사이드바 키)\n(재실행마다, 44행)"
 ui -> user: "스피너 Creating your\npersonalized tour"
 ui -> mgr: "TourManager() 생성"
 mgr -> printer: "Printer(console) 생성,\nLive 시작"

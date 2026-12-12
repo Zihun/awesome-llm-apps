@@ -1,14 +1,14 @@
 # Day 139 · 🗣️ AI Audio Tour Agent
 
-> 볼륨 11 🗣️ Voice AI Agents · 난이도 ★★☆ ⚠ 이 앱이 쓰는 모델 셋은 OpenAI 폐기 문서에서 날짜 붙은 스냅숏이 2027년 1월에 종료될 예정이고(사전 준비), 화면의 기본값(10분)으로 만든 투어는 연구 호출을 모두 쓴 뒤 음성 단계에서 입력 4096자 한도를 넘어 실패할 수 있으며(Step 6), 사이드바에 넣은 키는 음성 호출에 쓰이지 않고(Step 2·6), 기본 트레이싱이 사이드바 키로 OpenAI에 트레이스를 올립니다(Step 5) · 예상 소요 170분(앱은 파일 넷 695줄이지만 가짜 서버를 직접 저장해 띄우고, 저장해 쓰는 스크립트 아홉을 돌리고, 서버 기록과 앱 출력을 맞대어 보고, 시퀀스 그림 열한 장을 훑는 손 시간이 본문을 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다. 실제 OpenAI는 한 번도 부르지 않았습니다). 진짜 키로 5분·관심사 넷 투어 한 번은 웹 검색 호출 요금만 약 $0.10입니다(⚠ 추정, 사전 준비) · 원본 앱: `voice_ai_agents/ai_audio_tour_agent`
+> 볼륨 11 🗣️ Voice AI Agents · 난이도 ★★☆ ⚠ 이 앱이 쓰는 모델 셋은 OpenAI 폐기 문서에서 날짜 붙은 스냅숏이 2027년 1월에 종료될 예정이고(사전 준비), 화면의 기본값(10분)으로 만든 투어는 연구 호출을 모두 쓴 뒤 음성 단계에서 입력 4096자 한도를 넘어 실패할 수 있으며(Step 6), 기본 트레이싱이 사이드바 키로 OpenAI에 트레이스를 올립니다(Step 5) · 예상 소요 170분(앱은 파일 넷 700줄이지만 가짜 서버를 직접 저장해 띄우고, 저장해 쓰는 스크립트 아홉을 돌리고, 서버 기록과 앱 출력을 맞대어 보고, 시퀀스 그림 열한 장을 훑는 손 시간이 본문을 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다. 실제 OpenAI는 한 번도 부르지 않았습니다). 진짜 키로 5분·관심사 넷 투어 한 번은 웹 검색 호출 요금만 약 $0.10입니다(⚠ 추정, 사전 준비) · 원본 앱: `voice_ai_agents/ai_audio_tour_agent`
 
 ## 오늘 만들 것
 
-장소와 관심사(History·Architecture·Culinary·Culture 중 하나 이상), 투어 길이(5~60분)를 고르고 "Generate Tour"를 누르면, OpenAI Agents SDK의 에이전트 여섯이 투어 글을 만들고 `gpt-4o-mini-tts`가 그 글을 목소리 `nova`로 읽어 mp3로 돌려주는 Streamlit 앱입니다. 에이전트는 계획(`gpt-4o`), 건축·음식·문화·역사 전문가 넷(`gpt-4o-mini` + 웹 검색 도구), 이들의 글을 모으는 오케스트레이터(`gpt-4o-mini`)입니다. 앱은 파일 넷(`ai_audio_tour_agent.py` 128줄, `agent.py` 306줄, `manager.py` 215줄, `printer.py` 46줄, 편집기 기준)이고 `requirements.txt`는 `openai==1.68.2`, `openai-agents==0.0.6`, `pydantic==2.10.6`, `pydantic_core==2.27.2`, `python-dotenv==1.0.1`, `rich==13.9.4`, `streamlit==1.43.2` 일곱 줄로 모두 고정입니다.
+장소와 관심사(History·Architecture·Culinary·Culture 중 하나 이상), 투어 길이(5~60분)를 고르고 "Generate Tour"를 누르면, OpenAI Agents SDK의 에이전트 여섯이 투어 글을 만들고 `gpt-4o-mini-tts`가 그 글을 목소리 `nova`로 읽어 mp3로 돌려주는 Streamlit 앱입니다. 에이전트는 계획(`gpt-4o`), 건축·음식·문화·역사 전문가 넷(`gpt-4o-mini` + 웹 검색 도구), 이들의 글을 모으는 오케스트레이터(`gpt-4o-mini`)입니다. 앱은 파일 넷(`ai_audio_tour_agent.py` 123줄, `agent.py` 306줄, `manager.py` 225줄, `printer.py` 46줄, 편집기 기준)이고 `requirements.txt`는 `openai==1.68.2`, `openai-agents==0.0.6`, `pydantic==2.10.6`, `pydantic_core==2.27.2`, `python-dotenv==1.0.1`, `rich==13.9.4`, `streamlit==1.43.2` 일곱 줄로 모두 고정입니다.
 
-오늘이 볼륨 11 "🗣️ Voice AI Agents"의 셋째 날입니다. 이 볼륨의 앞 두 앱도 `from agents import Agent, Runner`를 쓰고 `gpt-4o-mini-tts`를 부릅니다. Day 137의 원본(`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:293-294`)은 `audio.speech.create(model="gpt-4o-mini-tts")` 한 번으로 음성을 받고, Day 138의 원본(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:253-268`)은 같은 질문에 스트리밍 호출과 일반 호출 둘을 하며 스트림을 `LocalAudioPlayer`로 재생합니다. 두 원본은 모두 `AsyncOpenAI(api_key=openai_api_key)`로 화면에서 받은 키를 음성 클라이언트에 직접 넘깁니다(`customer_support_voice_agent.py:286`, `rag_voice.py:250`, 모두 소스로 확인). 오늘 앱의 `tts()`는 그렇지 않습니다(Step 6). 오늘 앱은 소리를 재생하지 않고 파일만 만듭니다. 음성 단계는 에이전트가 아니라 `ai_audio_tour_agent.py`의 함수 하나(`tts`)이고, 글을 만드는 쪽이 에이전트 여섯이라는 점이 오늘 새로 보는 부분입니다. Day 034는 같은 SDK의 `VoicePipeline`(STT → 에이전트 → TTS)을 다뤘는데, 오늘 앱은 그 파이프라인을 쓰지 않고 글을 다 만든 뒤 TTS를 한 번 따로 부릅니다. 웹 검색 도구 `WebSearchTool`이 OpenAI 서버에서 돈다는 "호스팅 도구"라는 설명은 Day 026에 있고, 트레이싱이 기본으로 켜져 있다는 것은 Day 033 Step 2에, 환경변수로 끈다는 것은 Day 033 Step 4에 있습니다. 두 가지 모두 오늘 이 앱에서 어떻게 나타나는지 Step 3과 Step 5에서 봅니다.
+오늘이 볼륨 11 "🗣️ Voice AI Agents"의 셋째 날입니다. 이 볼륨의 앞 두 앱도 `from agents import Agent, Runner`를 쓰고 `gpt-4o-mini-tts`를 부릅니다. Day 137의 원본(`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:293-294`)은 `audio.speech.create(model="gpt-4o-mini-tts")` 한 번으로 음성을 받고, Day 138의 원본(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:254-262`)은 mp3 호출 한 번으로 받은 바이트를 브라우저 재생기와 내려받기에 함께 씁니다(원본이 이를 고치기 전에는 같은 질문에 스트리밍 호출과 일반 호출 둘을 하며 스트림을 `LocalAudioPlayer`로 재생했습니다). 두 원본은 모두 `AsyncOpenAI(api_key=openai_api_key)`로 화면에서 받은 키를 음성 클라이언트에 직접 넘깁니다(`customer_support_voice_agent.py:292`, `rag_voice.py:254`, 모두 소스로 확인). 오늘 앱의 `tts()`도 원본이 고친 뒤로는 `OpenAI(api_key=api_key)`로 사이드바 키를 넘깁니다(Step 6). 오늘 앱은 서버에서 소리를 재생하지 않고 mp3 바이트를 화면의 재생기에 넘깁니다. 음성 단계는 에이전트가 아니라 `ai_audio_tour_agent.py`의 함수 하나(`tts`)이고, 글을 만드는 쪽이 에이전트 여섯이라는 점이 오늘 새로 보는 부분입니다. Day 034는 같은 SDK의 `VoicePipeline`(STT → 에이전트 → TTS)을 다뤘는데, 오늘 앱은 그 파이프라인을 쓰지 않고 글을 다 만든 뒤 TTS를 한 번 따로 부릅니다. 웹 검색 도구 `WebSearchTool`이 OpenAI 서버에서 돈다는 "호스팅 도구"라는 설명은 Day 026에 있고, 트레이싱이 기본으로 켜져 있다는 것은 Day 033 Step 2에, 환경변수로 끈다는 것은 Day 033 Step 4에 있습니다. 두 가지 모두 오늘 이 앱에서 어떻게 나타나는지 Step 3과 Step 5에서 봅니다.
 
-이 문서는 OpenAI에 요청을 보내지 않습니다. 모델은 내 PC의 가짜 서버가 대신하고, 아래의 투어 글은 모두 가짜 서버가 같은 문장을 되풀이해 만든 것입니다. 그래서 진짜 모델이 낱말 수 한도를 지키는지, 웹 검색이 어떻게 동작하는지, 진짜 음성 API가 긴 입력에 어떤 오류 문구를 돌려주는지는 확인하지 못했습니다. 직접 확인한 것은 구조입니다. 호출이 몇 번 어떤 순서로 나가는지, 어느 키가 어디에 쓰이는지, 어떤 글이 음성으로 가는지, 어떤 데이터가 어디로 나가는지입니다. 그 가운데 네 가지가 앱 화면의 인상과 다릅니다. 계획 에이전트의 답은 쓰이지 않습니다(Step 4). 소개와 맺음말은 음성에 들어가지 않습니다(Step 4). 기본 트레이싱은 사이드바 키를 들고 `api.openai.com`으로 나갑니다(Step 5). 그리고 투어가 5분을 넘으면 음성 입력 한도 4096자를 넘기 쉽습니다(Step 6). 아래는 완성된 아키텍처입니다.
+이 문서는 OpenAI에 요청을 보내지 않습니다. 모델은 내 PC의 가짜 서버가 대신하고, 아래의 투어 글은 모두 가짜 서버가 같은 문장을 되풀이해 만든 것입니다. 그래서 진짜 모델이 낱말 수 한도를 지키는지, 웹 검색이 어떻게 동작하는지, 진짜 음성 API가 긴 입력에 어떤 오류 문구를 돌려주는지는 확인하지 못했습니다. 직접 확인한 것은 구조입니다. 호출이 몇 번 어떤 순서로 나가는지, 어느 키가 어디에 쓰이는지, 어떤 글이 음성으로 가는지, 어떤 데이터가 어디로 나가는지입니다. 그 가운데 세 가지가 앱 화면의 인상과 다릅니다. 계획 에이전트의 답은 쓰이지 않습니다(Step 4). 기본 트레이싱은 사이드바 키를 들고 `api.openai.com`으로 나갑니다(Step 5). 그리고 투어가 5분을 넘으면 음성 입력 한도 4096자를 넘기 쉽습니다(Step 6). 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -16,16 +16,16 @@
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| OpenAI API 키 | 에이전트 여섯의 응답 호출과 음성 호출. 사이드바 입력창은 에이전트 쪽에만 쓰이고, 음성 호출은 환경변수 `OPENAI_API_KEY`를 읽습니다(Step 2·6). 이 문서의 재현은 가짜 키로 합니다 | https://platform.openai.com/ 가입 후 발급 |
+| OpenAI API 키 | 에이전트 여섯의 응답 호출과 음성 호출. 사이드바 입력창의 키가 에이전트 쪽과 음성 호출 `tts(text, api_key)` 양쪽에 쓰입니다(Step 2·6). 이 문서의 재현은 가짜 키로 합니다 | https://platform.openai.com/ 가입 후 발급 |
 | uv와 Python 3.13 | 가상환경과 설치. 고정된 `pydantic_core==2.27.2`는 Python 3.14에서 설치되지 않았습니다(Step 1) | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고. `uv venv --python 3.13` |
-| 새 작업 폴더 `audio-tour-lab` | 앱 파일 넷을 복사해 와서 이 폴더 안에서만 돌립니다. 앱이 `speech_tour.mp3`를 앱 파일 옆에 쓰기 때문입니다(Step 6) | Step 1에서 만듭니다 |
+| 새 작업 폴더 `audio-tour-lab` | 앱 파일 넷을 복사해 와서 이 폴더 안에서만 돌립니다. 리포의 파일을 건드리지 않으려는 것입니다 | Step 1에서 만듭니다 |
 | 가짜 OpenAI 서버 `fake_openai.py` | `/v1/responses`와 `/v1/audio/speech`만 흉내 냅니다. 이 문서가 재현용으로 만든 것이라 저장소에 없습니다 | Step 3에서 저장합니다 |
 | 환경변수 파일 `envfake.sh` | 가짜 서버 주소(`OPENAI_BASE_URL`), 가짜 키, 트레이싱 끄기(`OPENAI_AGENTS_DISABLE_TRACING=1`)를 한꺼번에 겁니다. 이 문서의 확인 스크립트와 `streamlit run`은 `OPENAI_BASE_URL`이 가짜 서버 주소가 아니면 시작하지 않습니다(`guard.py`) | Step 1에서 저장합니다 |
 | `PYTHONIOENCODING=utf-8` | 한국어 Windows 콘솔(cp949)에서 출력이 깨지지 않게 합니다 | bash: `export PYTHONIOENCODING=utf-8`, PowerShell: `$env:PYTHONIOENCODING = "utf-8"`(실행해 보지 못했습니다). `envfake.sh`가 bash 쪽을 겁니다 |
 
 앱이 닿는 외부 서비스는 OpenAI 하나이고 호출 종류가 셋입니다. 응답 API(`/v1/responses`, 모델 호출과 호스팅 웹 검색), 음성 API(`/v1/audio/speech`), 트레이스 올리기(`https://api.openai.com/v1/traces/ingest`)입니다. 이 앱은 agno를 쓰지 않으므로 앞 날들의 agno 통계 전송은 없습니다(서드파티 `import`가 `streamlit`·`agents`·`openai`·`rich`·`pydantic`뿐 — 소스로 확인). `requirements.txt`에 `python-dotenv`가 있지만 앱 코드는 `dotenv`도 `os.environ`도 쓰지 않아서 `.env` 파일을 읽지 않습니다(`grep -n "dotenv\|environ\|getenv"`가 네 파일에서 아무것도 찾지 못함).
 
-⚠ 모델. OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-15 확인)에는 별칭이 아니라 날짜 붙은 스냅숏이 종료 예정으로 올라 있습니다. `gpt-4o-2024-08-06`과 `gpt-4o-2024-11-20`은 2027-01-14에 종료되고 권하는 대체는 `gpt-6-luna`입니다(모델 페이지의 "Default snapshot"이 `gpt-4o-2024-08-06`). `gpt-4o-mini-2024-07-18`도 2027-01-14에 종료되고 대체는 `gpt-6-luna`입니다(모델 페이지의 기본 스냅숏이 이것). `gpt-4o-mini-tts-2025-03-20`과 `gpt-4o-mini-tts-2025-12-15`는 2027-01-06에 종료되고 대체는 `gpt-realtime-2.1-mini`입니다(모델 페이지의 기본 스냅숏이 `gpt-4o-mini-tts-2025-12-15`). 세 별칭(`gpt-4o`·`gpt-4o-mini`·`gpt-4o-mini-tts`) 자체는 폐기 문서에 없고, 종료일 뒤에 별칭이 어떻게 움직이는지는 문서가 말하지 않습니다. 이미 종료된 모델은 없습니다. 교체할 때는 리포의 파일을 고치지 말고 복사본에서 `agent.py`의 28·58·87·116·200행(`gpt-4o-mini`)과 304행(`gpt-4o`), `ai_audio_tour_agent.py`의 15행(`gpt-4o-mini-tts`)을 바꿉니다. 다만 권장 대체 `gpt-realtime-2.1-mini`는 음성 API 레퍼런스의 `model` 목록(`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`, `gpt-4o-mini-tts-2025-12-15`, https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create, 2026-10-15 확인)에 없습니다. 권장 대체가 Realtime 계열이라 `audio.speech.create`의 모델 이름 한 줄 교체로는 안 될 것으로 보입니다(보내 보지는 않았습니다).
+⚠ 모델. OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-15 확인)에는 별칭이 아니라 날짜 붙은 스냅숏이 종료 예정으로 올라 있습니다. `gpt-4o-2024-08-06`과 `gpt-4o-2024-11-20`은 2027-01-14에 종료되고 권하는 대체는 `gpt-6-luna`입니다(모델 페이지의 "Default snapshot"이 `gpt-4o-2024-08-06`). `gpt-4o-mini-2024-07-18`도 2027-01-14에 종료되고 대체는 `gpt-6-luna`입니다(모델 페이지의 기본 스냅숏이 이것). `gpt-4o-mini-tts-2025-03-20`과 `gpt-4o-mini-tts-2025-12-15`는 2027-01-06에 종료되고 대체는 `gpt-realtime-2.1-mini`입니다(모델 페이지의 기본 스냅숏이 `gpt-4o-mini-tts-2025-12-15`). 세 별칭(`gpt-4o`·`gpt-4o-mini`·`gpt-4o-mini-tts`) 자체는 폐기 문서에 없고, 종료일 뒤에 별칭이 어떻게 움직이는지는 문서가 말하지 않습니다. 이미 종료된 모델은 없습니다. 교체할 때는 리포의 파일을 고치지 말고 복사본에서 `agent.py`의 28·58·87·116·200행(`gpt-4o-mini`)과 304행(`gpt-4o`), `ai_audio_tour_agent.py`의 12행(`gpt-4o-mini-tts`)을 바꿉니다. 다만 권장 대체 `gpt-realtime-2.1-mini`는 음성 API 레퍼런스의 `model` 목록(`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`, `gpt-4o-mini-tts-2025-12-15`, https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create, 2026-10-15 확인)에 없습니다. 권장 대체가 Realtime 계열이라 `audio.speech.create`의 모델 이름 한 줄 교체로는 안 될 것으로 보입니다(보내 보지는 않았습니다).
 
 비용. 가격은 OpenAI 가격 페이지(https://developers.openai.com/api/docs/pricing, 2026-10-15 확인)의 값입니다. `gpt-4o`는 입력 $2.50·출력 $10.00, `gpt-4o-mini`는 입력 $0.15·출력 $0.60(1M 토큰당)이고, `gpt-4o-mini-tts`는 글 입력 $0.60, 오디오 출력 $12.00(1M 토큰당)입니다. 이 앱의 `WebSearchTool`은 SDK가 `web_search_preview`라는 이름으로 보내는데(Step 3), 같은 페이지에서 그 도구는 비추론 모델에서 1천 호출당 $25.00이고 검색 내용 토큰은 무료라고 합니다. 호출당 $0.025입니다. 전문가 에이전트마다 검색을 한 번 한다고 가정하면 관심사 넷의 투어 한 번은 $0.10입니다(⚠ 추정. 모델이 검색을 몇 번 하는지는 확인하지 못했습니다). 글 토큰 요금은 관심사 넷·5분 기준으로 모두 합쳐도 1센트 안쪽으로 어림됩니다(⚠ 추정. 가짜 서버가 받은 요청 글자 수를 4로 나눈 어림입니다). 음성은 오디오 출력이 토큰으로 세어지는데 가격 페이지에 분당 어림이 없어서 계산하지 못했습니다.
 
@@ -35,14 +35,14 @@
 |---|---|---|
 | 사이드바와 키 | 키 입력, 세션 저장, 에이전트 SDK의 기본 키 지정 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:36-44` |
 | 입력 화면 | 장소, 관심사, 길이 슬라이더, 목소리 선택(쓰이지 않음) | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:46-86` |
-| 버튼과 검증 | 키·장소·관심사 검사, 매니저 실행, 투어 글 표시 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:92-109` |
+| 버튼과 검증 | 키·장소·관심사 검사, 매니저 실행, 투어 글 표시 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:88-105` |
 | 이벤트 루프 도우미 | 비동기 `run`을 Streamlit 스크립트 안에서 실행 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:21-26` |
-| 음성 변환과 재생 | TTS 호출, mp3 저장, 재생기, 내려받기 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:7-23`, `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:111-128` |
+| 음성 변환과 재생 | TTS 호출, mp3 바이트 받기, 재생기, 내려받기 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:7-19`, `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:107-123` |
 | 에이전트 정의 | 전문가 넷(웹 검색), 오케스트레이터, 계획 | `voice_ai_agents/ai_audio_tour_agent/agent.py:22-306` |
-| 투어 매니저 | 계획 → 전문가 → 오케스트레이터 순서, 낱말 예산, 최종 조립 | `voice_ai_agents/ai_audio_tour_agent/manager.py:21-215` |
+| 투어 매니저 | 계획 → 전문가(동시) → 오케스트레이터 순서, 낱말 예산, 최종 조립 | `voice_ai_agents/ai_audio_tour_agent/manager.py:21-225` |
 | 진행 표시 | 터미널의 진행 문구(rich `Live`) | `voice_ai_agents/ai_audio_tour_agent/printer.py:8-46` |
 | OpenAI 응답 API | 에이전트 여섯의 모델 호출과 호스팅 웹 검색 | 외부 서비스(`agents` 라이브러리가 호출) |
-| OpenAI 음성 API | `gpt-4o-mini-tts`로 투어 글을 mp3로 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:14-21` |
+| OpenAI 음성 API | `gpt-4o-mini-tts`로 투어 글을 mp3로 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:11-19` |
 | OpenAI 트레이스 | 기본으로 켜진 트레이스 올리기 | 외부 서비스(`agents` 라이브러리가 호출) |
 
 ## 단계별 진행
@@ -171,7 +171,7 @@ COMPILE_OK
 
 `import manager`는 `agent.py`까지 따라 들어가는데 에이전트 여섯이 모듈이 불릴 때 만들어지기만 하고 어디에도 요청을 보내지 않습니다.
 
-### Step 2. 화면과 키 — 키가 가는 길이 둘이다
+### Step 2. 화면과 키 — 사이드바 키 하나가 세 곳에 쓰인다
 
 **목적.** 화면이 무엇을 받는지, 사이드바 키가 어디에 쓰이는지, 그리고 쓰이지 않는 위젯을 확인합니다.
 
@@ -191,7 +191,7 @@ with st.sidebar:
 set_default_openai_key(api_key)
 ```
 
-사이드바의 키 입력창은 `type="password"`이고, 값이 있으면 세션 상태에 저장합니다. 48행의 `set_default_openai_key(api_key)`는 스크립트가 다시 실행될 때마다 불리고, 키를 넣기 전에는 빈 문자열을 넘깁니다. 이 호출이 정하는 것은 `agents` 라이브러리의 기본 키입니다. SDK 소스로 보면 `set_default_openai_key(key, use_for_tracing=True)`라서 이 키가 모델 호출에도, 트레이스 올리기(Step 5)에도 쓰입니다(`agents/__init__.py`, `agents/_config.py`). 반면 Step 6의 `tts()`는 `client = OpenAI()`로 키 없이 클라이언트를 만들어서 환경변수 `OPENAI_API_KEY`만 읽습니다. 키가 두 갈래로 갈라진다는 것이 이 앱의 첫 번째 함정입니다.
+사이드바의 키 입력창은 `type="password"`이고, 값이 있으면 세션 상태에 저장합니다. 44행의 `set_default_openai_key(api_key)`는 스크립트가 다시 실행될 때마다 불리고, 키를 넣기 전에는 빈 문자열을 넘깁니다. 이 호출이 정하는 것은 `agents` 라이브러리의 기본 키입니다. SDK 소스로 보면 `set_default_openai_key(key, use_for_tracing=True)`라서 이 키가 모델 호출에도, 트레이스 올리기(Step 5)에도 쓰입니다(`agents/__init__.py`, `agents/_config.py`). Step 6의 `tts(text, api_key)`도 같은 `api_key`를 `OpenAI(api_key=api_key)`로 받아 쓰므로 사이드바 키 하나가 응답 호출, 트레이스, 음성 세 곳에 갑니다. 원본이 이를 고치기 전에는 `tts()`가 `OpenAI()`로 키 없이 클라이언트를 만들어 환경변수 `OPENAI_API_KEY`만 읽었고, 키가 두 갈래로 갈라지는 것이 이 앱의 첫 번째 함정이었습니다.
 
 `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:46-86`
 
@@ -239,14 +239,14 @@ with col2:
     )
 ```
 
-위젯은 장소 입력, 관심사 선택(기본 History·Architecture), 길이 슬라이더(5~60분, 5분 단위, 기본 10), 목소리 선택(세 가지)입니다. 눈여겨볼 것이 셋입니다. 첫째, `voice_style`(86행)은 이후 어디에서도 쓰이지 않습니다(`grep -n voice_style ai_audio_tour_agent.py`가 86행 하나만 찾음). 목소리 스타일을 바꿔도 음성은 달라지지 않고, 음성 지시문은 18~20행에 고정입니다. 둘째, 앱 README는 투어 길이를 "15, 30, or 60 minutes"라고 하고 계획 에이전트의 지시문도 15·30·60분을 말하지만(`agent.py:212`), 슬라이더는 5~60분을 5분 단위로 고르게 합니다. 셋째, 장소 입력과 관심사 선택에 빈 라벨(`""`)을 주어서 Streamlit이 접근성 경고를 찍습니다. 아래 확인에서 직접 봅니다.
+위젯은 장소 입력, 관심사 선택(기본 History·Architecture), 길이 슬라이더(5~60분, 5분 단위, 기본 10), 목소리 선택(세 가지)입니다. 눈여겨볼 것이 셋입니다. 첫째, `voice_style`(82행)은 이후 어디에서도 쓰이지 않습니다(`grep -n voice_style ai_audio_tour_agent.py`가 82행 하나만 찾음). 목소리 스타일을 바꿔도 음성은 달라지지 않고, 음성 지시문은 15~17행에 고정입니다. 둘째, 앱 README는 투어 길이를 "15, 30, or 60 minutes"라고 하고 계획 에이전트의 지시문도 15·30·60분을 말하지만(`agent.py:212`), 슬라이더는 5~60분을 5분 단위로 고르게 합니다. 셋째, 장소 입력과 관심사 선택에 빈 라벨(`""`)을 주어서 Streamlit이 접근성 경고를 찍습니다. 아래 확인에서 직접 봅니다.
 
-`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:92-105`
+`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:88-101`
 
 ```python
 # Generate Tour Button
 if st.button("🎧 Generate Tour", type="primary"):
-    if "OPENAI_API_KEY" not in st.session_state:
+    if not api_key:
         st.error("Please enter your OpenAI API key in the sidebar.")
     elif not location:
         st.error("Please enter a location.")
@@ -260,7 +260,7 @@ if st.button("🎧 Generate Tour", type="primary"):
             )
 ```
 
-버튼의 검사 순서는 키, 장소, 관심사이고 하나라도 걸리면 `st.error`만 보여 줍니다. 키 검사는 사이드바에서 넣은 키가 세션에 있는지만 봅니다. 키가 유효한지는 보지 않습니다.
+버튼의 검사 순서는 키, 장소, 관심사이고 하나라도 걸리면 `st.error`만 보여 줍니다. 키 검사는 사이드바 입력창의 값(`api_key`)이 비어 있지 않은지만 봅니다(원본이 이를 고치기 전에는 세션 상태에 키가 있는지를 봤습니다). 키가 유효한지는 보지 않습니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
@@ -610,7 +610,7 @@ uv run --no-project python -c "import json; r = json.loads(open('serverA.jsonl',
 tool_choice: required | text.format 이름: final_output | strict: True
 ```
 
-요청을 실제로 보내는 것은 매니저가 아니라 `agents` 라이브러리의 실행기(`Runner`)입니다. 매니저는 `Runner.run(에이전트, 질문)`을 부를 뿐이고(`manager.py:101`, `manager.py:114`, `manager.py:127`, `manager.py:140`, `manager.py:153`, `manager.py:205`), 실행기가 에이전트의 모델·지시문·도구를 요청에 싣고 응답 API로 보냅니다. 완성 아키텍처 그림에서 실행기가 매니저와 떨어져 보이는 것은 높이 상한 때문이고, 둘의 관계(그리고 화면이 `set_default_openai_key`로 사이드바 키를 실행기에 넣는 관계)는 아래 보조 구조 그림에 있습니다.
+요청을 실제로 보내는 것은 매니저가 아니라 `agents` 라이브러리의 실행기(`Runner`)입니다. 매니저는 `Runner.run(에이전트, 질문)`을 부를 뿐이고(`manager.py:111`, `manager.py:124`, `manager.py:137`, `manager.py:150`, `manager.py:163`, `manager.py:215`), 실행기가 에이전트의 모델·지시문·도구를 요청에 싣고 응답 API로 보냅니다. 완성 아키텍처 그림에서 실행기가 매니저와 떨어져 보이는 것은 높이 상한 때문이고, 둘의 관계(그리고 화면이 `set_default_openai_key`로 사이드바 키를 실행기에 넣는 관계)는 아래 보조 구조 그림에 있습니다.
 
 ![에이전트 정의·매니저·실행기·화면의 관계](diagrams/extra-runner.svg)
 
@@ -622,7 +622,7 @@ SDK 0.0.6은 `WebSearchTool`을 `web_search_preview`라는 이름으로 보냅�
 
 **할 일.**
 
-`voice_ai_agents/ai_audio_tour_agent/manager.py:41-72`
+`voice_ai_agents/ai_audio_tour_agent/manager.py:41-73`
 
 ```python
             # Get plan based on selected interests
@@ -637,29 +637,30 @@ SDK 0.0.6은 `WebSearchTool`을 `web_search_preview`라는 이름으로 보냅�
             total_words = int(duration) * words_per_minute
             words_per_section = total_words // len(interests)
             
-            # Only research selected interests
-            if "Architecture" in interests:
-                research_results["architecture"] = await self._get_architecture(query, interests, words_per_section)
-            
-            if "History" in interests:
-                research_results["history"] = await self._get_history(query, interests, words_per_section)
-            
-            if "Culinary" in interests:
-                research_results["culinary"] = await self._get_culinary(query, interests, words_per_section)
-            
-            if "Culture" in interests:
-                research_results["culture"] = await self._get_culture(query, interests, words_per_section)
-            
-            # Get final tour with only selected interests
-            final_tour = await self._get_final_tour(
-                query, 
-                interests, 
-                duration, 
-                research_results
-            )
+            # Each specialist has independent inputs, so run selected research concurrently.
+            researchers = {
+                "Architecture": self._get_architecture,
+                "History": self._get_history,
+                "Culinary": self._get_culinary,
+                "Culture": self._get_culture,
+            }
+            selected = [name for name in researchers if name in interests]
+            tasks = [
+                asyncio.create_task(researchers[name](query, interests, words_per_section))
+                for name in selected
+            ]
+            try:
+                results = await asyncio.gather(*tasks)
+            except BaseException:
+                # Do not leave paid research requests running after this tour has failed.
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+                raise
+            research_results = dict(zip((name.lower() for name in selected), results))
 ```
 
-`run`은 계획 에이전트를 먼저 부르고(42행), 선택한 관심사마다 전문가를 `await`로 하나씩 부르고(54~64행), 마지막에 오케스트레이터를 부릅니다(67행). 모두 앞 호출이 끝나기를 기다린 뒤 다음을 부르는 한 줄짜리 순서입니다. `asyncio.gather` 같은 동시 실행은 이 파일에 없습니다. 전문가를 부르는 순서는 사용자가 고른 순서가 아니라 코드의 순서(건축, 역사, 음식, 문화)입니다. 눈여겨볼 것은 42행의 `planner`입니다. 이 변수는 이 함수 어디에서도 다시 읽히지 않습니다(`grep -nw planner manager.py`가 할당 한 줄만 찾음). 계획 에이전트가 정한 구역별 분은 낱말 수 계산에 쓰이지 않습니다.
+`run`은 계획 에이전트를 먼저 부르고(42행), 선택한 관심사마다 전문가를 `asyncio.create_task`로 만들어 `asyncio.gather`로 동시에 기다리고(53~73행), 마지막에 오케스트레이터를 부릅니다(76행). 원본이 이를 고치기 전에는 전문가를 `await`로 하나씩 불렀습니다. 한 전문가가 실패하면 나머지 작업을 취소하고 예외를 다시 던집니다. 전문가 호출을 시작하는 순서는 사용자가 고른 순서가 아니라 코드의 순서(건축, 역사, 음식, 문화)이고, 오케스트레이터에 넘기는 구역 글은 사용자가 고른 관심사 순서로 모입니다(`manager.py:177-180`). 눈여겨볼 것은 42행의 `planner`입니다. 이 변수는 이 함수 어디에서도 다시 읽히지 않습니다(`grep -nw planner manager.py`가 할당 한 줄만 찾음). 계획 에이전트가 정한 구역별 분은 낱말 수 계산에 쓰이지 않습니다.
 
 `voice_ai_agents/ai_audio_tour_agent/manager.py:47-51`
 
@@ -671,16 +672,16 @@ SDK 0.0.6은 `WebSearchTool`을 `web_search_preview`라는 이름으로 보냅�
             words_per_section = total_words // len(interests)
 ```
 
-낱말 수는 계획이 아니라 이 네 줄이 정합니다. 분당 150낱말에 분을 곱한 것을 관심사 수로 똑같이 나눕니다. 전문가에게 가는 질문은 `Word Limit: {한도} - {한도+20}`을 담고(`manager.py:116`, `manager.py:129`, `manager.py:142`, `manager.py:155`), 전문가 지시문은 이 범위를 "엄격히" 지키라고 합니다. 모델이 지키는지는 확인하지 못했고, 가짜 서버는 한도에 10을 더한 낱말을 돌려줍니다.
+낱말 수는 계획이 아니라 이 네 줄이 정합니다. 분당 150낱말에 분을 곱한 것을 관심사 수로 똑같이 나눕니다. 전문가에게 가는 질문은 `Word Limit: {한도} - {한도+20}`을 담고(`manager.py:126`, `manager.py:139`, `manager.py:152`, `manager.py:165`), 전문가 지시문은 이 범위를 "엄격히" 지키라고 합니다. 모델이 지키는지는 확인하지 못했고, 가짜 서버는 한도에 10을 더한 낱말을 돌려줍니다.
 
-`voice_ai_agents/ai_audio_tour_agent/manager.py:74-97`
+`voice_ai_agents/ai_audio_tour_agent/manager.py:83-107`
 
 ```python
             self.printer.update_item("final_report", "", is_done=True)
             self.printer.end()
 
         # Build final tour content based on selected interests
-        sections = []
+        sections = [final_tour.introduction]
         
         # Add selected interest sections without headers
         if "Architecture" in interests:
@@ -691,6 +692,7 @@ SDK 0.0.6은 `WebSearchTool`을 `web_search_preview`라는 이름으로 보냅�
             sections.append(final_tour.culture)
         if "Culinary" in interests:
             sections.append(final_tour.culinary)
+        sections.append(final_tour.conclusion)
         
         # Format final tour with natural transitions
         final = ""
@@ -702,13 +704,13 @@ SDK 0.0.6은 `WebSearchTool`을 `web_search_preview`라는 이름으로 보냅�
         return final
 ```
 
-최종 글은 오케스트레이터가 만든 `FinalTour`에서 건축, 역사, 문화, 음식 네 필드만 이어 붙입니다. `introduction`과 `conclusion` 필드는 어디에도 쓰이지 않습니다. 오케스트레이터가 소개와 맺음말을 정성껏 써도 음성으로 가는 글에는 들어가지 않습니다. 선택하지 않은 관심사의 필드는 채워져 있든 비어 있든 아예 붙지 않고(`if "Architecture" in interests:` 같은 검사), 빈 문자열이 붙는 것은 선택한 관심사의 필드를 모델이 비워 둔 경우입니다.
+최종 글은 오케스트레이터가 만든 `FinalTour`에서 `introduction`, 선택한 관심사의 건축·역사·문화·음식 필드, `conclusion`을 차례로 이어 붙입니다. 원본이 이를 고치기 전에는 `introduction`과 `conclusion` 필드가 어디에도 쓰이지 않아 오케스트레이터가 쓴 소개와 맺음말이 음성으로 가는 글에서 빠졌습니다. 선택하지 않은 관심사의 필드는 채워져 있든 비어 있든 아예 붙지 않고(`if "Architecture" in interests:` 같은 검사), 빈 문자열이 붙는 것은 선택한 관심사의 필드를 모델이 비워 둔 경우입니다.
 
-`Printer`(`printer.py`)는 이 흐름의 진행 문구를 `rich`의 `Live`로 터미널에 그립니다(`printer.py:8-46`). 화면 쪽 코드가 아니라 `TourManager`의 생성자에서 만들어져 `Live`를 바로 시작하고(`manager.py:26-28`, `printer.py:18`), `end()`는 성공했을 때만 불립니다(`manager.py:75`). 그래서 호출이 중간에 예외로 끝나면 `Live`가 멈추지 않은 채 남습니다. 이 부분은 읽어서 안 것이고 돌려 보지는 않았습니다.
+`Printer`(`printer.py`)는 이 흐름의 진행 문구를 `rich`의 `Live`로 터미널에 그립니다(`printer.py:8-46`). 화면 쪽 코드가 아니라 `TourManager`의 생성자에서 만들어져 `Live`를 바로 시작하고(`manager.py:26-28`, `printer.py:18`), `end()`는 성공했을 때만 불립니다(`manager.py:84`). 그래서 호출이 중간에 예외로 끝나면 `Live`가 멈추지 않은 채 남습니다. 이 부분은 읽어서 안 것이고 돌려 보지는 않았습니다.
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
-**확인.** 아래 `tourcheck.py`를 저장합니다. Streamlit 없이 `TourManager.run`을 직접 돌립니다. 가짜 서버가 호출마다 1초 기다리게 했으니(`serverA.jsonl`) 순차인지 한눈에 보입니다.
+**확인.** 아래 `tourcheck.py`를 저장합니다. Streamlit 없이 `TourManager.run`을 직접 돌립니다. 가짜 서버가 호출마다 1초 기다리게 했으니(`serverA.jsonl`) 순차인지 동시인지 한눈에 보입니다.
 
 ```python
 import asyncio
@@ -736,7 +738,7 @@ uv run --no-project python -X utf8 tourcheck.py History,Architecture 10
 uv run --no-project python summ.py serverA.jsonl
 ```
 
-(`rm -f serverA.jsonl`은 앞 Step의 기록을 지웁니다. 서버는 기록 파일을 열 때마다 이어 쓰므로 서버를 끄지 않은 채 지워도 됩니다.) 직접 확인한 출력입니다. 걸린 시간은 실행마다 조금씩 다르고(4.7~4.8초를 보았습니다) 서버가 받은 시각은 `+N.0s`로 1초 단위를 지킵니다.
+(`rm -f serverA.jsonl`은 앞 Step의 기록을 지웁니다. 서버는 기록 파일을 열 때마다 이어 쓰므로 서버를 끄지 않은 채 지워도 됩니다.) ⚠ 아래 출력은 원본이 전문가 호출을 동시 실행으로 고치고 소개·맺음을 최종 글에 넣기 전의 코드로 직접 확인한 것입니다. 지금 코드에서는 전문가 호출이 1초 간격이 아니라 거의 같은 시각에 나가고 소개·맺음 문장도 글에 들어갈 것으로 코드를 읽어 판단했지만, 다시 돌려 보지는 않았습니다. 아래 설명도 그때의 출력을 기준으로 합니다. 걸린 시간은 실행마다 조금씩 다르고(4.7~4.8초를 보았습니다) 서버가 받은 시각은 `+N.0s`로 1초 단위를 지킵니다.
 
 ```text
 걸린 시간 4.8초 | 낱말 1520 | 글자 9402 | 구역 낱말 [760, 760]
@@ -758,7 +760,7 @@ uv run --no-project python summ.py serverA.jsonl
 `voice_ai_agents/ai_audio_tour_agent/manager.py:30-39`
 
 ```python
-    async def run(self, query: str, interests: list, duration: str) -> None:
+    async def run(self, query: str, interests: list, duration: str) -> str:
         trace_id = gen_trace_id()
         with trace("Tour Research trace", trace_id=trace_id):
             self.printer.update_item(
@@ -770,7 +772,7 @@ uv run --no-project python summ.py serverA.jsonl
             self.printer.update_item("start", "Starting tour research...", is_done=True)
 ```
 
-`trace("Tour Research trace", ...)` 블록이 `run` 전체를 감쌉니다(32~72행). 블록 안의 모든 `Runner.run`이 이 트레이스의 스팬으로 기록됩니다. 그리고 `View trace: https://platform.openai.com/traces/<아이디>` 줄을 터미널에 찍습니다(33~38행). 이 줄은 트레이싱이 꺼져 있어도 똑같이 찍힙니다. `gen_trace_id()`는 이름만 만들어 주기 때문입니다. 아래 확인에서 꺼진 상태에서도 줄이 나오는 것을 직접 봅니다.
+`trace("Tour Research trace", ...)` 블록이 `run` 전체를 감쌉니다(32~84행). 블록 안의 모든 `Runner.run`이 이 트레이스의 스팬으로 기록됩니다. 그리고 `View trace: https://platform.openai.com/traces/<아이디>` 줄을 터미널에 찍습니다(33~38행). 이 줄은 트레이싱이 꺼져 있어도 똑같이 찍힙니다. `gen_trace_id()`는 이름만 만들어 주기 때문입니다. 아래 확인에서 꺼진 상태에서도 줄이 나오는 것을 직접 봅니다.
 
 트레이스를 올리는 쪽은 `agents` 라이브러리입니다. 0.0.6 소스에서 확인한 사실이 다섯입니다.
 
@@ -850,41 +852,39 @@ https://platform.openai.com/traces/trace_a122b8671a494796ae6849726e5be2be
 
 켜면 응답 요청 세 줄 뒤에 `traces` 줄이 하나 더 생겼습니다. 가짜 서버가 `/v1/traces/ingest`로 묶음 하나(항목 일곱 개, 약 2.1KB)를 받았고 인증 머리글 앞부분이 사이드바 키(`Bearer sk-fake-sideb`, 앞 20자만 기록)였습니다. 항목은 워크플로 이름, 응답 아이디, 에이전트 이름과 도구 이름·출력 형식입니다. 장소(`Fake Town`)도 가짜 서버가 쓴 투어 글도 묶음 안에 없었습니다(`장소 글자 있음=False`, `모델 글 있음=False`). 진짜 키로 켜면 이 묶음이 그 키의 OpenAI 계정에 올라갑니다. 0.0.6에서 이 앱의 묶음에 실리는 것은 이 정도라고 직접 확인했습니다. 글 자체는 트레이스가 아니라 모델 호출로 이미 OpenAI에 갑니다. 0.0.6은 `responses.create`에 `store`를 보내지 않아서(`agents/models/openai_responses.py`) 그 응답이 OpenAI에 보관되는지는 API 기본값을 따르는데, 그 기본값은 확인하지 못했습니다. Day 033 Step 3이 "프롬프트 전문과 모델 응답 전문"이 실린다고 한 것은 그 문서가 쓴 0.22.3의 `GenerationSpanData`(Chat Completions 계열) 이야기여서 이 앱의 0.0.6 Responses 경로에는 그대로 맞지 않습니다. 진짜 서버가 이 묶음을 어떻게 받는지(가짜 키면 4xx로 거절할 것으로 소스는 말합니다)는 보내 보지 않았습니다. 올리고 싶지 않다면 앱을 띄우는 터미널마다 `OPENAI_AGENTS_DISABLE_TRACING=1`을 겁니다. 이 문서의 모든 실행은 `envfake.sh`가 그것을 걸었고, 켠 실행만 그 한 줄에서 `0`으로 뒤집었습니다.
 
-### Step 6. 음성 — 4096자 한도, 환경변수 키, 앱 옆에 쓰는 mp3
+### Step 6. 음성 — 4096자 한도, 사이드바 키, 메모리의 mp3 바이트
 
-**목적.** 글이 어떻게 음성이 되는지, 한도를 넘으면 무슨 일이 생기는지, 어느 키가 쓰이는지, 파일이 어디에 생기는지 봅니다.
+**목적.** 글이 어떻게 음성이 되는지, 한도를 넘으면 무슨 일이 생기는지, 어느 키가 쓰이는지, mp3가 어디에 담기는지 봅니다.
+
+> ⚠ 이 Step의 확인 출력(`[1]`~`[4]`)은 원본이 `tts()`를 고치기 전의 코드(환경변수 키, 앱 옆 `speech_tour.mp3`)로 직접 확인한 것입니다. 아래 코드와 설명은 지금의 원본을 따르지만 출력은 다시 돌려 보지 못했습니다. 지금 코드에서는 `[4]`처럼 환경변수 키를 지워도 사이드바 키로 음성 호출까지 가고, `speech_tour.mp3`는 생기지 않을 것으로 코드를 읽어 판단했습니다.
 
 **할 일.**
 
-`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:7-23`
+`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:7-19`
 
 ```python
-def tts(text):
-    from pathlib import Path
+def tts(text, api_key):
     from openai import OpenAI
 
-    client = OpenAI()
-    speech_file_path = Path(__file__).parent / f"speech_tour.mp3"
-        
-    response = client.audio.speech.create(
-        model="gpt-4o-mini-tts",
-        voice="nova",
-        input=text,
-        instructions="""You are a friendly and engaging tour guide. Speak naturally and conversationally, as if you're walking alongside the visitor. 
+    with OpenAI(api_key=api_key) as client:
+        response = client.audio.speech.create(
+            model="gpt-4o-mini-tts",
+            voice="nova",
+            input=text,
+            instructions="""You are a friendly and engaging tour guide. Speak naturally and conversationally, as if you're walking alongside the visitor.
         Use a warm, inviting tone throughout. Avoid robotic or formal language. Make the tour feel like a casual conversation with a knowledgeable friend.
         Use natural transitions between topics and maintain an enthusiastic but relaxed pace."""
         )
-    response.stream_to_file(speech_file_path)
-    return speech_file_path
+        return response.content
 ```
 
-`tts`는 투어 글 전체를 `input`으로 한 번에 보내고, `instructions`로 말투(친근하고 대화체)를 정하고, 응답 바이트를 `stream_to_file`로 `ai_audio_tour_agent.py` 옆의 `speech_tour.mp3`에 씁니다(12행의 `Path(__file__).parent`). 같은 이름이라 한 번 돌 때마다 덮어씁니다. 서버 한 대에 사용자가 둘이면 서로의 파일을 덮어쓸 수 있다는 것은 코드로 읽은 사실이고 동시 실행은 해 보지 않았습니다. `tts` 안의 `client = OpenAI()`(11행)에는 키 인자가 없어서 환경변수 `OPENAI_API_KEY`만 읽습니다.
+`tts`는 투어 글 전체를 `input`으로 한 번에 보내고, `instructions`로 말투(친근하고 대화체)를 정하고, 응답 바이트(`response.content`)를 파일 없이 그대로 돌려줍니다. `OpenAI(api_key=api_key)`(10행)는 화면이 넘긴 사이드바 키를 쓰고 `with`로 닫습니다. 원본이 이를 고치기 전에는 `OpenAI()`로 환경변수 `OPENAI_API_KEY`만 읽었고, 응답을 `stream_to_file`로 `ai_audio_tour_agent.py` 옆의 `speech_tour.mp3`에 써서 같은 이름의 파일을 사용자들이 서로 덮어쓸 수 있었습니다.
 
 `input`의 한도는 OpenAI API 문서의 음성 생성 항목에 "The maximum length is 4096 characters."로 적혀 있습니다(https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create, 2026-10-15 확인). 설치된 `openai 1.68.2`의 `audio/speech.py` 독스트링에도 같은 말이 있습니다. 모델 페이지는 `gpt-4o-mini-tts`의 입력을 토큰 2,000개까지라고 합니다. 투어 글은 `150 × 분`낱말을 목표로 하니 한도에 얼마나 가까운지 계산할 수 있습니다. Step 4의 실행에서 가짜 글 1,520낱말이 9,402자(공백 포함, 낱말당 약 6.19자)였습니다. 이 평균으로 4096자는 약 661낱말이고, 분당 150낱말이면 4.4분입니다. 낱말당 5.0자라고 쳐도 819낱말, 5.5분입니다. 모델이 실제로 쓰는 글의 길이는 확인하지 못했지만, 5분 목표(750낱말)조차 이 평균으로는 한도를 넘고 슬라이더 기본값 10분을 포함해 그 이상은 모두 넘는 목표입니다.
 
-또 하나. 응답을 `stream_to_file`로 쓰는 것은 `openai 1.68.2`에서 `deprecated`로 표시되어 있고 문구가 "Due to a bug, this method doesn't actually stream the response content, `.with_streaming_response.method()` should be used instead"입니다(`openai/_legacy_response.py`를 소스로 확인). 실행하면 경고가 실제로 찍힙니다(아래).
+또 하나. 원본이 고치기 전의 `stream_to_file`은 `openai 1.68.2`에서 `deprecated`로 표시되어 있고 문구가 "Due to a bug, this method doesn't actually stream the response content, `.with_streaming_response.method()` should be used instead"였습니다(`openai/_legacy_response.py`를 소스로 확인). 지금의 `response.content`에는 그 경고가 없을 것입니다(아래 출력에 남은 경고 줄은 고치기 전의 것입니다).
 
-`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:107-128`
+`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:103-123`
 
 ```python
             # Display the tour content in an expandable section
@@ -894,7 +894,7 @@ def tts(text):
             # Add a progress bar for audio generation
             with st.spinner("🎙️ Generating audio tour..."):
                 progress_bar = st.progress(0)
-                tour_audio = tts(final_tour)
+                tour_audio = tts(final_tour, api_key)
                 progress_bar.progress(100)
             
             # Display audio player with custom styling
@@ -902,16 +902,15 @@ def tts(text):
             st.audio(tour_audio, format="audio/mp3")
             
             # Add download button for the audio
-            with open(tour_audio, "rb") as file:
-                st.download_button(
-                    label="📥 Download Audio Tour",
-                    data=file,
-                    file_name=f"{location.lower().replace(' ', '_')}_tour.mp3",
-                    mime="audio/mp3"
-                )
+            st.download_button(
+                label="📥 Download Audio Tour",
+                data=tour_audio,
+                file_name=f"{location.lower().replace(' ', '_')}_tour.mp3",
+                mime="audio/mp3"
+            )
 ```
 
-음성 줄(114행)은 `try`로 감싸져 있지 않습니다. 투어 글 표시(108~109행)는 음성 호출보다 앞이라서, 음성이 실패해도 글은 화면에 남고 아래에 Streamlit의 예외 상자(스택 트레이스)가 붙습니다. `st.error` 상자가 아니라서 아래 출력의 `오류 상자: []`는 비어 있고 `예외:`에 문구가 찍힙니다. 성공하면 재생기와 내려받기 단추가 붙고 내려받는 이름은 `<장소>_tour.mp3`(소문자, 공백은 밑줄)입니다. 진행 막대(113·115행)는 `0`에서 `100`으로 한 번에 점프하는 장식입니다.
+음성 줄(110행)은 `try`로 감싸져 있지 않습니다. 투어 글 표시(104~105행)는 음성 호출보다 앞이라서, 음성이 실패해도 글은 화면에 남고 아래에 Streamlit의 예외 상자(스택 트레이스)가 붙습니다. `st.error` 상자가 아니라서 아래 출력의 `오류 상자: []`는 비어 있고 `예외:`에 문구가 찍힙니다. 성공하면 재생기와 내려받기 단추가 붙고, 둘 다 `tts()`가 돌려준 같은 바이트를 씁니다. 내려받는 이름은 `<장소>_tour.mp3`(소문자, 공백은 밑줄)입니다. 진행 막대(109·111행)는 `0`에서 `100`으로 한 번에 점프하는 장식입니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -1018,11 +1017,11 @@ netstat -ano | grep -E ":(58731|58741|58751) " | grep LISTEN
 
 ## 요청 한 건이 흐르는 과정
 
-"요청 한 건"은 "Generate Tour"를 한 번 누른 뒤 음성 재생기가 붙기까지입니다. 관심사 둘(History·Architecture, 화면 기본값)로 그렸고, 메시지는 모두 한 그림에 코드 순서대로 있습니다. 모두 쉰 개라서 한 장에는 상한(1400×1500)을 넘어 코드의 시간 경계에서 열한 장으로 나눴고 하나도 빼거나 합치지 않았습니다. 앞의 확인에서 직접 본 것은 서버 기록(Step 4·6)의 응답 API 요청 네 번(계획, 건축, 역사, 오케스트레이터)과 음성 요청 한 번, 그리고 `set_default_openai_key`가 버튼을 누른 재실행에서 사이드바 키로 불린다는 것입니다. 마지막은 `AppTest`로 첫 실행 뒤에는 빈 문자열, 키를 넣은 뒤에는 `sk-fake-side`로 불리는 것을 보고 판단한 것이고 이 문서에는 그 스크립트를 따로 싣지 않았습니다. 트레이싱을 끄면 스팬 묶음을 올리는 메시지(7번 그림의 마지막)는 나가지 않습니다. 관심사를 하나 더 고르면 4번·5번 그림 같은 여섯 메시지 묶음이 하나 더 붙고, 코드의 고정 순서(건축, 역사, 음식, 문화)에 끼어듭니다.
+"요청 한 건"은 "Generate Tour"를 한 번 누른 뒤 음성 재생기가 붙기까지입니다. 관심사 둘(History·Architecture, 화면 기본값)로 그렸고, 메시지는 모두 한 그림에 코드 순서대로 있습니다. 모두 쉰 개라서 한 장에는 상한(1400×1500)을 넘어 코드의 시간 경계에서 열한 장으로 나눴고 하나도 빼거나 합치지 않았습니다. 앞의 확인에서 직접 본 것은 서버 기록(Step 4·6)의 응답 API 요청 네 번(계획, 건축, 역사, 오케스트레이터)과 음성 요청 한 번, 그리고 `set_default_openai_key`가 버튼을 누른 재실행에서 사이드바 키로 불린다는 것입니다. 마지막은 `AppTest`로 첫 실행 뒤에는 빈 문자열, 키를 넣은 뒤에는 `sk-fake-side`로 불리는 것을 보고 판단한 것이고 이 문서에는 그 스크립트를 따로 싣지 않았습니다. 트레이싱을 끄면 스팬 묶음을 올리는 메시지(7번 그림의 마지막)는 나가지 않습니다. 관심사를 하나 더 고르면 4번·5번 그림 같은 여섯 메시지 묶음이 하나 더 붙습니다. 전문가 호출은 실제로는 동시에 도는데(Step 4) 그림은 한 줄 순서로 그렸고, 묶음의 순서는 코드가 호출을 시작하는 순서(건축, 역사, 음식, 문화)입니다.
 
 ![1: 클릭에서 매니저 만들기까지](diagrams/sequence.svg)
 
-1번은 클릭에서 `TourManager()`가 만들어지기까지입니다. 버튼을 누르면 Streamlit이 스크립트를 처음부터 다시 돌리므로, 버튼 갈래보다 먼저 48행의 `set_default_openai_key(사이드바 키)`가 실행기의 모델 키와 트레이스 키를 정합니다. 이어 스피너가 뜨고(101행), 매니저를 만들 때 `Printer`가 `Live`를 시작합니다.
+1번은 클릭에서 `TourManager()`가 만들어지기까지입니다. 버튼을 누르면 Streamlit이 스크립트를 처음부터 다시 돌리므로, 버튼 갈래보다 먼저 44행의 `set_default_openai_key(사이드바 키)`가 실행기의 모델 키와 트레이스 키를 정합니다. 이어 스피너가 뜨고(97행), 매니저를 만들 때 `Printer`가 `Live`를 시작합니다.
 
 ![2: 매니저 실행과 트레이스 열기](diagrams/extra-start.svg)
 
@@ -1050,19 +1049,19 @@ netstat -ano | grep -E ":(58731|58741|58751) " | grep LISTEN
 
 ![8: 화면에 투어 글](diagrams/extra-show.svg)
 
-8번은 매니저가 구역 글만 이어 붙인 문자열을 화면에 돌려주고, 화면이 그것을 펼침 영역에 보여 주는 곳입니다. 소개와 맺음말은 여기서 이미 빠져 있습니다.
+8번은 매니저가 소개, 구역 글, 맺음말을 이어 붙인 문자열을 화면에 돌려주고, 화면이 그것을 펼침 영역에 보여 주는 곳입니다.
 
 ![9: 스피너와 진행 막대](diagrams/extra-spin.svg)
 
-9번은 음성을 만들기 전 스피너와 진행 막대 0입니다(112·113행).
+9번은 음성을 만들기 전 스피너와 진행 막대 0입니다(108·109행).
 
 ![10: 음성 변환](diagrams/extra-speech.svg)
 
-10번은 화면이 환경변수 키로 음성 API를 불러 mp3 바이트를 받는 곳입니다. 입력이 4096자를 넘으면 이 구간이 오류로 끝납니다.
+10번은 화면이 사이드바 키로 음성 API를 불러 mp3 바이트를 받는 곳입니다. 입력이 4096자를 넘으면 이 구간이 오류로 끝납니다.
 
 ![11: 파일, 재생기, 내려받기](diagrams/extra-play.svg)
 
-11번은 바이트를 `speech_tour.mp3`에 쓰고, 진행 막대 100과 제목, 재생기를 보이고, 파일을 다시 읽어 내려받기 단추에 넘기는 곳입니다. 서버 기록의 순서와 간격, 음성 입력 글자 수, 트레이스 묶음의 내용은 각각 Step 4·6·5의 실행으로 직접 확인했습니다. 진짜 모델의 글과 진짜 서버의 응답은 확인하지 못했습니다.
+11번은 받은 바이트를 메모리에 둔 채 진행 막대 100과 제목, 재생기를 보이고, 같은 바이트를 내려받기 단추에 넘기는 곳입니다. 서버 기록의 순서와 간격, 음성 입력 글자 수, 트레이스 묶음의 내용은 각각 Step 4·6·5의 실행으로 직접 확인했습니다. 진짜 모델의 글과 진짜 서버의 응답은 확인하지 못했습니다.
 
 ## 실행 체크리스트
 
@@ -1070,12 +1069,12 @@ netstat -ano | grep -E ":(58731|58741|58751) " | grep LISTEN
 - [ ] Python 3.14에서는 `pydantic-core==2.27.2`가 설치되지 않는 것(이 PC에는 rustup의 기본 툴체인이 없음)을 알고 있다
 - [ ] `AppTest`로 키·장소·관심사 검사 오류 세 가지와 슬라이더 5~60분, `voice_style`이 쓰이지 않는 것을 확인했다
 - [ ] 가짜 서버로 에이전트 여섯의 모델·도구·`tool_choice`·출력 형식을 확인하고 요청의 도구가 `web_search_preview`인 것을 봤다
-- [ ] `tourcheck.py`로 호출이 순차(1초 간격)이고 N+2번인 것, 계획의 답이 쓰이지 않는 것, 소개·맺음 문장이 빠지는 것을 확인했다
+- [ ] `tourcheck.py`로 호출이 N+2번인 것, 계획의 답이 쓰이지 않는 것을 확인했다(순차 1초 간격과 소개·맺음 문장 누락은 원본이 고치기 전의 코드에서 본 것이고, 지금 코드는 동시 실행에 소개·맺음을 넣습니다)
 - [ ] 트레이싱을 켜면 사이드바 키로 트레이스 묶음(워크플로·에이전트·응답 아이디, 장소와 글은 없음)이 전송 주소로 가고(가짜 서버 기록), 끄면 아무것도 가지 않는 것을 확인했다
-- [ ] 기본값(10분)과 5분·관심사 하나에서 음성 입력이 4096자를 넘어 400이 나고, 짧게 쓰는 서버에서는 성공해 `speech_tour.mp3`가 생기는 것을 확인했다
-- [ ] 환경변수 키를 지우면 연구 호출이 나간 뒤 `tts()`에서 멈추는 것을 확인했다
+- [ ] 기본값(10분)과 5분·관심사 하나에서 음성 입력이 4096자를 넘어 400이 나고, 짧게 쓰는 서버에서는 성공하는 것을 확인했다(`speech_tour.mp3`가 생기는 것은 원본이 고치기 전의 결과)
+- [ ] (원본이 고치기 전의 코드에서) 환경변수 키를 지우면 연구 호출이 나간 뒤 `tts()`에서 멈추는 것을 확인했다. 지금의 `tts()`는 사이드바 키를 씁니다
 - [ ] 띄운 서버와 앱을 모두 멈추고 포트가 빈 것을 확인했다
-- [ ] (키가 있다면) `envfake.sh`를 걸지 않은 새 터미널에서 5분·관심사 하나로 진짜 투어를 한 번 만들어 봤다 — 요금이 붙고, 입력 한도를 넘으면 실패한다. 그 터미널에는 `OPENAI_BASE_URL`이 걸려 있지 않아야 하고, 음성 호출용 `OPENAI_API_KEY`(Step 6)가 있어야 하고, 트레이스를 원치 않으면 `OPENAI_AGENTS_DISABLE_TRACING=1`을 걸어야 합니다. 이 세 가지를 담은 한 줄은 다음과 같습니다(실행해 보지 못했습니다)
+- [ ] (키가 있다면) `envfake.sh`를 걸지 않은 새 터미널에서 5분·관심사 하나로 진짜 투어를 한 번 만들어 봤다 — 요금이 붙고, 입력 한도를 넘으면 실패한다. 그 터미널에는 `OPENAI_BASE_URL`이 걸려 있지 않아야 하고, 키는 사이드바에 넣어야 하고(음성 호출도 이 키를 씁니다, Step 6), 트레이스를 원치 않으면 `OPENAI_AGENTS_DISABLE_TRACING=1`을 걸어야 합니다. 터미널에서 거는 것을 담은 한 줄은 다음과 같습니다(실행해 보지 못했습니다)
 
 ```bash
 OPENAI_AGENTS_DISABLE_TRACING=1 uv run --no-project streamlit run ai_audio_tour_agent.py --server.headless true --server.address localhost --browser.gatherUsageStats false
@@ -1087,25 +1086,25 @@ OPENAI_AGENTS_DISABLE_TRACING=1 uv run --no-project streamlit run ai_audio_tour_
 |---|---|---|
 | `uv pip install -r requirements.txt`가 `Failed to build pydantic-core==2.27.2`와 `rustup could not choose a version of cargo`로 실패(직접 확인, Python 3.14, 이 PC에는 rustup만 있고 기본 툴체인이 없음) | 고정된 `pydantic_core==2.27.2`에 3.14용 휠이 없어 소스 빌드로 넘어감 | `uv venv --python 3.13`으로 가상환경을 다시 만들기(3.13.3에서 설치됨). 기본 툴체인이 있을 때 3.14에서 빌드되는지는 확인하지 못했습니다 |
 | 투어는 화면에 나오는데 곧바로 `openai.BadRequestError: Error code: 400`(직접 확인, 가짜 서버 — 문구는 내가 지은 것) | 음성 입력이 문서의 한도 4096자를 넘음. 150낱말/분 목표로는 5분 이후 대부분이 넘음(Step 6) | 사본의 `tts()`에서 입력을 문장 단위로 4096자 안으로 잘라 여러 번 부르고 mp3를 이어 붙이기. 호출 횟수만큼 음성 요금이 붙습니다. 진짜 서버의 오류 문구는 확인하지 못했습니다 |
-| 연구가 끝난 뒤 `OpenAIError: The api_key client option must be set ...`(직접 확인) | `tts()`의 `OpenAI()`는 사이드바 키를 모르고 `OPENAI_API_KEY`만 읽음. 키를 사이드바에만 넣으면 연구 호출 요금이 이미 붙은 뒤에 실패 | 앱을 띄우는 터미널에도 `OPENAI_API_KEY`를 걸기. 사본의 `OpenAI()`를 `OpenAI(api_key=st.session_state["OPENAI_API_KEY"])`로 바꾸는 방법도 있습니다(돌려 보지는 않았습니다) |
-| `DeprecationWarning: Due to a bug, this method doesn't actually stream the response content, .with_streaming_response.method() should be used instead`(직접 확인) | `stream_to_file`이 `openai 1.68.2`에서 deprecated | 무시해도 됩니다(결과 파일은 정상). 고치려면 사본에서 `with_streaming_response.create(...)`로 바꿉니다 |
-| `` `label` got an empty value `` 경고가 화면을 그릴 때마다 찍힘(직접 확인) | 장소 입력과 관심사 선택의 라벨이 빈 문자열(64·68행) | 무시해도 됩니다 |
+| 연구가 끝난 뒤 `OpenAIError: The api_key client option must be set ...`(직접 확인) | 원본이 고치기 전의 `tts()`는 `OpenAI()`로 사이드바 키를 모르고 `OPENAI_API_KEY`만 읽었음. 키를 사이드바에만 넣으면 연구 호출 요금이 이미 붙은 뒤에 실패 | 지금의 원본은 `OpenAI(api_key=api_key)`로 사이드바 키를 넘기므로 이 증상이 없을 것입니다(돌려 보지는 않았습니다). 옛 코드를 쓴다면 앱을 띄우는 터미널에도 `OPENAI_API_KEY`를 걸기 |
+| `DeprecationWarning: Due to a bug, this method doesn't actually stream the response content, .with_streaming_response.method() should be used instead`(직접 확인) | 원본이 고치기 전의 `stream_to_file`이 `openai 1.68.2`에서 deprecated | 지금의 원본은 `response.content`를 쓰므로 이 경고가 나오지 않을 것입니다(돌려 보지는 않았습니다). 옛 코드라면 무시해도 됩니다(결과 파일은 정상) |
+| `` `label` got an empty value `` 경고가 화면을 그릴 때마다 찍힘(직접 확인) | 장소 입력과 관심사 선택의 라벨이 빈 문자열(60·64행) | 무시해도 됩니다 |
 | `View trace: https://platform.openai.com/traces/...` 줄이 나오는데 트레이스 화면에는 없음 | 트레이싱을 끄면 트레이스가 만들어지지 않지만 `gen_trace_id()`로 만든 아이디의 링크는 그대로 찍힘(직접 확인) | 무시해도 됩니다. 트레이스를 보려면 환경변수 `OPENAI_AGENTS_DISABLE_TRACING`를 걸지 않거나 `0`으로 둡니다 |
 | 터미널에 `Tracing client error 401: ...`이 한 번 찍히고 재시도가 없음(소스로 판단, 이 PC에서는 인터넷으로 보내 보지 않았습니다) | 트레이싱이 켜져 있고 인터넷에 붙은 채 가짜·잘못된 키로 돌려서 라이브러리가 `api.openai.com`으로 트레이스를 올렸고 4xx 응답을 받음(`agents/tracing/processors.py`가 4xx면 재시도하지 않음). 요청은 이미 나간 것입니다 | `OPENAI_AGENTS_DISABLE_TRACING=1`. 진짜 키라면 묶음이 그 키의 계정에 올라갑니다(워크플로·에이전트 이름, 응답 아이디. Step 5) |
 | 터미널에 `Request failed`·`Max retries reached` | 트레이싱이 켜져 있는데 `api.openai.com`에 닿지 못함(프록시나 오프라인). 소스는 네트워크 오류나 5xx 응답이면 이렇게 3번 시도하고 포기함(5xx는 `Server error ..., retrying.`) | `OPENAI_AGENTS_DISABLE_TRACING=1`. 닿는 환경이었다면 위 행의 요청이 나간 것입니다 |
-| 앱 README는 15·30·60분이라는데 슬라이더는 5~60분 | README가 오래됨. 코드(`ai_audio_tour_agent.py:76-83`)는 5분 단위 | 무시해도 됩니다. 길이를 분으로 곱한 낱말 수가 음성 한도에 걸립니다(Step 6) |
-| 모델이 종료됨 또는 응답 오류 | `gpt-4o`·`gpt-4o-mini`의 기본 스냅숏이 2027-01-14에, `gpt-4o-mini-tts`의 스냅숏이 2027-01-06에 종료 예정(OpenAI 폐기 문서). 별칭 동작은 문서가 말하지 않음 | 복사본의 `agent.py` 28·58·87·116·200·304행과 `ai_audio_tour_agent.py` 15행을 폐기 문서가 권하는 모델로 바꿈(리포 코드는 고치지 않음). 음성 쪽 권장 대체 `gpt-realtime-2.1-mini`는 음성 API 레퍼런스의 `model` 목록에 없어서 이 한 줄 교체로는 안 될 것으로 보입니다(보내 보지는 않았습니다) |
-| 목소리 스타일을 바꿔도 음성이 같음 | `voice_style`이 어디에도 쓰이지 않음(`ai_audio_tour_agent.py:86`) | 무시해도 됩니다. 말투는 18~20행의 고정 지시문입니다 |
-| 리포 폴더에서 돌렸더니 `speech_tour.mp3`가 생김 | `tts()`가 `Path(__file__).parent`에 씀(12행) | 이 문서처럼 복사본에서 돌립니다 |
+| 앱 README는 15·30·60분이라는데 슬라이더는 5~60분 | README가 오래됨. 코드(`ai_audio_tour_agent.py:72-79`)는 5분 단위 | 무시해도 됩니다. 길이를 분으로 곱한 낱말 수가 음성 한도에 걸립니다(Step 6) |
+| 모델이 종료됨 또는 응답 오류 | `gpt-4o`·`gpt-4o-mini`의 기본 스냅숏이 2027-01-14에, `gpt-4o-mini-tts`의 스냅숏이 2027-01-06에 종료 예정(OpenAI 폐기 문서). 별칭 동작은 문서가 말하지 않음 | 복사본의 `agent.py` 28·58·87·116·200·304행과 `ai_audio_tour_agent.py` 12행을 폐기 문서가 권하는 모델로 바꿈(리포 코드는 고치지 않음). 음성 쪽 권장 대체 `gpt-realtime-2.1-mini`는 음성 API 레퍼런스의 `model` 목록에 없어서 이 한 줄 교체로는 안 될 것으로 보입니다(보내 보지는 않았습니다) |
+| 목소리 스타일을 바꿔도 음성이 같음 | `voice_style`이 어디에도 쓰이지 않음(`ai_audio_tour_agent.py:82`) | 무시해도 됩니다. 말투는 15~17행의 고정 지시문입니다 |
+| 리포 폴더에서 돌렸더니 `speech_tour.mp3`가 생김 | 원본이 고치기 전의 `tts()`가 `Path(__file__).parent`에 썼음 | 지금의 원본은 파일을 쓰지 않습니다. 옛 코드라면 이 문서처럼 복사본에서 돌립니다 |
 | `streamlit run`을 헤드리스로 띄우면 시작 중 외부 IP 조회가 나갈 수 있음 | `--server.address`를 안 주면 Streamlit이 외부 IP를 알아내려 `checkip.amazonaws.com`에 요청(Day 060) | `--server.headless true --server.address localhost` |
 | 확인 스크립트에 `missing ScriptRunContext!` 경고 | `AppTest`를 Streamlit 서버 밖에서 부름 | 무시해도 됩니다(직접 확인) |
 
 ## 더 해보기
 
-- `manager.py` 사본의 `await`를 `asyncio.gather`로 바꿔 전문가 넷을 동시에 부르고, 가짜 서버를 1초 지연으로 두어 `tourcheck.py`의 걸린 시간이 어떻게 달라지는지, 서버 기록의 시각이 어떻게 겹치는지 보기(이 PC에서 `tourcheck.py`는 4.8초였습니다)
+- `manager.py` 사본의 `asyncio.gather` 부분을 전문가마다 `await`로 하나씩 부르는 옛 방식으로 되돌리고, 가짜 서버를 1초 지연으로 두어 `tourcheck.py`의 걸린 시간이 어떻게 달라지는지, 서버 기록의 시각이 어떻게 벌어지는지 보기(옛 순차 코드에서 이 PC의 `tourcheck.py`는 4.8초였습니다)
 - 사본의 `voice_ai_agents/ai_audio_tour_agent/manager.py:42` 계획 호출을 지우고 `summ.py`의 호출 수와 입력 글자 수가 어떻게 바뀌는지, 투어 글이 달라지는지 보기(계획 답이 쓰이지 않는다는 것은 Step 4에서 확인했습니다)
 - `tts()` 사본이 입력을 4096자 안으로 문장 단위로 나눠 호출하게 하고, 가짜 서버로 5분·관심사 하나(4,700자)가 성공하는지, 호출이 몇 번이고 파일이 몇 개가 되는지 보기
 
 ## 다음 날 예고
 
-[Day 140 · 🛡️ Insurance Claim Live Agent Team](../day140-insurance-claim-live-agent-team/README.md) — 볼륨 11의 마지막 앱이고 이 볼륨에서 가장 큽니다. 원본 `voice_ai_agents/insurance_claim_live_agent_team`은 `.py`·`.js`·`.cjs`·`.html`·`.css` 파일 열일곱 개에 합계 5,907줄(`wc -l`)이고, `voice_ai_agents/insurance_claim_live_agent_team/agent.py`(447줄)는 `MODEL = "gemini-3.8-flash"`(57행)를 씁니다. 모델은 OpenAI가 아니라 Google이고, `live_demo/server.py`(1,167줄)의 `aio.live.connect`(988행)가 Google Live API로 음성 웹소켓 세션을 열고, `live_demo/app.js`의 `getUserMedia`(534·589행)가 브라우저의 마이크와 카메라를 엽니다(모두 소스로 확인). requirements는 `google-adk>=2.0.0a1`, `google-genai>=2.24.0`, `fastapi>=0.115`, `uvicorn[standard]>=0.30`, `pydantic>=2.7`, `typing-extensions>=4.12`입니다.
+[Day 140 · 🛡️ Insurance Claim Live Agent Team](../day140-insurance-claim-live-agent-team/README.md) — 볼륨 11의 마지막 앱이고 이 볼륨에서 가장 큽니다. 원본 `voice_ai_agents/insurance_claim_live_agent_team`은 `.py`·`.js`·`.cjs`·`.html`·`.css` 파일 열아홉 개에 합계 5,982줄(`wc -l`)이고, `voice_ai_agents/insurance_claim_live_agent_team/agent.py`(447줄)는 `MODEL = "gemini-3.8-flash"`(57행)를 씁니다. 모델은 OpenAI가 아니라 Google이고, `live_demo/server.py`(1,159줄)의 `aio.live.connect`(980행)가 Google Live API로 음성 웹소켓 세션을 열고, `live_demo/app.js`의 `getUserMedia`(534·589행)가 브라우저의 마이크와 카메라를 엽니다(모두 소스로 확인). requirements는 `google-adk>=2.0.0a1`, `google-genai>=2.24.0`, `fastapi>=0.115`, `uvicorn[standard]>=0.30`, `pydantic>=2.7`, `typing-extensions>=4.12`입니다.

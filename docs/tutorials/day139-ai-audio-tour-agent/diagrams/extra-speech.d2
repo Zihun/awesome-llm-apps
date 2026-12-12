@@ -4,5 +4,5 @@ shape: sequence_diagram
 ui: "화면 (ai_audio_tour_agent.py)" { class: ours }
 speech: "OpenAI 음성 API" { class: ext }
 
-ui -> speech: "audio.speech.create(\ngpt-4o-mini-tts, nova, 투어 글,\ninstructions) · 환경변수 키"
+ui -> speech: "audio.speech.create(\ngpt-4o-mini-tts, nova, 투어 글,\ninstructions) · 사이드바 키"
 speech -> ui: "mp3 바이트\n(입력 4096자 초과면 오류)"

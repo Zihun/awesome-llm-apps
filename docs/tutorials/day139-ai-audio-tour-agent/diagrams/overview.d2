@@ -2,13 +2,13 @@
 direction: down
 
 user: 사용자 { class: person }
-env: "환경변수 OPENAI_API_KEY" { class: file }
+env: "사이드바 API 키" { class: file }
 ui: "화면 · 음성 변환 (ai_audio_tour_agent.py)" { class: ours }
 manager: "투어 매니저 (manager.py)" { class: ours }
 agents: "에이전트 여섯 (agent.py)" { class: ours }
 sdk: "에이전트 실행 (Runner · openai-agents)" { class: ours }
 printer: "진행 표시 (printer.py)" { class: ours }
-mp3: "speech_tour.mp3 (앱 폴더)" { class: file }
+mp3: "mp3 바이트 (메모리)" { class: file }
 responses: "OpenAI 응답 API\n(모델 · 호스팅 웹 검색)" { class: ext }
 speech: "OpenAI 음성 API" { class: ext }
 traces: "OpenAI 트레이스" { class: ext }
@@ -25,5 +25,5 @@ manager -> printer: "진행 문구"
 env -> ui: "API 키"
 ui -> speech: "투어 글"
 speech -> ui: "mp3 바이트"
-ui -> mp3: "stream_to_file"
+ui -> mp3: "response.content"
 mp3 -> ui: "바이트"
