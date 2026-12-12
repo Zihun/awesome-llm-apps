@@ -45,7 +45,7 @@
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 쪽 글 모으기·강조 | 보이는 문단을 모으고, 검색 메시지를 보내고, 받은 문장 범위를 칠한다 | `advanced_llm_apps/needle/extension/content.js:1-217` |
+| 쪽 글 모으기·강조 | 보이는 문단을 모으고, 검색 메시지를 보내고, 받은 문장 범위를 칠한다 | `advanced_llm_apps/needle/extension/content.js:1-219` |
 | 서비스 워커 | 확장 아이콘을 누르면 스크립트를 넣고, 서버로 POST를 대신 보낸다 | `advanced_llm_apps/needle/extension/background.js:1-50` |
 | 문장 범위 변환 | 서버가 준 글자 위치를 DOM `Range`로 바꾼다 | `advanced_llm_apps/needle/extension/text-range.js:1-39` |
 | 설정 쪽 | 서버 주소·토큰을 저장하고 그 서버에 대한 접근 권한을 요청한다 | `advanced_llm_apps/needle/extension/options.js:1-36` |
@@ -56,7 +56,7 @@
 | 접근 검사 | `NEEDLE_ACCESS_TOKEN`과 Vercel 닫힘 | `advanced_llm_apps/needle/server/http.mjs:1-13` |
 | 웹 앱 | 문서 고르기·붙여 넣기, 650ms 쉬면 검색, 결과 25개 캐시 | `advanced_llm_apps/needle/src/App.jsx:1-477` |
 | 내장 문서 | 예시 문서 셋과 문단 블록 만들기 | `advanced_llm_apps/needle/src/documents.js:1-163` |
-| 시험 | 검색·문장·접근 검사·확장 묶기 | `advanced_llm_apps/needle/tests/search.test.mjs:1-169` |
+| 시험 | 검색·문장·접근 검사·확장 묶기·쪽 글 모으기 | `advanced_llm_apps/needle/tests/search.test.mjs:1-176` |
 | 이 문서의 가짜 게이트웨이·가드 | 대본 서버, 루프백 가드, 서버 기동기 | 코드 없음 (Step 2에서 직접 만듦) |
 
 ## 단계별 진행
@@ -339,7 +339,7 @@ PORT=$APP_PORT node "${LABDIR:?}/serve-noguard.mjs" --production; echo "종료 �
 
 **목적.** 서버가 하는 일의 대부분(검증, 질문 만들기, 응답 해석, 문장 위치, 접근 검사, 확장의 범위 변환)은 외부 호출 없이 도는 시험이 이미 지킵니다. 그 시험을 먼저 돌립니다.
 
-**할 일.** `npm test`는 `node --test tests/*.test.mjs`(`advanced_llm_apps/needle/package.json:11`)라서 `npm`을 쓰지 않고 같은 일을 `node`로 합니다. 시험은 넷이고 그 가운데 `package.test.mjs`만 `fflate`가 필요합니다. 먼저 나머지 셋을 돌립니다.
+**할 일.** `npm test`는 `node --test tests/*.test.mjs`(`advanced_llm_apps/needle/package.json:11`)라서 `npm`을 쓰지 않고 같은 일을 `node`로 합니다. 처음 쓸 때 시험은 넷이었고 그 가운데 `package.test.mjs`만 `fflate`가 필요합니다. 먼저 나머지 셋을 돌립니다. (원본이 이후 `collection.test.mjs`를 더해 지금은 다섯 파일입니다. 이것은 확장의 `content.js`를 가짜 페이지에 `node:vm`으로 돌려 문단 모으기를 시험합니다. 또 `search.test.mjs`에 서로게이트 쌍 시험 하나가 늘었습니다. 아래 출력은 그 전의 것이라 `tests 13`이고, 다시 돌려 보지는 못했습니다.)
 
 ```bash
 source "${LAB:?LAB을 먼저 정하세요}/env.sh" || return
@@ -662,14 +662,14 @@ __incomplete__ -> {"error":"Jev returned an incomplete evaluation. Please try ag
 **할 일.** 확장의 흐름은 이렇습니다.
 
 1. 아이콘을 누르면 `background.js`가 `text-range.js`와 `content.js`를 그 탭에 넣고, 넣지 못하면(크롬 시스템 쪽 등) 설정 쪽을 엽니다(`advanced_llm_apps/needle/extension/background.js:5-14`). 이미 떠 있으면 `content.js`가 패널을 닫습니다(`advanced_llm_apps/needle/extension/content.js:2-6`). 패널은 shadow root(`mode: "open"`)에 그려져 페이지 CSS와 섞이지 않습니다(`advanced_llm_apps/needle/extension/content.js:10`).
-2. 글자를 입력하고 0.7초 쉬면 검색합니다(`advanced_llm_apps/needle/extension/content.js:203-210`). `collect()`는 `p,li,pre,blockquote,h1~h4,td,figcaption`를 모읍니다. `nav,header,footer,script,style`과 편집 가능한 영역 안, 보이지 않는 요소는 빼고, 안에 다른 후보를 품은 요소는 건너뛰어 가장 안쪽 문단만 남깁니다. 12자 미만은 버리고 2,200자를 넘는 문단은 건너뛰며 "일부 생략"이라 알립니다. 160개·60,000자에서 멈춥니다(`advanced_llm_apps/needle/extension/content.js:26-60`). 서버 한도와 같은 숫자라서 서버가 `invalid passage`로 거절할 일이 드뭅니다.
+2. 글자를 입력하고 0.7초 쉬면 검색합니다(`advanced_llm_apps/needle/extension/content.js:203-210`). `collect()`는 `p,li,pre,blockquote,h1~h4,td,figcaption`를 모읍니다. `nav,header,footer,script,style`과 편집 가능한 영역 안, 보이지 않는 요소는 빼고, 안에 다른 후보를 품은 요소는 건너뛰어 가장 안쪽 문단만 남깁니다(문서 순서에서 후손은 조상 바로 뒤에 오므로 다음 후보 하나만 `contains`로 확인하고, 원본이 이후 이렇게 고쳐 문단마다 페이지 전체를 훑지 않습니다). 12자 미만은 버리고 2,200자를 넘는 문단은 건너뛰며 "일부 생략"이라 알립니다. 160개·60,000자에서 멈춥니다(`advanced_llm_apps/needle/extension/content.js:26-62`). 서버 한도와 같은 숫자라서 서버가 `invalid passage`로 거절할 일이 드뭅니다.
 3. 검색은 `chrome.runtime.sendMessage`로 서비스 워커에 맡기고(`advanced_llm_apps/needle/extension/content.js:146-152`), 워커가 저장소에서 서버 주소·토큰을 읽어 `` fetch(`${server}/api/search`) ``를 보냅니다(`advanced_llm_apps/needle/extension/background.js:15-33`). 페이지가 아니라 워커가 보내고, `manifest.json`의 `host_permissions`에 `127.0.0.1`·`localhost`가 선언돼 있습니다(`advanced_llm_apps/needle/extension/manifest.json:6-8`). 서버가 CORS 머리를 하나도 주지 않는데도 확장이 서버를 부를 수 있는 것은 이 권한 덕이라고 알려져 있지만, 이 문서는 브라우저에서 확인하지 못했습니다.
 4. 응답의 `matches`마다 문단 전체를 옅은 초록(`needle-matches`), 서버가 고른 문장을 진한 초록(`needle-sentences`), 지금 고른 것을 가장 진한 초록(`needle-active`)으로 칠합니다. CSS Custom Highlight API(`CSS.highlights`, `Highlight`)를 쓰므로 DOM을 바꾸지 않습니다. 이 API가 없으면 칠하지 않고 스크롤만 합니다(`advanced_llm_apps/needle/extension/content.js:72-120`). `manifest.json`의 `minimum_chrome_version`은 105입니다(`advanced_llm_apps/needle/extension/manifest.json:35`).
 5. 서버가 준 글자 위치를 `NeedleTextRange`가 DOM `Range`로 바꿉니다. 문단의 `textContent`가 보낸 글과 달라졌으면(그 사이 페이지가 바뀌었으면) `null`을 돌려주고 그 문장은 칠하지 않습니다. 앞의 공백 길이를 더하고, 텍스트 노드를 차례로 걸으며 시작·끝 노드를 찾습니다. 그래서 문장이 `<b>`나 `<a>`로 쪼개진 텍스트 노드를 가로질러도 됩니다(`advanced_llm_apps/needle/extension/text-range.js:1-39`, Step 3의 시험이 이 부분을 돌렸습니다).
 6. 설정 쪽은 주소가 `http`나 `https`인지, 원격이면 `https`인지 보고(`advanced_llm_apps/needle/extension/options.js:12-23`), 그 서버에 대한 권한을 `chrome.permissions.request`로 요청합니다. 요청하는 출처는 `프로토콜//호스트/*` 꼴이라 포트는 들어가지 않습니다(`advanced_llm_apps/needle/extension/options.js:24-26`). 토큰은 `chrome.storage.local`에 평문으로 저장됩니다(`advanced_llm_apps/needle/extension/options.js:28-31`). 앱 README도 이를 밝힙니다.
 7. 단축키는 `manifest.json`의 `_execute_action`이 `Ctrl+Shift+F`(macOS `Command+Shift+F`)로 정합니다(`advanced_llm_apps/needle/extension/manifest.json:20-28`). 패널이 열려 있을 때 `content.js`가 가로채는 `Ctrl/Cmd+F`는 입력칸으로 초점을 옮길 뿐입니다(`advanced_llm_apps/needle/extension/content.js:180-191`). 앱 README는 "아이콘을 누르거나 Cmd+F / Ctrl+F"라고 써서 이 둘과 어긋납니다.
 
-웹 앱(`src/`)은 같은 서버를 같은 본문 모양으로 부릅니다. 문서를 고르면 `getBlocks`가, 붙여 넣은 글은 `splitDocument`가 문단 블록을 만듭니다. `splitDocument`는 빈 줄로 나누고 1,800자를 넘는 덩어리는 공백에서 자릅니다(`advanced_llm_apps/needle/src/search.js:1-18`, 160개를 넘으면 거절 `advanced_llm_apps/needle/src/App.jsx:219-223`). 검색은 650ms 쉬면 시작하고, 같은 문서·질문·토큰이면 서버에 다시 묻지 않고 결과 25개까지 기억합니다(`advanced_llm_apps/needle/src/App.jsx:87-95, 113-127`). 토큰은 `sessionStorage`에 둡니다(`advanced_llm_apps/needle/src/App.jsx:47-49`). 시작할 때 `/api/health`를 불러 키가 있는지 알립니다(`advanced_llm_apps/needle/src/App.jsx:61-64`).
+웹 앱(`src/`)은 같은 서버를 같은 본문 모양으로 부릅니다. 문서를 고르면 `getBlocks`가, 붙여 넣은 글은 `splitDocument`가 문단 블록을 만듭니다. `splitDocument`는 빈 줄로 나누고 1,800자를 넘는 덩어리는 공백에서 자르고, 자르는 자리가 이모지 같은 서로게이트 쌍의 한가운데면 한 칸 앞에서 자릅니다(`advanced_llm_apps/needle/src/search.js:1-23`, 160개를 넘으면 거절 `advanced_llm_apps/needle/src/App.jsx:219-223`). 검색은 650ms 쉬면 시작하고, 같은 문서·질문·토큰이면 서버에 다시 묻지 않고 결과 25개까지 기억합니다(`advanced_llm_apps/needle/src/App.jsx:87-95, 113-127`). 토큰은 `sessionStorage`에 둡니다(`advanced_llm_apps/needle/src/App.jsx:47-49`). 시작할 때 `/api/health`를 불러 키가 있는지 알립니다(`advanced_llm_apps/needle/src/App.jsx:61-64`).
 
 진짜로 쓰려면(**이 문서는 실행하지 않았습니다**) 앱 README대로 `advanced_llm_apps/needle`에서 `npm ci`로 설치하고 `.env`에 AI Gateway 키를 넣은 뒤 `npm run dev`를 돌립니다. `npm run dev`는 먼저 `predev`로 확장을 zip으로 묶습니다(`advanced_llm_apps/needle/package.json:7-8`). `npm ci`를 돌리지 않은 까닭은 설치 스크립트가 임의 코드를 돌리기 때문입니다. `package-lock.json`(lockfileVersion 3, 패키지 118개)에서 `hasInstallScript`가 참인 것은 `esbuild` 0.25.12와 macOS 전용 선택 의존성 `fsevents` 2.3.3 둘입니다. 스크립트가 무엇을 하는지는 lock 파일에 적혀 있지 않아 확인하지 못했습니다. lock이 가리키는 판은 `vite` 6.4.3, `react` 19.3.0, `fflate` 0.8.3입니다. 확장은 크롬의 `chrome://extensions`에서 개발자 모드로 `extension/` 폴더를 **압축해제된 확장**으로 올립니다. 이 문서는 크롬을 띄우지 않았습니다.
 
@@ -759,4 +759,4 @@ fake(2230) 끔
 
 ## 다음 날 예고
 
-[Day 163 · 🌀 Ripple - Change One Thing, Find What Else Needs to Change](../day163-ripple/README.md) — 볼륨 17의 마지막 날이고 이번에도 확장 + 로컬 Node 서버 + 외부 모델 API의 꼴입니다. `advanced_llm_apps/ripple`에는 Google Docs 안에서 도는 확장(`extension/content.js` 680줄, `ui.js` 361줄, `bootstrap.js` 336줄)과 서버(`server.mjs`), TypeSafe의 결정 API를 부르는 `jev.mjs`, Gemini를 부르는 `suggestions.mjs`, 시험 여덟 개가 있습니다. Needle은 모델 하나(Jev)가 고르기만 했다면 Ripple은 Jev가 "어느 문장이 어긋나는가"를 찾고 Gemini가 고친 문장 초안을 쓰며, 문서는 사용자가 누를 때만 바뀐다고 앱 README가 적습니다(소스로 어떻게 지키는지는 Day 163에서 읽습니다).
+[Day 163 · 🌀 Ripple - Change One Thing, Find What Else Needs to Change](../day163-ripple/README.md) — 볼륨 17의 마지막 날이고 이번에도 확장 + 로컬 Node 서버 + 외부 모델 API의 꼴입니다. `advanced_llm_apps/ripple`에는 Google Docs 안에서 도는 확장(`extension/content.js` 680줄, `ui.js` 361줄, `bootstrap.js` 336줄)과 서버(`server.mjs`), TypeSafe의 결정 API를 부르는 `jev.mjs`, Gemini를 부르는 `suggestions.mjs`, 시험 아홉 개가 있습니다. Needle은 모델 하나(Jev)가 고르기만 했다면 Ripple은 Jev가 "어느 문장이 어긋나는가"를 찾고 Gemini가 고친 문장 초안을 쓰며, 문서는 사용자가 누를 때만 바뀐다고 앱 README가 적습니다(소스로 어떻게 지키는지는 Day 163에서 읽습니다).
