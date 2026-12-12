@@ -1,0 +1,26 @@
+...@../../_tools/theme
+direction: down
+
+me: "독자" { class: person }
+agent: "코딩 에이전트" { class: ext }
+tv: "안드로이드 TV (리모컨은 독자 손)" { class: ext }
+
+files: "내 컴퓨터 파일" {
+  grid-columns: 3
+  class: group
+  playbook: "지시서 (agent.md)" { class: file }
+  backups: "백업·목록" { class: file }
+  photos: "사진 폴더" { class: file }
+}
+
+tools: "에이전트의 도구" {
+  grid-columns: 2
+  class: group
+  launcher: "런처 (cleanyourtv)" { class: ext }
+  faces: "얼굴 찾기" { class: ext }
+}
+
+me -> agent: "부탁·답"
+files <-> agent: "지시·백업"
+agent <-> tv: "ADB"
+agent -> tools: "빌드·얼굴"
