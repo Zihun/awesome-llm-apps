@@ -368,4 +368,4 @@ content: OPENAI_API_KEY not set. Please set the OPENAI_API_KEY environment varia
 
 ## 다음 날 예고
 
-[Day 079 · 🎬 AI Movie Production Agent](../day079-ai-movie-production-agent/README.md) — Gemini 2.5 Flash로 도는 agno 팀(각본가·캐스팅 디렉터 + 프로듀서)이 SerpApi 검색을 곁들여 영화 개요를 만듭니다.
+[Day 079 · 🎬 AI Movie Production Agent](../day079-ai-movie-production-agent/README.md) — Gemini(기본 `gemini-3.5-flash-lite`)로 도는 agno 팀(각본가·캐스팅 디렉터 + 프로듀서)이 SerpApi 검색을 곁들여 영화 개요를 만듭니다.
