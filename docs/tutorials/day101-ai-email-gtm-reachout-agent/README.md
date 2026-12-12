@@ -1,14 +1,14 @@
 # Day 101 · 🚀 AI Email GTM Reachout Agent
 
-> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ · 예상 소요 130분(가짜 OpenAI 서버를 직접 만들어 띄우고 도우미 스크립트 네 개를 저장해 돌려 보는 손 시간이 읽는 시간만큼 듭니다) · API 비용 대략 확인 불가(키가 없어 토큰 수를 재지 못했고 `gpt-6.2-sol`·Exa 요금표도 확인하지 못했습니다. 캠페인 한 번에 `gpt-6.2-sol`(OpenAI Responses API) 호출이 최소 1+3×회사 수번 나가고 기본 5곳이면 16번입니다 — 소스로 확인. 이 문서의 확인은 모두 가짜 서버로 돌아 무료입니다) · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent`
+> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ · 예상 소요 145분(가짜 OpenAI 서버를 직접 만들어 띄우고 도우미 스크립트 네 개를 저장해 돌려 보는 손 시간이 읽는 시간만큼 듭니다) · API 비용 대략 확인 불가(키가 없어 토큰 수를 재지 못했고 `gpt-6.2-sol`·Exa 요금표도 확인하지 못했습니다. 캠페인 한 번에 `gpt-6.2-sol`(OpenAI Responses API) 호출이 최소 1+3×회사 수번 나가고 기본 5곳이면 16번입니다 — 소스로 확인. 이 문서의 확인은 모두 가짜 서버로 돌아 무료입니다) · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent`
 
 ## 오늘 만들 것
 
-분류·회사 크기·부서·서비스 종류를 고르면 에이전트 넷이 차례로 일해 영업 메일 초안을 회사마다 한 통씩 써 주는 Streamlit 앱입니다. 기업 탐색 에이전트가 후보 회사를 찾고, 연락처 에이전트와 기업 조사 에이전트가 회사 하나씩 담당자와 배경을 찾고, 이메일 작성 에이전트가 그 결과를 부서별 틀과 함께 받아 초안을 씁니다. 앞의 셋은 Exa 검색을 도구로 쥐고, 넷 모두 `gpt-6.2-sol`(`OPENAI_MODEL`로 바꿀 수 있음)을 씁니다. 오늘 새로 보는 것은 에이전트를 묶는 방식입니다. agno의 `Workflow`를 상속한 클래스 하나가 에이전트 넷을 클래스 속성으로 쥐고, 덮어쓴 `run()`이 제너레이터로 진행 신호와 완성된 카드를 하나씩 내놓으면 화면이 그것을 진행 막대와 카드로 그립니다. 이 저장소의 앱 가운데 `agno.workflow`를 import하는 파일은 이것 하나뿐이고(전체 검색으로 확인) 앞선 날 README에도 agno `Workflow`는 없습니다. 에이전트에 Exa를 도구로 쥐여 주는 것은 Day 062·064·070이 이미 보였지만 거기서는 벡터 검색이 빈손일 때 부르는 폴백이었고, 여기서는 세 에이전트의 본업입니다. 앱은 `ai_email_gtm_reachout.py` 한 파일이고 편집기에서는 1,097줄입니다(마지막 줄에 개행이 없어 `wc -l`은 1,096으로 셉니다 — 직접 확인). 이 문서는 버튼 한 번이 지나가는 길만 따라가고 샘플 상수는 건너뜁니다.
+분류·회사 크기·부서·서비스 종류를 고르면 에이전트 넷이 차례로 일해 영업 메일 초안을 회사마다 한 통씩 써 주는 Streamlit 앱입니다. 기업 탐색 에이전트가 후보 회사를 찾고, 연락처 에이전트와 기업 조사 에이전트가 회사 하나씩 담당자와 배경을 찾고, 이메일 작성 에이전트가 그 결과를 부서별 틀과 함께 받아 초안을 씁니다. 앞의 셋은 Exa 검색을 도구로 쥐고, 넷 모두 `gpt-6.2-sol`(`OPENAI_MODEL`로 바꿀 수 있음)을 씁니다. 오늘 새로 보는 것은 에이전트를 묶는 방식입니다. agno의 `Workflow`를 상속한 클래스 하나가 에이전트 넷을 클래스 속성으로 쥐고, 덮어쓴 `run()`이 제너레이터로 진행 신호와 완성된 카드를 하나씩 내놓으면 화면이 그것을 진행 막대와 카드로 그립니다. 이 저장소의 앱 가운데 `agno.workflow`를 import하는 파일은 이것 하나뿐이고(전체 검색으로 확인) 앞선 날 README에도 agno `Workflow`는 없습니다. 에이전트에 Exa를 도구로 쥐여 주는 것은 Day 062·064·070이 이미 보였지만 거기서는 벡터 검색이 빈손일 때 부르는 폴백이었고, 여기서는 세 에이전트의 본업입니다. 앱은 `ai_email_gtm_reachout.py` 한 파일이고 편집기에서는 1,108줄입니다(마지막 줄에 개행이 없어 `wc -l`은 1,107로 셉니다 — 직접 확인). 이 문서는 버튼 한 번이 지나가는 길만 따라가고 샘플 상수는 건너뜁니다.
 
-이름은 "완전 자동 아웃리치"지만 소스를 읽으면 사실이 몇 개 다릅니다. 메일을 **보내는 코드는 어디에도 없습니다**. 초안을 화면에 보여 줄 뿐이고 `DEMO_MODE`는 정의만 있고 읽히지 않습니다(Step 8). 회사 이름은 `Company #1`, `Company #2`처럼 번호로 고정이고, 조사 결과는 200자까지만 이메일 작성 에이전트에 닿고, 복사·내보내기 버튼은 성공 문구를 띄우는 코드뿐이라 누르면 그 문구도 못 본 채 카드가 사라집니다(Step 7). `requirements.txt`는 SQLite 저장소가 쓰는 `sqlalchemy`와 Exa 도구가 쓰는 `exa-py`를 빠뜨려서(오늘 설치하면 agno 3.1.1이 풀립니다) 그대로는 첫 import에서 멈춥니다(Step 1).
+이름은 "완전 자동 아웃리치"지만 소스를 읽으면 사실이 몇 개 다릅니다. 메일을 **보내는 코드는 어디에도 없습니다**. 초안을 화면에 보여 줄 뿐이고 `DEMO_MODE`는 정의만 있고 읽히지 않습니다(Step 8). 회사 이름은 `Company #1`, `Company #2`처럼 번호로 고정이고, 조사 결과는 200자까지만 이메일 작성 에이전트에 닿고, 복사·내보내기 버튼은 성공 문구를 띄우는 코드뿐이라 누르면 그 문구도 못 본 채 카드가 사라집니다(Step 7). 옛 `requirements.txt`는 SQLite 저장소가 쓰는 `sqlalchemy`와 Exa 도구가 쓰는 `exa-py`를 빠뜨려서 그대로는 첫 import에서 멈췄습니다. 원본이 ce1c3ea1에서 두 줄을 채워 지금은 설치만으로 통과합니다(Step 1).
 
-OpenAI·Exa 키가 없으므로 Step 4부터는 이 PC에서만 듣는 가짜 OpenAI 서버가 모델 호출을 받고, Exa 클라이언트는 로컬 대역으로 바꿉니다. 그래서 이 문서가 보여 주는 연락처·이메일·회사 이름은 전부 가짜 서버가 내놓은 문장이고, 진짜 `gpt-6.2-sol`이나 Exa가 무엇을 돌려주는지는 확인하지 못했습니다. 다만 원본이 ce1c3ea1에서 모델을 `gpt-5`(Chat Completions)에서 `gpt-6.2-sol`(Responses API)로 옮겼으므로, 아래 가짜 서버(Step 4)와 그 출력은 옛 요청 형식 기준임을 Step 4에 적어 두었습니다. 모든 확인 명령은 `AGNO_TELEMETRY=false`를 걸고 돕니다(이유는 Step 4). 완성하면 키 없이 캠페인 한 번을 끝까지 돌려 카드가 그려지는 데까지 봅니다. 아래는 완성된 아키텍처입니다.
+OpenAI·Exa 키가 없으므로 Step 4부터는 이 PC에서만 듣는 가짜 OpenAI 서버가 모델 호출을 받고, Exa 클라이언트는 로컬 대역으로 바꿉니다. 그래서 이 문서가 보여 주는 연락처·이메일·회사 이름은 전부 가짜 서버가 내놓은 문장이고, 진짜 `gpt-6.2-sol`이나 Exa가 무엇을 돌려주는지는 확인하지 못했습니다. 원본이 ce1c3ea1에서 모델을 `gpt-5`(Chat Completions)에서 `gpt-6.2-sol`(Responses API)로 옮겼으므로, 가짜 서버(Step 4)는 `/v1/responses` 요청을 받아 Responses 형식으로 답합니다. 이 문서의 출력은 2026-12-12에 agno 3.3.3·openai SDK 3.67.0으로 다시 잰 것입니다. 모든 확인 명령은 `AGNO_TELEMETRY=false`를 걸고 돕니다(이유는 Step 4). 완성하면 키 없이 캠페인 한 번을 끝까지 돌려 카드가 그려지는 데까지 봅니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -16,10 +16,10 @@ OpenAI·Exa 키가 없으므로 Step 4부터는 이 PC에서만 듣는 가짜 Op
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| uv, Python | 가상환경과 패키지 설치. 이 문서는 Python 3.13.3으로 확인했다 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 참고 |
+| uv, Python | 가상환경과 패키지 설치. 이 문서는 Python 3.12.10으로 확인했다 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 참고 |
 | OpenAI API 키 | 네 에이전트가 `gpt-6.2-sol`(`OPENAI_MODEL`로 바꿈)을 부른다(에이전트별 코드 위치는 아래 표) | https://platform.openai.com/api-keys — 이 문서는 쓰지 않는다 |
 | Exa API 키 | 세 에이전트의 `ExaTools`(코드 위치는 아래 표) | https://exa.ai — 이 문서는 쓰지 않는다 |
-| 빈 포트 두 개 | 가짜 OpenAI 서버(58214)와 `streamlit run` 확인(58215). 아무 높은 번호면 되고 겹치면 바꾼다 | 별도 설치 없음 |
+| 빈 포트 두 개 | 가짜 OpenAI 서버(47950)와 `streamlit run` 확인(47951). 아무 높은 번호면 되고 겹치면 바꾼다 | 별도 설치 없음 |
 
 도우미 스크립트가 한글과 이모지를 찍으므로, Windows에서 출력을 파이프나 파일로 받을 때는 셸에 이 값을 먼저 걸어 두세요. 터미널에 바로 찍을 때는 필요 없습니다. 앱이 로그에 이모지를 넣어서, 파이프로 받으면 `--- Logging error ---`가 나는 것도 직접 확인했습니다(문제 해결 마지막 행).
 
@@ -86,7 +86,7 @@ exa_py>=1.0.7
 sqlalchemy[asyncio]>=2.0
 ```
 
-여섯 줄 모두 상한이 없습니다. 이 문서를 만든 2026-10-05에는 옛 `requirements.txt`(`agno>=2.0.4`)로 agno 3.1.1, streamlit 1.65.0, pydantic 2.13.5, openai 3.24.0이 풀렸고(직접 확인, 아래 첫 명령) 지금은 agno가 3.1.2 이상으로 깔립니다. 앱 폴더 안에서 환경을 만듭니다.
+여섯 줄 모두 상한이 없습니다. 2026-12-12에 지금의 `requirements.txt`로 설치하니 agno 3.3.3, streamlit 1.68.0, pydantic 2.14.4, openai 3.67.0이 풀렸습니다(직접 확인, 아래 첫 명령). 처음 만들 때(2026-10-05)는 옛 `requirements.txt`(`agno>=2.0.4`)로 agno 3.1.1이 풀렸습니다. 앱 폴더 안에서 환경을 만듭니다.
 
 ```bash
 cd advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent
@@ -105,10 +105,10 @@ uv run --no-project python -c "import sys, importlib.metadata as m; print(sys.ve
 uv run --no-project python -m py_compile ai_email_gtm_reachout.py && echo compiled
 ```
 
-2026-10-05에 옛 `requirements.txt`로 직접 확인한 출력입니다. 지금은 agno 버전이 3.1.2 이상으로 나옵니다.
+2026-12-12에 직접 확인한 출력입니다. 풀리는 버전은 설치하는 날마다 다릅니다.
 
 ```
-3.13.3 agno 3.1.1 streamlit 1.65.0 pydantic 2.13.5 openai 3.24.0
+3.12.10 agno 3.3.3 streamlit 1.68.0 pydantic 2.14.4 openai 3.67.0
 compiled
 ```
 
@@ -131,7 +131,7 @@ from pydantic import BaseModel, Field
 uv run --no-project python -c "from agno.db.sqlite import SqliteDb; from agno.tools.exa import ExaTools; print('ok')"
 ```
 
-옛 `requirements.txt`로 설치했을 때는 두 import가 각각 `ModuleNotFoundError: No module named 'sqlalchemy'`와 ``ImportError: `exa_py` not installed. Please install using `pip install exa_py` ``로 끝났고(직접 확인), `uv pip install "agno[sqlite,exa]"`로 채웠습니다. 지금의 `requirements.txt`로는 위 명령이 `ok`를 찍을 것으로 보입니다(새 요구 파일로는 설치해 보지 못했습니다). 마지막으로 이 터미널에서 가짜 키와 통계 끄기를 걸어 둡니다. 키 두 개는 어디에도 인증되지 않는 가짜 값이고, 이 환경변수는 이 터미널에서만 유효합니다.
+옛 `requirements.txt`로 설치했을 때는 두 import가 각각 `ModuleNotFoundError: No module named 'sqlalchemy'`와 ``ImportError: `exa_py` not installed. Please install using `pip install exa_py` ``로 끝났고(직접 확인), `uv pip install "agno[sqlite,exa]"`로 채웠습니다. 지금의 `requirements.txt`로 새 환경에 설치하고 위 명령을 돌리면 `ok`가 찍힙니다(2026-12-12 직접 확인). 마지막으로 이 터미널에서 가짜 키와 통계 끄기를 걸어 둡니다. 키 두 개는 어디에도 인증되지 않는 가짜 값이고, 이 환경변수는 이 터미널에서만 유효합니다.
 
 ```bash
 export EXA_API_KEY=exa-fake OPENAI_API_KEY=sk-fake AGNO_TELEMETRY=false
@@ -249,7 +249,7 @@ os.environ["EXA_API_KEY"] = st.session_state.EXA_API_KEY
 os.environ["OPENAI_API_KEY"] = st.session_state.OPENAI_API_KEY
 ```
 
-세션 상태에 없을 때만 셸의 환경변수로 초기화하고, 스크립트가 도는 매번 `os.environ`에 되씁니다. 사이드바 입력칸이 이 흐름에 끼는 자리는 Step 7에서 보고, 전체는 아래 그림입니다. OpenAI 쪽은 `OpenAIResponses(id=get_openai_model_id())`가 키를 받지 않으므로 agno가 첫 호출 때 `OPENAI_API_KEY`를 읽습니다. 이 메커니즘은 Day 003 Step 3이 확인한 것과 같고, 옛 `OpenAIChat`은 agno 3.1.1의 `agno/models/openai/chat.py`로 읽어 확인했습니다(`OpenAIResponses`의 `responses.py`는 설치된 agno 2.3.2에서 같은 `OPENAI_API_KEY` 읽기를 확인했고, 3.1.2는 읽어 보지 못했습니다).
+세션 상태에 없을 때만 셸의 환경변수로 초기화하고, 스크립트가 도는 매번 `os.environ`에 되씁니다. 사이드바 입력칸이 이 흐름에 끼는 자리는 Step 7에서 보고, 전체는 아래 그림입니다. OpenAI 쪽은 `OpenAIResponses(id=get_openai_model_id())`가 키를 받지 않으므로 agno가 첫 호출 때 `OPENAI_API_KEY`를 읽습니다. 이 메커니즘은 Day 003 Step 3이 확인한 것과 같고, 설치된 agno 3.3.3의 `agno/models/openai/responses.py`(`_get_client_params`)가 `api_key`가 비어 있으면 `OPENAI_API_KEY`를 읽는 것을 소스로 확인했습니다(옛 `OpenAIChat`도 같은 방식이었습니다).
 
 ![키가 에이전트까지 가는 길](diagrams/extra-keys.svg)
 
@@ -263,7 +263,7 @@ os.environ["OPENAI_API_KEY"] = st.session_state.OPENAI_API_KEY
 uv run --no-project python -c "import logging; logging.disable(logging.WARNING); import ai_email_gtm_reachout as app; w = app.PersonalisedEmailGenerator; [print(n, getattr(w, n).model.id, [f for t in getattr(w, n).tools or [] for f in t.functions]) for n in ('company_finder', 'contact_finder', 'company_researcher', 'email_creator')]"
 ```
 
-옛 코드(모델 `gpt-5`)에서 직접 확인한 출력의 모델 칸을 코드가 정하는 기본값 `gpt-6.2-sol`(`OPENAI_MODEL`이 없을 때)로 고친 것입니다. 도구 이름은 그대로입니다.
+2026-12-12에 직접 확인한 출력입니다(`OPENAI_MODEL`이 없어 기본값 `gpt-6.2-sol`).
 
 ```
 company_finder gpt-6.2-sol ['search_exa', 'get_contents', 'find_similar', 'exa_answer']
@@ -325,11 +325,11 @@ ERROR   EXA_API_KEY not set. Please set the EXA_API_KEY environment variable.
 가짜 서버를 `fake_openai.py`로 저장합니다. 표준 라이브러리만 쓰고 `127.0.0.1`에서만 듣습니다. 시스템 프롬프트의 문구로 어느 에이전트의 요청인지 알아보고, 요청의 모양을 한두 줄로 찍은 뒤 문장을 돌려줍니다. 키 끝에 `bad`가 붙으면 401로, `tool`이 붙으면 첫 요청에 `search_exa` 호출로 답합니다.
 
 ```python
-# fake_openai.py - 이 PC에서만 듣는 가짜 OpenAI 호환 서버 (표준 라이브러리만 씀)
+# fake_openai.py - 이 PC에서만 듣는 가짜 OpenAI 호환 서버 (표준 라이브러리만 씀, /v1/responses 만 받음)
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PORT = 58214                       # 아무 높은 포트나 괜찮다. 다른 프로그램과 겹치면 바꾼다.
+PORT = 47950                       # 아무 높은 포트나 괜찮다. 다른 프로그램과 겹치면 바꾼다.
 
 REPLY = {                          # 시스템 프롬프트에 들어 있는 문구 -> 돌려줄 텍스트
     "company discovery specialist": "1. Northwind Metrics (https://northwind-metrics.example)\n2. Bluefin Retail Cloud (https://bluefin-retail.example)",
@@ -337,6 +337,15 @@ REPLY = {                          # 시스템 프롬프트에 들어 있는 문
     "Research companies in depth": "Sells usage analytics to mid-size SaaS teams. Pain point: slow onboarding. " * 5,   # 일부러 길게(380자)
     "20-year-old sales rep": "Subject: Faster onboarding\n\nHey Dana,\n\nSaw your new self-serve tier. Want a quick chat?\n\nBest,\nSarah",
 }
+
+
+ASKER = {}                         # 응답 id -> 그 요청을 보낸 에이전트
+
+
+def text_of(content):                                            # content 는 문자열이거나 {"type": ..., "text": ...} 조각 목록
+    if isinstance(content, str):
+        return content
+    return "".join(p.get("text", "") for p in content or [] if isinstance(p, dict))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -354,37 +363,49 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["content-length"])))
         key = self.headers.get("authorization", "")             # "Bearer <OPENAI_API_KEY>"
+        if self.path != "/v1/responses":                         # 앱은 /v1/responses 로만 부른다
+            print("모르는 경로:", self.path, flush=True)
+            return self.send_json(404, {"error": {"message": "unknown path " + self.path, "type": "invalid_request_error", "param": None, "code": None}})
         if key.endswith("bad"):                                  # 키가 bad로 끝나면 잘못된 키 흉내
             print("401: 키가 bad로 끝남", flush=True)
             return self.send_json(401, {"error": {"message": "Incorrect API key provided.", "type": "invalid_request_error", "param": None, "code": "invalid_api_key"}})
-        messages = body["messages"]
-        text = "\n".join(str(m.get("content")) for m in messages)
-        who = next((k for k in REPLY if k in text), "unknown")
-        tools = [t["function"]["name"] for t in body.get("tools", [])]
-        user = next(m["content"] for m in reversed(messages) if m["role"] == "user")
-        print(f"{who} | model={body['model']} roles={[m['role'] for m in messages]} tools={tools}", flush=True)
-        print("   user:", " ".join(user.split())[:110], flush=True)
+        items = body["input"]                                    # Responses API 는 messages 대신 input 항목 목록을 받는다
+        if isinstance(items, str):
+            items = [{"role": "user", "content": items}]
+        text = "\n".join([str(body.get("instructions") or "")] + [text_of(i.get("content")) for i in items if "role" in i])
+        prev = body.get("previous_response_id")                  # 도구 결과를 돌려주는 둘째 요청은 앞 응답을 id 로 이어 받는다
+        who = ASKER.get(prev) or next((k for k in REPLY if k in text), "unknown")
+        tools = [t["name"] for t in body.get("tools") or []]
+        user = next((text_of(i["content"]) for i in reversed(items) if i.get("role") == "user"), "")
+        kinds = [i.get("role") or i.get("type") for i in items]
+        print(f"{who} | model={body['model']} input={kinds} tools={tools}" + (f" previous_response_id={prev}" if prev else ""), flush=True)
+        if user:
+            print("   user:", " ".join(user.split())[:110], flush=True)
         if who == "20-year-old sales rep":                       # 이메일 작성 요청이면 JSON 컨텍스트를 풀어 요약한다
             context = json.loads(user.split("\n", 1)[1])
             print("   context 키:", list(context), flush=True)
             print("   company_info 중 값이 있는 칸:", [k for k, v in context["company_info"].items() if v is not None], flush=True)
             print("   template 둘째 문단:", context["template"].split("\n")[2][:60], flush=True)
-        asks_search = key.endswith("tool") and who == "company discovery specialist" and not any(m["role"] == "tool" for m in messages)
+        asks_search = key.endswith("tool") and who == "company discovery specialist" and not any(i.get("type") == "function_call_output" for i in items)
         if asks_search:                                          # 키가 tool로 끝나면 첫 요청에 search_exa 호출을 돌려준다
-            call = {"id": "call_1", "type": "function", "function": {"name": "search_exa", "arguments": json.dumps({"query": "fast-growing SaaS analytics companies", "num_results": 2})}}
-            message, finish = {"role": "assistant", "content": None, "tool_calls": [call]}, "tool_calls"
+            output = [{"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "search_exa", "status": "completed",
+                       "arguments": json.dumps({"query": "fast-growing SaaS analytics companies", "num_results": 2})}]
         else:
-            message, finish = {"role": "assistant", "content": REPLY.get(who, "ok")}, "stop"
-        self.send_json(200, {"id": "chatcmpl-fake", "object": "chat.completion", "created": 0, "model": body["model"],
-                             "choices": [{"index": 0, "message": message, "finish_reason": finish}],
-                             "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}})
+            output = [{"type": "message", "id": "msg_1", "role": "assistant", "status": "completed",
+                       "content": [{"type": "output_text", "text": REPLY.get(who, "ok"), "annotations": []}]}]
+        rid = f"resp_fake_{len(ASKER) + 1}"
+        ASKER[rid] = who                                         # 이 응답 id 를 어느 에이전트가 물었는지 기억한다
+        self.send_json(200, {"id": rid,"object": "response", "created_at": 0, "status": "completed", "model": body["model"],
+                             "output": output, "parallel_tool_calls": True, "tool_choice": "auto", "tools": [],
+                             "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2,
+                                       "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}}})
 
 
 print(f"가짜 서버: http://127.0.0.1:{PORT}/v1", flush=True)
 ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
 ```
 
-주의: 이 서버와 아래 출력은 앱이 `gpt-5`를 Chat Completions(`/v1/chat/completions`, 본문의 `messages`)로 부르던 때의 것입니다. 지금 앱은 `OpenAIResponses`로 `/v1/responses`를 부르므로 이 서버는 그대로는 요청을 처리하지 못하고(`messages` 대신 Responses 형식의 `input`이 옴), 응답도 Responses 형식으로 돌려줘야 합니다. 서버를 그렇게 고쳐 다시 돌려 보지는 못해서, 아래 `model=gpt-5` 출력 줄과 `roles`·`tools` 모양은 옛 요청 기준 그대로 둡니다. 요청의 모델 칸은 지금은 `gpt-6.2-sol`일 것입니다.
+이 서버는 앱이 `OpenAIResponses`로 부르는 `/v1/responses`만 받습니다(다른 경로는 404). 요청 본문에는 Chat Completions의 `messages` 대신 `input` 항목 목록이 오고, 도구는 `{"type": "function", "name": ...}`로 이름이 바로 붙습니다. 응답은 `output` 항목 목록으로 돌려주는데, 글은 `message` 항목의 `output_text`, 검색 요청은 `function_call` 항목입니다. 응답의 모양은 설치된 openai SDK의 `Response` 모델과 agno의 `OpenAIResponses._parse_provider_response`(`agno/models/openai/responses.py`)가 읽는 필드를 소스로 보고 맞췄습니다. 도구 결과를 돌려주는 둘째 요청은 `input`에 앞 대화를 다시 싣지 않고 `previous_response_id`로 앞 응답을 이어 받기 때문에(agno 3.3.3의 `OpenAIResponses`는 모델 id가 `gpt-5`나 `gpt-6`으로 시작하면 추론 모델로 보고 그렇게 합니다), 서버가 응답 id별로 어느 에이전트가 물었는지 기억해 둡니다.
 
 모델 호출이 이 서버로 가게 하는 것은 환경변수 하나입니다. OpenAI SDK는 `OPENAI_BASE_URL`을 읽고, agno는 `base_url`을 넘기지 않습니다(직접 확인: 이 변수만으로 요청이 가짜 서버에 닿았습니다). 워크플로를 Streamlit 없이 돌리는 `drive.py`도 저장합니다. 세 에이전트의 `ExaTools.exa`를 로컬 대역으로 갈아 끼워서 진짜 Exa에는 아무것도 가지 않게 하고, `run()`이 내놓는 값을 찍습니다.
 
@@ -442,12 +463,12 @@ uv run --no-project python fake_openai.py
 Step 1의 환경변수를 건 원래 터미널로 돌아와 모델 주소를 이 서버로 돌린 뒤 첫 값 하나만 당깁니다.
 
 ```bash
-export OPENAI_BASE_URL=http://127.0.0.1:58214/v1
+export OPENAI_BASE_URL=http://127.0.0.1:47950/v1
 uv run --no-project python drive.py count=2 first=1
 ```
 
 ```powershell
-$env:OPENAI_BASE_URL = "http://127.0.0.1:58214/v1"
+$env:OPENAI_BASE_URL = "http://127.0.0.1:47950/v1"
 uv run --no-project python drive.py count=2 first=1
 ```
 
@@ -458,12 +479,12 @@ uv run --no-project python drive.py count=2 first=1
 ```
 
 ```
-가짜 서버: http://127.0.0.1:58214/v1
-company discovery specialist | model=gpt-5 roles=['developer', 'user'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
+가짜 서버: http://127.0.0.1:47950/v1
+company discovery specialist | model=gpt-6.2-sol input=['developer', 'user'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
    user: Find 2 SaaS/Technology Companies companies that would be good prospects for Software Solution. Company criteri
 ```
 
-첫 값이 나오기 전에 모델 호출이 정확히 한 번 있었습니다. 이 실행은 기업 탐색 에이전트에서 멈추므로(드라이버가 첫 `yield`에서 끊습니다) 위 구성도에서 연락처·조사·이메일 작성 에이전트는 아직 흐립니다. 요청의 `roles`가 `system`이 아니라 `developer`인 것은 agno의 `OpenAIChat`(옛 코드)이 시스템 메시지를 그렇게 매핑하기 때문입니다(agno 3.1.1 소스로 확인). `OpenAIResponses`도 `system`을 `developer`로 매핑하는 것을 설치된 agno 2.3.2에서 봤습니다. 도구는 이름이 알파벳 순으로 정렬돼 네 개가 실립니다. 프롬프트의 "Companies companies"는 분류 이름이 이미 `Companies`로 끝나는데 지시문 템플릿이 또 `companies`를 붙인 결과입니다.
+첫 값이 나오기 전에 모델 호출이 정확히 한 번 있었습니다. 이 실행은 기업 탐색 에이전트에서 멈추므로(드라이버가 첫 `yield`에서 끊습니다) 위 구성도에서 연락처·조사·이메일 작성 에이전트는 아직 흐립니다. `input`의 첫 항목 역할이 `system`이 아니라 `developer`인 것은 agno의 `OpenAIResponses`가 시스템 메시지를 그렇게 매핑하기 때문입니다(`role_map`, agno 3.3.3 소스로 확인). 요청의 모델 칸은 `OPENAI_MODEL`이 없으니 기본값 `gpt-6.2-sol`입니다. 도구는 이름이 알파벳 순으로 정렬돼 네 개가 실립니다. 프롬프트의 "Companies companies"는 분류 이름이 이미 `Companies`로 끝나는데 지시문 템플릿이 또 `companies`를 붙인 결과입니다.
 
 이제 모델이 검색을 요청하는 경우를 봅니다. 키 끝에 `tool`을 붙이면 가짜 서버가 첫 요청에 `search_exa`를 부르라고 답합니다.
 
@@ -475,7 +496,7 @@ OPENAI_API_KEY=sk-fake-tool uv run --no-project python drive.py count=2 first=1
 $env:OPENAI_API_KEY = "sk-fake-tool"; uv run --no-project python drive.py count=2 first=1; $env:OPENAI_API_KEY = "sk-fake"
 ```
 
-드라이버 쪽에 Exa 대역이 받은 호출이 찍히고(직접 확인), 서버에는 같은 에이전트의 요청이 둘 찍힙니다. 둘째 요청의 `roles`에 `assistant`와 `tool`이 늘었습니다.
+드라이버 쪽에 Exa 대역이 받은 호출이 찍히고(직접 확인), 서버에는 같은 에이전트의 요청이 둘 찍힙니다. 둘째 요청은 앞 대화를 다시 싣지 않고 도구 결과(`function_call_output`) 하나만 `input`에 담아 `previous_response_id`로 앞 응답을 가리킵니다(응답 id의 숫자는 서버가 응답한 순서라 이 문서의 실행 순서대로 하면 같고, 서버를 다시 띄우면 처음부터 셉니다).
 
 ```
    [Exa 대역] search_and_contents 'fast-growing SaaS analytics companies' {'text': True, 'summary': False, 'num_results': 2}
@@ -483,15 +504,14 @@ $env:OPENAI_API_KEY = "sk-fake-tool"; uv run --no-project python drive.py count=
 ```
 
 ```
-company discovery specialist | model=gpt-5 roles=['developer', 'user'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
+company discovery specialist | model=gpt-6.2-sol input=['developer', 'user'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
    user: Find 2 SaaS/Technology Companies companies that would be good prospects for Software Solution. Company criteri
-company discovery specialist | model=gpt-5 roles=['developer', 'user', 'assistant', 'tool'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
-   user: Find 2 SaaS/Technology Companies companies that would be good prospects for Software Solution. Company criteri
+company discovery specialist | model=gpt-6.2-sol input=['function_call_output'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa'] previous_response_id=resp_fake_2
 ```
 
-`search_exa`가 Exa 클라이언트의 `search_and_contents(query, text=True, summary=False, num_results)`로 이어지는 것이 보입니다(나머지 도구 셋은 각각 `get_contents`, `find_similar_and_contents`, `answer`로 이어집니다 — agno 3.1.1 소스로 확인). 위 그림의 Exa 화살표가 이 호출이고, 진짜 모델이 도구를 쓸지는 모델이 정합니다.
+`search_exa`가 Exa 클라이언트의 `search_and_contents(query, text=True, summary=False, num_results)`로 이어지는 것이 보입니다(나머지 도구 셋은 각각 `get_contents`, `find_similar_and_contents`, `answer`로 이어집니다 — agno 3.3.3 `agno/tools/exa.py` 소스로 확인). 위 그림의 Exa 화살표가 이 호출이고, 진짜 모델이 도구를 쓸지는 모델이 정합니다.
 
-agno의 익명 사용 통계는 Day 047 Step 5가 다룬 그것과 같습니다. 성공한 `agent.run()`마다 `POST /telemetry/runs` 한 건이 `os-api.agno.com`으로 가고(질문·응답은 담기지 않습니다), 캠페인 한 번이면 에이전트 실행이 `1 + 3 × 회사 수`번이니 그만큼 나갑니다. 이 문서가 통계 주소를 로컬 수신기로 돌려 받아 보니 회사 두 곳에 7건이었습니다(직접 확인). `AGNO_TELEMETRY=false`를 걸면 나가려는 시도 자체가 없었습니다(직접 확인). 그래서 이 문서의 명령은 모두 그 변수를 걸고 돕니다.
+agno의 익명 사용 통계는 Day 047 Step 5가 다룬 그것과 같습니다. 성공한 `agent.run()`마다 `POST /telemetry/runs` 한 건이 `os-api.agno.com`으로 가고(질문·응답은 담기지 않습니다), 캠페인 한 번이면 에이전트 실행이 `1 + 3 × 회사 수`번이니 그만큼 나갑니다. (통계 주소는 3.3.3 소스에서 `os-api.agno.com`과 `/telemetry/runs`가 그대로인 것만 확인했고, 아래 건수는 이번에 다시 재지 않은 2026-10-05의 값입니다.) 이 문서가 그때 통계 주소를 로컬 수신기로 돌려 받아 보니 회사 두 곳에 7건이었습니다(직접 확인). `AGNO_TELEMETRY=false`를 걸면 나가려는 시도 자체가 없었습니다(직접 확인). 그래서 이 문서의 명령은 모두 그 변수를 걸고 돕니다.
 
 ### Step 5. 회사별 루프 — 같은 목록을 매번 통째로 붙인다
 
@@ -531,7 +551,7 @@ agno의 익명 사용 통계는 Day 047 Step 5가 다룬 그것과 같습니다.
                     continue
 ```
 
-세 가지가 눈에 띕니다. 먼저 `yield`하는 dict의 `progress`는 한 바퀴에 `(i + 0.2) / num_companies`, `(i + 0.4) / num_companies`, `(i + 0.6) / num_companies`로 오르고, 완성된 카드에서 `(i + 1) / num_companies`가 됩니다. 둘째, 프롬프트에서 "이 회사"를 가리키는 것은 번호 `#{i+1}` 하나이고 목록 전체(`companies_text`)가 매번 통째로 붙습니다. 목록에서 몇 번째를 골라야 하는지는 모델의 몫입니다. 셋째, 발췌의 `company_search`(원본 517행)는 만들기만 하고 어디서도 쓰지 않습니다(소스로 확인). 기업 조사 에이전트도 똑같이 불린 뒤, 응답은 이렇게 쓰입니다.
+세 가지가 눈에 띕니다. 먼저 `yield`하는 dict의 `progress`는 한 바퀴에 `(i + 0.2) / num_companies`, `(i + 0.4) / num_companies`, `(i + 0.6) / num_companies`로 오르고, 완성된 카드에서 `(i + 1) / num_companies`가 됩니다. 둘째, 프롬프트에서 "이 회사"를 가리키는 것은 번호 `#{i+1}` 하나이고 목록 전체(`companies_text`)가 매번 통째로 붙습니다. 목록에서 몇 번째를 골라야 하는지는 모델의 몫입니다. 셋째, 발췌의 `company_search`(원본 528행)는 만들기만 하고 어디서도 쓰지 않습니다(소스로 확인). 기업 조사 에이전트도 똑같이 불린 뒤, 응답은 이렇게 쓰입니다.
 
 `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:571-577`
 
@@ -573,9 +593,9 @@ uv run --no-project python drive.py count=2
 서버에는 회사마다 연락처·조사·이메일 요청 셋이 찍힙니다. 연락처와 조사 요청은 번호만 다르고 같은 목록을 붙입니다.
 
 ```
-contact research specialist | model=gpt-5 roles=['developer', 'user'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
+contact research specialist | model=gpt-6.2-sol input=['developer', 'user'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
    user: Find decision makers at company #1 from this list: 1. Northwind Metrics (https://northwind-metrics.example) 2.
-Research companies in depth | model=gpt-5 roles=['developer', 'user'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
+Research companies in depth | model=gpt-6.2-sol input=['developer', 'user'] tools=['exa_answer', 'find_similar', 'get_contents', 'search_exa']
    user: Research company #1 from this list: 1. Northwind Metrics (https://northwind-metrics.example) 2. Bluefin Retail
 ```
 
@@ -626,7 +646,7 @@ uv run --no-project python drive.py count=1
 직접 확인한 서버 출력의 이메일 요청 부분입니다.
 
 ```
-20-year-old sales rep | model=gpt-5 roles=['developer', 'user'] tools=[]
+20-year-old sales rep | model=gpt-6.2-sol input=['developer', 'user'] tools=[]
    user: Generate a personalized email using this context: { "template": "Hey [RECIPIENT_NAME],\n\nI noticed [COMPANY_N
    context 키: ['template', 'company_info', 'contacts_info', 'sender_details', 'target_departments', 'service_type', 'personalization_level']
    company_info 중 값이 있는 칸: ['company_name', 'website_url', 'industry', 'core_business']
@@ -834,20 +854,18 @@ uv run --no-project streamlit run ai_email_gtm_reachout.py
 서버가 뜨는지만 브라우저 없이 확인하려면 headless로 띄웁니다. `--server.address localhost`를 빼면 Streamlit이 시작하며 외부 IP를 알아내려고 `checkip.amazonaws.com`에 요청을 보냅니다(Day 060 Step 7이 소스로 확인).
 
 ```bash
-uv run --no-project streamlit run ai_email_gtm_reachout.py --server.headless true --server.address localhost --server.port 58215
-curl http://localhost:58215/_stcore/health
+uv run --no-project streamlit run ai_email_gtm_reachout.py --server.headless true --server.address localhost --server.port 47951
+curl http://localhost:47951/_stcore/health
 ```
 
-(PowerShell은 `curl.exe`를 씁니다.) 직접 확인한 서버 쪽 출력은 이렇습니다(시각은 실행마다 다릅니다). 맨 앞 줄은 Streamlit 자체의 사용 통계 안내로, `~/.streamlit/credentials.toml`이 없는 PC에서 `browser.gatherUsageStats`를 따로 정하지 않았을 때 나옵니다(streamlit 1.65.0 소스로 확인했고 Day 063 Step 7이 같은 줄을 다뤘습니다). 명령에 `--browser.gatherUsageStats false`를 더하면 이 줄이 빠집니다(직접 확인). 확인이 끝나면 Ctrl+C로 끕니다.
+(PowerShell은 `curl.exe`를 씁니다.) 2026-12-12에 streamlit 1.68.0으로 직접 확인한 서버 쪽 출력은 이렇습니다(시각은 실행마다 다릅니다). 이 확인은 사용 통계를 환경변수로 꺼 둔 상자 안에서 돌려서, 2026-10-05(streamlit 1.65.0)에 나왔던 맨 앞 줄 `Collecting usage statistics. To deactivate, set browser.gatherUsageStats to false.`는 이번에 다시 보지 못했습니다. 그 줄은 Streamlit 자체의 사용 통계 안내로, `~/.streamlit/credentials.toml`이 없는 PC에서 `browser.gatherUsageStats`를 따로 정하지 않았을 때 나옵니다(Day 063 Step 7이 같은 줄을 다뤘습니다). 명령에 `--browser.gatherUsageStats false`를 더하면 이 줄이 빠집니다. 확인이 끝나면 Ctrl+C로 끕니다.
 
 ```
-Collecting usage statistics. To deactivate, set browser.gatherUsageStats to false.
-
-2026-10-05 13:32:02.909 Uvicorn server started on localhost:58215
+2026-12-12 10:42:28.084 Uvicorn server started on localhost:47951
 
   You can now view your Streamlit app in your browser.
 
-  URL: http://localhost:58215
+  URL: http://localhost:47951
 ```
 
 `curl`의 답입니다.
@@ -879,21 +897,21 @@ Select-String -Path ai_email_gtm_reachout.py -Pattern "\bdb\b"
 **확인.** 첫 명령은 아무것도 찍지 않습니다(직접 확인, 종료 코드 1). 이 파일이 import하는 것은 `json`·`os`·`streamlit`·`datetime`·`textwrap`·`typing`·agno·pydantic뿐이라(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1-15`) 메일은커녕 HTTP 요청을 직접 보내는 코드도 없습니다. 앱 코드가 바깥에 직접 닿는 곳은 없고, 닿는 것은 agno(OpenAI·Exa·통계)와 Streamlit 자신뿐입니다. 둘째 명령은 다음 줄만 찍습니다.
 
 ```
-30:DEMO_MODE = True
-31:today = datetime.now().strftime("%Y-%m-%d")
-34:leads: Dict[str, Dict[str, str]] = {
-45:sender_details_dict: Dict[str, str] = {
-470:        use_cache: bool = True,
-866:                    use_cache=True
+41:DEMO_MODE = True
+42:today = datetime.now().strftime("%Y-%m-%d")
+45:leads: Dict[str, Dict[str, str]] = {
+56:sender_details_dict: Dict[str, str] = {
+481:        use_cache: bool = True,
+877:                    use_cache=True
 ```
 
-`DEMO_MODE`는 위 주석이 "True면 콘솔에 출력, False면 본인에게 발송"이라 하지만 읽는 곳이 없고, `leads`·`sender_details_dict`·`today`도 정의뿐입니다. `use_cache`는 `run`이 받기만 하고 쓰지 않으며, 캐시 메서드 `get_cached_data`·`cache_data`는 어디서도 불리지 않습니다. `cache_data`가 부르는 `self.write_to_storage()`는 agno 3.1.1의 `Workflow`에 없습니다(직접 확인: `hasattr(Workflow, 'write_to_storage')`가 `False`). 불릴 일이 없어서 드러나지 않을 뿐입니다. 셋째 명령은 `db`가 import 한 줄과 만드는 곳과 넘기는 곳에만 나온다고 알려 줍니다.
+`DEMO_MODE`는 위 주석이 "True면 콘솔에 출력, False면 본인에게 발송"이라 하지만 읽는 곳이 없고, `leads`·`sender_details_dict`·`today`도 정의뿐입니다. `use_cache`는 `run`이 받기만 하고 쓰지 않으며, 캐시 메서드 `get_cached_data`·`cache_data`는 어디서도 불리지 않습니다. `cache_data`가 부르는 `self.write_to_storage()`는 agno 3.3.3의 `agno/workflow/` 어디에도 없는 이름입니다(소스 검색으로 확인, 2026-10-05에는 3.1.1에서 `hasattr(Workflow, 'write_to_storage')`가 `False`인 것을 직접 확인). 불릴 일이 없어서 드러나지 않을 뿐입니다. 셋째 명령은 `db`가 import 한 줄과 만드는 곳과 넘기는 곳에만 나온다고 알려 줍니다.
 
 ```
 10:from agno.db.sqlite import SqliteDb
-849:                    db = SqliteDb(
-850:                        db_file="tmp/agno_workflows.db",
-855:                        db=db
+860:                    db = SqliteDb(
+861:                        db_file="tmp/agno_workflows.db",
+866:                        db=db
 ```
 
 만들어서 워크플로에 넘기는 것이 전부입니다. 그 결과를 파일 시스템에서 봅니다. 앞 단계들을 돌린 폴더에서 실행합니다.
@@ -908,7 +926,7 @@ uv run --no-project python -c "import os; print(os.path.isdir('tmp'), os.listdir
 True []
 ```
 
-`SqliteDb(db_file="tmp/agno_workflows.db")`는 부모 폴더 `tmp/`만 만들고(실행한 작업 폴더 기준이라 상대 경로입니다) DB 파일은 만들지 않았고, 캠페인을 끝까지 돌려도 마찬가지였습니다. agno 3.1.1에서 세션 저장(`save_session`)은 `_persist_session_and_run`이, 워크플로 통계는 `_execute`가 하고, 둘 다 부모 `Workflow.run()`이 부르는 메서드입니다. 이 앱은 `run`을 다른 시그니처로 통째로 덮어써서 그 경로를 지나지 않습니다(소스로 확인). 카드의 복사 버튼 둘(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:934-935`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:986-987`)과 요약 아래의 내보내기·보고서 버튼(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1052-1058`)도 같은 사정입니다. 성공 문구를 띄울 뿐 하는 일이 없고(소스로 확인) 누르면 카드가 사라집니다(복사 버튼은 Step 7의 6)번 줄이고, 나머지 넷도 같은 방식으로 눌러 직접 확인했습니다). `st.rerun()`을 부르는 새 캠페인 버튼은 따로 `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1060-1062`에 있습니다.
+`SqliteDb(db_file="tmp/agno_workflows.db")`는 부모 폴더 `tmp/`만 만들고(실행한 작업 폴더 기준이라 상대 경로입니다) DB 파일은 만들지 않았고, 캠페인을 끝까지 돌려도 마찬가지였습니다. agno 3.3.3에서도 세션 저장(`save_session`)은 `_persist_session_and_run`이, 워크플로 통계는 `_execute`가 하고, 둘 다 부모 `Workflow.run()`이 부르는 메서드입니다. 이 앱은 `run`을 다른 시그니처로 통째로 덮어써서 그 경로를 지나지 않습니다(소스로 확인). 카드의 복사 버튼 둘(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:934-935`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:986-987`)과 요약 아래의 내보내기·보고서 버튼(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1052-1058`)도 같은 사정입니다. 성공 문구를 띄울 뿐 하는 일이 없고(소스로 확인) 누르면 카드가 사라집니다(복사 버튼은 Step 7의 6)번 줄이고, 나머지 넷도 같은 방식으로 눌러 직접 확인했습니다). `st.rerun()`을 부르는 새 캠페인 버튼은 따로 `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1060-1062`에 있습니다.
 
 ## 요청 한 건이 흐르는 과정
 
@@ -945,7 +963,7 @@ True []
 - [ ] `ui_check.py`로 키가 한 박자 늦게 들어가는 것과 복사 버튼이 카드를 지우는 것을 확인했다
 - [ ] 틀린 키에서도 "Campaign Complete!"가 뜨고 이메일 칸이 오류 문장이라는 것을 확인했다
 - [ ] 메일 발송 코드가 없고 `tmp/` 폴더가 비어 있다는 것을 확인했다
-- [ ] 가짜 서버(58214)와 `streamlit run`(58215)을 모두 껐다
+- [ ] 가짜 서버(47950)와 `streamlit run`(47951)을 모두 껐다
 
 ## 문제 해결
 
@@ -958,7 +976,7 @@ True []
 | 카드의 회사 이름이 `Company #1`, 업종이 `Unknown`이고 웹사이트가 비어 있다 | `run`이 이 값들을 이름표로만 채우고 갱신하지 않는다(Step 5, 소스로 확인) | 해결할 수 없다. 이름은 이메일 본문이나 연락처 칸에서 찾는다 |
 | 복사(이메일·연락처)·내보내기·보고서 버튼을 누르면 카드가 통째로 사라지고 성공 문구도 안 보인다 | 카드가 시작 버튼의 `if` 블록 안에 있어서, 다른 버튼이 눌린 실행에서는 시작 버튼이 `False`다(버튼마다 눌러 보니 카드가 1장에서 0장이 되고 성공 문구는 없었다, 직접 확인). 버튼이 하는 일도 문구뿐이다 | 카드를 눌러서 복사할 수 없다. 이메일 칸에서 직접 선택해 복사한다 |
 | 부서를 여러 개 골라도, 서비스 종류를 바꿔도 이메일 틀이 거의 같다 | 틀은 선택한 첫 부서 하나만 보고 35개 조합 중 4개만 틀을 찾는다. 나머지는 GTM의 `Software Solution` 틀로 물러난다(Step 2·6, 직접 확인) | 틀 사전을 화면 선택지에 맞게 고친 복사본에서 시험한다(더 해보기) |
-| 앱 README(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/README.md:135-138`)는 `Basic`·`Medium`·`Deep` 수준에 따라 개인화가 달라진다고 하지만 앱 코드에는 수준별 분기가 없다(소스로 확인) | 수준은 이메일 요청 JSON에 낱말로 실려 모델에 갈 뿐 앱 코드가 갈라지는 곳이 없다(Step 6, 소스로 확인). 진짜 `gpt-5`가 그 낱말에 따라 다르게 쓰는지는 키가 없어 확인하지 못했다 | 수준은 모델에 보내는 힌트로만 쓰인다. 차이를 보려면 진짜 키로 `Basic`과 `Deep`을 각각 돌려 이메일을 비교한다 |
+| 앱 README(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/README.md:135-138`)는 `Basic`·`Medium`·`Deep` 수준에 따라 개인화가 달라진다고 하지만 앱 코드에는 수준별 분기가 없다(소스로 확인) | 수준은 이메일 요청 JSON에 낱말로 실려 모델에 갈 뿐 앱 코드가 갈라지는 곳이 없다(Step 6, 소스로 확인). 진짜 `gpt-6.2-sol`이 그 낱말에 따라 다르게 쓰는지는 키가 없어 확인하지 못했다 | 수준은 모델에 보내는 힌트로만 쓰인다. 차이를 보려면 진짜 키로 `Basic`과 `Deep`을 각각 돌려 이메일을 비교한다 |
 | 실행한 폴더에 `tmp/`가 생기는데 안은 비어 있다 | `SqliteDb(db_file="tmp/agno_workflows.db")`가 작업 폴더 기준 상대 경로의 부모 폴더만 만들고 DB 파일은 만들지 않는다(Step 8, 직접 확인) | 지워도 된다. 저장소의 `.gitignore`에 `tmp/` 규칙이 없지만 빈 폴더라 `git status`에는 안 나타난다 |
 | Windows에서 출력을 파이프나 파일로 받으면 로그마다 `--- Logging error ---`와 `UnicodeEncodeError: 'cp949' codec can't encode character`가 난다 | 앱이 로그 문구에 이모지를 넣는데 파이프로 받으면 Windows의 기본 인코딩(`cp949` 등)이 이를 못 쓴다. 앱은 죽지 않고 계속 돈다(직접 확인) | `PYTHONIOENCODING=utf-8`을 먼저 건다(사전 준비). 터미널에 바로 찍을 때는 나지 않는다 |
 

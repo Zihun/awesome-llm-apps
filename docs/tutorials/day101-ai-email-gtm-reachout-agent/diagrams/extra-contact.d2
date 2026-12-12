@@ -10,5 +10,5 @@ openai: "OpenAI API\n(gpt-6.2-sol)" { class: ext }
 wf -> main: "yield {\n\"step\": \"Processing company 1/N\",\n\"progress\": (i + 0.2) / N,\n\"status\": \"Finding contacts...\"}"
 main -> user: "progress_bar.progress(progress)\nstatus_text.text(\"🔄 Finding contacts... -\nProcessing company 1/N\")"
 wf -> contact: "run(contacts_query)\n(회사 번호 + companies_text\n전체 + 부서)"
-contact -> openai: "create(model=\"gpt-6.2-sol\",\nmessages, tools=4개)"
-openai -> contact: "tool_calls:\nsearch_exa(query, num_results)"
+contact -> openai: "responses.create(\ninput=[developer, user],\ntools=4개)"
+openai -> contact: "function_call:\nsearch_exa(query, num_results)"
