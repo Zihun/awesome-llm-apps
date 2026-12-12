@@ -13,7 +13,7 @@ AI-powered web scraping using **ScrapeGraphAI** - extract structured data from w
 
 | File | Model | Key needed |
 |---|---|---|
-| `ai_scrapper.py` | OpenAI GPT-4o / GPT-5 | OpenAI API key |
+| `ai_scrapper.py` | OpenAI GPT-6.2 Sol / GPT-4o | OpenAI API key |
 | `gemini_ai_scrapper.py` | Google Gemini 3.6 Flash / 2.5 Flash | Gemini API key |
 | `local_ai_scrapper.py` | Ollama Llama 3.2 (local) | none |
 
@@ -49,6 +49,10 @@ The second command is required. `pip install playwright` only installs the Pytho
 
 3. **Get an API key for the model you want to use**
 - OpenAI (`ai_scrapper.py`): sign up for an [OpenAI account](https://platform.openai.com/) and obtain your API key
+  - Optional: set `OPENAI_MODEL` to change the first model in the picker (default: `gpt-6.2-sol`, which replaces `gpt-5` after its Dec 11, 2026 shutdown)
+```bash
+export OPENAI_MODEL="gpt-6.2-sol"
+```
 - Gemini (`gemini_ai_scrapper.py`): create a key in [Google AI Studio](https://aistudio.google.com/apikey). You can also export it as `GEMINI_API_KEY` to have the app pre-fill the input
 - Local (`local_ai_scrapper.py`): no key needed — install [Ollama](https://ollama.com/), then `ollama pull llama3.2` and `ollama pull nomic-embed-text`
 
@@ -94,10 +98,21 @@ prompt = "Find company names, emails, and phone numbers"
 ## 🔧 How It Works
 
 1. You provide your API key (OpenAI or Gemini; the local version needs none)
-2. Select the model (GPT-4o, GPT-5, Gemini 3.6 Flash, or local models)
+2. Select the model (GPT-6.2 Sol, GPT-4o, Gemini 3.6 Flash, or local models)
 3. Enter the URL and extraction prompt
 4. The app uses ScrapeGraphAI to scrape and extract data locally
 5. Results are displayed in the app
+
+---
+
+## 🧪 Tests
+
+The offline tests run a real ScrapeGraphAI graph on a local HTML page against a fake OpenAI endpoint and check the model id and the request. They need no API key or network:
+
+```bash
+pip install -r requirements.txt pytest
+pytest -v test_openai_model.py
+```
 
 ---
 

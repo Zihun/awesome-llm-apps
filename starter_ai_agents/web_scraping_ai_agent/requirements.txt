@@ -1,4 +1,8 @@
-streamlit 
+streamlit
 scrapegraphai
 playwright
+langchain-openai
 langchain-google-genai
+# scrapegraphai 1.76 imports ChatOllama from langchain_community.chat_models,
+# which langchain-community 0.4.2 removed.
+langchain-community<0.4.2
