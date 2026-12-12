@@ -13,7 +13,7 @@
 3. 서버는 도구 이름 허용 목록(`tool_filters`)으로 걸러집니다. 가짜 서버가 도구 다섯 개를 광고해도 모델에 간 것은 셋입니다(실행: Step 4).
 4. 패키지마다 대화는 비우지만(`agent.messages.clear()`) MCP 연결은 한 번 열어 계속 씁니다. 패키지 셋을 돌리는 동안 서버마다 `initialize`와 `tools/list`는 한 번씩이었습니다(실행: Step 5).
 5. 한 번에 여러 도구를 부르게 하면 도구가 동시에 돌아서, 화면의 "tools used" 순서는 부른 순서가 아니라 끝난 순서이고 실행마다 바뀝니다(실행: Step 5).
-6. MCP 서버 하나라도 연결이 안 되면 첫 패키지의 펼침 상자가 열리기도 전에 에이전트 만들기에서 `st.error` 한 줄로 끝납니다. 그 줄은 이유를 말하지 않습니다(실행: Step 6).
+6. MCP 서버 둘이 모두 연결되지 않으면 첫 패키지의 펼침 상자가 열리기도 전에 에이전트 만들기에서 `st.error` 한 줄로 끝납니다. 그 줄은 이유를 말하지 않습니다(실행: Step 6).
 7. 모델 주소가 코드에 없습니다. `OpenAIModel`이 만드는 OpenAI SDK 클라이언트가 환경 변수 `OPENAI_BASE_URL`을 읽어서, 이 문서는 그 변수 하나로 모델을 가짜 서버로 돌렸습니다. 반대로 MCP 주소 둘은 코드에 박혀 있어 그 주소를 가짜로 돌리는 가드가 따로 필요했습니다(Step 2).
 8. Strands의 텔레메트리는 이 설치에서 꺼져 있습니다. 환경 변수 없이 에이전트를 만들어 보면 전역 tracer provider가 아무것도 내보내지 않는 `ProxyTracerProvider`였습니다(실행: Step 4).
 
@@ -63,13 +63,14 @@ _ok=1; _n() { { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; } | tr 'A-Z\\' 
 case "$LAB" in ""|/path/to/*) echo "LAB을 자기 경로로 바꾸세요"; _ok=0 ;; esac
 case "$LAB" in /*|[A-Za-z]:[/\\]*) ;; *) echo "LAB은 절대 경로여야 합니다: $LAB"; _ok=0 ;; esac
 case "$(_n "$LAB")/" in
-  */.claude/*|*/.agents/*|*/.codex/*|*/.cursor/*|*/.copilot/*|*/.openclaw/*|*/.hermes/*)
+  */.claude/*|*/.agents/*|*/.codex/*|*/.cursor/*|*/.copilot/*|*/.openclaw/*|*/.hermes/*|*/.gemini/*)
     echo "LAB이 에이전트 설정 폴더 아래입니다: $LAB"; _ok=0 ;;
 esac
 if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
   _c=$(_n "$CLAUDE_CONFIG_DIR")
   case "$(_n "$LAB")/" in "${_c%/}"/*) echo "LAB이 CLAUDE_CONFIG_DIR 아래입니다"; _ok=0 ;; esac
 fi
+[ "$_ok" = 1 ] || unset LAB          # 거부된 LAB은 지워서, 뒤의 모든 "${LAB:?}" 줄이 그 자리에서 멈추게 한다
 [ "$_ok" = 1 ] && mkdir -p "$LAB/home" "$LAB/tmp" "$LAB/work" "$LAB/rec" && cat > "$LAB/env.sh" <<'EOF'
 # Day 172 작업 셸의 환경. 이 문서의 모든 명령은 이 파일을 불러온 셸에서 돌린다.
 : "${REPO:?REPO를 먼저 정하세요}" "${LAB:?LAB을 먼저 정하세요}"
@@ -77,7 +78,7 @@ _n() { { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; } | tr 'A-Z\\' 'a-z/';
 _lab=$(cd "$LAB" 2>/dev/null && pwd -P) || { echo "LAB 폴더가 없습니다: $LAB"; return 1; }
 _low="$(_n "$_lab")/"
 case "$_low" in
-  */.claude/*|*/.agents/*|*/.codex/*|*/.cursor/*|*/.copilot/*|*/.openclaw/*|*/.hermes/*)
+  */.claude/*|*/.agents/*|*/.codex/*|*/.cursor/*|*/.copilot/*|*/.openclaw/*|*/.hermes/*|*/.gemini/*)
     echo "LAB이 에이전트 설정 폴더 아래입니다: $_lab"; return 1 ;;
 esac
 if [ -n "${CLAUDE_CONFIG_DIR:-}" ] && _cfg=$(cd "$CLAUDE_CONFIG_DIR" 2>/dev/null && pwd -P); then
@@ -105,7 +106,7 @@ EOF
 ```bash
 [ -e "${LAB:?}/app" ] || cp -r "${REPO:?}/mcp_ai_agents/dependency_upgrade_advisor" "${LAB:?}/app"
 uv venv --python 3.12 "${LAB:?}/venv" && source "${LAB:?}/env.sh"
-uv pip install --python "$VPY" -r "${LAB:?}/app/requirements.txt"
+uv pip install --python "${VPY:?}" -r "${LAB:?}/app/requirements.txt"
 uv pip list --python "$VPY" | grep -iE '^(strands-agents|streamlit|mcp|openai|httpx) '
 ```
 
@@ -150,7 +151,7 @@ def deepwiki_client() -> MCPClient:
 
 설치된 `strands-agents` 1.69.0의 `MCPClient`는 `url`을 받으면 `streamable_http_transport(url=…)`를 부르는 람다를 만들어 둡니다(`tools/mcp/mcp_client.py`). 이 문서는 그 이름을 바꿔치기해서 두 주소를 가짜 서버로 보냅니다. 모델 쪽은 `OpenAIModel`이 요청마다 `openai.AsyncOpenAI(**client_args)`를 만들고 `chat.completions.create(stream=True)`를 부릅니다(`models/openai.py`). 앱은 `client_args`에 `api_key`만 주므로 주소는 SDK의 기본값이고, SDK는 `OPENAI_BASE_URL`이 있으면 그것을 씁니다. 도구 이름과 인자는 이렇게 정했습니다. Context7의 `resolve-library-id`(`libraryName`, `query`)와 `query-docs`(`libraryId`, `query`)는 [Context7 문서](https://context7.com/docs/resources/all-clients)에서 읽었습니다. DeepWiki의 `ask_wiki_question`은 [DeepWiki MCP 문서](https://docs.devin.ai/work-with-devin/deepwiki-mcp)에 이름이 있고(이전 이름 `ask_question`은 목록에서 빠졌다고 적혀 있습니다) 인자는 적혀 있지 않아서, 가짜 서버의 `repoName`·`question`은 내가 정한 것입니다. 가짜 서버의 답은 모두 "이 글은 고정 자리 표시입니다"라고 밝힌 글입니다.
 
-**할 일.** 파일 셋을 씁니다. `lab_guard.py`는 앱 프로세스 안에서 (1) 루프백 밖 연결과 이름 조회, 그리고 포트 11434로의 연결을 막고(소켓, asyncio 두 길), (2) MCP 주소 둘을 가짜 서버 포트로 바꿉니다. `check()`는 가드가 정말 설치됐는지를 함수 비교로 확인하고, `OPENAI_BASE_URL`이 루프백인지와 `NO_PROXY`를 보고, 예약 주소 `192.0.2.1`과 `example.com`을 가드 함수에 직접 넣어 거부되는지 봅니다(실제로 연결하지 않습니다). 가짜 서버 둘(`fake_openai.py`, `fake_mcp.py`)은 `127.0.0.1`의 지정 포트에서만 듣고 받은 요청을 `rec/`에 한 줄씩 남깁니다.
+**할 일.** 파일 셋을 씁니다. `lab_guard.py`는 앱 프로세스 안에서 (1) 루프백 밖 연결과 이름 조회, 그리고 포트 11434로의 연결을 막고(소켓, asyncio의 `create_connection`과 `sock_connect`. 다만 Windows 기본 루프는 `sock_connect`를 따로 정의해 이 줄은 거기서 일하지 않고, 바깥 차단은 `create_connection`과 이름 조회 패치가 맡습니다), (2) MCP 주소 둘을 가짜 서버 포트로 바꿉니다. `check()`는 가드가 정말 설치됐는지를 함수 비교로 확인하고, `OPENAI_BASE_URL`이 루프백인지와 `NO_PROXY`를 보고, 예약 주소 `192.0.2.1`로 `socket.create_connection`을 실제로 시도하고 `example.com`을 이름 조회 가드에 넣어 둘 다 가드의 거부(`GuardError`)로 끝나는지 봅니다(가드가 설치된 뒤라 이름 조회 단계에서 거부되어 연결 패킷은 나가지 않습니다). 가짜 서버 둘(`fake_openai.py`, `fake_mcp.py`)은 `127.0.0.1`의 지정 포트에서만 듣고 받은 요청을 `rec/`에 한 줄씩 남깁니다.
 
 ```bash
 cat > "${LAB:?}/lab_guard.py" <<'EOF'
@@ -240,7 +241,7 @@ def check():
         raise SystemExit(f"OPENAI_BASE_URL이 루프백이 아닙니다: {base!r}")
     if "127.0.0.1" not in os.environ.get("NO_PROXY", ""):
         raise SystemExit("NO_PROXY에 127.0.0.1이 없습니다")
-    for fn in (lambda: guarded_connect(None, ("192.0.2.1", 80)),          # 문서용 예약 주소. 가드 함수만 부른다
+    for fn in (lambda: socket.create_connection(("192.0.2.1", 80), timeout=1),   # 문서용 예약 주소. 설치된 경로로 실제로 시도한다
                lambda: guarded_lookup("example.com")):
         try:
             fn()
@@ -432,7 +433,7 @@ EOF
 cd awesome-llm-apps
 export REPO="$PWD"
 export LAB=/path/to/d172-lab          # Step 1과 같은 값
-source "${LAB:?}/env.sh" || return
+source "${LAB:?}/env.sh" || echo "여기서 멈춥니다"
 "$VPY" "$LAB/fake_mcp.py" context7 "$FAKE_C7_PORT" "$LABW/rec" &
 "$VPY" "$LAB/fake_mcp.py" deepwiki "$FAKE_DW_PORT" "$LABW/rec" &
 "$VPY" "$LAB/fake_openai.py" "$FAKE_OPENAI_PORT" "$LABW/rec"
@@ -551,6 +552,8 @@ for s in (sys.argv[3:] or ["parse", "agent"]):
 EOF
 "$VPY" "${LAB:?}/scenarios.py" "$APPDIR" "$LABW/rec" parse 2>"${LAB:?}/err.txt"; echo "exit=$?"
 ```
+
+`exit`가 0이 아니면 `tail -5 "${LAB:?}/err.txt"`로 stderr의 끝을 봅니다. 가드의 멈춤 메시지와 트레이스백은 모두 stderr로 나가고, 이 문서의 시나리오 명령은 stderr를 `err.txt`에 모읍니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -710,8 +713,8 @@ openai 9 건: ['/v1/chat/completions'] | 모델 {'gpt-5.4-mini'} | stream {True}
 ```
 
 ![Step 6까지의 구성](diagrams/step6.svg)
+
 **확인.** (각 시나리오의 "처음 화면"은 위와 같고 "상태 줄"과 "보고서 마크다운"은 빈 목록이라 뺐습니다. 객체 주소 `0x…`는 실행마다 다릅니다.)
-**확인.** (각 시나리오의 첫 줄 "처음 화면"은 위와 같아 뺐습니다. 객체 주소 `0x…`는 실행마다 다릅니다.)
 
 ```text
 [nokey]
@@ -801,6 +804,7 @@ ok
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
+| 시나리오 명령이 `exit=1`로 끝나고 화면에는 그것뿐 | 가드의 멈춤 메시지(`guard가 설치되지 않았습니다`, `OPENAI_BASE_URL이 루프백이 아닙니다`)와 트레이스백(`KeyError: 'FAKE_C7_PORT'`)은 stderr로 나가 `err.txt`에 쌓임 | `tail -5 "$LAB/err.txt"`로 끝을 본다 |
 | `LAB을 자기 경로로 바꾸세요` | `LAB`이 자리 표시 값 그대로 | 저장소 밖의 새 폴더 절대 경로로 바꿔 다시 |
 | `guard가 설치되지 않았습니다` | `install()` 줄이 빠졌거나 MCP 주소 바꿔치기 줄이 빠졌음 | 줄을 되살린다 |
 | `OPENAI_BASE_URL이 루프백이 아닙니다` | 환경 파일을 불러오지 않은 셸 | `source "$LAB/env.sh"` 후 다시 |
@@ -820,7 +824,7 @@ ok
 
 ## 시리즈 마무리
 
-172일은 22개 볼륨입니다. 일차 범위와 일수는 `docs/tutorials/_tools/days.json`의 `vol`·`volLabel`에서 센 것입니다. 볼륨 19~22는 처음 계획이 끝난 뒤 upstream 동기화(2026-12-08·12-12)로 끝에 붙었고, 볼륨 19의 둘째 날(Day 169)과 볼륨 20~22가 그 앱들입니다.
+172일은 22개 볼륨입니다. 일차 범위와 일수는 `docs/tutorials/_tools/days.json`의 `vol`·`volLabel`에서 센 것입니다. 볼륨 19(Day 168)는 2026-10-22 동기화로, Day 169와 볼륨 20~22는 2026-12-08·12-12 동기화로 끝에 붙었습니다.
 
 | 볼륨 | 일차 | 일수 |
 |---|---|---|
@@ -849,4 +853,4 @@ ok
 
 처음 읽는다면 [공통 사전 준비](../README.md#공통-사전-준비-한-번만)를 한 번 하고 [Day 1 · xAI Finance Agent](../day001-xai-finance-agent/README.md)에서 시작하세요. 코드 한 파일로 에이전트가 무엇인지 보는 날입니다. 처음 계획(스펙)은 볼륨 안을 작은 앱부터 놓는 것이었지만, 2026-10-22 동기화 뒤의 앱을 줄로 세어 보면, 무엇을 세느냐에 따라 달라 약 9개(스펙 부록 A처럼 `.py`·`.ts`·`.tsx`·`.js`·`.jsx`만 세었을 때)에서 약 14개(모든 파일을 세었을 때) 사이이지만 여러 볼륨이 그 순서가 아닙니다. 그러니 볼륨 안의 순서보다 볼륨 순서(학습 난이도)를 따라가세요. 프레임워크를 체계적으로 배우고 싶다면 볼륨 2의 첫날 [Day 14 · Google ADK Crash Course · 1_starter_agent](../day014-adk-1-starter-agent/README.md)가 입구입니다. 로컬 모델만으로 해 보고 싶다면 볼륨 5의 [Day 47 · 🦙 Local RAG Agent](../day047-local-rag-agent/README.md)가 있습니다.
 
-이 시리즈의 문서는 키가 드는 바깥 서비스를 부르지 않았습니다(Day 100 무렵부터는 많은 날이 가짜 서버로 배선을 확인했고, 오늘 Day 172도 모델과 MCP 서버 셋을 모두 가짜 서버로 바꿔 돌렸습니다). 각 문서가 **실행한 것과 소스로만 읽은 것**을 갈라 적었으니, 따라 하기 전에 그 구분을 먼저 보세요. 볼륨 16~22는 스킬 묶음, 브라우저 확장, 여러 모양의 작은 앱, 모델 없이 도는 그림 도구와 코딩 에이전트에게 주는 지시 문서, 코딩 에이전트 플러그인, 그리고 MCP 서버를 읽는 에이전트 앱을 다룹니다.
+이 시리즈의 문서는 키가 드는 바깥 서비스를 부르지 않았습니다(Day 100 무렵부터는 많은 날이 가짜 서버로 배선을 확인했고, 오늘 Day 172도 모델 하나와 MCP 서버 둘, 곧 가짜 서버 셋으로 바꿔 돌렸습니다). 각 문서가 **실행한 것과 소스로만 읽은 것**을 갈라 적었으니, 따라 하기 전에 그 구분을 먼저 보세요. 볼륨 16~22는 스킬 묶음, 브라우저 확장, 여러 모양의 작은 앱, 모델 없이 도는 그림 도구와 코딩 에이전트에게 주는 지시 문서, 코딩 에이전트 플러그인, 그리고 MCP 서버를 읽는 에이전트 앱을 다룹니다.
