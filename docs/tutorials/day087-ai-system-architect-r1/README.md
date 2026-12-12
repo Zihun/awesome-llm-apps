@@ -1,10 +1,10 @@
 # Day 087 · 🏗️ AI System Architect Agent
 
-> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★☆ ⚠ · 예상 소요 75분(TypeError가 오늘의 최신판만이 아니라 `requirements.txt`가 선언한 하한과 그 이전 1.x에서도 재현되는지 가상환경 두 개를 더 만들어 확인하는 등, 재현 단계가 많아 읽는 시간보다 손으로 확인하는 시간이 더 걸립니다) · API 비용 대략 요청 1건에 DeepSeek Reasoner 호출 1회 + Claude 호출 1회(각 모델 요금표 기준 대략 수백 원 이하로 추정 — 키가 없어 실제 과금은 확인 못함, 아래처럼 Claude 호출은 오늘 그대로 실행하면 모델 자체가 없어 과금 전에 실패할 가능성이 높습니다) · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_system_architect_r1`
+> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★☆ ⚠ · 예상 소요 75분(TypeError가 오늘의 최신판만이 아니라 `requirements.txt`가 선언한 하한과 그 이전 1.x에서도 재현되는지 가상환경 두 개를 더 만들어 확인하는 등, 재현 단계가 많아 읽는 시간보다 손으로 확인하는 시간이 더 걸립니다) · API 비용 대략 요청 1건에 DeepSeek Reasoner 호출 1회 + Claude 호출 1회(각 모델 요금표 기준 대략 수백 원 이하로 추정 — 키가 없어 실제 과금은 확인 못함, 아래처럼 Claude 호출은 Step 5의 `TypeError` 때문에 과금 전에 실패합니다) · 원본 앱: `advanced_ai_agents/single_agent_apps/ai_system_architect_r1`
 
 ## 오늘 만들 것
 
-Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 **열 번째** 앱이자, agno를 쓰는 **다섯 번째** 날입니다(078·079·081·086에 이어 — 이 사이 080·082~085는 agno가 아닌 다른 프레임워크를 씁니다, `agno` 전체 검색으로 확인). 지금까지 agno를 쓴 날들은 각각 OpenAI(078·081)·Gemini(079·086) 모델을 썼는데(각 파일의 `from agno.models import` 문으로 확인), 오늘은 이 볼륨에서 처음으로 agno의 `Claude` 모델 래퍼가 나오고, 동시에 이 볼륨에서 처음으로 DeepSeek API가 등장합니다(078~086 전체를 "deepseek" 문자열로 검색해 확인). 318줄짜리(마지막 줄에 개행이 없어 `wc -l`은 317로 셉니다) `ai_system_architect_r1.py` 하나가 이 둘을 엮습니다 — 사용자가 시스템 요구사항을 한 문단으로 적어 채팅창에 보내면, 먼저 `openai` SDK로 DeepSeek의 `deepseek-reasoner` 모델을 호출해 아키텍처 패턴·인프라·보안·비용을 다룬 기술 분석을 JSON 형식으로 받고, 그 추론 내용과 분석 결과를 다시 agno `Agent`(Claude 래퍼)에 통째로 넘겨 사람이 읽을 상세 설명과 구현 로드맵을 받는 2단계 파이프라인입니다. 코드 위쪽에는 `ArchitecturePattern`·`TechnicalAnalysis` 같은 Pydantic 모델과 Enum이 잔뜩 정의돼 있어 마치 구조화 출력을 엄격히 강제하는 것처럼 보이지만, 이 클래스들은 파일 어디에서도 인스턴스화되지 않습니다(`TechnicalAnalysis(`·`json.loads`·`model_validate` 전체 검색으로 확인) — 실제로 JSON 형식을 지키라고 시키는 것은 DeepSeek에게 주는 프롬프트 문자열 하나뿐이고, 그 프롬프트가 요구하는 필드 중 일부(`ml_capabilities`·`audit_config` 등)는 대응하는 Pydantic 클래스조차 없습니다. 더 근본적인 문제도 있습니다: 코드의 Claude 호출부(237~239행)는 `self.agent.run(message=message)`로 부르는데, 이것은 agno 1.x 시절 `Agent.run()`의 인자 이름입니다. `requirements.txt`가 선언한 **하한** `agno==2.2.10`을 정확히 설치해도 `Agent.run()`의 필수 인자 이름은 이미 `message`가 아니라 `input`이고(agno 소스로 직접 확인, 아래), 오늘 실제로 깔리는 3.0.11도 마찬가지입니다 — 반대로 `message=`를 그대로 받는 1.x(마지막 1.8.4)에는 이 코드가 12행에서 임포트하는 `agno.run.agent` 모듈 자체가 없어 임포트 단계에서부터 막힙니다. 즉 이것은 버전 상한이 없어서 생긴 드리프트가 아니라 `agno>=2.2.10`을 만족하는 **어떤 버전에서도** 돌지 않는 원래 결함이고, 키를 두 개 다 정확히 넣어도 네트워크·키와 무관하게 그대로 재현됩니다(Step 5). 게다가 코드가 박은 Claude 모델 id `claude-3-5-sonnet-20241022`는 Anthropic 공식 배포 중단 표에서 2025-10-28에 이미 리타이어되었습니다(https://platform.claude.com/docs/en/about-claude/model-deprecations, 2026-09-29 확인). 아래는 완성된 아키텍처입니다.
+Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 **열 번째** 앱이자, agno를 쓰는 **다섯 번째** 날입니다(078·079·081·086에 이어 — 이 사이 080·082~085는 agno가 아닌 다른 프레임워크를 씁니다, `agno` 전체 검색으로 확인). 지금까지 agno를 쓴 날들은 각각 OpenAI(078·081)·Gemini(079·086) 모델을 썼는데(각 파일의 `from agno.models import` 문으로 확인), 오늘은 이 볼륨에서 처음으로 agno의 `Claude` 모델 래퍼가 나오고, 동시에 이 볼륨에서 처음으로 DeepSeek API가 등장합니다(078~086 전체를 "deepseek" 문자열로 검색해 확인). 318줄짜리(마지막 줄에 개행이 없어 `wc -l`은 317로 셉니다) `ai_system_architect_r1.py` 하나가 이 둘을 엮습니다 — 사용자가 시스템 요구사항을 한 문단으로 적어 채팅창에 보내면, 먼저 `openai` SDK로 DeepSeek의 `deepseek-reasoner` 모델을 호출해 아키텍처 패턴·인프라·보안·비용을 다룬 기술 분석을 JSON 형식으로 받고, 그 추론 내용과 분석 결과를 다시 agno `Agent`(Claude 래퍼)에 통째로 넘겨 사람이 읽을 상세 설명과 구현 로드맵을 받는 2단계 파이프라인입니다. 코드 위쪽에는 `ArchitecturePattern`·`TechnicalAnalysis` 같은 Pydantic 모델과 Enum이 잔뜩 정의돼 있어 마치 구조화 출력을 엄격히 강제하는 것처럼 보이지만, 이 클래스들은 파일 어디에서도 인스턴스화되지 않습니다(`TechnicalAnalysis(`·`json.loads`·`model_validate` 전체 검색으로 확인) — 실제로 JSON 형식을 지키라고 시키는 것은 DeepSeek에게 주는 프롬프트 문자열 하나뿐이고, 그 프롬프트가 요구하는 필드 중 일부(`ml_capabilities`·`audit_config` 등)는 대응하는 Pydantic 클래스조차 없습니다. 더 근본적인 문제도 있습니다: 코드의 Claude 호출부(237~239행)는 `self.agent.run(message=message)`로 부르는데, 이것은 agno 1.x 시절 `Agent.run()`의 인자 이름입니다. `requirements.txt`가 선언한 **하한** `agno==2.2.10`을 정확히 설치해도 `Agent.run()`의 필수 인자 이름은 이미 `message`가 아니라 `input`이고(agno 소스로 직접 확인, 아래), 오늘 실제로 깔리는 3.0.11도 마찬가지입니다 — 반대로 `message=`를 그대로 받는 1.x(마지막 1.8.4)에는 이 코드가 12행에서 임포트하는 `agno.run.agent` 모듈 자체가 없어 임포트 단계에서부터 막힙니다. 즉 이것은 버전 상한이 없어서 생긴 드리프트가 아니라 `agno>=2.2.10`을 만족하는 **어떤 버전에서도** 돌지 않는 원래 결함이고, 키를 두 개 다 정확히 넣어도 네트워크·키와 무관하게 그대로 재현됩니다(Step 5). 게다가 코드가 박았던 Claude 모델 id `claude-3-5-sonnet-20241022`는 Anthropic 공식 배포 중단 표에서 2025-10-28에 이미 리타이어되어 있었습니다(https://platform.claude.com/docs/en/about-claude/model-deprecations, 2026-09-29 확인). 원본이 커밋 `21c07b91`에서 이를 `claude-sonnet-5-5`로 바꾸고 `Claude(id=CLAUDE_MODEL)`로 상수를 쓰게 고쳤으므로 모델 id 문제는 사라졌지만, `run(message=...)` 결함은 그대로입니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -13,7 +13,7 @@ Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 **열 번째** 앱�
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
 | DeepSeek API 키 | `ModelChain`의 OpenAI 호환 클라이언트(`base_url="https://api.deepseek.com"`)가 `deepseek-reasoner` 모델을 호출할 때 인증. 사이드바 입력창에 붙여넣는다(환경변수 아님) | DeepSeek 플랫폼에서 발급(앱 자체 README는 발급 URL을 적어 두지 않았습니다) |
-| Anthropic API 키 | agno `Claude` 에이전트가 Claude API를 호출할 때 인증. 사이드바에 붙여넣는다. 코드가 박은 `claude-3-5-sonnet-20241022`는 이미 리타이어된 모델이라 키가 유효해도 이 id 그대로는 호출이 실패할 가능성이 높다(위 "오늘 만들 것" 참고) | https://console.anthropic.com/ 가입 후 발급 |
+| Anthropic API 키 | agno `Claude` 에이전트가 Claude API를 호출할 때 인증. 사이드바에 붙여넣는다. 코드의 모델 id는 `CLAUDE_MODEL` 상수 `claude-sonnet-5-5`다(옛 `claude-3-5-sonnet-20241022`는 리타이어되어 원본이 `21c07b91`에서 바꿨다 — 위 "오늘 만들 것" 참고) | https://console.anthropic.com/ 가입 후 발급 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | 인터넷 연결 | PyPI 설치, DeepSeek·Anthropic API 접속, agno의 익명 사용 통계 전송(`os-api.agno.com`, Day 047 Step 5와 같은 사실 — 단 agno는 `run()`이 **성공**할 때만 이걸 보내므로, Step 5의 `TypeError`를 고치기 전까지는 나가지 않습니다) | 별도 설치 없음. 사내망이면 `api.deepseek.com`·`api.anthropic.com`·`os-api.agno.com` 접속 허용 필요 |
 
@@ -34,7 +34,7 @@ Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 **열 번째** 앱�
 
 ### Step 1. 환경 만들기 — `agno>=2.2.10`이 오늘 실제로 무엇을 까는지
 
-**목적.** 격리된 가상환경에 4줄짜리 `requirements.txt`를 설치하고, 오늘 실제로 풀리는 agno 버전이 무엇인지 직접 확인합니다.
+**목적.** 격리된 가상환경에 5줄짜리 `requirements.txt`를 설치하고, 오늘 실제로 풀리는 agno 버전이 무엇인지 직접 확인합니다.
 
 **할 일.**
 
@@ -48,16 +48,17 @@ uv pip install -r requirements.txt
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-`advanced_ai_agents/single_agent_apps/ai_system_architect_r1/requirements.txt:1-4`
+`advanced_ai_agents/single_agent_apps/ai_system_architect_r1/requirements.txt:1-5`
 
 ```text
 streamlit
 openai
 anthropic
 agno>=2.2.10
+python-dotenv
 ```
 
-오늘 이 조건을 만족하는 최신 버전은 3.0.11입니다(직접 확인, 아래). 4번째 줄에 상한이 없는 것 자체는 원인이 아닙니다 — Step 5에서 보듯 `requirements.txt`가 선언한 **하한** 2.2.10을 정확히 설치해도 앱을 멈추는 `TypeError`가 똑같이 나므로, 버전을 어디에 고정하든 이 결함은 피할 수 없습니다.
+오늘 이 조건을 만족하는 최신 버전은 3.0.11입니다(직접 확인, 아래). 5번째 `python-dotenv`는 7행에서 임포트하는데도 빠져 있던 것을 원본이 커밋 `fca51f9c`에서 채운 줄입니다. 4번째 줄에 상한이 없는 것 자체는 원인이 아닙니다 — Step 5에서 보듯 `requirements.txt`가 선언한 **하한** 2.2.10을 정확히 설치해도 앱을 멈추는 `TypeError`가 똑같이 나므로, 버전을 어디에 고정하든 이 결함은 피할 수 없습니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -141,7 +142,7 @@ class ModelChain:
         
         # Create Claude model with system prompt
         claude_model = Claude(
-            id="claude-3-5-sonnet-20241022", 
+            id=CLAUDE_MODEL,
             api_key=anthropic_api_key,
             system_prompt="""Given the user's query and the DeepSeek reasoning:
             1. Provide a detailed analysis of the architecture decisions
@@ -162,7 +163,7 @@ class ModelChain:
         self.current_model: str = CLAUDE_MODEL
 ```
 
-실제로 요청을 나르는 것은 73행의 `self.client`(DeepSeek 호출용)와 92행의 `self.agent`(Claude 호출용) 둘뿐입니다. 77행의 `self.claude_client`는 이 파일 어디에서도 다시 읽히지 않는 죽은 필드입니다(`claude_client` 전체 검색으로 확인). 97~98행의 `self.deepseek_messages`·`self.claude_messages`도 채워지지 않는 빈 리스트로 남습니다 — 매 프롬프트마다 `ModelChain`을 통째로 새로 만들기 때문에(Step 6) 이전 대화를 기억할 자리 자체가 없습니다. 99행이 대입하는 `CLAUDE_MODEL`(17행 상수)조차 `self.current_model`에 담긴 뒤로 다시 읽히지 않고, 16행의 `DEEPSEEK_MODEL` 상수는 파일 전체에서 단 한 번도 참조되지 않습니다 — 같은 값 `"deepseek-reasoner"`이 188행에 리터럴로 다시 박혀 있습니다(전체 검색으로 확인).
+실제로 요청을 나르는 것은 73행의 `self.client`(DeepSeek 호출용)와 92행의 `self.agent`(Claude 호출용) 둘뿐입니다. 77행의 `self.claude_client`는 이 파일 어디에서도 다시 읽히지 않는 죽은 필드입니다(`claude_client` 전체 검색으로 확인). 97~98행의 `self.deepseek_messages`·`self.claude_messages`도 채워지지 않는 빈 리스트로 남습니다 — 매 프롬프트마다 `ModelChain`을 통째로 새로 만들기 때문에(Step 6) 이전 대화를 기억할 자리 자체가 없습니다. 99행이 대입하는 `CLAUDE_MODEL`(17행 상수 `"claude-sonnet-5-5"`)은 81행의 `id=CLAUDE_MODEL`로도 쓰이지만 `self.current_model`에 담긴 뒤로는 다시 읽히지 않고, 16행의 `DEEPSEEK_MODEL` 상수는 파일 전체에서 단 한 번도 참조되지 않습니다 — 같은 값 `"deepseek-reasoner"`이 188행에 리터럴로 다시 박혀 있습니다(전체 검색으로 확인).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -172,7 +173,7 @@ class ModelChain:
 uv run --no-project python -c "
 from agno.agent import Agent
 from agno.models.anthropic import Claude
-claude_model = Claude(id='claude-3-5-sonnet-20241022', api_key='dummy-key', system_prompt='test')
+claude_model = Claude(id='claude-sonnet-5-5', api_key='dummy-key', system_prompt='test')
 agent = Agent(model=claude_model, markdown=True)
 print('agent 생성 OK, 모델 id:', agent.model.id)
 
@@ -185,9 +186,11 @@ print('ModelChain 생성 OK:', chain.client.base_url, chain.agent.model.id)
 직접 확인한 출력(`HTTP_PROXY`·`HTTPS_PROXY`를 존재하지 않는 로컬 주소로 걸어 실제 네트워크 연결이 시도되면 바로 실패하게 만든 상태에서 실행):
 
 ```
-agent 생성 OK, 모델 id: claude-3-5-sonnet-20241022
-ModelChain 생성 OK: https://api.deepseek.com claude-3-5-sonnet-20241022
+agent 생성 OK, 모델 id: claude-sonnet-5-5
+ModelChain 생성 OK: https://api.deepseek.com claude-sonnet-5-5
 ```
+
+(모델 id만 `CLAUDE_MODEL`을 옛 `claude-3-5-sonnet-20241022`에서 바꾼 값으로 고쳐 적었습니다. 코드에서 그대로 따라 나오는 값이고 이 출력 자체는 고친 코드로 다시 돌리지 않았습니다.)
 
 ### Step 4. 1차 추론 — DeepSeek Reasoner 호출과 `reasoning_content` 분리
 
@@ -472,14 +475,14 @@ Streamlit UI가 먼저 `ModelChain`을 새로 만들고(이전 대화와 무관�
 - [ ] `openai` 3.20.0의 `ChatCompletionMessage`가 DeepSeek 전용 필드 `reasoning_content`를 예외 없이 통과시킨다는 것을 직접 확인했다
 - [ ] `agent.run(message=...)`가 오늘 설치되는 agno에서 `TypeError: Agent.run() missing 1 required positional argument: 'input'`으로 실패한다는 것을 키 없이 직접 확인했다
 - [ ] `--server.headless true --server.address localhost`로 띄우면 외부 IP 조회 없이 `200`이 뜬다는 것을 직접 확인했다
-- [ ] 코드가 박은 `claude-3-5-sonnet-20241022`가 Anthropic 공식 배포 중단 표에서 2025-10-28에 리타이어되었다는 것을 확인했다(공식 문서, 키가 없어 실제 호출 오류는 재현 못함)
+- [ ] 옛 코드가 박았던 `claude-3-5-sonnet-20241022`가 Anthropic 공식 배포 중단 표에서 2025-10-28에 리타이어되었고, 지금은 `CLAUDE_MODEL = "claude-sonnet-5-5"`로 바뀌었다는 것을 확인했다(공식 문서, 키가 없어 실제 호출은 재현 못함)
 
 ## 문제 해결
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | 두 키를 다 넣고 실행해도 DeepSeek 분석까지는 뜨는데 그다음 "Error in Claude response: Agent.run() missing 1 required positional argument: 'input'"로 멈춤(키 없이 직접 재현, 버전을 `agno==2.2.10`으로 고정해도 동일) | 코드(237-239행)가 agno 1.x 시절의 인자 이름 `message=`로 `Agent.run()`을 부르는데, `requirements.txt`가 선언한 **하한** 2.2.10에서도 이미 필수 인자 이름이 `input`이다(agno 소스로 확인) — 상한이 없어서 생긴 버전 드리프트가 아니라 `agno>=2.2.10`을 만족하는 어떤 버전에서도 나는 원래 결함 | `ai_system_architect_r1.py:237-239`를 `self.agent.run(input=message)`로 바꾸거나 `self.agent.run(message)` 위치 인자로 호출 |
-| (위를 고쳐도) 유효한 키로 Claude를 호출하면 모델을 찾을 수 없다는 오류가 날 가능성이 높음 | 코드가 박은 `claude-3-5-sonnet-20241022`는 Anthropic 공식 배포 중단 표에서 2025-10-28에 이미 리타이어됨(https://platform.claude.com/docs/en/about-claude/model-deprecations, 2026-09-29 확인) | `ai_system_architect_r1.py:81`의 `id`를 살아있는 모델(예: `claude-sonnet-4-6`)로 바꾼다 |
+| (옛 코드에서는 위를 고쳐도) 유효한 키로 Claude를 호출하면 모델을 찾을 수 없다는 오류가 날 가능성이 높았음 | 옛 코드가 박은 `claude-3-5-sonnet-20241022`는 Anthropic 공식 배포 중단 표에서 2025-10-28에 이미 리타이어됨(https://platform.claude.com/docs/en/about-claude/model-deprecations, 2026-09-29 확인). 원본이 `21c07b91`에서 `claude-sonnet-5-5`로 바꿈 | 최신 코드를 받는다(81행은 `id=CLAUDE_MODEL`) |
 | `--server.address` 없이 헤드리스로 띄우면 시작이 느리거나 외부로 요청이 나가는 것처럼 보임 | 주소를 지정하지 않으면 Streamlit이 외부 IP를 알아내려고 `checkip.amazonaws.com`에 접속을 시도한다(설치된 streamlit 1.64.0 소스로 확인) | 헤드리스로 띄울 때는 항상 `--server.address localhost`를 함께 쓴다 |
 | DeepSeek 응답의 `reasoning_content`가 `AttributeError`로 읽히지 않을까 걱정됨 | 실제로는 문제없음 — `openai` SDK의 메시지 모델이 `extra="allow"`로 정의돼 있어 DeepSeek 고유 필드도 그대로 통과한다(직접 확인, Step 4) | 해당 없음(설계상 안전) |
 
@@ -487,7 +490,7 @@ Streamlit UI가 먼저 `ModelChain`을 새로 만들고(이전 대화와 무관�
 
 - `ai_system_architect_r1.py:237-239`를 `self.agent.run(input=message)`로 고치고 `ai_system_architect_r1.py:81`의 모델 id를 살아있는 것으로 바꾼 뒤, 실제 키 두 개로 끝까지 돌려 DeepSeek 추론과 Claude 설명이 실제로 어떻게 이어지는지 비교해보기
 - `TechnicalAnalysis` 등 정의만 되고 쓰이지 않는 Pydantic 스키마(`ai_system_architect_r1.py:19-68`)를 실제로 연결해보기 — DeepSeek 응답에 `json.loads`를 적용하고 `TechnicalAnalysis.model_validate(...)`로 검증해, 프롬프트가 요구하는 필드(`ml_capabilities` 등)가 실제로 왜 이 스키마와 어긋나는지 직접 확인해보기
-- `DEEPSEEK_MODEL`·`CLAUDE_MODEL` 상수(`ai_system_architect_r1.py:16-17`)를 실제 호출부(`ai_system_architect_r1.py:188`의 `model="deepseek-reasoner"`, `ai_system_architect_r1.py:81`의 `id="claude-3-5-sonnet-20241022"`)에 연결해 하드코딩 중복을 없애보기
+- `DEEPSEEK_MODEL` 상수(`ai_system_architect_r1.py:16`)를 실제 호출부(`ai_system_architect_r1.py:188`의 `model="deepseek-reasoner"`)에 연결해 하드코딩 중복을 없애보기(`CLAUDE_MODEL`은 `ai_system_architect_r1.py:81`의 `id=CLAUDE_MODEL`로 원본이 이미 연결했습니다)
 
 ## 다음 날 예고
 

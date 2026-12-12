@@ -10,7 +10,7 @@ model_chain: "ModelChain (프롬프트마다 새로 생성)" {
 }
 
 deepseek: "DeepSeek Reasoner API (deepseek-reasoner)" { class: ext }
-claude_api: "Claude API (claude-3-5-sonnet-20241022)" { class: ext }
+claude_api: "Claude API (claude-sonnet-5-5, Anthropic)" { class: ext }
 session: 세션 상태 (st.session_state.messages) { class: store }
 
 user -> ui: API 키 2개 + 프롬프트
