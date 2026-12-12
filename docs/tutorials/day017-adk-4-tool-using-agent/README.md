@@ -26,9 +26,9 @@ Day 14~16은 ADK의 최소 단위(`LlmAgent` 생성자 하나), 모델 교체(`L
 | 검색 에이전트 (`search_agent`) | 내장 `google_search` 도구로 웹 검색 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_1_builtin_tools/search_agent/agent.py:1-37` |
 | 코드 실행 에이전트 (`code_exec_agent`) | 내장 `BuiltInCodeExecutor`로 Gemini 서버 쪽에서 코드 실행 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_1_builtin_tools/code_exec_agent/agent.py:1-48` |
 | 계산기 에이전트 (`calculator_agent`) | 직접 쓴 함수 6개로 사칙연산·통계·환산을 수행 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/calculator_agent/agent.py:1-77` |
-| 계산기 함수들 (`tools.py`) | `calculate_basic_math` 등 6개 함수, 각각 구조화된 dict를 반환 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/calculator_agent/tools.py:1-289` |
+| 계산기 함수들 (`tools.py`) | `calculate_basic_math` 등 6개 함수, 각각 구조화된 dict를 반환 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/calculator_agent/tools.py:1-297` |
 | 유틸리티 에이전트 (`utility_agent`) | 직접 쓴 함수 8개로 텍스트·날짜·해시를 처리 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/utility_agent/agent.py:1-106` |
-| 유틸리티 함수들 (`tools.py`) | `process_text`·`hash_text` 등 8개 함수 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/utility_agent/tools.py:1-423` |
+| 유틸리티 함수들 (`tools.py`) | `process_text`·`hash_text` 등 8개 함수 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/utility_agent/tools.py:1-446` |
 | LangChain 에이전트 (`langchain_agent`) | `LangchainTool`로 DuckDuckGo·Wikipedia 검색 도구를 감쌈 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_3_thirdparty_tools/langchain_agent/agent.py:1-57` |
 | CrewAI 에이전트 (`crewai_agent`) | `CrewaiTool`로 웹 스크레이핑·디렉터리 검색·파일 읽기 도구 3개를 감쌈 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_3_thirdparty_tools/crewai_agent/agent.py:1-127` |
 | 파일시스템 MCP 에이전트 (`filesystem_agent`) | `MCPToolset`으로 별도 프로세스의 파일시스템 도구에 연결 | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_4_mcp_tools/filesystem_agent/agent.py:1-76` |
@@ -48,7 +48,7 @@ Day 14~16은 ADK의 최소 단위(`LlmAgent` 생성자 하나), 모델 교체(`L
 |---|---|---|---|
 | `4_1_builtin_tools` | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_1_builtin_tools/requirements.txt` | `google-adk` | 4_2와 내용이 완전히 같음(직접 확인, 둘 다 한 줄) |
 | `4_2_function_tools` | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/requirements.txt` | `google-adk` | 추가 설치 불필요 |
-| `4_3_thirdparty_tools` | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_3_thirdparty_tools/requirements.txt` | `langchain-community`, `crewai-tools`, `duckduckgo-search`, `wikipedia` | 설치가 무겁고 느림 — Step 4에서 별도 설치 |
+| `4_3_thirdparty_tools` | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_3_thirdparty_tools/requirements.txt` | `langchain-community`, `crewai-tools`, `ddgs`, `wikipedia` | 설치가 무겁고 느림 — Step 4에서 별도 설치 |
 | `4_4_mcp_tools` | `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_4_mcp_tools/requirements.txt` | `mcp`, `firecrawl-py` | 파이썬 설치와 별개로 Node.js/`npx`가 필요 |
 
 ```bash
@@ -176,9 +176,9 @@ construction succeeded, tool count: 2
 
 **목적.** 이 시리즈에서 가장 자주 손으로 하게 될 일 — 평범한 파이썬 함수를 도구로 등록하는 것 — 을 두 개의 완전한 함수로 직접 확인하고, 이 하위 레슨 README의 "기본값 파라미터는 지원하지 않는다"는 주장이 실제로 맞는지 스키마를 직접 뽑아 검증합니다.
 
-**할 일.** `calculator_agent/tools.py`(289줄)와 `utility_agent/tools.py`(423줄)는 각각 6개·8개 함수로 이뤄져 있고 전부 같은 뼈대 — 설명이 풍부한 독스트링, 타입 힌트, `try/except`로 감싼 뒤 `status` 필드가 있는 dict 반환 — 를 씁니다. 대표로 각 파일에서 하나씩만 전체를 봅니다.
+**할 일.** `calculator_agent/tools.py`(297줄)와 `utility_agent/tools.py`(446줄)는 각각 6개·8개 함수로 이뤄져 있고 전부 같은 뼈대 — 설명이 풍부한 독스트링, 타입 힌트, `try/except`로 감싼 뒤 `status` 필드가 있는 dict 반환 — 를 씁니다. 대표로 각 파일에서 하나씩만 전체를 봅니다.
 
-`ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/calculator_agent/tools.py:4-49`
+`ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/calculator_agent/tools.py:5-56`
 
 ```python
 def calculate_basic_math(expression: str) -> Dict[str, Union[float, str]]:
@@ -196,9 +196,15 @@ def calculate_basic_math(expression: str) -> Dict[str, Union[float, str]]:
         Dictionary containing the result and operation details
     """
     try:
-        # Remove any potentially dangerous characters and keep only safe ones
+        # Reject unsupported syntax rather than silently changing its meaning.
         allowed_chars = "0123456789+-*/.() "
-        safe_expression = ''.join(c for c in expression if c in allowed_chars)
+        if any(c not in allowed_chars and not c.isspace() for c in expression):
+            return {
+                "error": "Unsupported character in mathematical expression",
+                "expression": expression,
+                "status": "error"
+            }
+        safe_expression = expression.strip()
         
         if not safe_expression.strip():
             return {
@@ -229,7 +235,7 @@ def calculate_basic_math(expression: str) -> Dict[str, Union[float, str]]:
         }
 ```
 
-`calculate_basic_math`는 문자열을 안전 문자 화이트리스트로 거른 뒤 `eval()`로 계산합니다 — 괄호·사칙연산만 허용해 임의 코드 실행까지는 막지만, `eval` 자체를 쓰는 선택은 (더 해보기에서 다룹니다) 이상적이지는 않습니다. 나머지 5개 함수(`convert_temperature`, `calculate_compound_interest`, `calculate_percentage`, `calculate_statistics`, `round_number`)는 같은 표에 정리되어 있고, 이 함수들은 `agent.py`의 `tools=[...]`에 그대로 나열됩니다.
+`calculate_basic_math`는 문자열에 안전 문자 화이트리스트 밖의 글자가 있으면 `Unsupported character in mathematical expression` 오류로 거절하고, 통과한 문자열을 `eval()`로 계산합니다. 원본이 고치기 전에는 허용되지 않은 글자를 조용히 지운 채 계산해서(예: `2x+3`이 `2+3`으로) 식의 의미가 바뀌었습니다. 괄호·사칙연산만 허용해 임의 코드 실행까지는 막지만, `eval` 자체를 쓰는 선택은 (더 해보기에서 다룹니다) 이상적이지는 않습니다. 나머지 5개 함수(`convert_temperature`, `calculate_compound_interest`, `calculate_percentage`, `calculate_statistics`, `round_number`)는 같은 표에 정리되어 있고, 이 함수들은 `agent.py`의 `tools=[...]`에 그대로 나열됩니다.
 
 `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/calculator_agent/agent.py:69-76`
 
@@ -367,12 +373,12 @@ uv pip install -r 4_3_thirdparty_tools/requirements.txt
 google-adk>=1.5.0
 langchain-community>=0.2.0
 crewai-tools>=0.1.0
-duckduckgo-search>=6.0.0
+ddgs
 wikipedia>=0.6.0
 requests>=2.25.0
 ```
 
-직접 확인한 설치 결과는 **langchain-community 0.4.2**, **crewai-tools 1.15.22**, **crewai 1.15.22**, **duckduckgo-search 8.1.1**, **wikipedia 1.4.0**이었고, 완료까지 체감상 수 분이 걸렸습니다(정확한 시간은 재지 못했습니다 — 크고 무거운 패키지 여러 개를 새로 받기 때문입니다).
+직접 확인한 설치 결과는 **langchain-community 0.4.2**, **crewai-tools 1.15.22**, **crewai 1.15.22**, **duckduckgo-search 8.1.1**, **wikipedia 1.4.0**이었고(이 설치는 `duckduckgo-search>=6.0.0` 줄이던 시절의 `requirements.txt` 기준이며, 원본이 이후 `ddgs`로 바꿨습니다), 완료까지 체감상 수 분이 걸렸습니다(정확한 시간은 재지 못했습니다 — 크고 무거운 패키지 여러 개를 새로 받기 때문입니다).
 
 `ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_3_thirdparty_tools/langchain_agent/agent.py:1-8`
 
@@ -393,7 +399,7 @@ wiki_tool = LangchainTool(WikipediaQueryRun(api_wrapper=WikipediaAPIWrapper()))
 ImportError: Could not import ddgs python package. Please install it with `pip install -U ddgs`.
 ```
 
-원인은 `requirements.txt`가 고정한 `duckduckgo-search>=6.0.0`이 아니라, 설치된 `langchain-community` 0.4.2가 내부적으로 `ddgs`라는 후속 패키지를 요구하기 때문입니다(직접 확인). `uv pip install ddgs`로 설치하면 임포트가 통과합니다(네트워크 검색 자체는 호출하지 않고 임포트만 확인했습니다).
+원인은 당시 `requirements.txt`가 고정한 `duckduckgo-search>=6.0.0`이 아니라, 설치된 `langchain-community` 0.4.2가 내부적으로 `ddgs`라는 후속 패키지를 요구하기 때문입니다(직접 확인). `uv pip install ddgs`로 설치하면 임포트가 통과합니다(네트워크 검색 자체는 호출하지 않고 임포트만 확인했습니다). 원본이 이후 `requirements.txt`의 해당 줄을 `ddgs`로 바꿔, 지금은 위 설치 명령만으로 이 오류가 나지 않습니다.
 
 CrewAI 쪽은 다른 종류의 함정이 있습니다.
 
@@ -432,10 +438,9 @@ ValidationError: 1 validation error for DirectorySearchTool
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
-**확인.** `ddgs` 설치 후 `langchain_agent`가 임포트에 성공하는지 확인합니다.
+**확인.** `ddgs`가 설치된 상태(지금의 `requirements.txt`는 이미 설치합니다. 예전 `requirements.txt`로 설치했다면 `uv pip install ddgs`를 먼저 실행합니다)에서 `langchain_agent`가 임포트에 성공하는지 확인합니다.
 
 ```bash
-uv pip install ddgs
 uv run --no-project python -c "
 from agent import root_agent
 print([type(t).__name__ for t in root_agent.tools])
@@ -649,7 +654,7 @@ ValueError: No API key was provided. Please pass a valid API key.
 - [ ] 내장 도구와 커스텀 도구를 섞은 `LlmAgent`가 생성 시점에는 예외 없이 만들어진다는 것을 직접 확인했다
 - [ ] `calculate_basic_math`·`hash_text` 전체를 읽고, 두 함수를 직접 호출해 구조화된 dict 반환값을 봤다
 - [ ] `FunctionTool`이 뽑는 스키마에서 `hash_text`의 기본값 파라미터가 `required`에서 빠지고 `default`가 남는다는 것을 확인해, 레슨 README의 "기본값 미지원" 주장이 틀렸음을 검증했다
-- [ ] `4_3`의 무거운 설치를 진행하고, `ddgs` 누락과 CrewAI `DirectorySearchTool`의 `OPENAI_API_KEY` 요구를 직접 재현했다
+- [ ] `4_3`의 무거운 설치를 진행하고, (예전 `requirements.txt`의) `ddgs` 누락과 CrewAI `DirectorySearchTool`의 `OPENAI_API_KEY` 요구를 직접 재현했다
 - [ ] `filesystem_agent`를 리포 밖 사본에서만 임포트해, `sample.txt`가 임시 폴더에만 생기고 리포는 그대로라는 것을 확인했다
 - [ ] `MCPToolset.get_tools()`를 직접 호출해 별도 프로세스로 뜬 MCP 서버가 실제 도구 14개를 돌려주는 것을 봤다
 - [ ] 네 갈래 여덟 에이전트가 하나의 `adk web`에서 `/list-apps`로 함께 잡힌다는 것을 확인했다
@@ -659,7 +664,7 @@ ValueError: No API key was provided. Please pass a valid API key.
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `langchain_agent`를 임포트하면 `ImportError: Could not import ddgs python package` | `requirements.txt`가 고정한 `duckduckgo-search`와 별개로, 설치된 langchain-community 0.4.2가 내부적으로 `ddgs` 패키지를 요구한다(직접 확인) | `uv pip install ddgs` 추가 설치 |
+| `langchain_agent`를 임포트하면 `ImportError: Could not import ddgs python package` | 예전 `requirements.txt`가 고정한 `duckduckgo-search`와 별개로, 설치된 langchain-community 0.4.2가 내부적으로 `ddgs` 패키지를 요구한다(직접 확인). 원본이 이후 `ddgs`로 바꿔 고쳐졌다 | 예전 `requirements.txt`를 쓴다면 `uv pip install ddgs` 추가 설치 |
 | `crewai_agent`의 `directory_search_tool` 생성이 `provider="google"` 설정에도 `ValidationError: ... OPENAI_API_KEY environment variable is not set`로 실패 | crewai-tools 1.15.22의 `DirectorySearchTool`은 임베딩 기반 검색을 쓰며, google 프로바이더 설정과 무관하게 `OPENAI_API_KEY`를 요구한다(직접 확인). `ScrapeWebsiteTool`·`FileReadTool`은 이 문제가 없다 | `OPENAI_API_KEY`를 더미 값으로라도 설정하거나, 이 도구만 빼고 사용 |
 | `filesystem_agent/agent.py`를 리포 경로 그대로 임포트하면 `4_4_mcp_tools/` 안에 `sample.txt`가 생김 | `DEMO_FOLDER`(agent.py가 있는 폴더의 부모)에 모듈 최상위 코드가 파일을 쓴다(직접 확인) | `agent.py`·`__init__.py`를 리포 밖 임시 폴더로 복사한 뒤 그 사본에서만 임포트·실행 |
 | `MCPToolset(connection_params=StdioServerParameters(...))`를 만들면 `StdioServerParameters is not recommended. Please use StdioConnectionParams.` 경고가 뜸 | google-adk 2.9.2가 이 파라미터 클래스를 사용 중단 예정으로 표시했다(직접 확인). 이 레슨의 두 에이전트 모두 이전 이름을 그대로 쓴다 | 동작에는 지장이 없으나, 새 코드라면 `StdioConnectionParams`로 바꾸는 것을 고려 |
@@ -669,7 +674,7 @@ ValueError: No API key was provided. Please pass a valid API key.
 
 ## 더 해보기
 
-- `calculate_basic_math`(`ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/calculator_agent/tools.py:4-49`)의 `eval()` 기반 계산을 `ast.literal_eval`이나 전용 파서로 바꿔보고, 기존 확인 명령이 여전히 같은 값을 내는지 비교해보기
+- `calculate_basic_math`(`ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/calculator_agent/tools.py:5-56`)의 `eval()` 기반 계산을 `ast.literal_eval`이나 전용 파서로 바꿔보고, 기존 확인 명령이 여전히 같은 값을 내는지 비교해보기
 - 실제 `OPENAI_API_KEY`를 하나 발급해 `crewai_agent`의 `directory_search_tool`(`ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_3_thirdparty_tools/crewai_agent/agent.py:29-47`)에 설정해보고, 그것만으로 충분한지 아니면 embedchain 쪽에 다른 설정이 더 필요한지 직접 진단해보기
 - `google_search`에 `bypass_multi_tools_limit=True`를 주고 다른 함수 도구와 함께 `LlmAgent`를 만들어, `AgentTool`로 자동으로 감싸지는지 `root_agent.tools`로 직접 확인해보기
 - 실제 `GOOGLE_API_KEY`와 `FIRECRAWL_API_KEY`를 발급받아 `firecrawl_agent`를 띄워보고, `firecrawl_scrape`가 실제로 어떤 형식의 결과를 돌려주는지 확인해보기
