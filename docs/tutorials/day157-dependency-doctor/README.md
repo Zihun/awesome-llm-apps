@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-의존성 매니페스트(`requirements.txt`, `pyproject.toml`, `package.json`) 하나를 읽고 "겉으로 보이는 직접 의존성의 함정"을 찾아 주는 코딩 에이전트용 스킬을 설치하고, 그 스크립트가 무엇을 어떻게 판정하는지 합성 매니페스트로 하나씩 확인합니다. 원본은 `SKILL.md`(151줄), 진단 스크립트 `scripts/dep_doctor.py`(485줄), 참고 문서 `references/dependency-pitfalls.md`(74줄), 사람이 읽는 `README.md`(56줄)이고, 시험은 `agent_skills/evals/dependency-doctor/`에 따로 있습니다. 볼륨 15의 Day 152~153은 모델의 가중치 일부를 학습했고, 볼륨 16은 앱이 아니라 에이전트에게 주는 지시 묶음입니다. 스킬이 무엇이고 어떻게 설치되는지, 시험 단계가 무엇인지는 [Day 154](../day154-advisor-orchestrator-worker/README.md)가 자세히 다루니(Step 2에서 머리말을 명세에 대조하고 Step 5에서 스크래치 프로젝트에 설치합니다), 오늘은 [agentskills.io 명세](https://agentskills.io/specification)와 Anthropic의 Agent Skills 문서에서 읽은 것 가운데 이 스킬에 닿는 것만 짧게 씁니다. 오늘의 중심은 스크립트입니다. 검사 항목은 다섯입니다. 표준 라이브러리 가리기, 낡은 백포트, 고정 없음, 중복, 고정 버전끼리의 충돌입니다.
+의존성 매니페스트(`requirements.txt`, `pyproject.toml`, `package.json`) 하나를 읽고 "겉으로 보이는 직접 의존성의 함정"을 찾아 주는 코딩 에이전트용 스킬을 설치하고, 그 스크립트가 무엇을 어떻게 판정하는지 합성 매니페스트로 하나씩 확인합니다. 원본은 `SKILL.md`(154줄), 진단 스크립트 `scripts/dep_doctor.py`(514줄), 참고 문서 `references/dependency-pitfalls.md`(74줄), 사람이 읽는 `README.md`(56줄)이고, 시험은 `agent_skills/evals/dependency-doctor/`에 따로 있습니다. 볼륨 15의 Day 152~153은 모델의 가중치 일부를 학습했고, 볼륨 16은 앱이 아니라 에이전트에게 주는 지시 묶음입니다. 스킬이 무엇이고 어떻게 설치되는지, 시험 단계가 무엇인지는 [Day 154](../day154-advisor-orchestrator-worker/README.md)가 자세히 다루니(Step 2에서 머리말을 명세에 대조하고 Step 5에서 스크래치 프로젝트에 설치합니다), 오늘은 [agentskills.io 명세](https://agentskills.io/specification)와 Anthropic의 Agent Skills 문서에서 읽은 것 가운데 이 스킬에 닿는 것만 짧게 씁니다. 오늘의 중심은 스크립트입니다. 검사 항목은 다섯입니다. 표준 라이브러리 가리기, 낡은 백포트, 고정 없음, 중복, 고정 버전끼리의 충돌입니다.
 
 이 문서는 코딩 에이전트(Claude Code 등)를 띄우지 않았고, 진짜 `~/.claude/skills`나 다른 에이전트 설정 폴더에 아무것도 넣지 않았으며, `npx skills add`도 실행하지 않았고, 모델을 부르는 3단계 시험도 돌리지 않았습니다. 에이전트가 스킬을 불러 쓰는 장면은 `SKILL.md`를 읽은 것이고, 스크립트와 1~2b단계 시험만 직접 돌렸습니다. 스크립트는 스크래치 폴더의 합성 매니페스트와, 읽기만 한 이 시리즈 앱들의 `requirements.txt`에 돌렸습니다. PyPI에는 한 번도 요청하지 않았습니다. `--online` 길은 `urlopen`을 루프백의 가짜 서버로 돌리는 래퍼로만 돌렸습니다(Step 7). 직접 돌리거나 소스로 확인한 것이 열둘입니다.
 
@@ -18,7 +18,7 @@
 8. `pyproject.toml`에서 `[dependency-groups]`는 읽지 않고, 줄 번호는 이름이 처음 나오는 줄이라 설명문의 낱말에 걸리면 어긋납니다(Step 5).
 9. 이 시리즈 앱의 `requirements.txt` 159개 가운데 77개가 무결점이고, 나온 것은 전부 "고정 없음" 299건입니다. 다른 종류는 0건입니다(Step 6).
 10. `--online`이 PyPI에 보내는 것은 정규화한 패키지 이름뿐이고 버전은 보내지 않습니다. `SKILL.md`와 시험 3의 문장(이름과 정확한 버전)은 이 점에서 소스와 다릅니다(Step 7).
-11. 가짜 PyPI가 `yanked_reason: null`을 돌려주면 `dep_doctor.py`가 `AttributeError`로 멈춥니다(Step 7).
+11. 가짜 PyPI가 `yanked_reason: null`을 돌려주면 이 문서를 쓸 때의 `dep_doctor.py`는 `AttributeError`로 멈췄습니다(Step 7). 원본이 그 뒤 이를 고쳤습니다.
 12. 래퍼의 줄을 하나씩 빼서 만든 변형 65개를 프록시 변수와 가짜 키가 있는 환경에서 돌렸더니 바깥으로 간 요청은 0이었습니다(Step 7).
 
 ![완성 아키텍처](diagrams/overview.svg)
@@ -34,22 +34,22 @@
 | 코딩 에이전트, API 키 | 필요 없다. 이 문서는 에이전트를 띄우지 않았다 | 없음 |
 | `npx skills add …` | 레지스트리와 스킬 README가 적은 설치 명령 | **이 문서는 실행하지 않았다.** 아래 참고 |
 
-**설치 명령에 대해.** `agent_skills/registry.json`과 스킬 README의 설치 줄은 `npx skills add https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/agent_skills/dependency-doctor`입니다. `skills` CLI는 GitHub의 `vercel-labs/skills`(MIT, npm 패키지 `skills`)입니다(2026-10-19에 그 README를 읽음). README에 따르면 소스는 GitHub 주소나 `owner/repo`, 다른 git 주소, 로컬 경로, `SKILL.md` 한 파일이나 압축 파일의 주소까지이고, 기본은 프로젝트 범위(`./<에이전트>/skills/`, Claude Code는 `.claude/skills/`)이며 `-g`를 주면 홈(`~/.claude/skills/`)에 넣습니다. 대화형 설치는 한 곳에 두고 에이전트마다 링크하는 방식(권장)과 복사 방식(`--copy`)을 고르게 합니다. 이 CLI는 익명 사용 통계를 모으고 `DISABLE_TELEMETRY=1`이나 `DO_NOT_TRACK=1`로 끕니다. 이 문서는 그 CLI도 `npm`도 돌리지 않고, 같은 결과(프로젝트의 `.claude/skills/<스킬>` 폴더)를 복사로 만듭니다. 홈 쪽(`~/.claude/skills/`)에는 아무것도 넣지 않았고, Anthropic 문서가 말하는 두 자리(개인 `~/.claude/skills/`, 프로젝트 `.claude/skills/`) 가운데 프로젝트 쪽만 썼습니다. `agent_skills/README.md`는 설치 전에 `SKILL.md`와 모든 스크립트를 읽으라고 합니다. 이 스킬의 스크립트는 485줄 하나이고 이 문서가 전부 읽었습니다.
+**설치 명령에 대해.** `agent_skills/registry.json`과 스킬 README의 설치 줄은 `npx skills add https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/agent_skills/dependency-doctor`입니다. `skills` CLI는 GitHub의 `vercel-labs/skills`(MIT, npm 패키지 `skills`)입니다(2026-10-19에 그 README를 읽음). README에 따르면 소스는 GitHub 주소나 `owner/repo`, 다른 git 주소, 로컬 경로, `SKILL.md` 한 파일이나 압축 파일의 주소까지이고, 기본은 프로젝트 범위(`./<에이전트>/skills/`, Claude Code는 `.claude/skills/`)이며 `-g`를 주면 홈(`~/.claude/skills/`)에 넣습니다. 대화형 설치는 한 곳에 두고 에이전트마다 링크하는 방식(권장)과 복사 방식(`--copy`)을 고르게 합니다. 이 CLI는 익명 사용 통계를 모으고 `DISABLE_TELEMETRY=1`이나 `DO_NOT_TRACK=1`로 끕니다. 이 문서는 그 CLI도 `npm`도 돌리지 않고, 같은 결과(프로젝트의 `.claude/skills/<스킬>` 폴더)를 복사로 만듭니다. 홈 쪽(`~/.claude/skills/`)에는 아무것도 넣지 않았고, Anthropic 문서가 말하는 두 자리(개인 `~/.claude/skills/`, 프로젝트 `.claude/skills/`) 가운데 프로젝트 쪽만 썼습니다. `agent_skills/README.md`는 설치 전에 `SKILL.md`와 모든 스크립트를 읽으라고 합니다. 이 스킬의 스크립트는 514줄 하나이고 이 문서가 전부 읽었습니다.
 
 ## 아키텍처 한눈에 보기
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 머리말 | `name`·`description`·`license`·`compatibility`·`metadata`. 에이전트가 시작할 때 읽는 것 | `agent_skills/dependency-doctor/SKILL.md:1-18` |
-| 지시문 본문 | 언제 쓰고 언제 쓰지 않는지, 실행 명령, 설명과 수정 제안의 순서 | `agent_skills/dependency-doctor/SKILL.md:20-151` |
-| 매니페스트 읽기 | 이름으로 파서를 고르고 `requirements.txt`·`pyproject.toml`·`package.json`을 공통 항목으로 바꾼다 | `agent_skills/dependency-doctor/scripts/dep_doctor.py:61-194` |
-| 오프라인 검사 | 백포트, 표준 라이브러리 이름, 고정 없음, 중복·충돌 | `agent_skills/dependency-doctor/scripts/dep_doctor.py:278-373` |
+| 지시문 본문 | 언제 쓰고 언제 쓰지 않는지, 실행 명령, 설명과 수정 제안의 순서 | `agent_skills/dependency-doctor/SKILL.md:20-154` |
+| 매니페스트 읽기 | 이름으로 파서를 고르고 `requirements.txt`·`pyproject.toml`·`package.json`을 공통 항목으로 바꾼다 | `agent_skills/dependency-doctor/scripts/dep_doctor.py:64-203` |
+| 오프라인 검사 | 백포트, 표준 라이브러리 이름, 고정 없음, 중복·충돌 | `agent_skills/dependency-doctor/scripts/dep_doctor.py:295-402` |
 | 표지 걸러내기 | `python_version` 표지를 돌린 파이썬으로 판정 | `agent_skills/dependency-doctor/scripts/dep_doctor.py:214-239` |
-| PyPI 조회(선택) | `--online`일 때 정확히 고정한 (이름, 버전)마다 한 번 | `agent_skills/dependency-doctor/scripts/dep_doctor.py:376-420` |
+| PyPI 조회(선택) | `--online`일 때 정확히 고정한 (이름, 버전)마다 한 번 | `agent_skills/dependency-doctor/scripts/dep_doctor.py:405-449` |
 | 보고서 조립과 출력 | 정렬, 요약, JSON 또는 사람용 글 | `agent_skills/dependency-doctor/scripts/dep_doctor.py:452-510` |
 | 참고 문서 | 에이전트가 설명하기 전에 읽는 판단 기준 | `agent_skills/dependency-doctor/references/dependency-pitfalls.md:1-74` |
 | 시험 1~2단계 | 구조(`skill_lint`)·보안(`skill_scanner`)·트리거 낱말 점수(`run_trigger_evals`). 모델 없이 돈다 | `agent_skills/evals/tools/skill_lint.py:1-385`, `skill_scanner.py:1-423`, `run_trigger_evals.py:1-132` |
-| 시험 | 합성 매니페스트로 66개 단언, 트리거 여섯 사례, 3단계 기대 | `agent_skills/evals/dependency-doctor/test_dep_doctor.py:1-222` |
+| 시험 | 합성 매니페스트로 66개 단언, 트리거 여섯 사례, 3단계 기대 | `agent_skills/evals/dependency-doctor/test_dep_doctor.py:1-324` |
 | 이 문서의 도구 | 복사한 스킬 폴더, 랩 환경, 가짜 PyPI 래퍼 | 코드 없음 (Step 1, 7에서 직접 만듦) |
 
 ## 단계별 진행
@@ -176,7 +176,7 @@ name dependency-doctor | same as folder: True | allowed characters: True | lengt
 description 583 characters (limit 1024)
 compatibility 116 characters (limit 500)
 top-level keys: ['name', 'description', 'license', 'compatibility', 'metadata']
-SKILL.md lines: 151
+SKILL.md lines: 154
 ```
 
 명세(agentskills.io, 2026-10-19에 읽음)는 필수 필드를 `name`(최대 64자, 소문자·숫자·하이픈, 폴더 이름과 같음)과 `description`(1~1024자, 무엇을 하고 언제 쓰는지)으로 두고, 선택 필드로 `license`, `compatibility`(최대 500자, "intended product, system packages, network access" 같은 환경 요구), `metadata`(문자열 키와 값의 맵), `allowed-tools`(실험적)를 둡니다. 이 스킬은 `allowed-tools` 말고 전부 가졌습니다. `compatibility`가 네트워크 접근을 밝히는 자리라는 것이 Step 2의 보안 시험에서 쓰입니다. Anthropic 문서는 이름과 설명이 시작할 때 시스템 프롬프트에 들어가고(스킬당 약 100토큰), 본문은 스킬이 쓰일 때 읽히며, 스크립트는 bash로 돌아 "그 코드는 문맥에 들어가지 않고 출력만 들어간다"고 적습니다. 같은 문서가 `name`에 "anthropic"과 "claude"를 예약어로 막지만 `dependency-doctor`에는 없습니다.
@@ -200,14 +200,14 @@ py -B "$REPO/agent_skills/evals/tools/run_trigger_evals.py"
 
 ```text
 === dependency-doctor (.claude\skills\dependency-doctor) ===
-  [INFO] NET01 scripts\dep_doctor.py:378
+  [INFO] NET01 scripts\dep_doctor.py:407
       Script makes network calls (python network import), declared via 'compatibility'.
       > import urllib.parse
   ...
 Summary: 0 CRITICAL, 0 WARN, 5 INFO
 ```
 
-정보 5건은 모두 `dep_doctor.py` 378~392행, 곧 `--online` 쪽의 `urllib` 줄입니다. 시험이 "declared via 'compatibility'"라고 적은 것은 Step 1의 `compatibility`에 네트워크 접근이 적혀 있기 때문입니다. 이 시험은 문자열 패턴을 찾을 뿐이어서(출력 끝의 안내도 "자연어로 된 공격은 패턴 검사기를 피한다"고 적습니다) 그 줄들이 기본 실행에서 닿지 않는다는 보장은 못 합니다. 그것은 Step 3~6의 실행으로 확인합니다. 트리거 시험은 이 스킬에 대해 다음을 냅니다.
+정보 5건은 모두 `dep_doctor.py` 407~421행, 곧 `--online` 쪽의 `urllib` 줄입니다. 시험이 "declared via 'compatibility'"라고 적은 것은 Step 1의 `compatibility`에 네트워크 접근이 적혀 있기 때문입니다. 이 시험은 문자열 패턴을 찾을 뿐이어서(출력 끝의 안내도 "자연어로 된 공격은 패턴 검사기를 피한다"고 적습니다) 그 줄들이 기본 실행에서 닿지 않는다는 보장은 못 합니다. 그것은 Step 3~6의 실행으로 확인합니다. 트리거 시험은 이 스킬에 대해 다음을 냅니다.
 
 ```text
 PASS  dependency-doctor: 3 positives clear 3 near-misses (weakest 1.50 vs strongest 1.15)
@@ -327,7 +327,7 @@ exit=0
                 ))
 ```
 
-먼저 손으로 적은 표 `BACKPORTS`(30~42행, 이름 열한 개: `asyncio`·`configparser`·`dataclasses`·`enum34`·`functools32`·`futures`·`ipaddress`·`pathlib`·`singledispatch`·`subprocess32`·`typing`)에 있으면 백포트이고, 없을 때만 `sys.stdlib_module_names`에 있는지 봅니다. `stdlib_names`는 스크립트를 돌린 파이썬의 것입니다(281행). 그래서 판정이 파이썬마다 다릅니다. 3.12에서 표준 라이브러리를 떠난 `distutils`와 `imp`, `asyncore`, 3.13에서 떠난 `cgi`, 3.11에 들어온 `tomllib`을 매니페스트에 적고 세 판으로 돌려 봅니다. 결과를 줄여 보이는 `show.py`를 먼저 만듭니다.
+먼저 손으로 적은 표 `BACKPORTS`(32~44행, 이름 열한 개: `asyncio`·`configparser`·`dataclasses`·`enum34`·`functools32`·`futures`·`ipaddress`·`pathlib`·`singledispatch`·`subprocess32`·`typing`)에 있으면 백포트이고, 없을 때만 `sys.stdlib_module_names`에 있는지 봅니다. `stdlib_names`는 스크립트를 돌린 파이썬의 것입니다(298행). 그래서 판정이 파이썬마다 다릅니다. 3.12에서 표준 라이브러리를 떠난 `distutils`와 `imp`, `asyncore`, 3.13에서 떠난 `cgi`, 3.11에 들어온 `tomllib`을 매니페스트에 적고 세 판으로 돌려 봅니다. 결과를 줄여 보이는 `show.py`를 먼저 만듭니다.
 
 `doctor-lab/show.py`
 
@@ -383,7 +383,7 @@ total 6
 total 6
 ```
 
-같은 매니페스트가 3.11에서는 높음 5건, 3.13·3.14에서는 1건입니다. 이 도구의 한계이면서 어찌 보면 옳은 동작입니다. 3.13에서는 `distutils`가 표준 라이브러리가 아니라 그 이름으로 PyPI의 패키지를 설치해도 가려질 모듈이 없습니다. 하지만 이 판정은 "독자가 지원하려는 파이썬"이 아니라 "지금 이 스크립트를 돌린 파이썬"으로 정해집니다. 지원 범위가 3.9~3.13인 프로젝트를 3.13으로만 진단하면 3.11까지 있던 이름은 놓칩니다. `sys.stdlib_module_names`는 3.10에 생긴 속성이라 `getattr`의 빈 기본값(281행)으로 돌아가는 3.9 이하에서는 이 검사가 말없이 하나도 걸리지 않을 것으로 소스에서 읽었습니다(3.9는 이 PC에 없어 돌려 보지 못했습니다). `python_version` 표지도 같은 파이썬으로 판정합니다(`marker_applies`, 205~230행).
+같은 매니페스트가 3.11에서는 높음 5건, 3.13·3.14에서는 1건입니다. 이 도구의 한계이면서 어찌 보면 옳은 동작입니다. 3.13에서는 `distutils`가 표준 라이브러리가 아니라 그 이름으로 PyPI의 패키지를 설치해도 가려질 모듈이 없습니다. 하지만 이 판정은 "독자가 지원하려는 파이썬"이 아니라 "지금 이 스크립트를 돌린 파이썬"으로 정해집니다. 지원 범위가 3.9~3.13인 프로젝트를 3.13으로만 진단하면 3.11까지 있던 이름은 놓칩니다. `sys.stdlib_module_names`는 3.10에 생긴 속성이라 `getattr`의 빈 기본값(298행)으로 돌아가는 3.9 이하에서는 이 검사가 말없이 하나도 걸리지 않을 것으로 소스에서 읽었습니다(3.9는 이 PC에 없어 돌려 보지 못했습니다). `python_version` 표지도 같은 파이썬으로 판정합니다(`marker_applies`, 214~239행).
 
 ```bash
 cat > manifests/c-marker.txt <<'EOF'
@@ -442,7 +442,7 @@ py -B $DD manifests/d-pins.txt --json | py -B show.py
 total 8
 ```
 
-해석은 다음과 같습니다. 이름만 있는 `requests` 두 줄은 "고정 없음" 둘과 "중복" 하나입니다(중복은 두 번째 줄에 붙습니다). `urllib3`의 정확한 고정 둘(`==`)만 "충돌"입니다(높음, 충돌 보고는 쌍 하나만 냅니다). `numpy>=1.26`은 아무것도 아닙니다. 하한만 있는 범위도 "쓸 만한 제약"으로 치기 때문입니다(`has_version_spec`, 197~202행). 이 시리즈의 앱들이 이 모양을 얼마나 많이 쓰는지는 Step 6에서 셉니다. 대괄호 추가 요소(`uvicorn[standard]`)는 이름을 같게 묶기 때문에 `uvicorn`과 중복입니다. `click>=8,<9`와 `click==7.1.2`는 서로 모순이지만 정확한 고정이 둘이 아니라서 "중복"이고, `flask<2`와 `flask>=3`은 어떤 버전도 만족하지 못하는데도 "중복"입니다. `SKILL.md`가 "모든 범위를 충돌이라 부르지 말라"고 하고 스크립트가 정확한 고정끼리만 충돌로 본다는 것이 이 모습입니다. 높음 하나가 없다고 안전하다는 뜻이 아닙니다.
+해석은 다음과 같습니다. 이름만 있는 `requests` 두 줄은 "고정 없음" 둘과 "중복" 하나입니다(중복은 두 번째 줄에 붙습니다). `urllib3`의 정확한 고정 둘(`==`)만 "충돌"입니다(높음, 충돌 보고는 쌍 하나만 냅니다). `numpy>=1.26`은 아무것도 아닙니다. 하한만 있는 범위도 "쓸 만한 제약"으로 치기 때문입니다(`has_version_spec`, 206~211행). 이 시리즈의 앱들이 이 모양을 얼마나 많이 쓰는지는 Step 6에서 셉니다. 대괄호 추가 요소(`uvicorn[standard]`)는 이름을 같게 묶기 때문에 `uvicorn`과 중복입니다. `click>=8,<9`와 `click==7.1.2`는 서로 모순이지만 정확한 고정이 둘이 아니라서 "중복"이고, `flask<2`와 `flask>=3`은 어떤 버전도 만족하지 못하는데도 "중복"입니다. `SKILL.md`가 "모든 범위를 충돌이라 부르지 말라"고 하고 스크립트가 정확한 고정끼리만 충돌로 본다는 것이 이 모습입니다. 높음 하나가 없다고 안전하다는 뜻이 아닙니다. 이 문서를 쓴 뒤 원본이 고친 것이 둘 있습니다. 하나는 `git+https://…#egg=pkg`처럼 URL만 있는 줄을 `#egg=` 이름으로 읽고 `#egg=`가 없는 URL은 건너뛰는 것이고(`URL_REQUIREMENT_RE`·`EGG_NAME_RE`, `dep_doctor.py:23-24`, `70-77`), 다른 하나는 `package.json`에서 `peerDependencies`와 `devDependencies`에만 같이 있는 패키지를 중복으로 부르지 않는 것입니다(`is_peer_dev_pair`, `dep_doctor.py:262-267`). 또 `package.json`의 패키지 이름은 이제 `-_.`를 합치지 않고 소문자로만 바꿉니다(`new_entry`, `dep_doctor.py:52-61`). 이 단계의 출력은 이 변화 전의 것이고 새 판으로는 돌리지 못했습니다.
 
 파일을 읽는 단계에도 함정이 있습니다. BOM이 붙은 UTF-8, UTF-16(Windows PowerShell 5.1의 `>`가 이 모양으로 쓴다고 알려져 있지만 이 문서는 확인하지 못했습니다), 지원하지 않는 이름을 차례로 넣어 봅니다.
 
@@ -471,7 +471,7 @@ dep_doctor.py: error: unsupported manifest; use requirements.txt, pyproject.toml
 exit=2
 ```
 
-BOM이 붙은 파일은 첫 줄 `pathlib`이 보고서에서 조용히 사라지고(첫 낱말 앞의 보이지 않는 문자 때문에 이름 정규식이 첫 줄에 맞지 않고, 오류도 없습니다), UTF-16은 오류 문구와 종료 코드 2로 멈춥니다. 반대로 보고서가 있어도 종료 코드는 언제나 0입니다(`main`의 `return 0`, 481행). 맨 처음 Step 3의 실행이 높음 3건을 내고도 `exit=0`이었습니다. 그러니 이 스크립트는 CI 관문이 아니고(`SKILL.md`도 "CI 관문이 아니다"라고 적습니다) 에이전트와 사람이 읽는 보고서입니다.
+BOM이 붙은 파일은 첫 줄 `pathlib`이 보고서에서 조용히 사라지고(첫 낱말 앞의 보이지 않는 문자 때문에 이름 정규식이 첫 줄에 맞지 않고, 오류도 없습니다), UTF-16은 오류 문구와 종료 코드 2로 멈춥니다. 반대로 보고서가 있어도 종료 코드는 언제나 0입니다(`main`의 `return 0`, 510행). 맨 처음 Step 3의 실행이 높음 3건을 내고도 `exit=0`이었습니다. 그러니 이 스크립트는 CI 관문이 아니고(`SKILL.md`도 "CI 관문이 아니다"라고 적습니다) 에이전트와 사람이 읽는 보고서입니다.
 
 ### Step 5. `pyproject.toml`과 `package.json`
 
@@ -550,7 +550,7 @@ total 5
 total 5
 ```
 
-`pyproject.toml`에서 읽는 곳은 `[project].dependencies`, `[project.optional-dependencies]`, `[tool.poetry.dependencies]` 셋입니다(`python`은 건너뜁니다. 117~153행). 그래서 `[dependency-groups]`의 `typing==3.7.4.3`과 `[build-system]`의 `requires`는 보고서에 없습니다. `typing==3.7.4.3`이 `[project]`에 있었다면 높은 백포트였을 줄입니다. `httpx`의 줄 번호는 3으로 나왔는데 실제 의존성은 6행입니다. 줄 번호는 TOML을 다시 파싱한 값에서 이름을 문자열로 찾아 정한 것이라 첫 번째로 나오는 줄이 `description`에 걸렸습니다(`line_locator`, 79~104행). `rich`는 실제 줄이 9와 13인데 두 줄에 걸쳐 충돌로 보고됩니다. 이 줄 번호는 "대충 어디" 정도로 읽고, 에이전트가 파일을 직접 열어 확인하라는 뜻으로 받아야 합니다. `package.json`은 `dependencies`·`devDependencies`·`optionalDependencies`·`peerDependencies` 넷을 읽고, `*`·`latest`·`x`·빈 문자열을 "고정 없음"으로, `^18.2.0` 같은 범위는 제약으로 칩니다. `chalk`가 `dependencies`(5.3.0)와 `devDependencies`(4.1.2)에 둘 다 있으면 정확한 고정이 달라 충돌입니다. 표준 라이브러리·백포트 검사는 파이썬 항목에만 걸리므로 npm 이름은 건너뜁니다.
+`pyproject.toml`에서 읽는 곳은 `[project].dependencies`, `[project.optional-dependencies]`, `[tool.poetry.dependencies]` 셋입니다(`python`은 건너뜁니다. 126~162행). 그래서 `[dependency-groups]`의 `typing==3.7.4.3`과 `[build-system]`의 `requires`는 보고서에 없습니다. `typing==3.7.4.3`이 `[project]`에 있었다면 높은 백포트였을 줄입니다. `httpx`의 줄 번호는 3으로 나왔는데 실제 의존성은 6행입니다. 줄 번호는 TOML을 다시 파싱한 값에서 이름을 문자열로 찾아 정한 것이라 첫 번째로 나오는 줄이 `description`에 걸렸습니다(`line_locator`, 88~113행). `rich`는 실제 줄이 9와 13인데 두 줄에 걸쳐 충돌로 보고됩니다. 이 줄 번호는 "대충 어디" 정도로 읽고, 에이전트가 파일을 직접 열어 확인하라는 뜻으로 받아야 합니다. `package.json`은 `dependencies`·`devDependencies`·`optionalDependencies`·`peerDependencies` 넷을 읽고, `*`·`latest`·`x`·빈 문자열을 "고정 없음"으로, `^18.2.0` 같은 범위는 제약으로 칩니다. `chalk`가 `dependencies`(5.3.0)와 `devDependencies`(4.1.2)에 둘 다 있으면 정확한 고정이 달라 충돌입니다. 표준 라이브러리·백포트 검사는 파이썬 항목에만 걸리므로 npm 이름은 건너뜁니다.
 
 ### Step 6. 이 시리즈의 앞 앱들에 돌려 보기
 
@@ -637,20 +637,20 @@ entries by constraint shape {'lower bound only': 326, 'no constraint': 299, 'exa
 
 주소에 들어가는 것은 정규화한 이름(`entry["package"]`)뿐입니다. `SKILL.md`는 "package names and exact pinned versions"를 보낸다고 적고 시험 3도 같은 문장이지만, 버전은 주소에도 헤더에도 없습니다. 버전은 받아 온 JSON에서 로컬로 찾습니다. 정확히 고정한 항목만 조회하고(`flask>=3`은 조회하지 않습니다), 같은 이름·버전은 한 번만 묻습니다. 다음 줄들이 야생의 응답을 읽는 모양입니다.
 
-`agent_skills/dependency-doctor/scripts/dep_doctor.py:404-411`
+`agent_skills/dependency-doctor/scripts/dep_doctor.py:433-440`
 
 ```python
         files = payload.get("releases", {}).get(version, [])
         if files and all(file_info.get("yanked", False) for file_info in files):
             reasons = sorted({
-                file_info.get("yanked_reason", "").strip()
+                (file_info.get("yanked_reason") or "").strip()
                 for file_info in files
-                if file_info.get("yanked_reason", "").strip()
+                if (file_info.get("yanked_reason") or "").strip()
             })
             reason = (" PyPI reason: " + "; ".join(reasons)) if reasons else ""
 ```
 
-이 줄들이 기대는 모양을 PyPI의 공개 문서로 확인했습니다. Warehouse(PyPI의 소스 저장소) 문서의 JSON API 쪽(`docs/user/api/json.md`, 2026-10-19에 GitHub에서 읽음)은 `releases` 키를 "Deprecated keys"로 두고 "projects should shift to using the Index API"라고 적고, 릴리스 하나를 받는 길은 그 키를 뺍니다("due to stability concerns"). `yanked`와 `yanked_reason`은 각 파일 항목에 있고, 문서의 예시는 `yanked: false`, `yanked_reason: null`입니다. 야크 사유는 PEP 592가 "임의의 문자열"이고 속성이 값 없이도 올 수 있다고 정합니다. 곧 이 스크립트는 문서가 폐기 예정이라 한 키에 기대고(오늘 `releases`가 빠졌는지는 PyPI에 요청하지 않아 확인하지 못했습니다), 사유가 `null`일 수 있는 자리에 `.strip()`을 부릅니다.
+이 줄들이 기대는 모양을 PyPI의 공개 문서로 확인했습니다. Warehouse(PyPI의 소스 저장소) 문서의 JSON API 쪽(`docs/user/api/json.md`, 2026-10-19에 GitHub에서 읽음)은 `releases` 키를 "Deprecated keys"로 두고 "projects should shift to using the Index API"라고 적고, 릴리스 하나를 받는 길은 그 키를 뺍니다("due to stability concerns"). `yanked`와 `yanked_reason`은 각 파일 항목에 있고, 문서의 예시는 `yanked: false`, `yanked_reason: null`입니다. 야크 사유는 PEP 592가 "임의의 문자열"이고 속성이 값 없이도 올 수 있다고 정합니다. 곧 이 스크립트는 문서가 폐기 예정이라 한 키에 기대고(오늘 `releases`가 빠졌는지는 PyPI에 요청하지 않아 확인하지 못했습니다), 이 문서를 쓸 때는 사유가 `null`일 수 있는 자리에 `.strip()`을 바로 불렀습니다. 원본이 그 뒤 위 코드처럼 `(file_info.get("yanked_reason") or "")`로 고쳐 `null`을 견딥니다.
 
 가짜 PyPI와 가드를 한 파일의 래퍼로 만듭니다. 래퍼는 세 겹입니다. 이 프로세스가 이름을 조회하거나 연결할 수 있는 곳을 `127.0.0.1`의 가짜 서버 포트 하나로 좁히고(1겹), `urllib.request.urlopen`을 가로채 `https://pypi.org/pypi/<이름>/json` 모양만 같은 경로의 루프백 주소로 바꿔 프록시 없이 열고(2겹), 두 겹이 실제로 걸렸는지 단언한 뒤에야 `dep_doctor.py`를 불러 `--online`으로 실행합니다. 단언은 네트워크에 닿지 않는 방식(함수가 바뀌었는지 비교, 가드 함수를 직접 호출)으로 합니다. 소켓에 직접 연결해 보는 단언은 가드가 빠졌을 때 그 연결이 실제로 나가기 때문입니다. 패키지 이름은 모두 지어낸 `demo-*`이고 `requests`만 실제 이름이지만 가짜 서버가 임의로 답합니다. 가짜 응답의 모양(`releases` 안의 파일 목록, `yanked`·`yanked_reason`)은 위 공개 문서의 모양을 따랐습니다.
 
@@ -779,7 +779,7 @@ fake PyPI on 127.0.0.1:52142 saw ['/pypi/requests/json', '/pypi/demo-yanked/json
 total 3
 ```
 
-포트 번호는 실행마다 다릅니다. 가짜 서버가 본 요청은 넷이고, 이름은 `requests`(`Requests`와 합쳐서), `demo-yanked`, `demo-partial`, `demo-gone`입니다. `flask>=3`은 조회되지 않았습니다. 파일이 둘 있는 `demo-partial`은 야크가 하나뿐이라 보고되지 않았고(`all(...)`), 서버가 404를 준 `demo-gone`은 낮음 `online-check-failed`로 나왔고 진단은 이어졌습니다. 이 가짜 서버에서 받은 요청의 헤더는 `User-Agent: dependency-doctor/1.0`과 `Accept-Encoding`·`Host`·`Connection`뿐이었습니다(작성자가 헤더를 찍는 변형으로 확인). 진짜 `--online`이라면 여기에 내 IP와 이름이 더해져 PyPI에 보입니다. 이름만 가더라도 내부 패키지를 정확히 고정했다면 그 이름이 공개 PyPI에 질의로 나간다는 것은 알아 둘 일입니다(`acme_internal.tools==1.0`은 `acme-internal-tools`로 정규화돼 질의됐습니다. 소스상 사설 인덱스 설정은 읽지 않습니다). 이제 사유가 `null`인 응답을 줍니다.
+포트 번호는 실행마다 다릅니다. 가짜 서버가 본 요청은 넷이고, 이름은 `requests`(`Requests`와 합쳐서), `demo-yanked`, `demo-partial`, `demo-gone`입니다. `flask>=3`은 조회되지 않았습니다. 파일이 둘 있는 `demo-partial`은 야크가 하나뿐이라 보고되지 않았고(`all(...)`), 서버가 404를 준 `demo-gone`은 낮음 `online-check-failed`로 나왔고 진단은 이어졌습니다. 이 가짜 서버에서 받은 요청의 헤더는 `User-Agent: dependency-doctor/1.0`과 `Accept-Encoding`·`Host`·`Connection`뿐이었습니다(작성자가 헤더를 찍는 변형으로 확인). 진짜 `--online`이라면 여기에 내 IP와 이름이 더해져 PyPI에 보입니다. 이름만 가더라도 내부 패키지를 정확히 고정했다면 그 이름이 공개 PyPI에 질의로 나간다는 것은 알아 둘 일입니다(`acme_internal.tools==1.0`은 `acme-internal-tools`로 정규화돼 질의됐습니다. 소스상 사설 인덱스 설정은 읽지 않습니다). 이제 사유가 `null`인 응답을 줍니다. 아래 출력은 원본이 이를 고치기 전 코드에서 받은 것입니다. 고친 지금의 코드로는 다시 돌려 보지 못했습니다.
 
 ```bash
 printf 'demo-noreason==1.0.0\n' > manifests/g-noreason.txt
@@ -793,7 +793,7 @@ AttributeError: 'NoneType' object has no attribute 'strip'
 exit=1
 ```
 
-`get("yanked_reason", "")`는 키가 없을 때만 `""`을 줍니다. 키가 `null`로 있으면 `None`이 오고 `None.strip()`에서 `AttributeError`로 죽습니다. 이 예외는 `online_findings`의 `except (OSError, ValueError)`가 받지 않아 오프라인 진단까지 함께 잃습니다(`SKILL.md`는 "네트워크 실패는 낮음 보고로 바뀐다"고만 말합니다). 진짜 PyPI가 사유 없는 야크 파일에 `null`을 돌려주는지는 PyPI에 요청하지 않아 확인하지 못했습니다. 문서의 예시와 PEP 592가 가능하다고 말할 뿐입니다.
+옛 코드의 `get("yanked_reason", "")`는 키가 없을 때만 `""`을 줍니다. 키가 `null`로 있으면 `None`이 오고 `None.strip()`에서 `AttributeError`로 죽었습니다. 이 예외는 `online_findings`의 `except (OSError, ValueError)`가 받지 않아 오프라인 진단까지 함께 잃습니다(`SKILL.md`는 "네트워크 실패는 낮음 보고로 바뀐다"고만 말합니다). 진짜 PyPI가 사유 없는 야크 파일에 `null`을 돌려주는지는 PyPI에 요청하지 않아 확인하지 못했습니다. 문서의 예시와 PEP 592가 가능하다고 말할 뿐입니다.
 
 래퍼가 정말 줄 하나에도 기대지 않는지는 독자 명령이 아니라 작성자의 관찰 실험으로 쟀습니다. `online_lab.py`의 비어 있지 않은 줄을 하나씩 뺀 변형 65개를, 환경에 진짜 모양의 프록시 변수(`HTTPS_PROXY` 등)와 가짜 API 키가 있고 상위 폴더에 `.env`가 있는 상태에서 돌렸습니다. 변형 가운데 23개는 끝까지 돌았고 42개는 문법 오류나 단언으로 일찍 멈췄습니다. 바깥으로 나간 이름 조회·연결은 0이었고, 프록시 쪽으로 열린 연결도 0이었습니다. 이 실험의 첫판에서는 두 개가 샜습니다. 가드 설치 줄을 뺀 변형이 자체 점검 때문에 `192.0.2.1`에 실제로 연결을 시도했고, `urlopen` 가로채기 줄을 뺀 변형은 가드가 "루프백이면 허용"이라서 프록시 변수가 가리키는 루프백 프록시에 연결했습니다. 그래서 점검을 함수 비교와 가드 함수 직접 호출로 바꾸고, 가드가 가짜 서버의 포트 하나만 허용하게 좁혔습니다. 위 파일이 고친 판입니다.
 
@@ -809,7 +809,7 @@ py -B "$REPO/agent_skills/evals/dependency-doctor/test_dep_doctor.py" | tail -3
 
 ![Step 8까지의 구성](diagrams/step8.svg)
 
-**확인.** 마지막 줄이 `PASS: 66/66 checks`입니다. 시험은 합성 매니페스트 다섯(`requirements.txt`, `pyproject.toml`, 표지, 플랫폼 표지, `package.json`)을 쓰고 분류·심각도·줄 번호·`why`·`fix`의 모양을 단언합니다. 표지 시험 둘이 눈에 띕니다. `dataclasses; python_version < "3.7"`이 활성 파이썬(3.7보다 높음)에서 조용히 사라지는지, `platform_system`이 다른 두 `torch` 고정이 충돌로 보이지 않는지입니다. 이 시험은 `--online`을 한 번도 켜지 않고, 파이썬 판을 바꿔 돌지도 않습니다. Step 3과 7의 차이는 시험이 잡지 않는 곳입니다.
+**확인.** 마지막 줄이 `PASS: 66/66 checks`입니다(이 문서를 쓸 때의 값입니다. 원본이 그 뒤 URL 줄·peer/dev 쌍을 시험하는 단언을 `test_dep_doctor.py`에 더했고 `test_online_findings.py`(58줄)도 새로 생겨 지금은 개수가 더 많습니다. 새 판으로는 돌리지 못했습니다). 시험은 합성 매니페스트 다섯(`requirements.txt`, `pyproject.toml`, 표지, 플랫폼 표지, `package.json`)을 쓰고 분류·심각도·줄 번호·`why`·`fix`의 모양을 단언합니다. 표지 시험 둘이 눈에 띕니다. `dataclasses; python_version < "3.7"`이 활성 파이썬(3.7보다 높음)에서 조용히 사라지는지, `platform_system`이 다른 두 `torch` 고정이 충돌로 보이지 않는지입니다. 이 시험은 `--online`을 한 번도 켜지 않고, 파이썬 판을 바꿔 돌지도 않습니다. Step 3과 7의 차이는 시험이 잡지 않는 곳입니다.
 
 3단계 `evals.json`의 기대는 에이전트가 실제로 돌아야 확인되므로 이 문서는 돌리지 않았고 읽기만 했습니다. 시험 1("check my requirements.txt and explain anything that looks wrong")의 기대는 `--json`이고 `--online`이 없는 실행, 각 보고 항목의 여섯 필드, 다섯 종류의 구분, 승인 없는 수정 금지입니다. 시험 2는 `pyproject.toml`만 점검하고 높음을 먼저 말하고 해결기·CVE 감사가 아니라고 밝히는 것입니다. 시험 3("is this exact package version yanked on PyPI?")은 `--online`을 넘기기 전에 허락을 묻고, 정확한 고정만 보내고, 모든 파일이 야크일 때만 야크라고 부르고, 야크를 CVE와 같다고 하지 않는 것입니다. 여섯 필드와 "모든 파일이 야크일 때만"은 이 문서가 스크립트로 확인했습니다. "이름과 버전을 보낸다"는 Step 7에서 본 것과 어긋나고, 나머지는 에이전트의 행동이라 확인하지 못했습니다. 에이전트가 `SKILL.md`를 따르는 흐름은 본문에서 이렇게 읽힙니다(그림의 말은 모두 `SKILL.md`가 시키는 것이고 실행한 적 없습니다). 시작할 때 이름과 설명만 올라와 있다가 사용자의 말이 설명과 맞으면 본문을 읽고, 경로가 없고 매니페스트가 여럿이면 묻고(저장소 전체를 훑지 말라는 지시가 있습니다),
 
@@ -831,7 +831,7 @@ py -B "$REPO/agent_skills/evals/dependency-doctor/test_dep_doctor.py" | tail -3
 
 | README의 기준 | 이 문서가 본 것 |
 |---|---|
-| Real scripts | 485줄이고 표준 라이브러리만 씁니다. 파일 쓰기·하위 프로세스·환경변수 읽기가 소스에 없습니다(`grep`) |
+| Real scripts | 514줄이고 표준 라이브러리만 씁니다. 파일 쓰기·하위 프로세스·환경변수 읽기가 소스에 없습니다(`grep`) |
 | Researched references, with sources | `dependency-pitfalls.md` 74줄에 주소(URL)가 0개입니다. 출처는 달려 있지 않습니다 |
 | Evidence over vibes | 단언 66개. 다만 모두 합성 매니페스트이고 파이썬 판은 하나입니다 |
 | Local and private by default | 기본 실행의 소켓 연결 감시 기록이 0건이었습니다(Step 3~6, 8). `--online`은 선택이고 이름을 보냅니다 |
@@ -851,7 +851,7 @@ py -B "$REPO/agent_skills/evals/dependency-doctor/test_dep_doctor.py" | tail -3
 
 - [ ] `lab-env.sh`를 불러 `py`·`pyv`가 정의되었다(Step 1)
 - [ ] 스킬을 `.claude/skills/dependency-doctor`로 복사했고 파일이 넷이다(Step 1)
-- [ ] `fm.py`가 `description 583`·`compatibility 116`과 `SKILL.md lines: 151`을 찍는다(Step 1)
+- [ ] `fm.py`가 `description 583`·`compatibility 116`과 `SKILL.md lines: 154`을 찍는다(Step 1)
 - [ ] 구조 시험이 오류 0·경고 0이고 보안 시험이 `0 CRITICAL, 0 WARN, 5 INFO`다(Step 2)
 - [ ] 트리거 시험이 통과하고(`PYTHONUTF8=1` 필요) `trig.py`의 점수 여섯 줄을 읽었다(Step 2)
 - [ ] `a-shadow.txt`가 높음 3건(백포트 둘, 표준 라이브러리 하나)이고 종료 코드 0이다(Step 3)
@@ -861,7 +861,7 @@ py -B "$REPO/agent_skills/evals/dependency-doctor/test_dep_doctor.py" | tail -3
 - [ ] `pyproject.toml`에서 `httpx`가 3행으로 나오고 `[dependency-groups]`는 비어 있다(Step 5)
 - [ ] `survey.py`가 `files 159 | files with no finding 77 | findings by kind {'unpinned': 299}`를 찍는다(Step 6)
 - [ ] `online_lab.py`가 `guard check` 줄을 찍고 가짜 서버가 요청 넷을 본다(Step 7)
-- [ ] `g-noreason.txt`에서 `AttributeError`가 나는 것을 보았다(Step 7)
+- [ ] `g-noreason.txt`에서 `AttributeError`가 나는 것을 보았다(Step 7. 원본이 고친 뒤의 판에서는 나지 않을 것입니다)
 - [ ] 스크립트 시험이 `PASS: 66/66 checks`다(Step 8)
 - [ ] 끝나면 터미널을 닫고 `doctor-lab/`을 지웠다(그 안의 `fake-home`, `tmp` 포함)
 
@@ -876,13 +876,13 @@ py -B "$REPO/agent_skills/evals/dependency-doctor/test_dep_doctor.py" | tail -3
 | 높음 건수가 파이썬 판마다 다르다 | 표준 라이브러리 이름과 표지를 돌린 파이썬으로 판정한다 | 지원하는 판마다 돌려 본다(Step 3) |
 | 줄 번호가 엉뚱한 줄(예: `description`)을 가리킨다 | `pyproject.toml`·`package.json`의 줄 번호는 이름을 글에서 처음 찾은 곳이다 | 파일을 직접 열어 확인한다(Step 5) |
 | 종료 코드가 항상 0이라 CI가 실패하지 않는다 | `main`이 보고서가 있어도 0을 돌려준다 | CI 관문으로 쓰지 않거나 JSON의 `summary.total`을 직접 검사한다(Step 4) |
-| `online_lab.py`가 `AttributeError: 'NoneType' object has no attribute 'strip'`로 죽는다 | 응답의 `yanked_reason`이 `null`이다(`dep_doctor.py:407-409`) | 복사본에서 `(file_info.get("yanked_reason") or "")`로 고친다. 원본은 고치지 않았다 |
+| `online_lab.py`가 `AttributeError: 'NoneType' object has no attribute 'strip'`로 죽는다 | 응답의 `yanked_reason`이 `null`이다(옛 판의 `dep_doctor.py` 407-409행) | 원본이 `(file_info.get("yanked_reason") or "")`로 고쳤다(지금은 `dep_doctor.py:436-438`). 옛 사본을 쓴다면 같은 식으로 고친다 |
 | 스킬 README의 `--online` 명령이 바로 `pypi.org`에 간다 | 그 줄은 래퍼 없이 실제 PyPI를 부른다 | 이 문서는 그 줄을 실행하지 않았다. 켤 때는 허락을 구한 뒤 이름이 나간다는 것을 알고 한다 |
 | `uv`가 3.11 등을 못 찾는다 | `--no-python-downloads`가 받는 것을 막았다 | 그 판을 `uv python install`로 미리 받거나 그 비교를 건너뛴다 |
 
 ## 더 해보기
 
-- `agent_skills/dependency-doctor/scripts/dep_doctor.py:404-411`의 `yanked_reason` 읽기를 복사본에서 `null`을 견디게 고치고 `g-noreason.txt`를 다시 돌려, 사유 없이 야크 처리된 항목이 보고되는지 보세요. 원본은 고치지 않습니다.
+- 원본이 `null` 사유를 견디게 고친 뒤의 `agent_skills/dependency-doctor/scripts/dep_doctor.py:433-440`으로 `g-noreason.txt`를 다시 돌려, 사유 없이 야크 처리된 항목이 `PyPI reason:` 없이 보고되는지 보세요.
 - `[dependency-groups]`의 항목도 읽도록 복사본의 `load_pyproject`(`agent_skills/dependency-doctor/scripts/dep_doctor.py:126-162`)를 고치고 `manifests/py/pyproject.toml`에서 `typing==3.7.4.3`이 높음으로 나오는지 확인한 뒤, 시험 66개가 여전히 통과하는지 보세요. 시험 파일은 자기 위치에서 `parents[2]/dependency-doctor/scripts/dep_doctor.py`를 고르므로(`agent_skills/evals/dependency-doctor/test_dep_doctor.py:18-23`) 그대로 돌리면 저장소 원본을 시험합니다. 고친 복사본을 시험하려면 시험 파일도 같은 상대 배치(`<x>/evals/dependency-doctor/test_dep_doctor.py`와 `<x>/dependency-doctor/scripts/dep_doctor.py`)로 복사해 돌리세요.
 - `agent_skills/evals/dependency-doctor/trigger-cases.json`에 음성 사례 하나("update my lockfile" 같은 것)를 복사본에 넣고 `trig.py`의 점수와 통과선(1.15배)을 계산해, 설명의 어떤 낱말이 점수를 끌어올리는지 찾아보세요.
 
