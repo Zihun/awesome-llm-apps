@@ -8,7 +8,7 @@
 
 폴더 이름은 `agent_teams`이고 앱 README는 에이전트 셋(Firecrawl, Analysis, Comparison)의 "Multi-agent System"이라고 소개하지만(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_competitor_intelligence_agent_team/README.md:11-14`), 코드에는 agno `Team`이 없고(`Team(`이 한 번도 나오지 않음, grep으로 확인) 에이전트 넷 가운데 실제로 `run`이 불리는 것은 분석 에이전트 하나뿐이고(Exa를 고르면 탐색 에이전트가 하나 더) 에이전트를 넷 만드는 것도 Exa를 고를 때뿐입니다. 도구를 단 `firecrawl_agent`와 `comparison_agent`는 만들어지기만 하고 어디서도 쓰이지 않습니다(Step 3). 비교 표는 모델 없이 pandas가 그립니다(Step 6). `Team`을 가장 작게 만나는 날은 이 볼륨을 연 Day 112이고, Day 114는 `Team` 없이 에이전트 셋을 버튼 핸들러가 차례로 부르는 앱이었습니다.
 
-⚠ 오늘 `requirements.txt`를 그대로 설치하면 앱은 화면이 뜨기 전에 막힙니다. 막히는 곳이 셋이고 설치만으로는 풀리지 않는 것이 하나 더 있으며, 주소를 찾는 서비스에도 일정이 걸려 있습니다. 첫째, `exa-py`·`ddgs`가 requirements에 없어 첫 import에서 `ImportError`가 납니다(Step 1). 둘째, 고정된 `firecrawl-py==1.9.0`에는 agno의 `FirecrawlTools`가 가져오는 `firecrawl.types`가 없고, 앱이 부르는 `extract(..., prompt=..., schema=...)`도 1.9.0은 받지 않습니다. 그래서 이 고정은 풀어야 하고 오늘은 4.50.0이 깔립니다(Step 1). 셋째, 그렇게 풀고 키 셋을 넣으면 70행 `FirecrawlTools(api_key=..., scrape=False, crawl=True, limit=5)`가 `TypeError: Toolkit.__init__() got an unexpected keyword argument 'scrape'`로 죽습니다. agno의 이 인자 이름은 `enable_scrape`·`enable_crawl`이고, 요구 하한인 2.2.10부터 3.1.0까지 열 개 버전의 소스에서 모두 그랬습니다(소스로 확인, Step 3). 앱 코드를 고치지 않는 이 시리즈의 원칙대로 이 문서는 70~75행만 `enable_*` 이름으로 바꿔 끼운 대역을 구동 스크립트에서 걸어 나머지를 돌렸습니다. 그리고 Perplexity는 이 앱이 부르는 Sonar Chat Completions의 지원을 2026년 9월 27일에 끝냈다고 문서에 적었습니다. 동기 요청은 Agent API 요청으로 바뀌어 계속 받는다고 하지만 응답 필드가 그대로라는 보장은 없습니다(Step 4). 그 밖에 짚을 점이 넷 있습니다. 어떤 이유로 추출이 실패해도 화면에는 똑같이 "Failed to analyze"만 나옵니다(Step 5). Perplexity 답의 줄을 하나하나 주소로 믿어서 안내 문장이 한 줄 섞이면 그 줄로도 Firecrawl 요청이 나갑니다(Step 4). 에이전트 셋을 화면을 다시 그릴 때마다 새로 만듭니다(Step 3). Firecrawl의 `extract`는 SDK가 "유지보수 모드, 사용을 권하지 않음"이라고 경고를 다는 엔드포인트입니다(Step 5).
+⚠ 오늘 `requirements.txt`를 그대로 설치하면 앱은 화면이 뜨기 전에 막힙니다. 막히는 곳이 셋이고 설치만으로는 풀리지 않는 것이 하나 더 있으며, 주소를 찾는 서비스에도 일정이 걸려 있습니다. 첫째, `exa-py`가 requirements에 없어 첫 import에서 `ImportError`가 납니다(Step 1). 이 문서를 만든 뒤 원본이 `duckduckgo-search`를 `ddgs`로 바꿔 `ddgs`도 이제 requirements에 있습니다. 둘째, 고정된 `firecrawl-py==1.9.0`에는 agno의 `FirecrawlTools`가 가져오는 `firecrawl.types`가 없고, 앱이 부르는 `extract(..., prompt=..., schema=...)`도 1.9.0은 받지 않습니다. 그래서 이 고정은 풀어야 하고 오늘은 4.50.0이 깔립니다(Step 1). 셋째, 그렇게 풀고 키 셋을 넣으면 70행 `FirecrawlTools(api_key=..., scrape=False, crawl=True, limit=5)`가 `TypeError: Toolkit.__init__() got an unexpected keyword argument 'scrape'`로 죽습니다. agno의 이 인자 이름은 `enable_scrape`·`enable_crawl`이고, 요구 하한인 2.2.10부터 3.1.0까지 열 개 버전의 소스에서 모두 그랬습니다(소스로 확인, Step 3). 앱 코드를 고치지 않는 이 시리즈의 원칙대로 이 문서는 70~75행만 `enable_*` 이름으로 바꿔 끼운 대역을 구동 스크립트에서 걸어 나머지를 돌렸습니다. 그리고 Perplexity는 이 앱이 부르는 Sonar Chat Completions의 지원을 2026년 9월 27일에 끝냈다고 문서에 적었습니다. 동기 요청은 Agent API 요청으로 바뀌어 계속 받는다고 하지만 응답 필드가 그대로라는 보장은 없습니다(Step 4). 그 밖에 짚을 점이 넷 있습니다. 어떤 이유로 추출이 실패해도 화면에는 똑같이 "Failed to analyze"만 나옵니다(Step 5). Perplexity 답의 줄을 하나하나 주소로 믿어서 안내 문장이 한 줄 섞이면 그 줄로도 Firecrawl 요청이 나갑니다(Step 4). 에이전트 셋을 화면을 다시 그릴 때마다 새로 만듭니다(Step 3). Firecrawl의 `extract`는 SDK가 "유지보수 모드, 사용을 권하지 않음"이라고 경고를 다는 엔드포인트입니다(Step 5).
 
 이 문서는 OpenAI·Perplexity·Exa·Firecrawl·DuckDuckGo·agno 통계 서버 어디에도 요청을 보내지 않았고, 서비스는 모두 내 PC의 가짜 서버나 대역으로 확인했습니다. 그래서 아래 보고서 문장과 추출 결과는 전부 가짜 서버의 고정 값이고, 진짜 서비스가 이 프롬프트에 어떻게 답하는지는 확인하지 못했습니다. 아래는 완성된 아키텍처입니다.
 
@@ -74,16 +74,18 @@ uv pip install -r requirements.txt
 
 (pip 대안: bash는 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`입니다. PowerShell 5.1은 `&&`를 받지 않으므로 세 줄로 `python -m venv .venv`, `.venv\Scripts\Activate.ps1`, `pip install -r requirements.txt`를 차례로 씁니다. 실행해 보지 못했습니다.) 이후 `uv run`에는 모두 `--no-project`를 붙입니다. 이유는 [공통 사전 준비](../README.md#공통-사전-준비-한-번만)에 있습니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_competitor_intelligence_agent_team/requirements.txt:1-4`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_competitor_intelligence_agent_team/requirements.txt:1-6`
 
 ```text
 firecrawl-py==1.9.0
-duckduckgo-search==7.2.1
+ddgs
 agno>=2.2.10
 streamlit==1.41.1
+pandas
+requests
 ```
 
-파일 끝에 개행이 없어 편집기에서는 4줄이고 `wc -l`은 3입니다. 이 문서를 만들 때(2026-10-09) Python 3.13.3에서 패키지 71개가 깔렸고 agno 3.1.2, streamlit 1.41.1, firecrawl-py 1.9.0, duckduckgo-search 7.2.1, pandas 2.3.3이 들어왔습니다(직접 확인). `agno>=2.2.10`에는 상한이 없어 오늘의 최신으로 풀립니다. `pandas`는 requirements에 없지만 Streamlit이 끌고 옵니다(설치 결과로 확인). 앱의 import 13줄을 그대로 실행하면 막히는 곳이 차례로 나옵니다.
+원본이 이후 정리(커밋 d302add4·fca51f9c)에서 `duckduckgo-search==7.2.1`을 `ddgs`로 바꾸고 `pandas`·`requests`를 더했습니다. 이 문서를 만들 때(2026-10-09)의 파일은 `duckduckgo-search==7.2.1`이 있고 `pandas`·`requests`가 없는 4줄(끝 개행 없음)이었고, 그 파일로 Python 3.13.3에서 패키지 71개가 깔려 agno 3.1.2, streamlit 1.41.1, firecrawl-py 1.9.0, duckduckgo-search 7.2.1, pandas 2.3.3이 들어왔습니다(직접 확인). 이 개정 뒤 파일은 다시 설치해 보지 못했습니다. `agno>=2.2.10`에는 상한이 없어 오늘의 최신으로 풀립니다. `pandas`는 이제 requirements에 있고(그때는 Streamlit이 끌고 왔습니다) `ddgs`가 들어 있어 아래 일곱째 줄의 `ddgs` 벽은 새 파일로는 나오지 않을 것입니다. 앱의 import 13줄을 그대로 실행하면 막히는 곳이 차례로 나옵니다.
 
 ```bash
 uv run --no-project python -c "exec('\n'.join(open('competitor_agent_team.py', encoding='utf-8').read().splitlines()[:13]))"
@@ -154,7 +156,7 @@ bind OK
 ImportError: `ddgs` not installed. Please install using `pip install ddgs`
 ```
 
-requirements의 `duckduckgo-search` 7.2.1은 설치돼도 agno 3.1.2가 가져오는 모듈이 아닙니다. 앱도 그 패키지를 직접 부르지 않습니다(`duckduckgo_search`가 import된 적이 없음, `sys.modules`로 확인). Day 103 Step 1이 같은 원인을 다뤘습니다.
+이 문서를 만들 때 requirements의 `duckduckgo-search` 7.2.1은 설치돼도 agno 3.1.2가 가져오는 모듈이 아니었습니다(지금 requirements는 `ddgs`를 직접 담아 이 벽이 없습니다). 앱도 그 패키지를 직접 부르지 않습니다(`duckduckgo_search`가 import된 적이 없음, `sys.modules`로 확인). Day 103 Step 1이 같은 원인을 다뤘습니다.
 
 ```bash
 uv pip install ddgs
@@ -176,7 +178,7 @@ imports OK
 compiled
 ```
 
-설치한 것은 `exa-py`(openai 포함)·`firecrawl-py` 최신·`ddgs`이고, 이 문서를 만들 때 환경에는 패키지 86개가 있었습니다(`uv pip list`로 확인). 리포의 `requirements.txt`는 고치지 않습니다.
+설치한 것은 `exa-py`(openai 포함)·`firecrawl-py` 최신·`ddgs`이고, 이 문서를 만들 때 환경에는 패키지 86개가 있었습니다(`uv pip list`로 확인). 리포의 `requirements.txt`는 고치지 않습니다(`ddgs`는 원본이 나중에 직접 담았습니다).
 
 ### Step 2. 사이드바와 화면의 문 — 키 셋, 검색 엔진 선택
 
@@ -1098,7 +1100,7 @@ Exa 선택에서는 탐색 에이전트가 모델 요청을 먼저 보내고(도
 |---|---|---|
 | `` ImportError: `exa_py` not installed. Please install using `pip install exa_py` `` (직접 확인) | 4행의 `ExaTools`가 `exa_py`를 요구하는데 `requirements.txt`에 없다. Perplexity를 써도 import는 한다 | `uv pip install exa-py` |
 | `` ImportError: `firecrawl-py` not installed. ``인데 `firecrawl-py`는 설치돼 있음 (직접 확인) | agno 3.1.2의 `FirecrawlTools`가 `firecrawl.types`를 가져오는데 고정된 1.9.0에는 그 모듈이 없어 문구가 어긋난다 | `uv pip install -U firecrawl-py` (오늘 4.50.0) |
-| `` ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` (직접 확인) | agno 3.1.2의 `DuckDuckGoTools`는 `ddgs`를 가져오는데 requirements의 `duckduckgo-search`는 다른 모듈이다(Day 103과 같은 원인) | `uv pip install ddgs` |
+| `` ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` (직접 확인) | agno 3.1.2의 `DuckDuckGoTools`는 `ddgs`를 가져오는데 당시 requirements의 `duckduckgo-search`는 다른 모듈이었다(Day 103과 같은 원인, 지금 requirements는 `ddgs`를 담아 새로 설치하면 나지 않을 것) | `uv pip install ddgs` |
 | 키 셋을 넣으면 화면 가운데에 `TypeError: Toolkit.__init__() got an unexpected keyword argument 'scrape'` (직접 확인) | 70행의 `FirecrawlTools(scrape=…, crawl=…)`. agno의 인자 이름은 `enable_scrape`·`enable_crawl`이다(2.2.10~3.1.0 소스로 확인) | 앱을 고치지 않고는 풀리지 않는다. 70~75행의 인자를 `enable_scrape=False, enable_crawl=True, limit=5`로 바꿔 시험한다(바꾼 앱이 진짜 서비스와 어떻게 도는지는 확인하지 못했다) |
 | 추출이 모두 "✗ Failed to analyze …"로 끝남 (`bad-fc`로 직접 확인) | 키 오류·네트워크·추출 실패·SDK 인자 불일치가 235~239행에서 모두 `None`이 된다 | 터미널 로그와 키를 확인한다. 고정 `firecrawl-py==1.9.0`이면 `extract(prompt=…)`가 `TypeError`가 되어 모든 주소가 이렇게 실패하는데 이 경우는 설치된 환경으로 직접 돌려 보지는 못했다(`sig.py`로만 확인) |
 | `Found 4 competitor URLs`처럼 주소가 셋보다 많고 이상한 행이 표에 섞임 (`chatty`로 직접 확인) | Perplexity 답의 비지 않은 모든 줄을 주소로 쓴다(156~157행). Exa 갈래와 달리 `http` 검사와 3개 제한이 없다 | 답에 안내 문장이 섞이지 않게 시스템 메시지를 고치거나 `http`로 걸러 내는 줄을 더한다(더 해보기) |
