@@ -43,7 +43,7 @@
 | 사람용 README | 설치·사용·"왜 질문만으로는 안 되는가" | `agent_skills/thinking-out-loud/README.md:1-67` |
 | 시험 도구 넷 | 구조·보안·트리거·레지스트리 검사(모델 없음) | `agent_skills/evals/tools/` |
 | 시험 자료 | `trigger-cases.json`(48줄), `evals.json`(57줄) | `agent_skills/evals/thinking-out-loud/` |
-| 레지스트리 | 이름·설명·설치 명령·시험 폴더 | `agent_skills/registry.json:79-` |
+| 레지스트리 | 이름·설명·설치 명령·시험 폴더 | `agent_skills/registry.json:96-106` |
 | 코딩 에이전트 | 스킬을 불러 읽고 따르는 쪽 | 코드 없음 (외부. 이 문서는 띄우지 않음) |
 | 이 문서의 램블·에코·검사기 | 손으로 만든 견본과 모양 검사기 | 코드 없음 (Step 6~7에서 직접 만듦) |
 
@@ -250,7 +250,7 @@ Checking registry at ... (mode=check)
   PASS — 0 error(s), 0 warning(s)
 ```
 
-(트리거 시험은 스킬 일곱 개를 모두 돌려서 줄이 일곱 개 나옵니다. 위에는 이 스킬의 줄만 옮겼습니다.)
+(트리거 시험은 스킬 일곱 개를 모두 돌려서 줄이 일곱 개 나옵니다. 위에는 이 스킬의 줄만 옮겼습니다. 원본이 그 뒤 새 스킬 `notary`를 더해 지금은 `SKILL.md`가 있는 폴더가 여덟이므로 줄과 끝줄의 수가 달라집니다. 새 판으로는 돌려 보지 못했습니다.)
 
 넷이 무엇을 보는지는 소스(`agent_skills/evals/tools/`)의 머리말로 읽었습니다. `skill_lint.py`는 이름·설명 길이·본문 줄 수(500줄부터 `--strict`에서 오류)·본문이 가리키는 상대 경로가 실제로 있는지를 봅니다. `skill_scanner.py`는 원격 스크립트를 셸로 넘기는 줄, 인코딩된 실행, 자격 증명 접근 같은 패턴을 정규식으로 찾고, 스스로 "자연어 공격은 패턴 스캐너를 피한다"고 적습니다. 이 스킬은 지시문이 전부인 스킬이라서 이 말이 오히려 핵심입니다. 스캐너가 깨끗하다는 것은 위험한 줄이 없다는 뜻이지 지시가 안전하다는 보증이 아닙니다. 지시가 안전한지는 읽어서 봅니다(Step 5). `registry_lint.py`는 `registry.json`의 항목과 README의 목록이 `SKILL.md` frontmatter와 같은지 봅니다. 이 스킬의 항목(`registry.json:79-`)에는 위 frontmatter의 설명·라이선스·메타데이터에 더해 `install`(`npx skills add …`)과 `evals_dir`(`agent_skills/evals/thinking-out-loud`)가 있습니다.
 
@@ -627,4 +627,4 @@ ref-echo.md: 137 words, 1 problem(s)
 
 ## 다음 날 예고
 
-[Day 156 · 🏺 Commit Archaeologist](../day156-commit-archaeologist/README.md) — 같은 볼륨의 세 번째 스킬이지만 오늘과 달리 스크립트가 있습니다. `agent_skills/commit-archaeologist`에는 `scripts/archaeologist.py`(390줄, git을 하위 프로세스로 부름), `references/reading-git-history.md`(82줄), `SKILL.md`(132줄)가 있고, 파일이나 줄 범위가 왜 그 모양이 되었는지를 로컬 git 이력에서 복원합니다. 오늘은 약속을 읽는 날이었고 다음 날은 그 약속을 코드가 지킵니다.
+[Day 156 · 🏺 Commit Archaeologist](../day156-commit-archaeologist/README.md) — 같은 볼륨의 세 번째 스킬이지만 오늘과 달리 스크립트가 있습니다. `agent_skills/commit-archaeologist`에는 `scripts/archaeologist.py`(419줄, git을 하위 프로세스로 부름), `references/reading-git-history.md`(88줄), `SKILL.md`(132줄)가 있고, 파일이나 줄 범위가 왜 그 모양이 되었는지를 로컬 git 이력에서 복원합니다. 오늘은 약속을 읽는 날이었고 다음 날은 그 약속을 코드가 지킵니다.
