@@ -23,7 +23,7 @@ Day 024가 이 볼륨의 공통축 — 패키지 `openai-agents`, 임포트 `fro
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 (터미널/브라우저) | 서브 레슨을 직접 실행하거나 앱에 접속 | 코드 없음 |
-| 독립 UI (`streamlit_sessions_app.py`) | 세 개념을 자체 `SessionManager`로 다시 구현한 네 번째 예제. 세 서브 레슨과 코드 공유 없음 | `ai_agent_framework_crash_course/openai_sdk_crash_course/7_sessions/streamlit_sessions_app.py:1-418` |
+| 독립 UI (`streamlit_sessions_app.py`) | 세 개념을 자체 `SessionManager`로 다시 구현한 네 번째 예제. 세 서브 레슨과 코드 공유 없음 | `ai_agent_framework_crash_course/openai_sdk_crash_course/7_sessions/streamlit_sessions_app.py:1-416` |
 | 기본 세션 (`7_1_basic_sessions/agent.py`) | `SQLiteSession` 기본값(`:memory:`)과 파일 기반의 차이를 보여줌 | `ai_agent_framework_crash_course/openai_sdk_crash_course/7_sessions/7_1_basic_sessions/agent.py:1-145` |
 | 메모리 연산 (`7_2_memory_operations/agent.py`) | `get_items`·`add_items`·`pop_item`·`clear_session` 네 연산을 시연 | `ai_agent_framework_crash_course/openai_sdk_crash_course/7_sessions/7_2_memory_operations/agent.py:1-188` |
 | 다중 세션 (`7_3_multi_sessions/agent.py`) | 같은 DB 파일, 다른 `session_id`로 여러 세션을 격리 | `ai_agent_framework_crash_course/openai_sdk_crash_course/7_sessions/7_3_multi_sessions/agent.py:1-150` |
@@ -137,6 +137,7 @@ Get-ChildItem | Select-Object -ExpandProperty Name
 ./README.md
 ./requirements.txt
 ./streamlit_sessions_app.py
+./test_streamlit_sessions.py
 ```
 
 (직접 확인 — `.venv`는 Step 1에서 만든 것이라 목록에서 뺐습니다.) 이제 `streamlit_sessions_app.py`가 세 서브 레슨을 불러 쓰는지 확인합니다.
@@ -164,14 +165,14 @@ class SessionManager:
     def __init__(self):
         self.sessions = {}
     
-    def get_session(self, session_id: str, db_file: str = "demo_sessions.db"):
+    def get_session(self, session_id: str, db_file: str = ":memory:"):
         """Get or create a session"""
         if session_id not in self.sessions:
             self.sessions[session_id] = SQLiteSession(session_id, db_file)
         return self.sessions[session_id]
 ```
 
-이 클래스도, 위에서 부르는 에이전트 세 개(`main_agent`·`support_agent`·`sales_agent`)도 세 서브 레슨의 `root_agent`와는 별개로 새로 정의됩니다. 즉 이 앱은 세 서브 레슨의 프런트엔드가 아니라 같은 개념(기본 세션·메모리 연산·다중 세션)을 UI 하나 위에서 독자적으로 재구현한 네 번째 물건입니다 — 이 문서는 이후 세 서브 레슨의 `agent.py`로 가르치고, 이 앱은 여기서 구조만 확인하고 실제로 뜨는지만 봅니다.
+`db_file` 기본값은 원래 `"demo_sessions.db"`였는데, 원본이 37c29803에서 `":memory:"`로 바꿨습니다(저장 수명을 호출한 쪽이 고르게 하려는 수정으로, 영속 데모는 `persistent_demo.db`, 다중 사용자 데모는 `multi_user.db`, 공유 데모는 `shared.db`를 명시해 넘깁니다. 소스로 확인). 같은 커밋이 이 폴더에 오프라인 테스트 `test_streamlit_sessions.py`도 더했습니다. 이 클래스도, 위에서 부르는 에이전트 세 개(`main_agent`·`support_agent`·`sales_agent`)도 세 서브 레슨의 `root_agent`와는 별개로 새로 정의됩니다. 즉 이 앱은 세 서브 레슨의 프런트엔드가 아니라 같은 개념(기본 세션·메모리 연산·다중 세션)을 UI 하나 위에서 독자적으로 재구현한 네 번째 물건입니다 — 이 문서는 이후 세 서브 레슨의 `agent.py`로 가르치고, 이 앱은 여기서 구조만 확인하고 실제로 뜨는지만 봅니다.
 
 ```bash
 uv run --no-project python -m py_compile streamlit_sessions_app.py 7_1_basic_sessions/agent.py 7_2_memory_operations/agent.py 7_3_multi_sessions/agent.py && echo "py_compile OK for all 4 files"
