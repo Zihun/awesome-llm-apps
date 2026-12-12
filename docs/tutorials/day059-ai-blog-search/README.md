@@ -1,10 +1,10 @@
 # Day 059 · 📰 AI Blog Search (RAG)
 
-> 볼륨 5 📀 RAG · 난이도 ★★☆ ⚠ · 예상 소요 100분(키 없이 막히는 지점이 여럿으로 나뉘어 있어 — 설치, 초기화, 그래프 종료 — 그때마다 오프라인 재현이 필요합니다) · API 비용 대략 도구를 부르지 않는 질문은 초기화의 `dummy_text` 임베딩 1회 + `agent` 채팅 1회뿐이고, 도구를 부르면 질의 임베딩 1회가 더해지고 문서가 관련 있으면 `grade_documents` 채점 1회 + `generate` 1회, 무관하면 `rewrite` 1회가 더해져 `agent`부터 다시 돕니다(캐싱이 없어 재실행마다 초기화 임베딩이 반복됨, Step 3·5·6) + 블로그 등록 시 청크마다가 아니라 최대 100개씩 묶어(langchain-google-genai 기본 배치 크기) 임베딩 호출(Step 7) — 대략치(키가 없어 실제 과금은 확인 못함, 그리고 아래에서 보듯 이 두 모델은 이미 종료돼 애초에 응답을 받을 수 없습니다) · 원본 앱: `rag_tutorials/ai_blog_search`
+> 볼륨 5 📀 RAG · 난이도 ★★☆ ⚠ · 예상 소요 100분(키 없이 막히는 지점이 여럿으로 나뉘어 있어 — 설치, 초기화, 그래프 종료 — 그때마다 오프라인 재현이 필요합니다) · API 비용 대략 도구를 부르지 않는 질문은 초기화의 `dummy_text` 임베딩 1회 + `agent` 채팅 1회뿐이고, 도구를 부르면 질의 임베딩 1회가 더해지고 문서가 관련 있으면 `grade_documents` 채점 1회 + `generate` 1회, 무관하면 `rewrite` 1회가 더해져 `agent`부터 다시 돕니다(캐싱이 없어 재실행마다 초기화 임베딩이 반복됨, Step 3·5·6) + 블로그 등록 시 청크마다가 아니라 최대 100개씩 묶어(langchain-google-genai 기본 배치 크기) 임베딩 호출(Step 7) — 대략치(키가 없어 실제 과금은 확인 못함, 그리고 아래에서 보듯 임베딩 모델 `models/embedding-001`은 이미 종료돼 애초에 응답을 받을 수 없습니다) · 원본 앱: `rag_tutorials/ai_blog_search`
 
 ## 오늘 만들 것
 
-문서를 청크로 나눠 임베딩하고 저장소에 넣은 뒤 질문이 오면 같은 방식으로 검색해 답을 만드는 흐름 — Day 047부터 이 볼륨이 반복해 온 것 — 을 오늘도 그대로 쓰지만, 오늘 앱은 그 검색을 고정된 파이프라인이 아니라 LangGraph 상태 그래프로 감쌉니다. 질문이 오면 에이전트(`agent`)가 검색 도구를 부를지 스스로 판단하고(Step 5), 도구를 불렀다면 결과 문서가 관련 있는지 또 다른 LLM 호출로 채점한 뒤(`grade_documents`, Step 6) 관련 있으면 LangChain Hub에서 받은 프롬프트로 답을 만들고(`generate`), 관련 없으면 질문을 다시 써서(`rewrite`) 에이전트로 되돌립니다. 임베딩(`models/embedding-001`, 앱 주석에 따르면 768차원)과 채팅(`gemini-2.0-flash`) 모두 Google Gemini 하나로 몰아 쓰고, 벡터 저장소는 사이드바에 호스트 URL과 API 키를 직접 입력하는 Qdrant입니다(Step 2·3). 그런데 이 두 모델 이름 자체가 이미 문제입니다 — Google 공식 사용 중단 페이지 기준으로 `models/embedding-001`은 2025-10-30에(Day 052 Step 2에서 이미 확인한 사실), `gemini-2.0-flash`는 2026-06-01에 이미 서비스가 종료됐습니다(2026-09-26 확인) — 즉 **키가 아무리 정확해도** 이 두 모델 이름으로는 더 이상 응답을 받을 수 없습니다. 그런데 이 383줄을 그대로 설치해 실행해 보면(직접 확인, Step 1) API 키와는 전혀 무관한 곳에서 먼저 막힙니다 — `requirements.txt` 10줄 어디에도 `streamlit` 자체가 없어서 `streamlit run app.py`는 애초에 실행되지 않고, 설령 그 명령을 넘긴다 해도 이 파일이 버전을 하나도 고정하지 않은 탓에 오늘 설치하면 `langchain==1.4.2`가 풀리는데 이 버전은 파일이 실제로 쓰는 두 경로(`langchain.tools.retriever`, `langchain.hub`)를 다른 곳으로 옮겨 버려 임포트 자체가 실패합니다(둘 다 직접 확인, Step 1). 이 두 문제를 우회해 화면을 띄워도 Qdrant·Gemini 키를 넣는 사이드바의 "Done" 버튼은 세 칸이 비어 있지 않은지만 볼 뿐 실제 접속은 시도하지 않고(소스로 확인, Step 2), 진짜 첫 네트워크 시도는 `initialize_components`가 컬렉션 존재를 확인하는 순간에야 일어나며(직접 확인, Step 3) 이 함수는 캐싱 없이 재실행마다 매번 새로 불립니다. 그리고 질문이 검색 도구를 아예 타지 않고 끝나면 — 즉 블로그 내용과 무관한 질문이면 — 이 그래프는 `generate` 노드를 거치지 않고 곧장 끝나는데, 화면에 답을 옮기는 `generate_message`는 정확히 `"generate"`라는 키의 출력만 주워 담으므로(그래프 구조는 직접 확인, 처리 로직은 소스로 확인, Step 5·6) 화면에는 조용히 빈 문자열만 뜹니다. 완성하면 블로그 링크를 등록하고 질문하는 화면을 로컬에서 띄우게 되며, 이 문서가 진짜로 확인하는 것은 그 화면 뒤에서 정확히 어떤 조건에 어떤 외부 호출이 몇 번 일어나고, 키 없이는 어디서 멈추는지입니다. 아래는 완성된 아키텍처입니다.
+문서를 청크로 나눠 임베딩하고 저장소에 넣은 뒤 질문이 오면 같은 방식으로 검색해 답을 만드는 흐름 — Day 047부터 이 볼륨이 반복해 온 것 — 을 오늘도 그대로 쓰지만, 오늘 앱은 그 검색을 고정된 파이프라인이 아니라 LangGraph 상태 그래프로 감쌉니다. 질문이 오면 에이전트(`agent`)가 검색 도구를 부를지 스스로 판단하고(Step 5), 도구를 불렀다면 결과 문서가 관련 있는지 또 다른 LLM 호출로 채점한 뒤(`grade_documents`, Step 6) 관련 있으면 코드에 인라인으로 적어 둔 `rlm/rag-prompt` 프롬프트로 답을 만들고(`generate`), 관련 없으면 질문을 다시 써서(`rewrite`) 에이전트로 되돌립니다. 임베딩(`models/embedding-001`, 앱 주석에 따르면 768차원)과 채팅(`gemini-3.8-flash`) 모두 Google Gemini 하나로 몰아 쓰고, 벡터 저장소는 사이드바에 호스트 URL과 API 키를 직접 입력하는 Qdrant입니다(Step 2·3). 그런데 임베딩 모델 이름 자체가 이미 문제입니다 — Google 공식 사용 중단 페이지 기준으로 `models/embedding-001`은 2025-10-30에 이미 서비스가 종료됐습니다(Day 052 Step 2에서 이미 확인한 사실). 채팅 모델은 원래 `gemini-2.0-flash`였고 이것도 2026-06-01에 종료돼(2026-09-26 확인) 이 문서는 두 모델 모두 응답을 받을 수 없다고 적었는데, 원본이 이후 채팅 모델을 `gemini-3.8-flash`로 바꿨습니다(`3f4ab6de`, `7773dae9`). 임베딩 이름은 그대로라서 **키가 아무리 정확해도** 이 앱은 여전히 초기화 단계의 임베딩 요청을 넘기지 못합니다. 이 문서를 처음 쓴 시점(`7c2cadac`)의 원본은 설치 단계에서도 API 키와 무관하게 먼저 막혔습니다(당시 직접 확인, Step 1) — `requirements.txt`에 `streamlit` 자체가 없었고, 버전을 고정하지 않은 탓에 `langchain==1.4.2`가 풀리면 파일이 쓰던 두 경로(`langchain.tools.retriever`, `langchain.hub`)가 사라져 임포트가 실패했습니다. 지금의 원본은 `streamlit`을 `requirements.txt`에 넣고(`fca51f9c`), `create_retriever_tool`을 `langchain_core.tools`에서 가져오며 `rlm/rag-prompt`를 인라인으로 정의해 `langchainhub`까지 뺐습니다(`d24a3435`). 사이드바의 "Done" 버튼은 여전히 세 칸이 비어 있지 않은지만 볼 뿐 실제 접속은 시도하지 않고(소스로 확인, Step 2), 진짜 첫 네트워크 시도는 `initialize_components`가 컬렉션 존재를 확인하는 순간에야 일어나며(직접 확인, Step 3) 이 함수는 캐싱 없이 재실행마다 매번 새로 불립니다. 또 이 문서가 처음 짚은 결함은 질문이 검색 도구를 아예 타지 않고 끝나면(블로그 내용과 무관한 질문) `generate_message`가 `"generate"` 키의 출력만 주워 담아 화면에 빈 문자열만 뜬다는 것이었는데, 원본이 `3375a281`에서 `stream_mode="values"`로 마지막 메시지를 읽도록 고쳐 모든 경로의 답이 화면에 나옵니다(소스로 확인, Step 6). 완성하면 블로그 링크를 등록하고 질문하는 화면을 로컬에서 띄우게 되며, 이 문서가 진짜로 확인하는 것은 그 화면 뒤에서 정확히 어떤 조건에 어떤 외부 호출이 몇 번 일어나고, 키 없이는 어디서 멈추는지입니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -12,9 +12,9 @@
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| Google Gemini API 키 | 임베딩(`models/embedding-001`)과 채팅(`gemini-2.0-flash`) 호출 인증 — 다만 두 모델 모두 이미 서비스 종료 상태라 키가 맞아도 응답은 못 받습니다(Step 3, Google 공식 사용 중단 페이지 2026-09-26 확인) | https://aistudio.google.com/apikey |
-| Qdrant 인스턴스(Cloud 또는 자체 호스팅) | 벡터 저장소(`qdrant_db` 컬렉션). 사이드바가 실제로 요구하는 것은 도달 가능한 호스트 URL과 비어 있지 않은 API 키 문자열뿐이라(`set_sidebar`의 `app.py:49`, `initialize_components`의 `app.py:59-62` 조건 — `QdrantClient` 자체는 이 값들을 강제하지 않음), 인증 없는 로컬 Qdrant도 API 키 칸에 아무 문자열이나 채우면 통과할 것으로 보입니다(소스로 확인 — Step 3에서 직접 재현한 것은 인메모리 인스턴스와 차단된 가짜 클라우드 주소뿐입니다) | https://cloud.qdrant.io 가입 후 클러스터 생성, 또는 Day 047처럼 로컬 Docker Qdrant |
-| streamlit (별도 설치) | 앱의 UI 프레임워크 — `requirements.txt` 10줄 어디에도 없어 기본 설치로는 빠짐(Step 1에서 직접 확인) | Step 1의 `uv pip install -r requirements.txt streamlit "langchain<1.0"`로 한 번에 |
+| Google Gemini API 키 | 임베딩(`models/embedding-001`)과 채팅(`gemini-3.8-flash`) 호출 인증 — 다만 임베딩 모델 `models/embedding-001`이 이미 서비스 종료 상태라 키가 맞아도 초기화 단계에서 응답을 못 받습니다(Step 3, Google 공식 사용 중단 페이지 2026-09-26 확인) | https://aistudio.google.com/apikey |
+| Qdrant 인스턴스(Cloud 또는 자체 호스팅) | 벡터 저장소(`qdrant_db` 컬렉션). 사이드바가 실제로 요구하는 것은 도달 가능한 호스트 URL과 비어 있지 않은 API 키 문자열뿐이라(`set_sidebar`의 `app.py:48`, `initialize_components`의 `app.py:58-61` 조건 — `QdrantClient` 자체는 이 값들을 강제하지 않음), 인증 없는 로컬 Qdrant도 API 키 칸에 아무 문자열이나 채우면 통과할 것으로 보입니다(소스로 확인 — Step 3에서 직접 재현한 것은 인메모리 인스턴스와 차단된 가짜 클라우드 주소뿐입니다) | https://cloud.qdrant.io 가입 후 클러스터 생성, 또는 Day 047처럼 로컬 Docker Qdrant |
+| streamlit | 앱의 UI 프레임워크 — 원본이 `fca51f9c`에서 `requirements.txt` 마지막 줄에 넣어, 이제 기본 설치에 포함됩니다(소스로 확인) | Step 1의 `uv pip install -r requirements.txt`에 함께 설치됨 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 
 ## 아키텍처 한눈에 보기
@@ -27,14 +27,14 @@
 | 문서 적재 (`add_documents_to_qdrant`) | 블로그 URL → 청크 분할(토큰 기준) → 임베딩 → Qdrant 저장 | `rag_tutorials/ai_blog_search/app.py:317-329` |
 | LangGraph 워크플로 (`get_graph`) | `agent`·`retrieve`·`rewrite`·`generate` 노드와 조건부 엣지로 이뤄진 상태 그래프 | `rag_tutorials/ai_blog_search/app.py:252-295` |
 | Qdrant 컬렉션 (`qdrant_db`) | 청크 벡터(768차원, 코사인 거리) 저장 | `rag_tutorials/ai_blog_search/app.py:79-83` |
-| Google Gemini API | 임베딩(`embedding-001`)·채팅(`gemini-2.0-flash`) 생성 | 코드 없음 (외부 서비스) |
-| LangChain Hub | RAG 프롬프트(`rlm/rag-prompt`) 실시간 다운로드 | `rag_tutorials/ai_blog_search/app.py:235` |
+| Google Gemini API | 임베딩(`embedding-001`)·채팅(`gemini-3.8-flash`) 생성 | 코드 없음 (외부 서비스) |
+| RAG 프롬프트 (`rlm/rag-prompt`) | `generate`가 코드에 인라인으로 정의한 프롬프트 템플릿을 사용(더 이상 LangChain Hub에서 받지 않음) | `rag_tutorials/ai_blog_search/app.py:233-236` |
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — 버전 고정이 하나도 없고, streamlit 자체가 빠졌다
+### Step 1. 환경 만들기 — 버전 고정은 여전히 없지만, streamlit 누락과 import 파손은 원본이 고쳤다
 
-**목적.** `requirements.txt` 10줄을 그대로 설치했을 때 실제로 무엇이 풀리는지, 그리고 이 파일의 모든 import가 오늘 통과하는지 확인합니다.
+**목적.** `requirements.txt` 10줄을 그대로 설치했을 때 무엇이 풀리는지, 그리고 이 파일의 import가 `langchain` 1.x에서도 통과하도록 원본이 어떻게 바뀌었는지 확인합니다.
 
 **할 일.**
 
@@ -51,7 +51,6 @@ uv pip install -r requirements.txt
 ```text
 langchain
 langgraph
-langchainhub
 langchain-community
 langchain-google-genai
 langchain-qdrant
@@ -59,105 +58,28 @@ langchain-text-splitters
 tiktoken
 beautifulsoup4
 python-dotenv
+streamlit
 ```
 
-(10줄, 마지막 줄에 개행이 없어 `wc -l`은 9로 셉니다. `app.py`도 마지막 줄에 개행이 없어 `wc -l`은 383줄을 382줄로 셉니다.) 10줄 전부 버전 표시가 전혀 없습니다 — Day 057의 14줄짜리 `requirements.txt`가 13개를 정확히 고정했던 것과 대조적입니다. 오늘 이 그대로 설치하면(직접 확인) 79개 패키지가 풀리며, `langchain==1.4.2`·`langchain-core==1.6.5`·`langgraph==1.2.12`처럼 이 글을 쓰는 시점 기준 최신 메이저 버전이 들어옵니다 — 버전을 고정하지 않은 파일이므로 이 정확한 숫자들은 설치 시점마다 달라질 수 있습니다.
-
-```
-Resolved 79 packages in ...
-Prepared 7 packages in ...
-Installed 79 packages in ...
-```
-
-(설치 소요 시간은 캐시·회선 상태에 따라 실행마다 바뀌므로 생략합니다 — 고정된 것은 패키지 개수와 버전입니다.)
-
-그런데 설치된 79개 안에 **`streamlit`이 없습니다** — 이 앱은 `import streamlit as st`(`app.py:26`)로 시작하는 Streamlit 앱인데도, `requirements.txt` 10줄 어디에도 이름이 없습니다(직접 확인).
+(10줄이고 마지막 줄에도 개행이 있어 `wc -l`도 10으로 셉니다. `app.py`도 이제 마지막 줄에 개행이 있어 `wc -l`이 394줄 그대로 셉니다.) 10줄 전부 버전 표시가 전혀 없다는 점은 그대로입니다 — Day 057의 14줄짜리 `requirements.txt`가 13개를 정확히 고정했던 것과 대조적입니다. 이 문서를 처음 쓴 시점(`7c2cadac`)에는 같은 10줄에 `langchainhub`가 있고 `streamlit`이 없었는데, 그 파일을 그대로 설치하면(당시 직접 확인) 79개 패키지가 풀리며 `langchain==1.4.2`·`langchain-core==1.6.5`·`langgraph==1.2.12`처럼 최신 메이저 버전이 들어왔고 `streamlit`은 그 79개 안에 없었습니다. 원본이 `streamlit`을 마지막 줄에 넣고(`fca51f9c`) `langchainhub`를 뺐으므로(`d24a3435`) 지금 파일의 정확한 패키지 개수와 버전은 이 문서에서 다시 설치해 확인하지 않았습니다 — 버전을 고정하지 않은 파일이라 숫자는 설치 시점마다 달라집니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
-**확인.** 먼저 방금 설치한 환경에 `streamlit`이 정말 없는지 확인합니다.
+**확인.** `7c2cadac` 시점의 원본은 `app.py`의 8번째 줄 `from langchain.tools.retriever import create_retriever_tool`과 `from langchain import hub`가 `langchain==1.4.2`에서 각각 `ModuleNotFoundError`·`ImportError`로 실패했습니다(당시 직접 확인 — 이 두 이름은 `langchain_core.tools`와, 레거시 기능을 모아 둔 `langchain-classic` 패키지의 `langchain_classic.hub`로 옮겨 갔습니다). 이 때문에 이 문서는 `uv pip install -r requirements.txt streamlit "langchain<1.0"`처럼 예전 경로가 남은 버전을 한 번에 재해석해 설치하라고 안내했습니다. 지금의 원본은 `d24a3435`에서 두 줄을 이렇게 바꿨습니다(소스로 확인).
 
-```bash
-uv run --no-project python -m streamlit run app.py
+`rag_tutorials/ai_blog_search/app.py:8`
+
+```python
+from langchain_core.tools import create_retriever_tool
 ```
 
-직접 확인한 출력:
-
-```
-...\python.exe: No module named streamlit
-```
-
-(경로 앞부분은 스크래치 가상환경의 절대 경로라 생략했습니다. `streamlit` 실행 파일 자체가 없어 셸에 따라 "streamlit: command not found"처럼 보일 수도 있습니다 — 위 출력은 `python -m streamlit`로 모듈을 직접 불러 확인한 것입니다.) `uv pip install streamlit`으로 이 문제 하나는 넘어갈 수 있지만, 이어서 이 파일의 import를 한 줄씩 그대로 실행해 보면 다른 두 곳이 더 막힙니다(직접 확인).
-
-```bash
-uv run --no-project python -c "
-lines = [
-    'from langchain_google_genai import GoogleGenerativeAIEmbeddings',
-    'from langchain_qdrant import QdrantVectorStore',
-    'from qdrant_client import QdrantClient',
-    'from qdrant_client.models import Distance, VectorParams',
-    'from uuid import uuid4',
-    'from langchain_community.document_loaders import WebBaseLoader',
-    'from langchain_text_splitters import RecursiveCharacterTextSplitter',
-    'from langchain.tools.retriever import create_retriever_tool',
-    'from langchain import hub',
-    'from langgraph.graph import END, StateGraph, START',
-    'from langgraph.prebuilt import ToolNode, tools_condition',
-]
-ns = {}
-for line in lines:
-    try:
-        exec(line, ns)
-        print('OK  ', line)
-    except Exception as e:
-        print('FAIL', line, '->', type(e).__name__, str(e))
-"
-```
-
-직접 확인한 출력(맨 앞 `USER_AGENT` 경고 한 줄은 생략):
-
-```
-OK   from langchain_google_genai import GoogleGenerativeAIEmbeddings
-OK   from langchain_qdrant import QdrantVectorStore
-OK   from qdrant_client import QdrantClient
-OK   from qdrant_client.models import Distance, VectorParams
-OK   from uuid import uuid4
-OK   from langchain_community.document_loaders import WebBaseLoader
-OK   from langchain_text_splitters import RecursiveCharacterTextSplitter
-FAIL from langchain.tools.retriever import create_retriever_tool -> ModuleNotFoundError No module named 'langchain.tools.retriever'
-FAIL from langchain import hub -> ImportError cannot import name 'hub' from 'langchain' (...\site-packages\langchain\__init__.py)
-OK   from langgraph.graph import END, StateGraph, START
-OK   from langgraph.prebuilt import ToolNode, tools_condition
-```
-
-즉 두 경로 다 실제로 깨집니다 — `langchain==1.4.2`는 예전 `langchain.tools.retriever`와 `langchain.hub` 경로를 없애고(소스로 확인 — 이 두 이름은 이제 `langchain_core.tools.retriever`와, 레거시 기능을 모아 둔 `langchain-classic==1.0.8` 패키지의 `langchain_classic.hub`/`langchain_classic.tools.retriever`에 있습니다), `langchain` 최상위 패키지 자체는 `__version__` 한 줄만 남을 정도로 얇아졌습니다(소스로 확인). 이 파일을 실제로 `python app.py`처럼 위에서 아래로 실행하면, `streamlit`이 없다는 사실보다 **먼저** 8번째 import 줄(`app.py:8`)에서 `ModuleNotFoundError`로 멈춥니다 — `streamlit`(`app.py:26`)은 파일의 가장 마지막 import라 그 자리까지 도달하지도 못합니다.
-
-이 문서의 나머지 스텝을 실제로 실행해 보려면 `streamlit`과 `langchain<1.0`처럼 예전 경로가 남아 있는 버전이 모두 필요합니다. 여기서 중요한 것은 **한 번에** 해석되도록 설치하는 것입니다 — 이미 설치된 상태에 `uv pip install streamlit "langchain<1.0"`을 따로 얹으면, uv는 이 두 번째 호출이 요구하는 만큼만(`langchain`과 그것이 직접 끌어오는 것들만) 버전을 낮추고 `langgraph`·`langchain-google-genai`·`langchain-qdrant`처럼 여전히 1.x를 요구하는 나머지는 그대로 둡니다(직접 확인 — 그렇게 하면 `uv pip check`가 `Found 8 incompatibilities`를 보고하고, 이어지는 import는 `ImportError: cannot import name 'ContextOverflowError' from 'langchain_core.exceptions'`처럼 처음 보는 오류로 또 실패합니다). `requirements.txt`까지 같은 호출에 다시 넣어야 uv가 전체를 한 번에 재해석합니다.
-
-```bash
-uv pip install -r requirements.txt streamlit "langchain<1.0"
-uv pip check
-```
-
-직접 확인한 출력(방금 전 `uv pip install -r requirements.txt`를 이미 실행해 둔 같은 환경에 이어서 — 즉 이 문서를 순서대로 따라온 경우):
-
-```
-Found 2 incompatibilities
-The package `langchain-classic` requires `langchain-core>=1.4.4,<2.0.0`, but `0.3.86` is installed
-The package `langchain-classic` requires `langchain-text-splitters>=1.1.2,<2.0.0`, but `0.3.11` is installed
-```
-
-`All installed packages are compatible`가 **아닙니다** — 걱정할 것 없는 이유까지 직접 확인했습니다. 이 두 줄은 전부 `langchain-classic==1.0.8`(처음 `-r requirements.txt`만 설치했을 때 `langchain-community==0.4.2`가 딸려 들여온 것) 하나에 관한 것이고, `app.py`는 `langchain_classic`을 어디에서도 import하지 않습니다(`grep -n "langchain_classic" app.py`가 빈 결과). 즉 이번 설치가 실제로 쓰는 `langchain==0.3.30`·`langchain-google-genai==2.1.12`·`langchain-qdrant==0.2.1`·`langgraph==1.0.1`·`streamlit==1.64.0`은 서로 호환되고, 남는 것은 아무도 안 쓰는 이전 설치의 찌꺼기 패키지 하나뿐입니다(직접 확인 — 새 venv에 처음부터 이 세 패키지를 한 번에 설치하면 `langchain-classic` 자체가 안 들어와 `uv pip check`가 정말로 `All installed packages are compatible`를 냅니다). `python -m py_compile`은 문법만 보므로 위 import 파손을 가리지 못합니다 — 실제로 통과하는지는 import 자체로 확인해야 합니다.
+`from langchain import hub`는 아예 사라졌고, 대신 `generate`가 `ChatPromptTemplate`(`app.py:17`에서 import)으로 `rlm/rag-prompt` 내용을 직접 만듭니다(Step 6). 그래서 `langchain<1.0` 고정이나 `streamlit` 별도 설치 없이 `requirements.txt`만으로 import가 통과하도록 의도된 상태입니다. 다만 이 문서에서는 고쳐진 원본을 새로 설치해 `import app`을 실행해 보지는 않았으므로, 아래 명령의 출력은 직접 확인하지 못했습니다.
 
 ```bash
 uv run --no-project python -c "import app; print('import app OK')"
 ```
 
-직접 확인한 출력(Streamlit bare-mode 경고 여러 줄은 생략):
-
-```
-import app OK
-```
+원본은 이 변경과 함께 오프라인 테스트 `test_graph_answers.py`도 추가했습니다(Step 6에서 다시 나옵니다). 이 문서 시리즈는 그 테스트를 실행하지 않았습니다.
 
 ### Step 2. 사이드바 게이트 — 값이 있는지만 보고, 접속은 보지 않는다
 
@@ -187,7 +109,7 @@ def set_sidebar():
                 st.warning("Please fill all API fields")
 ```
 
-세 입력창 모두 `type="password"`입니다 — Qdrant 호스트 URL은 비밀값이 아닌데도 별표로 가려집니다. "Done"을 누르면 검증하는 것은 세 값이 **비어 있지 않은지**뿐입니다(소스로 확인) — 형식이 URL처럼 보이는지, 실제로 접속되는지는 이 시점에 전혀 보지 않습니다. 통과하면 `st.session_state`에 그대로 옮겨 담고 "API keys saved!"를 띄웁니다. 이 값들이 처음 생성되는 곳은 `app.py:32-37`이며, 셋 다 빈 문자열로 시작합니다.
+세 입력창 모두 `type="password"`입니다 — Qdrant 호스트 URL은 비밀값이 아닌데도 별표로 가려집니다. "Done"을 누르면 검증하는 것은 세 값이 **비어 있지 않은지**뿐입니다(소스로 확인) — 형식이 URL처럼 보이는지, 실제로 접속되는지는 이 시점에 전혀 보지 않습니다. 통과하면 `st.session_state`에 그대로 옮겨 담고 "API keys saved!"를 띄웁니다. 이 값들이 처음 생성되는 곳은 `app.py:31-36`이며, 셋 다 빈 문자열로 시작합니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
@@ -214,7 +136,7 @@ sidebar text_input labels: ['Enter your Qdrant Host URL:', 'Enter your Qdrant AP
 warning messages: ['Please configure your API keys in the sidebar first']
 ```
 
-예외 없이 렌더되고, 헤더와 사이드바 세 칸은 보이지만 URL·질문 입력창은 아직 없습니다 — `main()`의 `if not all([...]): st.warning(...); return`(`app.py:324-328`)이 그 자리에서 멈추기 때문입니다.
+예외 없이 렌더되고, 헤더와 사이드바 세 칸은 보이지만 URL·질문 입력창은 아직 없습니다 — `main()`의 `if not all([...]): st.warning(...); return`(`app.py:335-339`)이 그 자리에서 멈추기 때문입니다.
 
 ### Step 3. 컴포넌트 초기화 — 진짜 네트워크는 여기서 처음 나간다
 
@@ -316,7 +238,7 @@ qdrant client constructed: QdrantClient
 collection_exists raised: ResponseHandlingException
 ```
 
-즉 임베딩 모델과 Qdrant 클라이언트 생성(66-75행)은 둘 다 즉시 반환되고, **`client.collection_exists("qdrant_db")`(80행)가 이 함수에서 처음 실제 네트워크를 시도하는 지점**입니다. 다만 이 시점에 Gemini 키는 전혀 안 쓰였을 뿐 검증을 건너뛴 것은 아닙니다 — 80-84행이 컬렉션을 먼저 만들어 두기 때문에, 바로 다음 `QdrantVectorStore(...)`(87-91행) 생성이 **같은 함수 호출 안에서 곧바로** Gemini 임베딩을 검증합니다(아래). Day 057의 Cohere처럼 "키 확인이 나중 업로드 때에야 드러나는" 구조와는 다릅니다 — 컬렉션이 이미 존재하면 생성 시점에 `embedding.embed_documents(["dummy_text"])`로 임베딩 차원을 검증합니다. 이것은 실제 Google 클라이언트 대신 네트워크가 필요 없는 가짜 임베더로, 그리고 `initialize_components`와 똑같이 "컬렉션이 방금 막 생성된 경우"까지 재현해 확인합니다.
+즉 임베딩 모델과 Qdrant 클라이언트 생성(65-74행)은 둘 다 즉시 반환되고, **`client.collection_exists("qdrant_db")`(79행)가 이 함수에서 처음 실제 네트워크를 시도하는 지점**입니다. 다만 이 시점에 Gemini 키는 전혀 안 쓰였을 뿐 검증을 건너뛴 것은 아닙니다 — 79-83행이 컬렉션을 먼저 만들어 두기 때문에, 바로 다음 `QdrantVectorStore(...)`(86-90행) 생성이 **같은 함수 호출 안에서 곧바로** Gemini 임베딩을 검증합니다(아래). Day 057의 Cohere처럼 "키 확인이 나중 업로드 때에야 드러나는" 구조와는 다릅니다 — 컬렉션이 이미 존재하면 생성 시점에 `embedding.embed_documents(["dummy_text"])`로 임베딩 차원을 검증합니다. 이것은 실제 Google 클라이언트 대신 네트워크가 필요 없는 가짜 임베더로, 그리고 `initialize_components`와 똑같이 "컬렉션이 방금 막 생성된 경우"까지 재현해 확인합니다.
 
 ```bash
 uv run --no-project python -c "
@@ -332,7 +254,7 @@ class ProbeEmbeddings(Embeddings):
     def embed_query(self, text):
         return [0.0] * 768
 
-# app.py:80-91 그대로: 컬렉션이 없으면 만들고, 곧바로 QdrantVectorStore를 생성합니다.
+# app.py:79-90 그대로: 컬렉션이 없으면 만들고, 곧바로 QdrantVectorStore를 생성합니다.
 client = QdrantClient(location=':memory:')
 if not client.collection_exists('qdrant_db'):
     client.create_collection('qdrant_db', vectors_config=VectorParams(size=768, distance=Distance.COSINE))
@@ -388,7 +310,7 @@ error messages: ["Initialization error: network blocked (tried to resolve 'fake-
 main text_input count: 0
 ```
 
-"API keys saved!"가 뜬 바로 그 재실행 안에서 `initialize_components()`가 실패하고, `main()`은 `if not all([embedding_model, client, db]): return`(`app.py:332-333`)으로 그 자리에서 끝나 URL·질문 입력창은 **끝내 렌더되지 않습니다**. 실제 환경에서 가짜 값 대신 오탈자가 있는 진짜 Qdrant URL을 넣었다면 이 자리에 뜨는 것은 DNS 실패나 연결 실패 문구가 될 것입니다 — 원인은 다르지만 화면에 아무것도 더 뜨지 않는다는 결론은 같습니다. 그리고 Qdrant URL·두 키가 전부 정확해도 이 자리는 넘지 못합니다 — 오늘 만들 것에서 밝혔듯 `models/embedding-001`이 이미 종료된 모델이라, 바로 이 `QdrantVectorStore(...)` 생성이 부르는 `dummy_text` 임베딩 요청 자체가 실패해 여전히 `Initialization error: ...`로 멈춥니다(Day 052 Step 2 참고 — 다만 그 정확한 오류 문구는 실제 키가 있어야 나오므로 이 문서에서 직접 재현하지는 못했습니다).
+"API keys saved!"가 뜬 바로 그 재실행 안에서 `initialize_components()`가 실패하고, `main()`은 `if not all([embedding_model, client, db]): return`(`app.py:343-344`)으로 그 자리에서 끝나 URL·질문 입력창은 **끝내 렌더되지 않습니다**. 실제 환경에서 가짜 값 대신 오탈자가 있는 진짜 Qdrant URL을 넣었다면 이 자리에 뜨는 것은 DNS 실패나 연결 실패 문구가 될 것입니다 — 원인은 다르지만 화면에 아무것도 더 뜨지 않는다는 결론은 같습니다. 그리고 Qdrant URL·두 키가 전부 정확해도 이 자리는 넘지 못합니다 — 오늘 만들 것에서 밝혔듯 `models/embedding-001`이 이미 종료된 모델이라, 바로 이 `QdrantVectorStore(...)` 생성이 부르는 `dummy_text` 임베딩 요청 자체가 실패해 여전히 `Initialization error: ...`로 멈춥니다(Day 052 Step 2 참고 — 다만 그 정확한 오류 문구는 실제 키가 있어야 나오므로 이 문서에서 직접 재현하지는 못했습니다).
 
 ### Step 4. 검색 도구 — 문턱값 없이 항상 5개
 
@@ -408,7 +330,7 @@ main text_input count: 0
     tools = [retriever_tool]
 ```
 
-`search_type="similarity"`에는 Day 057의 `score_threshold` 같은 문턱값이 없습니다 — 컬렉션에 무엇이 들어 있든 상위 5개(또는 그보다 적으면 있는 만큼)를 그대로 돌려주고, 결과가 실제로 질문과 관련 있는지는 다음 스텝의 `grade_documents`가 별도 LLM 호출로 판단합니다. 도구 이름·설명(`retrieve_blog_posts`, "Search and return information about blog posts on LLMs, LLM agents, prompt engineering, and adversarial attacks on LLMs.")은 에이전트가 이 도구를 언제 부를지 고르는 유일한 단서입니다 — 이 설명과 거리가 먼 질문일수록 에이전트가 도구를 아예 안 부르고 끝낼 가능성이 커집니다(Step 6에서 이어집니다). 이 줄이 쓰는 `create_retriever_tool`은 파일 8번째 줄 `from langchain.tools.retriever import create_retriever_tool`로 들여오는데, Step 1에서 본 대로 오늘 버전 고정 없이 설치하면 이 경로 자체가 사라집니다 — 소스로 확인한 바로는 `langchain-core`(레포가 실제로 설치하는 버전은 설치 시점마다 다름)의 `langchain_core.tools.retriever`에 같은 함수가 있습니다.
+`search_type="similarity"`에는 Day 057의 `score_threshold` 같은 문턱값이 없습니다 — 컬렉션에 무엇이 들어 있든 상위 5개(또는 그보다 적으면 있는 만큼)를 그대로 돌려주고, 결과가 실제로 질문과 관련 있는지는 다음 스텝의 `grade_documents`가 별도 LLM 호출로 판단합니다. 도구 이름·설명(`retrieve_blog_posts`, "Search and return information about blog posts on LLMs, LLM agents, prompt engineering, and adversarial attacks on LLMs.")은 에이전트가 이 도구를 언제 부를지 고르는 유일한 단서입니다 — 이 설명과 거리가 먼 질문일수록 에이전트가 도구를 아예 안 부르고 끝낼 가능성이 커집니다(Step 6에서 이어집니다). 이 줄이 쓰는 `create_retriever_tool`은 파일 8번째 줄 `from langchain_core.tools import create_retriever_tool`로 들여옵니다 — Step 1에서 본 대로 원래의 `langchain.tools.retriever` 경로는 `langchain` 1.x에서 사라졌고, 원본이 `d24a3435`에서 `langchain-core`의 같은 함수를 가리키도록 바꿨습니다.
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -416,7 +338,7 @@ main text_input count: 0
 
 ```bash
 uv run --no-project python -c "
-from langchain.tools.retriever import create_retriever_tool
+from langchain_core.tools import create_retriever_tool
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.documents import Document
 
@@ -492,7 +414,7 @@ def get_graph(retriever_tool):
     return graph
 ```
 
-`agent`의 조건부 엣지(271-280행)는 매핑 딕셔너리(`{"tools": "retrieve", END: END}`)를 명시하지만, `retrieve`의 조건부 엣지(283-287행)는 매핑 없이 `grade_documents`의 반환값(`"generate"`/`"rewrite"`, `app.py:104`의 `Literal` 타입으로 선언됨)을 그대로 노드 이름으로 씁니다 — 같은 "조건부 엣지"라도 코드에 적힌 방식이 다릅니다. **가장 눈여겨볼 것은 `agent`가 도구를 부르지 않기로 하면(`tools_condition`이 `END`를 반환하면) 그래프가 `generate`를 거치지 않고 곧장 끝난다는 점**입니다 — 이 사실은 다음 스텝에서 화면에 미치는 영향으로 이어집니다.
+`agent`의 조건부 엣지(272-281행)는 매핑 딕셔너리(`{"tools": "retrieve", END: END}`)를 명시하지만, `retrieve`의 조건부 엣지(284-288행)는 매핑 없이 `grade_documents`의 반환값(`"generate"`/`"rewrite"`, `app.py:103`의 `Literal` 타입으로 선언됨)을 그대로 노드 이름으로 씁니다 — 같은 "조건부 엣지"라도 코드에 적힌 방식이 다릅니다. **가장 눈여겨볼 것은 `agent`가 도구를 부르지 않기로 하면(`tools_condition`이 `END`를 반환하면) 그래프가 `generate`를 거치지 않고 곧장 끝난다는 점**입니다 — 이 사실은 다음 스텝에서 화면에 미치는 영향으로 이어집니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -500,7 +422,7 @@ def get_graph(retriever_tool):
 
 ```bash
 uv run --no-project python -c "
-from langchain.tools.retriever import create_retriever_tool
+from langchain_core.tools import create_retriever_tool
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.documents import Document
 import app
@@ -515,7 +437,7 @@ for e in g.get_graph().edges:
 "
 ```
 
-이 코드는 `app.py`를 모듈로 import하므로(`app.py:26`의 `import streamlit as st`) `streamlit`과 Step 1에서 하나로 재해석해 설치한 `langchain<1.0` 환경이 필요합니다. import 시점에 `app.py:32-37`이 `st.session_state`를 곧바로 건드리지만(`if 'x' not in st.session_state: ...`), Streamlit이 스크립트 실행기 밖(bare mode)에서도 이를 오류 없이 받아 주므로 경고만 몇 줄 찍히고 로드는 그대로 됩니다. `app.py`의 실제 `get_graph`를 더미 리트리버 도구로 직접 불러 확인한 결과(Streamlit bare-mode 경고 여러 줄은 생략):
+이 코드는 `app.py`를 모듈로 import하므로(`app.py:25`의 `import streamlit as st`) `streamlit`이 들어 있는 Step 1의 환경이 필요합니다(이 출력은 `langchain<1.0` 환경에서 확인한 것으로, `import app`이 통과하는 환경이면 그래프 구조는 같습니다 — `get_graph`는 `7c2cadac` 이후 바뀌지 않았습니다). import 시점에 `app.py:31-36`이 `st.session_state`를 곧바로 건드리지만(`if 'x' not in st.session_state: ...`), Streamlit이 스크립트 실행기 밖(bare mode)에서도 이를 오류 없이 받아 주므로 경고만 몇 줄 찍히고 로드는 그대로 됩니다. `app.py`의 실제 `get_graph`를 더미 리트리버 도구로 직접 불러 확인한 결과(Streamlit bare-mode 경고 여러 줄은 생략):
 
 ```
 __start__ -> agent
@@ -531,13 +453,13 @@ generate -> __end__
 
 ![LangGraph 상태 기계](diagrams/extra-graph.svg)
 
-### Step 6. 노드 로직 — 채팅 모델을 매번 새로 만들고, 끝나면 답이 사라지기도 한다
+### Step 6. 노드 로직 — 채팅 모델을 매번 새로 만들고, 끝난 상태의 마지막 메시지를 화면으로 옮긴다
 
 **목적.** `grade_documents`·`agent`·`rewrite`·`generate` 네 노드가 각각 어떤 프롬프트로 Gemini를 부르는지, 그리고 `generate_message`가 그 결과를 화면으로 어떻게 옮기는지 확인합니다.
 
 **할 일.**
 
-`rag_tutorials/ai_blog_search/app.py:104-159`
+`rag_tutorials/ai_blog_search/app.py:103-158`
 
 ```python
 def grade_documents(state) -> Literal["generate", "rewrite"]:
@@ -560,7 +482,7 @@ def grade_documents(state) -> Literal["generate", "rewrite"]:
         binary_score: str = Field(description="Relevance score 'yes' or 'no'")
 
     # LLM
-    model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, temperature=0, model="gemini-2.0-flash", streaming=True)
+    model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, temperature=0, model="gemini-3.8-flash", streaming=True)
 
     # LLM with tool and validation
     llm_with_tool = model.with_structured_output(grade)
@@ -598,7 +520,7 @@ def grade_documents(state) -> Literal["generate", "rewrite"]:
         return "rewrite"
 ```
 
-`grade_documents`(124행)·`agent`(`app.py:176`)·`rewrite`(`app.py:212`)·`generate`(`app.py:238`) 네 곳 모두 `ChatGoogleGenerativeAI(model="gemini-2.0-flash", temperature=0, streaming=True, api_key=...)`를 **각자 새로 생성합니다** — 하나를 만들어 재사용하지 않습니다(직접 확인 — grep으로 네 줄 모두 확인). 몇 번 생성되는지는 경로에 따라 다릅니다 — `agent`가 도구를 아예 안 부르면 `agent` 1곳뿐이고, 도구를 불렀는데 문서가 관련 있으면 `agent`·`grade_documents`·`generate` 3곳, 무관해서 재작성이 걸리면 `agent`·`grade_documents`·`rewrite`에 다시 `agent`부터 반복되어 4곳 이상입니다. `generate`가 쓰는 프롬프트는 하드코딩 대신 `hub.pull("rlm/rag-prompt")`(`app.py:235`)로 매번 LangChain Hub에서 받아 옵니다 — Day 057 Step 5에서 확인한 `hub.pull("langchain-ai/retrieval-qa-chat")`과 같은 매커니즘(`langchain.hub` → `langsmith.Client().pull_prompt(...)`, API 키 없이도 시도되지만 네트워크는 필요)이며, 이 앱은 다른 프롬프트 이름을 받아 옵니다.
+`grade_documents`(123행)·`agent`(`app.py:175`)·`rewrite`(`app.py:211`)·`generate`(`app.py:239`) 네 곳 모두 `ChatGoogleGenerativeAI(model="gemini-3.8-flash", temperature=0, streaming=True, api_key=...)`를 **각자 새로 생성합니다** — 하나를 만들어 재사용하지 않습니다(직접 확인 — grep으로 네 줄 모두 확인). 몇 번 생성되는지는 경로에 따라 다릅니다 — `agent`가 도구를 아예 안 부르면 `agent` 1곳뿐이고, 도구를 불렀는데 문서가 관련 있으면 `agent`·`grade_documents`·`generate` 3곳, 무관해서 재작성이 걸리면 `agent`·`grade_documents`·`rewrite`에 다시 `agent`부터 반복되어 4곳 이상입니다. `generate`가 쓰는 프롬프트는 `7c2cadac` 시점에는 `hub.pull("rlm/rag-prompt")`로 매번 LangChain Hub에서 받아 왔습니다(Day 057 Step 5에서 확인한 `hub.pull("langchain-ai/retrieval-qa-chat")`과 같은 매커니즘). 원본이 `d24a3435`에서 이를 `ChatPromptTemplate.from_messages([("human", "You are an assistant for question-answering tasks. ...")])`로 인라인 정의하도록 바꿔(`app.py:233-236`), 이 단계에서는 LangSmith로 가는 네트워크 호출이 사라졌습니다(소스로 확인).
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -611,29 +533,39 @@ grep -n "ChatGoogleGenerativeAI(" app.py
 직접 확인한 출력:
 
 ```
-124:    model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, temperature=0, model="gemini-2.0-flash", streaming=True)
-176:    model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, temperature=0, streaming=True, model="gemini-2.0-flash")
-212:    model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, temperature=0, model="gemini-2.0-flash", streaming=True)
-238:    chat_model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, model="gemini-2.0-flash", temperature=0, streaming=True)
+123:    model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, temperature=0, model="gemini-3.8-flash", streaming=True)
+175:    model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, temperature=0, streaming=True, model="gemini-3.8-flash")
+211:    model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, temperature=0, model="gemini-3.8-flash", streaming=True)
+239:    chat_model = ChatGoogleGenerativeAI(api_key=st.session_state.gemini_api_key, model="gemini-3.8-flash", temperature=0, streaming=True)
 ```
 
-이제 Step 5에서 직접 확인한 `agent -> __end__` 간선이 화면에 어떤 영향을 주는지 `generate_message`(`app.py:296-304`)를 읽어 확인합니다.
+이제 Step 5에서 직접 확인한 `agent -> __end__` 간선이 화면에 어떤 영향을 주는지 `generate_message`(`app.py:297-315`)를 읽어 확인합니다.
 
-`rag_tutorials/ai_blog_search/app.py:296-304`
+`rag_tutorials/ai_blog_search/app.py:297-315`
 
 ```python
 def generate_message(graph, inputs):
-    generated_message = ""
+    final_message = None
+    # The agent can finish directly, including after a query rewrite. Read the
+    # completed state instead of requiring the retrieval-only generate node.
+    for state in graph.stream(inputs, stream_mode="values"):
+        if state.get("messages"):
+            final_message = state["messages"][-1]
 
-    for output in graph.stream(inputs):
-        for key, value in output.items():
-            if key == "generate" and isinstance(value, dict):
-                generated_message = value.get("messages", [""])[0]
-    
-    return generated_message
+    if final_message is None:
+        return ""
+    content = final_message.content
+    if isinstance(content, str):
+        return content
+    return "".join(
+        block if isinstance(block, str) else block.get("text", "")
+        for block in content
+        if isinstance(block, str)
+        or (isinstance(block, dict) and block.get("type") == "text")
+    )
 ```
 
-`generated_message`는 `""`로 시작하고, 루프 안에서 **정확히 `key == "generate"`인 출력이 나올 때만** 값이 바뀝니다(소스로 확인). Step 5에서 그래프 구조 자체에 `agent -> __end__`(도구를 안 부르고 끝나는 경로)가 있다는 것을 직접 확인했으므로, 블로그 내용과 무관해 에이전트가 도구를 부르지 않는 질문에서는 이 루프가 `"generate"` 키를 한 번도 만나지 못한 채 끝나고, `generate_message`는 빈 문자열을 그대로 돌려줍니다. 이 값은 `app.py:375`의 `st.write(response)`로 화면에 그대로 나가므로, 에이전트가 내부적으로 무언가 응답했더라도 화면에는 빈 줄만 보입니다 — 이 마지막 단계(실제 질문에 대한 그래프 실행)는 Gemini·Qdrant 키가 있어야 재현되므로 이 문서에서 끝까지 실행해 보지는 못했고, 위 두 가지(그래프 구조, `generate_message`의 필터링 조건)를 각각 확인해 이어붙인 결론입니다.
+`7c2cadac` 시점의 `generate_message`는 `graph.stream(inputs)`가 내놓는 노드별 출력 중 **정확히 `key == "generate"`인 것만** 주워 담았고(`generated_message = ""`로 시작), 그래서 `agent -> __end__`로 끝나는 질문에서는 빈 문자열이 화면에 나갔습니다. 원본이 `3375a281`에서 이를 고쳤습니다. 지금은 `stream_mode="values"`로 각 단계가 끝난 **전체 상태**를 받아 `messages`가 있는 마지막 상태의 마지막 메시지(`state["messages"][-1]`)를 기억해 두므로(소스로 확인), 도구를 안 부르고 끝난 경로도 재작성 뒤 `agent`가 바로 답한 경로도 마지막 메시지가 그대로 돌아옵니다. 메시지가 하나도 없으면 `""`를 돌려주고, `content`가 문자열이 아니라 블록 리스트이면 문자열 블록과 `type == "text"` 블록의 `text`만 이어 붙입니다. 이 값은 `app.py:386`의 `st.write(response)`로 화면에 그대로 나갑니다. 원본은 이 경로들을 가짜 모델로 검증하는 오프라인 테스트 `test_graph_answers.py`(직접 답변·콘텐츠 블록 추출·검색 후 생성·재작성 뒤 답변의 네 가지 `test_` 메서드)도 함께 추가했습니다 — 이 문서에서는 그 테스트를 실행하지 않았고, 실제 질문에 대한 그래프 실행은 Gemini·Qdrant 키가 있어야 재현되므로 끝까지 실행해 보지 못했습니다.
 
 ### Step 7. 문서 적재와 화면 배선 — 청크는 글자가 아니라 토큰 단위
 
@@ -711,25 +643,25 @@ grep -n "def from_tiktoken_encoder" -A 20 "$(uv run --no-project python -c 'impo
             enc = tiktoken.get_encoding(encoding_name)
 ```
 
-`app.py:309-311`은 `model_name`을 넘기지 않으므로 `encoding_name` 기본값 `"gpt2"`가 그대로 쓰입니다.
+`app.py:320-322`는 `model_name`을 넘기지 않으므로 `encoding_name` 기본값 `"gpt2"`가 그대로 쓰입니다.
 
 ## 요청 한 건이 흐르는 과정
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-이 그림은 오늘의 "행복 경로" — 에이전트가 도구를 부르고, 검색된 문서가 관련 있다고 채점되어 `generate`까지 가는 경로 — 를 그린 것입니다. 질문이 오면 에이전트는 먼저 Gemini에 도구 바인딩 모델 호출을 보내 도구 호출 여부를 결정하고(Step 5·6), 도구를 부르기로 하면 `retrieve`가 (리트리버 내부에서) 질의를 Gemini로 먼저 임베딩한 뒤 그 벡터로 Qdrant에 유사도 검색(k=5)을 보냅니다(Step 4). 그 결과는 `retrieve` 자신이 아니라 `retrieve`에 이어지는 조건부 엣지 함수 `grade_documents`가 Gemini에 다시 보내 관련성을 채점하고("yes"/"no", Step 6), 관련 있으면 `generate`로 넘어가 LangChain Hub에서 프롬프트를 받고(Step 6) Gemini에 답변 생성을 요청해 화면에 표시합니다. 반대로 채점이 "no"였다면 이 그림과 다른 경로를 탑니다 — `generate` 대신 `rewrite`가 질문을 다시 써서 `agent`로 돌아가며(Step 5), 에이전트가 애초에 도구를 부르지 않기로 했다면 `retrieve` 자체를 거치지 않고 곧장 끝나 화면에는 빈 응답만 남습니다(Step 6). 이 시퀀스는 각 구간을 소스와 Step 2~6에서 개별적으로 확인한 것을 이어붙인 것이며, Gemini·Qdrant 키가 없어 처음부터 끝까지 한 번에 재현하지는 못했습니다.
+이 그림은 오늘의 "행복 경로" — 에이전트가 도구를 부르고, 검색된 문서가 관련 있다고 채점되어 `generate`까지 가는 경로 — 를 그린 것입니다. 질문이 오면 에이전트는 먼저 Gemini에 도구 바인딩 모델 호출을 보내 도구 호출 여부를 결정하고(Step 5·6), 도구를 부르기로 하면 `retrieve`가 (리트리버 내부에서) 질의를 Gemini로 먼저 임베딩한 뒤 그 벡터로 Qdrant에 유사도 검색(k=5)을 보냅니다(Step 4). 그 결과는 `retrieve` 자신이 아니라 `retrieve`에 이어지는 조건부 엣지 함수 `grade_documents`가 Gemini에 다시 보내 관련성을 채점하고("yes"/"no", Step 6), 관련 있으면 `generate`로 넘어가 코드에 인라인으로 적힌 프롬프트(Step 6)로 Gemini에 답변 생성을 요청해 화면에 표시합니다. 반대로 채점이 "no"였다면 이 그림과 다른 경로를 탑니다 — `generate` 대신 `rewrite`가 질문을 다시 써서 `agent`로 돌아가며(Step 5), 에이전트가 애초에 도구를 부르지 않기로 했다면 `retrieve` 자체를 거치지 않고 곧장 끝나는데, 이제 `generate_message`가 마지막 메시지를 읽으므로 이 경로의 답도 화면에 나옵니다(Step 6). 이 시퀀스는 각 구간을 소스와 Step 2~6에서 개별적으로 확인한 것을 이어붙인 것이며, Gemini·Qdrant 키가 없어 처음부터 끝까지 한 번에 재현하지는 못했습니다.
 
 ## 실행 체크리스트
 
-- [ ] `uv venv && uv pip install -r requirements.txt`가 버전 고정 없이 끝나며, 설치된 패키지 목록에 `streamlit`이 없다는 것을 직접 확인했다
-- [ ] 오늘 설치되는 `langchain`(1.x)에서 `langchain.tools.retriever`와 `langchain.hub` 두 경로가 모두 사라졌다는 것을 직접 확인했다
+- [ ] `requirements.txt` 10줄에 버전 고정이 없지만 `streamlit`이 이제 포함돼 있고, `langchainhub`는 빠졌다는 것을 소스로 확인했다
+- [ ] `langchain` 1.x에서 사라진 `langchain.tools.retriever`·`langchain.hub` 두 경로를 원본이 `langchain_core.tools`와 인라인 프롬프트로 바꿨다는 것을 소스로 확인했다
 - [ ] 사이드바의 "Done"이 세 칸이 비어 있지 않은지만 보고 실제 접속은 시도하지 않는다는 것을 이해했다
 - [ ] `initialize_components`에서 임베딩 모델·Qdrant 클라이언트 생성은 네트워크를 타지 않고, `client.collection_exists(...)`가 첫 실제 네트워크 시도이며, 그 직후 같은 호출 안에서 Gemini 임베딩도 곧바로 검증된다는 것을 직접 확인했다
 - [ ] 자격증명 제출 후 초기화가 실패하면 URL·질문 입력창 자체가 렌더되지 않는다는 것을 `AppTest`로 직접 확인했다
-- [ ] `models/embedding-001`·`gemini-2.0-flash`가 이미 서비스 종료 상태라, 두 키가 모두 정확해도 초기화를 넘지 못한다는 것을 Google 공식 사용 중단 페이지로 확인했다
+- [ ] `models/embedding-001`이 이미 서비스 종료 상태라(채팅 모델은 원본이 `gemini-3.8-flash`로 바꿈), 두 키가 모두 정확해도 초기화를 넘지 못한다는 것을 Google 공식 사용 중단 페이지로 확인했다
 - [ ] `db.as_retriever(...)`에 문턱값이 없어 항상 상위 5개를 그대로 반환하고, 관련성 판단은 `grade_documents`가 별도로 한다는 것을 확인했다
 - [ ] LangGraph 그래프에 `agent -> __end__`(도구 미호출 시 `generate`를 건너뛰는 경로)가 실제로 존재한다는 것을 그래프 컴파일로 직접 확인했다
-- [ ] `generate_message`가 `"generate"` 키의 출력만 주워 담아, 도구를 안 부르고 끝난 질문에는 빈 문자열이 반환된다는 것을 소스로 확인했다
+- [ ] `generate_message`가 `stream_mode="values"`로 마지막 상태의 마지막 메시지를 돌려줘, 도구를 안 부르고 끝난 질문의 답도 화면에 나간다는 것을 소스로 확인했다
 - [ ] `grade_documents`·`agent`·`rewrite`·`generate` 네 곳이 각자 `ChatGoogleGenerativeAI`를 새로 만든다는 것을 grep으로 확인했다
 - [ ] 청크 크기(`chunk_size=100`)가 글자가 아니라 GPT-2 토큰 단위라는 것을 소스로 확인했다
 
@@ -737,19 +669,19 @@ grep -n "def from_tiktoken_encoder" -A 20 "$(uv run --no-project python -c 'impo
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `streamlit run app.py`(또는 `python -m streamlit run app.py`)가 "No module named streamlit"으로 실패 | `requirements.txt` 10줄 어디에도 `streamlit`이 없음(직접 확인, Step 1) | `uv pip install streamlit` 별도 설치(다만 그 다음 행의 import 파손도 함께 있으므로 아래 행의 한 번에 설치하는 명령을 바로 쓰는 편이 낫습니다) |
-| `streamlit`을 설치해도 `ModuleNotFoundError: No module named 'langchain.tools.retriever'` 또는 `ImportError: cannot import name 'hub'`로 실패 | `requirements.txt`에 버전 고정이 전혀 없어 오늘 설치하면 `langchain` 1.x가 풀리는데, 이 버전은 두 경로를 `langchain_core`/`langchain_classic`으로 옮김(직접 확인, Step 1) | `uv pip install -r requirements.txt streamlit "langchain<1.0"`처럼 **한 번에** 재해석되도록 설치(따로따로 설치하면 `langchain-core` 버전이 서로 어긋나 `uv pip check`가 비호환을 보고함 — 리포의 `requirements.txt`는 고치지 않음) |
+| `streamlit run app.py`(또는 `python -m streamlit run app.py`)가 "No module named streamlit"으로 실패 | `7c2cadac` 시점의 `requirements.txt`에는 `streamlit`이 없었음(당시 직접 확인, Step 1) — 원본이 `fca51f9c`에서 고쳤으므로 최신 `requirements.txt`로 다시 설치하면 사라짐 | `uv pip install -r requirements.txt`를 다시 실행(옛 파일을 쓰고 있다면 `uv pip install streamlit`) |
+| `ModuleNotFoundError: No module named 'langchain.tools.retriever'` 또는 `ImportError: cannot import name 'hub'`로 실패 | 옛 `app.py`가 `langchain` 1.x에서 사라진 두 경로를 import했음(당시 직접 확인, Step 1) — 원본이 `d24a3435`에서 `langchain_core.tools`와 인라인 프롬프트로 바꿈 | 최신 `app.py`·`requirements.txt`를 쓰기(옛 사본이라면 `uv pip install -r requirements.txt streamlit "langchain<1.0"`처럼 **한 번에** 재해석되도록 설치 — 따로따로 설치하면 `langchain-core` 버전이 어긋나 `uv pip check`가 비호환을 보고함) |
 | 사이드바에 아무 문자열이나 채워도 "API keys saved!"가 뜸 | "Done"은 세 칸이 비어 있지 않은지만 확인하고 실제 연결은 시도하지 않음(소스로 확인, Step 2) | 그 다음에 뜨는 "Initialization error" 메시지를 확인 |
 | 자격증명 제출 후 "Initialization error: ..."만 뜨고 URL·질문 입력창이 안 보임 | `initialize_components()`가 예외를 잡으면 `main()`이 그 자리에서 `return`해 이후 UI 코드가 실행되지 않음 — Qdrant 접속 실패든, 컬렉션 생성 직후의 Gemini 임베딩 검증 실패든 원인과 무관하게 같은 문구로 뜸(직접 확인, Step 3) | Qdrant 호스트가 실제로 접속 가능한지, Gemini 키와 모델 이름이 유효한지 확인(아래 행도 참고) |
-| 두 키를 다 정확히 넣었는데도 "Initialization error: ..."가 뜸 | `models/embedding-001`이 2025-10-30에, `gemini-2.0-flash`가 2026-06-01에 이미 서비스 종료됨(Google 공식 사용 중단 페이지, 2026-09-26 확인, Day 052 Step 2) — `QdrantVectorStore` 생성이 곧바로 부르는 `dummy_text` 임베딩 요청 자체가 실패함(Step 3) | 코드를 고친다면 현재 지원되는 임베딩·채팅 모델 이름으로 바꾼다(리포 코드는 그대로 둠) |
-| 블로그와 무관한 질문(예: 인사말)을 하면 화면에 빈 응답만 뜸 | `tools_condition`이 `END`를 반환하면 그래프가 `generate`를 거치지 않고 끝나는데, `generate_message`는 `"generate"` 키의 출력만 받아 감(그래프 구조는 직접 확인, 처리 로직은 소스로 확인, Step 5·6) | 등록한 블로그 내용과 관련된 질문하기 |
-| 같은 블로그 URL을 두 번 등록하면 컬렉션에 같은 내용이 중복 저장됨 | `add_documents_to_qdrant`(`app.py:313`)가 매번 새 `uuid4()`를 청크 ID로 써서 이전 청크와 무관하게 항상 추가만 됨(소스로 확인) | 같은 URL을 반복해서 등록하지 않기 |
+| 두 키를 다 정확히 넣었는데도 "Initialization error: ..."가 뜸 | `models/embedding-001`이 2025-10-30에 이미 서비스 종료됨(Google 공식 사용 중단 페이지, 2026-09-26 확인, Day 052 Step 2; 채팅 모델은 원본이 `gemini-3.8-flash`로 바꿈) — `QdrantVectorStore` 생성이 곧바로 부르는 `dummy_text` 임베딩 요청 자체가 실패함(Step 3) | 코드를 고친다면 현재 지원되는 임베딩 모델 이름으로 바꾼다(리포 코드는 그대로 둠) |
+| (옛 사본) 블로그와 무관한 질문(예: 인사말)을 하면 화면에 빈 응답만 뜸 | 옛 `generate_message`가 `"generate"` 키의 출력만 받아 갔음 — 원본이 `3375a281`에서 `stream_mode="values"`로 마지막 메시지를 읽도록 고쳤음(소스로 확인, Step 6) | 최신 `app.py`를 쓰기 |
+| 같은 블로그 URL을 두 번 등록하면 컬렉션에 같은 내용이 중복 저장됨 | `add_documents_to_qdrant`(`app.py:324`)가 매번 새 `uuid4()`를 청크 ID로 써서 이전 청크와 무관하게 항상 추가만 됨(소스로 확인) | 같은 URL을 반복해서 등록하지 않기 |
 
 ## 더 해보기
 
-- `uv pip install -r requirements.txt streamlit "langchain<1.0"`로 환경을 고치고(모델 이름은 이미 종료된 `embedding-001`·`gemini-2.0-flash` 대신 현재 지원되는 것으로 바꿔야 실제로 응답을 받을 수 있습니다 — 리포 코드는 그대로 둔 채 자신의 사본에서), 실제 Gemini·Qdrant 키로 블로그 URL을 등록해 블로그 내용과 관련된 질문과 무관한 질문을 각각 던져 `generate` 경로와 `agent -> END` 경로가 실제로 어떻게 갈리는지 관찰해보기
+- `uv pip install -r requirements.txt`로 환경을 만들고(임베딩 모델 이름은 이미 종료된 `embedding-001` 대신 현재 지원되는 것으로 바꿔야 실제로 응답을 받을 수 있습니다 — 리포 코드는 그대로 둔 채 자신의 사본에서), 실제 Gemini·Qdrant 키로 블로그 URL을 등록해 블로그 내용과 관련된 질문과 무관한 질문을 각각 던져 `generate` 경로와 `agent -> END` 경로가 실제로 어떻게 갈리는지 관찰해보기
 - `db.as_retriever(...)`(`rag_tutorials/ai_blog_search/app.py:347`)의 `k` 값을 바꿔, `grade_documents`의 관련성 판정과 최종 답변 품질이 어떻게 달라지는지 실험해보기
-- `generate_message`(`rag_tutorials/ai_blog_search/app.py:296-304`)가 `"generate"` 키만 보는 대신 그래프의 마지막 메시지를 항상 반환하도록 자신의 사본에서 고쳐, 도구를 호출하지 않은 질문에도 답이 표시되는지 확인해보기(리포 코드 자체는 고치지 않음)
+- 원본 `test_graph_answers.py`가 가짜 채팅 모델(`FakeMessagesListChatModel`)로 컴파일된 그래프를 돌리는 방식을 읽고, 자신의 사본에서 `grade_documents`가 `"no"`를 두 번 연속 돌려주는 경로를 같은 방식으로 추가해 `rewrite -> agent` 반복이 어떻게 끝나는지 확인해보기(리포 코드 자체는 고치지 않음)
 
 ## 다음 날 예고
 

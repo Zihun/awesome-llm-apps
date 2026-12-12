@@ -22,7 +22,6 @@ graph: "LangGraph 워크플로" {
 
 qdrant: Qdrant (qdrant_db) { class: store }
 gemini: Gemini API { class: ext }
-hub: LangChain Hub { class: ext }
 blog: 블로그 { class: ext }
 
 front -> ingest: Enter URL
@@ -34,4 +33,3 @@ ingest -> gemini: 임베딩
 ingest -> blog: GET
 graph -> qdrant: 검색
 graph -> gemini: 호출
-graph -> hub: 프롬프트
