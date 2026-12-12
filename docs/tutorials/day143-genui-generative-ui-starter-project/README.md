@@ -33,7 +33,7 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 에이전트 그래프 (`create_agent`) | 모델·도구·미들웨어를 묶고 시스템 프롬프트를 정함 | `generative_ui_agents/generative-ui-starter-project/agent/main.py:6-45` |
-| 상태와 할 일 도구 (`AgentState`, `manage_todos`, `get_todos`) | `todos` 상태 정의, 목록을 통째로 덮어쓰는 도구와 읽는 도구 | `generative_ui_agents/generative-ui-starter-project/agent/src/todos.py:1-49` |
+| 상태와 할 일 도구 (`AgentState`, `manage_todos`, `get_todos`) | `todos` 상태 정의, 목록을 통째로 덮어쓰는 도구와 읽는 도구 | `generative_ui_agents/generative-ui-starter-project/agent/src/todos.py:1-56` |
 | 데이터 조회 도구 (`query_data`) | `db.csv`를 모듈 로드 때 읽어 두고 매번 같은 40행을 돌려줌 | `generative_ui_agents/generative-ui-starter-project/agent/src/query.py:1-18` |
 | 고정 스키마 A2UI (`search_flights`) | 항공권 카드의 틀(JSON)에 모델이 만든 데이터만 채워 연산으로 감쌈 | `generative_ui_agents/generative-ui-starter-project/agent/src/a2ui_fixed_schema.py:1-63` |
 | 동적 스키마 A2UI (`generate_a2ui`) | 보조 모델이 컴포넌트 트리와 데이터를 지어 연산으로 감쌈 | `generative_ui_agents/generative-ui-starter-project/agent/src/a2ui_dynamic_schema.py:1-103` |
@@ -967,13 +967,20 @@ def manage_todos(todos: list[Todo], runtime: ToolRuntime) -> Command:
     Manage the current todos.
     """
     # Ensure all todos have IDs that are unique
-    for todo in todos:
-        if "id" not in todo or not todo["id"]:
+    updated_todos = []
+    seen_ids = set()
+    for original in todos:
+        todo = original.copy()
+        if not todo.get("id") or todo["id"] in seen_ids:
             todo["id"] = str(uuid.uuid4())
+            while todo["id"] in seen_ids:
+                todo["id"] = str(uuid.uuid4())
+        seen_ids.add(todo["id"])
+        updated_todos.append(todo)
 
     # Update the state
     return Command(update={
-        "todos": todos,
+        "todos": updated_todos,
         "messages": [
             ToolMessage(
                 content="Successfully updated todos",
@@ -1033,7 +1040,7 @@ get_todos 가 본 것: []
 
 세 가지를 읽을 수 있습니다. 첫째, 화면에서 고친 내용이 `state`에 실려 가면 에이전트 도구가 그것을 봅니다. 둘째, 같은 스레드에서는 `state`를 안 실어도 서버가 기억합니다(`MemorySaver`). 셋째, 새 스레드에서는 `state`를 실어 보내야만 이어집니다. 서버를 다시 띄우면 `MemorySaver`는 비므로, 진실의 원천은 화면(클라이언트)이 들고 있는 `agent.state`이고 서버의 체크포인터는 같은 스레드의 대화 기억입니다. 이 구조가 CLAUDE.md의 "State lives in the agent"를 문자 그대로 받아들이기 어려운 까닭입니다.
 
-`manage_todos`의 `id` 처리에는 코드와 스키마가 어긋나는 곳이 있습니다. 코드(`todos.py:24-26`)는 `id`가 없거나 비었으면 `uuid4`를 채웁니다. 그런데 모델에게 보여 주는 스키마는 `id`를 필수로 적습니다(`inspect_graph.py`의 마지막 줄). 모델이 빈 문자열을 주면 코드가 채우고(위 `todos` 장면의 `id`가 uuid로 채워진 것을 확인했습니다), 아예 빼면 도구 호출이 검증에서 떨어집니다. 이 저장소의 `fixtures/default.json`도 `id` 없는 `manage_todos` 호출을 담고 있어 같은 경로를 탈 것으로 보입니다(Docker 테스트용 aimock 설정이고 실행하지 않았습니다).
+`manage_todos`의 `id` 처리에는 코드와 스키마가 어긋나는 곳이 있습니다. 코드(`todos.py:23-33`)는 `id`가 없거나 비었으면, 또 앞 항목과 겹치면 `uuid4`를 채웁니다(원본이 이를 고치기 전에는 없거나 빈 `id`만 채워서 모델이 같은 `id`를 두 항목에 주면 그대로 남았고, 입력 목록의 딕셔너리를 직접 고쳤습니다. 지금은 항목을 복사해 새 목록을 상태에 씁니다). 그런데 모델에게 보여 주는 스키마는 `id`를 필수로 적습니다(`inspect_graph.py`의 마지막 줄). 모델이 빈 문자열을 주면 코드가 채우고(위 `todos` 장면의 `id`가 uuid로 채워진 것을 확인했습니다), 아예 빼면 도구 호출이 검증에서 떨어집니다. 이 저장소의 `fixtures/default.json`도 `id` 없는 `manage_todos` 호출을 담고 있어 같은 경로를 탈 것으로 보입니다(Docker 테스트용 aimock 설정이고 실행하지 않았습니다).
 
 가짜 서버가 받은 요청 기록(`fake.jsonl`)을 요약하는 스크립트를 먼저 저장합니다. 요청마다 모델 이름·스트리밍 여부·도구 개수·마지막 메시지의 역할을 한 줄로 보여 주고, 도구 오류 글이나 강제된 도구 호출이 있으면 덧붙입니다.
 
