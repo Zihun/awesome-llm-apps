@@ -44,14 +44,14 @@ app: "ai_agent_governance.py (한 파일)" {
     execute_shell: execute_shell { class: ours }
   }
 }
-llm: "OpenAI API (gpt-4)" { class: ext }
+llm: "OpenAI API (gpt-5.6-sol)" { class: ext }
 disk: "로컬 파일 시스템 (/workspace)" { class: store }
 
 user -> app: "python ai_agent_governance.py 실행"
 user -> app: "y / n (승인 프롬프트의 답)"
 app -> user: "print 출력 · AUDIT 로그"
 app -> user: "승인 프롬프트"
-app -> llm: "chat.completions.create (gpt-4)"
+app -> llm: "chat.completions.create (gpt-5.6-sol)"
 llm -> app: "TOOL: ... 텍스트"
 app -> disk: "파일 도구의 open · os.remove\nmain의 makedirs · data.txt 쓰기"
 disk -> app: "파일 내용"
