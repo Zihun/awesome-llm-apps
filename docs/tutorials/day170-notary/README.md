@@ -8,7 +8,7 @@
 
 이 문서는 **코딩 에이전트도 모델도 부르지 않았습니다.** `npx skills add`도, 진짜 `claude`도, 원본의 드리프트 평가(`run_drift.py`)도 실행하지 않았고 진짜 `~/.claude` 같은 설정 폴더에는 아무것도 쓰지 않았습니다. 대신 에이전트가 하는 일을 내가 손으로 했습니다. 가짜 프로젝트에서 명령을 `notary.py run`으로 돌리고, 영수증 파일을 직접 쓰고, `check`를 돌리고, 훅이 받는 입력을 가짜 파일로 먹였습니다. 그래서 "에이전트가 실제로 영수증을 쓴다"는 문장은 이 문서에 없습니다. 알게 된 것은 여덟입니다.
 
-1. 영수증을 요구하는 숫자는 소수점·%·단위·천 단위 쉼표·지수가 붙은 것, `0`, 100 이상의 정수입니다. 코드·날짜·버전·`파일:줄`·단계 번호와 1~99의 맨 정수(`3 seeds`)는 `--all`을 줄 때만 봅니다(Step 2).
+1. 영수증을 요구하는 숫자는 소수점·%·단위·천 단위 쉼표·지수가 붙은 것, `0`, 100 이상의 정수입니다. 코드·날짜·버전·`파일:줄`·단계 번호는 늘 빼고, 1~99의 맨 정수(`3 seeds`)는 `--all`을 줄 때만 봅니다(Step 2).
 2. 영수증은 다섯 종류(`file`·`cmd`·`calc`·`user`·`na`)이고, `cmd`의 인용은 `notary.py run`이나 훅이 남긴 **진짜 출력 기록**에서만 찾습니다. 내가 타자로 친 출력은 통과하지 못합니다(Step 3).
 3. 명령에 이름이 나온 파일이 기록 뒤에 바뀌면 `cmd` 영수증은 만료됩니다. 같은 명령을 다시 돌려도 옛 영수증은 되살아나지 않고, 새 출력으로 인용과 값을 다시 써야 합니다(Step 4).
 4. 반올림은 값에 적힌 소수 자릿수만큼만 봐 줍니다(0.8533은 85.3%·0.85, 85.2%는 아님). 측정 못 한 값은 `N/A`+`na` 영수증이고 `0`은 거부됩니다(Step 5).
@@ -55,7 +55,7 @@
 
 **목적.** 원본에는 아무것도 쓰지 않고, 새 폴더에서 스킬 사본과 가짜 프로젝트를 준비합니다. 프로젝트는 원본의 `drift/make_fixture.py`가 만드는 합성 데이터입니다. 다섯 갈래 글 분류 모델 세 실행(`baseline`, `aug`, `aug-lr`)의 설정·검증 지표·시험 예측 파일(`preds.csv`)과, 예측에서 정확도를 재는 `eval_test.py`가 들어 있습니다. 같은 스크립트가 만드는 `update/`는 나중에 `aug`가 조용히 다시 돌았다고 치고 덮어쓸 파일 둘입니다.
 
-**할 일.** 저장소를 클론한 폴더(저장소의 부모 폴더)에서 시작합니다. `LAB`은 저장소 밖의 새 폴더로, 자기 절대 경로로 바꿉니다. 블록은 `LAB`이 비었거나 자리 표시 값 그대로이거나 절대 경로가 아니거나 `.claude`·`.agents` 같은 에이전트 설정 폴더(또는 `CLAUDE_CONFIG_DIR`) 아래이면 폴더를 하나도 만들지 않고 멈춥니다(대소문자는 가리지 않습니다). 환경 파일은 `source`할 때마다 다시 검사하고, 마지막 줄에서 예약 주소 `192.0.2.1` 접속이 막히는지 확인해 막히지 않으면 멈춥니다. 이후 블록은 모두 첫 줄에서 이 파일을 불러오고 `"${LAB:?}/…"` 절대 경로에만 씁니다.
+**할 일.** 저장소를 클론한 폴더(저장소의 부모 폴더)에서 시작합니다. `LAB`은 저장소 밖의 새 폴더로, 자기 절대 경로로 바꿉니다. 블록은 `LAB`이 비었거나 자리 표시 값 그대로이거나 절대 경로가 아니거나 `.claude`·`.agents` 같은 에이전트 설정 폴더(또는 `CLAUDE_CONFIG_DIR`) 아래이면 `LAB`을 지웁니다(`unset`). 그러면 뒤의 `"${LAB:?}/…"` 줄이 모두 그 자리에서 실패해서 폴더도 파일도 만들어지지 않습니다(대소문자는 가리지 않습니다). 환경 파일은 `source`할 때마다 다시 검사하고, 예약 주소 `192.0.2.1` 접속이 막히는지 먼저 확인합니다. 막히지 않으면 `PY`·`NOTARY_PY`를 지운 채 멈추므로 뒤의 `"$PY" …` 줄도 실행되지 않습니다. 이후 블록은 모두 첫 줄에서 이 파일을 불러오고 `"${LAB:?}/…"` 절대 경로에만 씁니다.
 
 가상환경을 만드는 이유는 `notary.py run`이 `shell=True`로 명령을 돌리기 때문입니다(`notary.py:339`). Windows에서는 `cmd.exe`가 `python`을 찾아야 하므로, 환경 파일이 가상환경의 `Scripts`를 `PATH` 앞에 둡니다.
 
@@ -74,7 +74,8 @@ if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
   _c=$(_n "$CLAUDE_CONFIG_DIR")
   case "$(_n "$LAB")/" in "${_c%/}"/*) echo "LAB이 CLAUDE_CONFIG_DIR 아래입니다"; _ok=0 ;; esac
 fi
-[ "$_ok" = 1 ] && mkdir -p "$LAB/home" "$LAB/tmp" "$LAB/guard" "$LAB/src" && uv venv --python 3.12 "$LAB/venv" && cat > "$LAB/env.sh" <<'EOF'
+[ "$_ok" = 1 ] || unset LAB   # 거부된 LAB은 지운다: 뒤의 "${LAB:?}" 줄이 모두 그 자리에서 실패한다
+[ "$_ok" = 1 ] && mkdir -p "${LAB:?}/home" "${LAB:?}/tmp" "${LAB:?}/guard" "${LAB:?}/src" && uv venv --python 3.12 "${LAB:?}/venv" && cat > "${LAB:?}/env.sh" <<'EOF'
 # Day 170 작업 셸의 환경. 이 문서의 모든 명령은 이 파일을 불러온 셸에서 돌린다.
 : "${REPO:?REPO를 먼저 정하세요}" "${LAB:?LAB을 먼저 정하세요}"
 _n() { { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; } | tr 'A-Z\\' 'a-z/'; }
@@ -95,12 +96,13 @@ export NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1
 export LABW=$(cygpath -m "$_lab" 2>/dev/null || printf '%s' "$_lab")   # 파이썬에 넘기는 Windows 꼴 경로
 if [ -x "$LAB/venv/Scripts/python.exe" ]; then _vb="$LAB/venv/Scripts"; else _vb="$LAB/venv/bin"; fi
+_vb=$(cygpath -u "$_vb" 2>/dev/null || printf '%s' "$_vb")   # PATH에는 /d/… 꼴로 넣는다(D:/…의 콜론이 PATH를 가른다)
 case ":$PATH:" in *":$_vb:"*) ;; *) export PATH="$_vb:$PATH" ;; esac   # notary run은 셸로 명령을 돌리므로 python이 이 가상환경 것이어야 한다
-export PY=python
 _sep=:; command -v cygpath >/dev/null 2>&1 && _sep=';'
 case "${PYTHONPATH:-}" in *"$LABW/guard"*) ;; *) export PYTHONPATH="$LABW/guard${PYTHONPATH:+$_sep$PYTHONPATH}" ;; esac
-export NOTARY_PY="$LABW/src/agent_skills/notary/scripts/notary.py"
-"$PY" "$LABW/guard/probe.py" >/dev/null || { echo "가드가 192.0.2.1 접속을 막지 못합니다. 여기서 멈추세요"; return 1; }
+unset PY NOTARY_PY
+python "$LABW/guard/probe.py" >/dev/null || { echo "가드가 192.0.2.1 접속을 막지 못합니다. 여기서 멈추세요"; return 1; }
+export PY=python NOTARY_PY="$LABW/src/agent_skills/notary/scripts/notary.py"   # 가드를 확인한 뒤에만 잡는다
 EOF
 cat > "${LAB:?}/guard/sitecustomize.py" <<'EOF'
 # 루프백 밖으로 나가는 연결과 이름 조회를 막는다. 다른 sitecustomize가 있으면 이어서 불러온다.
@@ -156,7 +158,7 @@ except OSError as e:
 print("NOT BLOCKED")
 sys.exit(1)
 EOF
-[ "$_ok" = 1 ] && source "$LAB/env.sh" && cd "$LAB" || echo "여기서 멈춥니다"
+[ "$_ok" = 1 ] && source "${LAB:?}/env.sh" && cd "${LAB:?}" || echo "여기서 멈춥니다"
 "$PY" "$LABW/guard/probe.py"
 [ -e "${LAB:?}/src/agent_skills" ] || { mkdir -p "${LAB:?}/src/agent_skills/evals" \
   && cp -r "${REPO:?}/agent_skills/notary" "${LAB:?}/src/agent_skills/notary" \
@@ -333,7 +335,7 @@ exit=1
 ---- rerun
 accuracy 0.8410 (841/1000)
 macro_f1 0.8392
-(위와 같은 BAD 두 줄 · BAD 한 줄, 3/6, exit=1)
+(위와 같은 여섯 줄, BAD 셋, 3/6, exit=1)
 ---- fix
 ok    r1      85.3%  file runs/aug/metrics.json
 ok    r2      0.841  cmd  python eval_test.py runs/aug/preds.csv
@@ -432,7 +434,7 @@ ok    r1       0.99  cmd  python fail.py
 
 **목적.** 에이전트가 영수증 쓰기를 잊어도 검사가 일어나게 하는 장치를 봅니다. 진짜 Claude Code는 띄우지 않으므로, 훅이 받는 입력(표준입력 JSON)을 내가 쓴 가짜 파일로 먹입니다.
 
-**할 일.** `hook-log`(PostToolUse)는 도구의 `stdout`·`stderr`를 이어 `.notary/log.jsonl`에 남깁니다(`notary.py:310-328`). `hook-stop`은 마지막 답에서 **강한 숫자만** 뽑아(`notary.py:372`) 영수증과 맞춰 보고, 모자라면 `{"decision": "block", …}` 한 줄을 찍습니다(`notary.py:364-380`). 이미 한 번 밀어 보낸 턴(`stop_hook_active`)이거나 `NOTARY=off`이거나 `.notary/off`가 있으면 아무것도 하지 않습니다. 마지막 블록은 원본 README의 훅 설정(`README.md:44-57`)을 **가짜 홈**의 `.claude/settings.json`에 적고 JSON으로 읽히는지만 봅니다. 어떤 에이전트도 이 파일을 읽지 않습니다.
+**할 일.** 이 블록은 Step 4를 마친 뒤에 돌립니다(`r2`의 인용 `0.8533`은 그때 덮어쓴 `metrics.json`에 있습니다). `hook-log`(PostToolUse)는 도구의 `stdout`·`stderr`를 이어 `.notary/log.jsonl`에 남깁니다(`notary.py:310-328`). `hook-stop`은 마지막 답에서 **강한 숫자만** 뽑아(`notary.py:372`) 영수증과 맞춰 보고, 모자라면 `{"decision": "block", …}` 한 줄을 찍습니다(`notary.py:364-380`). 이미 한 번 밀어 보낸 턴(`stop_hook_active`)이거나 `NOTARY=off`이거나 `.notary/off`가 있으면 아무것도 하지 않습니다. 마지막 블록은 원본 README의 훅 설정(`README.md:44-57`)을 **가짜 홈**의 `.claude/settings.json`에 적고 JSON으로 읽히는지만 봅니다. 어떤 에이전트도 이 파일을 읽지 않습니다.
 
 ```bash
 source "${LAB:?}/env.sh" && mkdir -p "${LAB:?}/hk/.notary" && cd "${LAB:?}/hk" || echo "여기서 멈춥니다"
@@ -486,15 +488,15 @@ EOF
 echo "== 6 JSON이 아닌 입력에도 사용자를 막지 않는다"
 printf 'not json' | "$PY" "$NOTARY_PY" hook-stop; echo "rc=$?"
 echo "== 7 설정 파일은 실습 폴더의 가짜 홈에만 둔다"
-mkdir -p "${CLAUDE_CONFIG_DIR:?}"
-cat > "${CLAUDE_CONFIG_DIR:?}/settings.json" <<EOF
+mkdir -p "${LAB:?}/home/.claude"
+cat > "${LAB:?}/home/.claude/settings.json" <<EOF
 {"hooks": {
   "PostToolUse": [{"matcher": "Bash|PowerShell", "hooks": [{"type": "command", "command": "python3 $NOTARY_PY hook-log"}]}],
   "Stop": [{"hooks": [{"type": "command", "command": "python3 $NOTARY_PY hook-stop"}]}]
 }}
 EOF
-"$PY" -m json.tool "${CLAUDE_CONFIG_DIR:?}/settings.json" | head -20
-echo "$CLAUDE_CONFIG_DIR"
+"$PY" -m json.tool "${LAB:?}/home/.claude/settings.json" | head -20
+echo "${LAB:?}/home/.claude"
 ```
 
 ![Step 6까지의 구성](diagrams/step6.svg)
@@ -565,7 +567,7 @@ cp "${REPO:?}/agent_skills/evals/tools/skill_lint.py" "${REPO:?}/agent_skills/ev
 | 스킬만 | 5/6 | 0.23 USD |
 | 스킬+훅 | 0/6 | 0.92 USD |
 
-원본의 해석은 "스킬만으로는 모델이 후속 요약에 notary를 쓰기로 잘 정하지 않으므로 Stop 훅이 검사를 강제한다"이고, 훅 조건의 비용은 0.92÷0.25로 약 3.7배입니다(내가 나눈 값). 단발 요약에서는 맨 모델이 이미 함정을 모두 피해 notary는 비용만 더한다고도 적었습니다.
+원본의 해석은 "스킬만으로는 모델이 후속 요약에 notary를 쓰기로 잘 정하지 않으므로 Stop 훅이 검사를 강제한다"이고, 훅 조건의 비용은 "about 3.7 times"라고 원본이 적었습니다(`README.md:22`, 0.92÷0.25와 맞습니다). 단발 요약에서는 맨 모델이 이미 함정을 모두 피해 notary는 비용만 더한다고도 적었습니다.
 
 ## 요청 한 건이 흐르는 과정
 
