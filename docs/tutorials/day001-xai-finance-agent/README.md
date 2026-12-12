@@ -46,14 +46,14 @@
 cd starter_ai_agents/xai_finance_agent
 uv venv
 uv pip install -r requirements.txt
-uv pip install ddgs openai fastapi python-multipart uvicorn
+uv pip install openai fastapi python-multipart uvicorn
 ```
 
-(pip을 쓴다면 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && pip install ddgs openai fastapi python-multipart uvicorn`.)
+(pip을 쓴다면 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && pip install openai fastapi python-multipart uvicorn`.)
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-두 번째 설치 명령이 필요한 이유를 미리 짚습니다. `requirements.txt`는 `agno`, `duckduckgo-search`, `yfinance`만 나열하지만, 코드가 실제로 쓰는 `agno.tools.duckduckgo` 모듈은 내부적으로 `duckduckgo-search`가 아니라 `ddgs`라는 별도 패키지를 가져오고, xAI 모델과 AgentOS도 각각 `openai`, `fastapi`·`python-multipart`·`uvicorn`을 추가로 요구합니다 — 다섯 개 모두 직접 하나씩 설치해 가며 확인한 사실입니다. 이 명령 없이 `requirements.txt`만 설치하면 이후 단계에서 순서대로 다른 `ModuleNotFoundError`/`ImportError`를 만나게 되며, 정확한 증상과 원인은 "문제 해결"에 정리했습니다. 참고로 `requirements.txt`의 `agno>=2.2.10`은 버전 상한이 없어서, 이 문서를 작성하며 설치했을 때는 **agno 3.0.9**가 받아졌습니다. 여러분이 설치한 시점의 최신 버전이 다르면 이후 확인 명령의 출력도 조금 다를 수 있습니다.
+두 번째 설치 명령이 필요한 이유를 미리 짚습니다. `requirements.txt`는 `agno`, `ddgs`, `yfinance`만 나열하지만(원본이 `duckduckgo-search`를 `ddgs`로 바꿔 코드가 쓰는 `agno.tools.duckduckgo` 모듈이 가져오는 패키지와 맞춰졌습니다), xAI 모델과 AgentOS는 각각 `openai`, `fastapi`·`python-multipart`·`uvicorn`을 추가로 요구합니다 — 네 개 모두 직접 하나씩 설치해 가며 확인한 사실입니다. 이 명령 없이 `requirements.txt`만 설치하면 이후 단계에서 순서대로 다른 `ModuleNotFoundError`/`ImportError`를 만나게 되며, 정확한 증상과 원인은 "문제 해결"에 정리했습니다. 참고로 `requirements.txt`의 `agno>=2.2.10`은 버전 상한이 없어서, 이 문서를 작성하며 설치했을 때는 **agno 3.0.9**가 받아졌습니다. 여러분이 설치한 시점의 최신 버전이 다르면 이후 확인 명령의 출력도 조금 다를 수 있습니다.
 
 키는 셸에 환경변수로 둡니다.
 
@@ -178,7 +178,7 @@ uv run --no-project python -c "import xai_finance_agent as m; print(m.agent.name
 xAI Finance Agent 2
 ```
 
-(이 확인은 `requirements.txt`에 없는 `openai`, `ddgs`, `fastapi`, `python-multipart`가 추가로 설치돼 있어야 통과합니다. 이유는 "문제 해결"에 있습니다.)
+(이 확인은 `requirements.txt`에 없는 `openai`, `fastapi`, `python-multipart`가 추가로 설치돼 있어야 통과합니다. 이유는 "문제 해결"에 있습니다.)
 
 ### Step 5. AgentOS로 서비스
 
@@ -260,14 +260,14 @@ ERROR   Error in Agent run: XAI_API_KEY not set. Please set the XAI_API_KEY envi
 
 **목적.** 지금까지 만든 에이전트(도구 2개 + 지시문)를 그대로 두고 모델만 바꿔 끼울 수 있다는 것을 실제 코드로 확인합니다. 같은 폴더의 `xai_finance_agent_multi_model.py`는 AgentOS 대신 Streamlit UI 하나로 xAI Grok·OpenAI GPT·Gemini·Anthropic Claude 네 모델 중 하나를 고르게 하고, 고른 모델에 맞는 API 키를 화면에서 직접 입력받습니다.
 
-**할 일.** 새 진입점은 같은 폴더에 있으므로 Step 1의 가상환경을 그대로 씁니다. `requirements.txt`에 없는 패키지가 다섯 개 더 필요한데, `ddgs`와 `openai`는 Step 1에서 이미 설치했으므로 이번에 새로 설치할 것은 Streamlit과 두 모델 SDK뿐입니다(하나씩 설치해 가며 직접 확인).
+**할 일.** 새 진입점은 같은 폴더에 있으므로 Step 1의 가상환경을 그대로 씁니다. `requirements.txt`에 없는 패키지가 더 필요한데, `openai`는 Step 1에서 이미 설치했으므로 이번에 새로 설치할 것은 Streamlit과 두 모델 SDK뿐입니다(하나씩 설치해 가며 직접 확인).
 
 ```bash
 cd starter_ai_agents/xai_finance_agent
 uv pip install streamlit google-genai anthropic
 ```
 
-(pip이면 `pip install streamlit google-genai anthropic`. Step 1을 건너뛰고 이 파일부터 바로 시작했다면 가상환경도 없으므로 `uv venv` 후 `uv pip install -r requirements.txt ddgs openai streamlit google-genai anthropic`까지 한 번에 설치합니다.)
+(pip이면 `pip install streamlit google-genai anthropic`. Step 1을 건너뛰고 이 파일부터 바로 시작했다면 가상환경도 없으므로 `uv venv` 후 `uv pip install -r requirements.txt openai streamlit google-genai anthropic`까지 한 번에 설치합니다.)
 
 임포트는 4개 모델 클래스를 나란히 가져옵니다.
 
@@ -476,7 +476,7 @@ uv run --no-project streamlit run xai_finance_agent_multi_model.py --server.head
 ## 실행 체크리스트
 
 - [ ] `XAI_API_KEY`를 환경변수로 설정했다
-- [ ] `uv venv && uv pip install -r requirements.txt`로 기본 의존성을, `uv pip install ddgs openai fastapi python-multipart uvicorn`으로 추가 의존성을 설치했다
+- [ ] `uv venv && uv pip install -r requirements.txt`로 기본 의존성을, `uv pip install openai fastapi python-multipart uvicorn`으로 추가 의존성을 설치했다
 - [ ] `uv run python xai_finance_agent.py`로 서버를 띄우고 로그에서 `http://localhost:7777` 배너를 확인했다
 - [ ] https://os.agno.com 컨트롤 플레인에서 로컬 AgentOS에 연결했다
 - [ ] "AAPL 최근 주가와 관련 뉴스를 표로 정리해줘" 같은 질문을 보내고 표 형식 응답을 확인했다
@@ -489,13 +489,13 @@ uv run --no-project streamlit run xai_finance_agent_multi_model.py --server.head
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `from agno.tools.duckduckgo import DuckDuckGoTools` 시 ``ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` (traceback 위쪽에는 `ModuleNotFoundError: No module named 'ddgs'`도 함께 보임) | `requirements.txt`는 `duckduckgo-search`를 설치하지만, 최신 agno의 `agno.tools.duckduckgo`는 `agno.tools.websearch`를 상속하며 그 안에서 `ddgs` 패키지를 가져온다(직접 확인) | `uv pip install ddgs` 실행 |
-| `from agno.models.xai import xAI`, `from agno.os import AgentOS`, `agent_os.get_app()`, `agent_os.serve(...)` 단계에서 차례로 `ImportError`(`openai` 없음), `ModuleNotFoundError`(`fastapi`, `uvicorn` 없음), `RuntimeError`(`python-multipart` 없음) | `requirements.txt`는 `agno`, `duckduckgo-search`, `yfinance`만 나열하지만, xAI 모델(OpenAI 호환 클라이언트)과 AgentOS(FastAPI + uvicorn, 폼 라우트)가 이 패키지들을 필요로 한다(직접 설치해 하나씩 확인) | `uv pip install openai fastapi python-multipart uvicorn` 추가 실행 |
+| `from agno.tools.duckduckgo import DuckDuckGoTools` 시 ``ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` (traceback 위쪽에는 `ModuleNotFoundError: No module named 'ddgs'`도 함께 보임) | 예전 `requirements.txt`가 `duckduckgo-search`를 설치했는데, 최신 agno의 `agno.tools.duckduckgo`는 `agno.tools.websearch`를 상속하며 그 안에서 `ddgs` 패키지를 가져온다(직접 확인). 원본이 이후 `requirements.txt`를 `ddgs`로 바꿔 이 오류는 고쳐졌다 | 예전 `requirements.txt`를 쓴다면 `uv pip install ddgs` 실행 |
+| `from agno.models.xai import xAI`, `from agno.os import AgentOS`, `agent_os.get_app()`, `agent_os.serve(...)` 단계에서 차례로 `ImportError`(`openai` 없음), `ModuleNotFoundError`(`fastapi`, `uvicorn` 없음), `RuntimeError`(`python-multipart` 없음) | `requirements.txt`는 `agno`, `ddgs`, `yfinance`만 나열하지만, xAI 모델(OpenAI 호환 클라이언트)과 AgentOS(FastAPI + uvicorn, 폼 라우트)가 이 패키지들을 필요로 한다(직접 설치해 하나씩 확인) | `uv pip install openai fastapi python-multipart uvicorn` 추가 실행 |
 | 질문을 보내면 무한 대기 없이 바로 에러 답변이 오고, 터미널에 `ERROR Error in Agent run: XAI_API_KEY not set. Please set the XAI_API_KEY environment variable.` | `XAI_API_KEY` 미설정. 다만 `xAI(...)` 객체 생성과 서버 기동 자체는 키 없이도 성공한다(직접 확인) — 키 확인은 실제로 모델을 호출하는 시점에 일어난다 | `export XAI_API_KEY=...`(PowerShell `$env:XAI_API_KEY="..."`) 설정 후 서버 재시작 |
 | 서버 기동 시 포트 관련 오류, 또는 브라우저에 다른 화면이 뜸 | 이미 7777 포트를 쓰는 프로세스가 떠 있음. 포트가 코드에 하드코딩돼 있어 `serve(port=...)`로 바꾸려면 앱 코드 수정이 필요 | 기존 프로세스 종료 후 재시작 (Windows: `netstat -ano \| findstr :7777`로 PID 확인 후 `taskkill /F /PID <PID>`) |
 | https://os.agno.com 컨트롤 플레인이 `http://localhost:7777`에 연결하지 못함 | 브라우저가 HTTPS 페이지에서 HTTP localhost로 가는 요청을 혼합 콘텐츠로 차단했거나, 서버가 떠 있지 않음 | 먼저 `curl -s -o /dev/null -w "%{http_code}\n" http://localhost:7777/docs`로 서버 응답 코드(직접 확인: `200`)를 본다(`curl` 없이 URL만 열면 HTML 문서가 그대로 보임). 브라우저가 차단하면 사이트 설정에서 안전하지 않은 콘텐츠를 허용 |
 | 앱 `README.md`의 3단계가 "Get your OpenAI API Key"라고 안내 | 문서 오탈자. 코드는 `xAI(id="grok-4-1-fast")`(`starter_ai_agents/xai_finance_agent/xai_finance_agent.py:11`)만 쓰고 OpenAI를 호출하지 않는다 | 그 문구는 무시하고 실제로는 xAI 키(`XAI_API_KEY`, https://console.x.ai/)를 발급받는다 |
-| (Step 7) `xai_finance_agent_multi_model.py` 임포트 시 `ModuleNotFoundError: No module named 'streamlit'`, 또는 (streamlit은 있는데) `ImportError: \`anthropic\` not installed. Please install it with \`pip install anthropic\``, 또는 `ImportError: \`google-genai\` not installed. Please install it using \`pip install google-genai\`` | `requirements.txt`에 없는 패키지. Step 1에서 이미 설치한 `ddgs`·`openai`와 달리 `streamlit`·`google-genai`·`anthropic` 셋은 이 스텝에서 처음 필요해진다. streamlit이 없으면 파이썬이 바로 `ModuleNotFoundError`를 내지만, `anthropic`·`google-genai`가 없을 때는 agno가 감싸서 각각 다른 문구의 `ImportError`로 나온다(agno 3.0.11의 `agno/models/anthropic/claude.py` 62행, `agno/utils/gemini.py` 20행, 하나씩 설치해 가며 직접 확인) | `uv pip install streamlit google-genai anthropic` |
+| (Step 7) `xai_finance_agent_multi_model.py` 임포트 시 `ModuleNotFoundError: No module named 'streamlit'`, 또는 (streamlit은 있는데) `ImportError: \`anthropic\` not installed. Please install it with \`pip install anthropic\``, 또는 `ImportError: \`google-genai\` not installed. Please install it using \`pip install google-genai\`` | `requirements.txt`에 없는 패키지. Step 1에서 이미 설치한 `openai`와 달리 `streamlit`·`google-genai`·`anthropic` 셋은 이 스텝에서 처음 필요해진다. streamlit이 없으면 파이썬이 바로 `ModuleNotFoundError`를 내지만, `anthropic`·`google-genai`가 없을 때는 agno가 감싸서 각각 다른 문구의 `ImportError`로 나온다(agno 3.0.11의 `agno/models/anthropic/claude.py` 62행, `agno/utils/gemini.py` 20행, 하나씩 설치해 가며 직접 확인) | `uv pip install streamlit google-genai anthropic` |
 | (Step 7) 모델 하나를 고르고 키 없이 "실행"을 누른 뒤, 키를 채우고 다시 눌러도 "OpenAI API 키를 입력하세요." 경고가 그대로 다시 뜸 | `initialize_agent`가 `@st.cache_resource`로 `model_name` 문자열만 캐시 키로 쓴다(`starter_ai_agents/xai_finance_agent/xai_finance_agent_multi_model.py:72-74`). 키 없이 한 번 호출돼 `None`이 캐시되면, Streamlit은 그 안에서 부른 `st.warning`까지 함께 캐시했다가 다음 캐시 히트 때 그대로 재생한다(직접 `streamlit.testing.v1.AppTest`로 재현, Step 7 참고) | Streamlit 앱 메뉴(오른쪽 위 ⋮, 단축키 `C`)에서 "Clear cache"를 누르거나 서버를 재시작한다. 다른 모델을 골랐다가 되돌아오는 것으로는 고쳐지지 않는다 — 캐시 키가 다시 같아지면 같은 `None`을 또 돌려준다 |
 | (Step 7) "Anthropic Claude"를 고르고 실제 키를 넣어도 요청 실패 | 코드가 쓰는 `claude-3-5-sonnet-20241022`(`starter_ai_agents/xai_finance_agent/xai_finance_agent_multi_model.py:67`)는 Anthropic 공식 모델 폐기 목록 기준 2025-08-13에 폐기 공지되고 2025-10-28에 퇴역(retired)됐다 — https://platform.claude.com/docs/en/about-claude/model-deprecations (2026-09-28 확인). 같은 문서에 "퇴역 모델로 보낸 요청은 실패한다"고 적혀 있다 | 앱 코드의 `id=`를 살아 있는 모델(같은 문서가 권고하는 `claude-sonnet-4-6` 등)로 바꿔야 하며, 코드 수정 없이는 고칠 수 없다 |
 | "xAI Grok"(Step 7)이나 원본 `xai_finance_agent.py`(Step 2) 둘 다 `grok-4-1-fast`를 쓰는데, 실행해도 에러 없이 답이 온다 — 그런데 Grok 4.1 Fast가 아니다 | xAI 공식 퇴역 페이지에 따르면 `grok-4-1-fast-reasoning`·`grok-4-1-fast-non-reasoning`이 2026-05-15 12:00 PT부로 퇴역했다 — https://docs.x.ai/developers/migration/may-15-retirement (2026-09-28 확인). 인용: "requests to the retired model slugs above will automatically redirect to `grok-4.3`"(reasoning 계열은 `low`, non-reasoning은 `none` reasoning effort로), 요금도 grok-4.3 기준(입력 100만 토큰당 $1.25, 출력 100만 토큰당 $2.50)으로 매겨진다. 즉 요청이 실패하는 게 아니라 **조용히 다른 모델로 바뀌고 더 비싸게 청구**된다. 접미사 없는 `grok-4-1-fast`(두 파일이 실제로 쓰는 문자열)는 이 페이지에 이름이 없어 같은 자동 전환을 받는지는 키 없이 확인하지 못했다 — `docs.x.ai/docs/models`의 현재 목록에도 grok-4-1-fast 계열은 없다(작성자 확인과 일치) | 두 파일의 `id=`를 `grok-4.3`으로 명시해, 실제로 청구되는 모델·요금을 코드에서도 알 수 있게 바꾼다 |
