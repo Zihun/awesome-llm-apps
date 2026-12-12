@@ -91,23 +91,22 @@ uv pip install -r requirements.txt
 
 (pip 대안: bash는 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`입니다. PowerShell 5.1은 `&&`를 받지 않으므로(PowerShell 7부터 지원) 세 줄로 `python -m venv .venv`, `.venv\Scripts\Activate.ps1`, `pip install -r requirements.txt`를 차례로 씁니다. 실행해 보지 못했습니다.) 이후 `uv run`에는 모두 `--no-project`를 붙입니다. 이유는 [공통 사전 준비](../README.md#공통-사전-준비-한-번만)에 있습니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_teaching_agent_team/requirements.txt:1-9`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_teaching_agent_team/requirements.txt:1-8`
 
 ```text
 streamlit==1.41.1
 openai==1.58.1
-duckduckgo-search>=6.4.2,<9
 typing-extensions>=4.5.0
-agno>=2.2.10
+agno>=2.6.6
 composio-agno==0.7.20
 composio_core
 composio==0.1.1
 google-search-results==2.4.2
 ```
 
-9줄이고 마지막 줄에 개행이 없어 `wc -l`은 8로 셉니다. 버전을 못 박은 것은 `streamlit`(1.41.1), `openai`(1.58.1), `composio-agno`(0.7.20), `composio`(0.1.1), `google-search-results`(2.4.2)입니다. 오늘(2026-10-09) Python 3.13.3에서 패키지 104개가 깔렸고 agno 3.1.2, composio-core 0.7.21, duckduckgo-search 8.1.1이 풀렸습니다(직접 확인). 눈여겨볼 것이 넷입니다.
+8줄이고 마지막 줄에 개행이 없어 `wc -l`은 7로 셉니다. 원본이 PR #1381에서 `duckduckgo-search` 줄을 지웠고 PR #1291에서 `agno`의 하한을 2.2.10에서 2.6.6으로 올렸습니다. 버전을 못 박은 것은 `streamlit`(1.41.1), `openai`(1.58.1), `composio-agno`(0.7.20), `composio`(0.1.1), `google-search-results`(2.4.2)입니다. 오늘(2026-10-09) Python 3.13.3에서 패키지 104개가 깔렸고 agno 3.1.2, composio-core 0.7.21, duckduckgo-search 8.1.1이 풀렸습니다(직접 확인. 옛 요구 파일 기준이고, 지금 요구 파일에는 `duckduckgo-search`가 없어 이 패키지는 깔리지 않습니다). 눈여겨볼 것이 넷입니다.
 
-하나, `composio==0.1.1`은 파일이 없는 껍데기입니다. 메타데이터의 요약이 "Shim for composio-core."이고 `composio-core`에 의존할 뿐이며, 설치된 파일 목록에는 `.dist-info` 파일만 있습니다(직접 확인, 아래). `composio/` 폴더는 `composio-core`(0.7.21)가 설치합니다. Day 107은 버전 없는 `composio`가 0.22.0으로 풀려 `composio-core`와 같은 파일 12개를 겹쳐 쓰는 문제를 다뤘는데(Day 107 Step 1), 핀한 이 앱에서는 그 겹침이 없습니다. 둘, `duckduckgo-search`와 `typing-extensions`는 이 앱 어디에서도 쓰이지 않습니다(`grep`으로 소스에서 확인). 셋, `openai==1.58.1`은 오늘의 agno와 맞지 않습니다. agno의 `OpenAIChat`이 있는 `agno.models.openai`는 불러올 때 `openai.types.responses`도 불러오는데(`agno/models/openai/responses.py` 26행) 1.58.1에는 이 모듈이 없습니다. agno 3.1.2의 `openai` extra는 `openai>=1.106.0`을 요구합니다(패키지 메타데이터로 확인). 요구 파일의 하한인 agno 2.2.10으로 설치해도 같은 오류가 났습니다(직접 확인). 넷, 7행의 `ArxivTools`를 불러오려면 `arxiv`와 `pypdf`가 필요한데(`agno/tools/arxiv.py` 8~16행) 요구 파일에 없습니다.
+하나, `composio==0.1.1`은 파일이 없는 껍데기입니다. 메타데이터의 요약이 "Shim for composio-core."이고 `composio-core`에 의존할 뿐이며, 설치된 파일 목록에는 `.dist-info` 파일만 있습니다(직접 확인, 아래). `composio/` 폴더는 `composio-core`(0.7.21)가 설치합니다. Day 107은 버전 없는 `composio`가 0.22.0으로 풀려 `composio-core`와 같은 파일 12개를 겹쳐 쓰는 문제를 다뤘는데(Day 107 Step 1), 핀한 이 앱에서는 그 겹침이 없습니다. 둘, `typing-extensions`는 이 앱 어디에서도 쓰이지 않습니다(`grep`으로 소스에서 확인). 옛 요구 파일의 `duckduckgo-search`도 마찬가지였고 원본이 지웠습니다. 셋, `openai==1.58.1`은 오늘의 agno와 맞지 않습니다. agno의 `OpenAIChat`이 있는 `agno.models.openai`는 불러올 때 `openai.types.responses`도 불러오는데(`agno/models/openai/responses.py` 26행) 1.58.1에는 이 모듈이 없습니다. agno 3.1.2의 `openai` extra는 `openai>=1.106.0`을 요구합니다(패키지 메타데이터로 확인). 옛 요구 파일의 하한인 agno 2.2.10으로 설치해도 같은 오류가 났습니다(직접 확인. 지금 하한은 2.6.6이고 그 판은 설치해 보지 못했습니다). 넷, 7행의 `ArxivTools`를 불러오려면 `arxiv`와 `pypdf`가 필요한데(`agno/tools/arxiv.py` 8~16행) 요구 파일에 없습니다.
 
 **확인.** 앱 폴더에서 실행합니다. 먼저 설치된 버전과 컴파일입니다.
 
@@ -123,7 +122,7 @@ uv run --no-project python -m py_compile teaching_agent_team.py && echo compiled
 uv pip show -f composio
 ```
 
-직접 확인한 출력(버전은 설치하는 날의 최신입니다. `uv pip show`의 `Location` 줄은 환경마다 다릅니다):
+직접 확인한 출력(옛 요구 파일로 설치한 환경이라 지금 요구 파일로는 `duckduckgo-search` 줄에서 `PackageNotFoundError`가 날 것입니다. 버전은 설치하는 날의 최신입니다. `uv pip show`의 `Location` 줄은 환경마다 다릅니다):
 
 ```
 3.13.3
