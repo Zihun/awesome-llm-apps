@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-Day 14가 ADK의 최소 단위 — `LlmAgent` 생성자 호출 하나 — 를 보여줬다면, 오늘의 `2_model_agnostic_agent`는 그 최소 단위를 그대로 유지한 채 **모델만 갈아 끼우는 법**을 보여줍니다. 이 폴더에는 구조가 완전히 같은 에이전트 패키지 두 개, `2_1_openai_adk_agent`와 `2_2_anthropic_adk_agent`가 나란히 있습니다. 두 `agent.py`는 각각 37줄(레슨 README는 36줄이라 적었지만, 개행 없는 마지막 줄 때문에 `wc -l`이 하나 적게 셉니다)이고, 실제로 다른 곳은 모델 문자열과 이름·설명·지시문의 브랜드명 등 6줄뿐입니다(Step 4에서 diff로 확인). Day 14의 `LlmAgent(model="gemini-3-flash-preview", ...)`는 `model`에 문자열 하나를 넘겼지만, 오늘의 `Agent(model=LiteLlm(...), ...)`는 **객체**를 넘깁니다 — 이 `LiteLlm` 래퍼가 ADK를 구글 바깥의 모델과 잇는 다리입니다. 두 파일 모두 각자의 API 키 대신 [OpenRouter](https://openrouter.ai/)라는 단일 게이트웨이를 거치므로, 필요한 환경변수도 `OPENAI_API_KEY`·`ANTHROPIC_API_KEY`가 아니라 `OPENROUTER_API_KEY` 하나뿐입니다. 오늘 이 시리즈에 처음으로 **도구**(`get_fun_fact`, 데코레이터 없는 평범한 함수)도 등장합니다. 그런데 두 폴더를 실제로 `adk web`에 태워 끝까지 밀어붙이면 진짜 반전이 드러납니다 — 막히는 지점은 API 키가 아니라 **폴더 이름 그 자체**입니다. `2_1_openai_adk_agent`처럼 숫자로 시작하는 이름은 유효한 파이썬 식별자가 아니고, google-adk 2.9.2는 이 규칙으로 `/run` 요청을 걸러냅니다. 이 문서는 그 벽을 만나고, 이름만 고치면 무엇이 기다리는지까지 리포 밖 사본으로 확인합니다. 완성 아키텍처는 다음과 같습니다.
+Day 14가 ADK의 최소 단위 — `LlmAgent` 생성자 호출 하나 — 를 보여줬다면, 오늘의 `2_model_agnostic_agent`는 그 최소 단위를 그대로 유지한 채 **모델만 갈아 끼우는 법**을 보여줍니다. 이 폴더에는 구조가 완전히 같은 에이전트 패키지 두 개, `2_1_openai_adk_agent`와 `2_2_anthropic_adk_agent`가 나란히 있습니다. 두 `agent.py`는 OpenAI 쪽이 37줄(레슨 README는 36줄이라 적었지만, 개행 없는 마지막 줄 때문에 `wc -l`이 하나 적게 셉니다), Anthropic 쪽이 38줄(모델 ID를 환경변수로 읽는 줄이 하나 늘었습니다)이고, 실제로 다른 곳은 모델 문자열과 이름·설명·지시문의 브랜드명 등 6줄뿐입니다(Step 4에서 diff로 확인). Day 14의 `LlmAgent(model="gemini-3-flash-preview", ...)`는 `model`에 문자열 하나를 넘겼지만, 오늘의 `Agent(model=LiteLlm(...), ...)`는 **객체**를 넘깁니다 — 이 `LiteLlm` 래퍼가 ADK를 구글 바깥의 모델과 잇는 다리입니다. 두 파일 모두 각자의 API 키 대신 [OpenRouter](https://openrouter.ai/)라는 단일 게이트웨이를 거치므로, 필요한 환경변수도 `OPENAI_API_KEY`·`ANTHROPIC_API_KEY`가 아니라 `OPENROUTER_API_KEY` 하나뿐입니다. 오늘 이 시리즈에 처음으로 **도구**(`get_fun_fact`, 데코레이터 없는 평범한 함수)도 등장합니다. 그런데 두 폴더를 실제로 `adk web`에 태워 끝까지 밀어붙이면 진짜 반전이 드러납니다 — 막히는 지점은 API 키가 아니라 **폴더 이름 그 자체**입니다. `2_1_openai_adk_agent`처럼 숫자로 시작하는 이름은 유효한 파이썬 식별자가 아니고, google-adk 2.9.2는 이 규칙으로 `/run` 요청을 걸러냅니다. 이 문서는 그 벽을 만나고, 이름만 고치면 무엇이 기다리는지까지 리포 밖 사본으로 확인합니다. 완성 아키텍처는 다음과 같습니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -12,7 +12,7 @@ Day 14가 ADK의 최소 단위 — `LlmAgent` 생성자 호출 하나 — 를 �
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| OpenRouter API 키 (`OPENROUTER_API_KEY`) | `2_1_openai_adk_agent`는 `openrouter/openai/gpt-4o`를, `2_2_anthropic_adk_agent`는 `openrouter/anthropic/claude-sonnet-4-20250514`를 호출하는 유일한 인증 값(둘 다 같은 키 하나). 이 문서는 키를 발급하지 않고, 키가 없을 때 정확히 어디서 멈추는지만 확인합니다 | https://openrouter.ai/keys 에서 발급 후 각 에이전트 폴더의 `.env`에 `OPENROUTER_API_KEY`로 설정 (이 실습에서는 생략 가능) |
+| OpenRouter API 키 (`OPENROUTER_API_KEY`) | `2_1_openai_adk_agent`는 `openrouter/openai/gpt-4o`를, `2_2_anthropic_adk_agent`는 기본값 `openrouter/anthropic/claude-sonnet-5.5`(환경변수 `OPENROUTER_ANTHROPIC_MODEL`로 바꿀 수 있음)를 호출하는 유일한 인증 값(둘 다 같은 키 하나). 이 문서는 키를 발급하지 않고, 키가 없을 때 정확히 어디서 멈추는지만 확인합니다 | https://openrouter.ai/keys 에서 발급 후 각 에이전트 폴더의 `.env`에 `OPENROUTER_API_KEY`로 설정 (이 실습에서는 생략 가능) |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | 인터넷 연결 | PyPI에서 `google-adk`·`litellm` 설치, 키가 있다면 OpenRouter 접속 | 별도 설치 없음 |
 
@@ -23,7 +23,7 @@ Day 14가 ADK의 최소 단위 — `LlmAgent` 생성자 호출 하나 — 를 �
 | 사용자 (브라우저) | ADK 개발자 웹 UI 또는 curl로 채팅 메시지 전송 | 코드 없음 (외부 UI) |
 | `adk web` 서버 | 두 에이전트 폴더를 스캔하고, 이름이 유효한 식별자인지 검증한 뒤 임포트 (Day 14와 같은 CLI) | 코드 없음 (google-adk 2.9.2 CLI — 소스로 확인) |
 | OpenAI 경로 (`2_1_openai_adk_agent`) | `LiteLlm`로 `openrouter/openai/gpt-4o`를 감싼 `root_agent` | `ai_agent_framework_crash_course/google_adk_crash_course/2_model_agnostic_agent/2_1_openai_adk_agent/agent.py:1-37` |
-| Anthropic 경로 (`2_2_anthropic_adk_agent`) | `LiteLlm`로 `openrouter/anthropic/claude-sonnet-4-20250514`를 감싼 `root_agent` | `ai_agent_framework_crash_course/google_adk_crash_course/2_model_agnostic_agent/2_2_anthropic_adk_agent/agent.py:1-37` |
+| Anthropic 경로 (`2_2_anthropic_adk_agent`) | `LiteLlm`로 `openrouter/anthropic/claude-sonnet-5.5`(기본값)를 감싼 `root_agent` | `ai_agent_framework_crash_course/google_adk_crash_course/2_model_agnostic_agent/2_2_anthropic_adk_agent/agent.py:1-38` |
 | 재미있는 사실 도구 (`get_fun_fact`) | 인자 없이 무작위 사실 문자열 하나를 반환하는 평범한 함수. 두 파일에 각자 정의되어 있고 내용은 같음 | `ai_agent_framework_crash_course/google_adk_crash_course/2_model_agnostic_agent/2_1_openai_adk_agent/agent.py:6-18` |
 | OpenRouter API | 두 모델 문자열을 각자의 실제 제공자로 라우팅해 추론 수행 | 코드 없음 (외부 서비스) |
 
@@ -65,7 +65,7 @@ Day 14는 크래시 코스의 `requirements.txt`가 부실할 수 있다고 경�
 OPENROUTER_API_KEY="your-api-key"
 ```
 
-`2_2_anthropic_adk_agent/.env.example`도 내용이 같습니다(직접 확인) — 두 에이전트가 정말 같은 값 하나만 요구한다는 뜻입니다. 폴더가 나뉜 이유는 `adk web`이 선택된 에이전트 폴더의 `.env`만 그 폴더 기준으로 읽기 때문입니다(소스로 확인, google-adk 2.9.2의 `google/adk/cli/cli.py`가 부르는 `envs.load_dotenv_for_agent` — `python-dotenv`가 의존성에 있는 이유이기도 합니다).
+`2_2_anthropic_adk_agent/.env.example`도 같은 `OPENROUTER_API_KEY` 줄로 시작합니다(직접 확인) — 두 에이전트가 정말 같은 값 하나만 요구한다는 뜻입니다. 이 파일에는 그 아래에 모델을 바꾸고 싶을 때 쓰는 선택 항목 `# OPENROUTER_ANTHROPIC_MODEL="anthropic/claude-sonnet-5.5"`가 주석으로 두 줄 더 붙어 있습니다(필수는 아닙니다). 폴더가 나뉜 이유는 `adk web`이 선택된 에이전트 폴더의 `.env`만 그 폴더 기준으로 읽기 때문입니다(소스로 확인, google-adk 2.9.2의 `google/adk/cli/cli.py`가 부르는 `envs.load_dotenv_for_agent` — `python-dotenv`가 의존성에 있는 이유이기도 합니다).
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -206,20 +206,21 @@ cd ai_agent_framework_crash_course/google_adk_crash_course/2_model_agnostic_agen
 diff -u 2_1_openai_adk_agent/agent.py 2_2_anthropic_adk_agent/agent.py
 ```
 
-직접 확인한 출력입니다(양쪽 다 37줄 중 31줄은 완전히 같고, 아래 6줄만 다릅니다 — 주석 1줄, 모델 문자열 1줄, `name`·`description` 각 1줄, `instruction` 안의 브랜드명 2줄):
+직접 확인한 출력입니다(OpenAI 쪽 37줄 중 31줄은 Anthropic 쪽에도 그대로 있고, 아래 6줄이 바뀝니다 — 주석 1줄, 모델 문자열 1줄, `name`·`description` 각 1줄, `instruction` 안의 브랜드명 2줄. Anthropic 쪽에는 모델 ID를 읽는 `model_id` 줄이 하나 더 붙고, 한쪽 파일에만 마지막 개행이 없어 마지막 `) ` 줄도 diff에 찍힙니다):
 
 ```diff
 --- 2_1_openai_adk_agent/agent.py
 +++ 2_2_anthropic_adk_agent/agent.py
-@@ -17,21 +17,21 @@
+@@ -17,21 +17,22 @@
      ]
      return random.choice(facts)
  
 -# OpenAI model via OpenRouter
-+# Anthropic model via OpenRouter
++# Prefix the route because a bare model ID would make LiteLLM call Anthropic directly with the OpenRouter key.
++model_id = os.getenv("OPENROUTER_ANTHROPIC_MODEL", "").strip() or "anthropic/claude-sonnet-5.5"
  model = LiteLlm(
 -    model="openrouter/openai/gpt-4o",
-+    model="openrouter/anthropic/claude-sonnet-4-20250514",
++    model=model_id if model_id.startswith("openrouter/") else f"openrouter/{model_id}",
      api_key=os.getenv("OPENROUTER_API_KEY")
  )
  
@@ -228,20 +229,22 @@ diff -u 2_1_openai_adk_agent/agent.py 2_2_anthropic_adk_agent/agent.py
 +    name="anthropic_adk_agent",
      model=model,
 -    description="Fun fact agent using OpenAI GPT-4 via OpenRouter",
-+    description="Fun fact agent using Anthropic Claude 4 Sonnet via OpenRouter",
++    description="Fun fact agent using Anthropic Claude via OpenRouter",
      instruction="""
 -    You are a helpful assistant powered by OpenAI GPT-4 that shares interesting fun facts. 
-+    You are a helpful assistant powered by Anthropic Claude 4 Sonnet that shares interesting fun facts. 
++    You are a helpful assistant powered by Anthropic Claude via OpenRouter that shares interesting fun facts. 
      Use the `get_fun_fact` tool when users ask for a fun fact or interesting information.
      Be enthusiastic and friendly in your responses.
 -    Always mention that you're powered by OpenAI GPT-4 when introducing yourself.
 +    Always mention that you're powered by Anthropic Claude when introducing yourself.
      """,
      tools=[get_fun_fact],
- ) 
+-) 
+\ No newline at end of file
++) 
 ```
 
-바뀌는 것은 주석 하나, 모델 문자열, `name`, `description`, 그리고 `instruction` 문자열 안의 브랜드명 두 군데뿐입니다. `get_fun_fact` 함수, import, `tools=[get_fun_fact]`, 들여쓰기까지 나머지는 글자 하나 다르지 않습니다. 차이가 이 정도로 사소하다 보니, 이 문서는 Day 2처럼 하나를 본편으로 삼고 다른 하나를 "더 해보기"로 미루는 대신 Step 1~3을 `2_1_openai_adk_agent`로 진행하고 이 Step의 diff로 둘의 관계를 한 번에 못 박는 쪽을 택했습니다 — 파일이 사실상 하나라 "본편" 선정 자체가 인위적이기 때문입니다. Step 5~7은 두 폴더에 동시에 적용됩니다(`adk web`이 둘 다 함께 스캔).
+바뀌는 것은 주석, 모델 문자열, `name`, `description`, 그리고 `instruction` 문자열 안의 브랜드명 두 군데입니다. 원본이 폐기된 `claude-sonnet-4-20250514`를 `anthropic/claude-sonnet-5.5`로 옮기면서(커밋 메시지: 이 모델은 2026-06-15에 종료됐고 OpenRouter도 더는 나열하지 않음) 모델 문자열이 `OPENROUTER_ANTHROPIC_MODEL` 환경변수(비어 있으면 기본값)에서 오게 됐습니다. 값에 `openrouter/` 접두사가 없으면 코드가 붙여 줍니다 — 주석대로 접두사 없는 모델 ID를 넘기면 LiteLLM이 OpenRouter 키로 Anthropic을 직접 호출하려 하기 때문입니다. `get_fun_fact` 함수, import, `tools=[get_fun_fact]`, 들여쓰기까지 나머지는 글자 하나 다르지 않습니다. 차이가 이 정도로 사소하다 보니, 이 문서는 Day 2처럼 하나를 본편으로 삼고 다른 하나를 "더 해보기"로 미루는 대신 Step 1~3을 `2_1_openai_adk_agent`로 진행하고 이 Step의 diff로 둘의 관계를 한 번에 못 박는 쪽을 택했습니다 — 파일이 사실상 하나라 "본편" 선정 자체가 인위적이기 때문입니다. Step 5~7은 두 폴더에 동시에 적용됩니다(`adk web`이 둘 다 함께 스캔).
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -480,7 +483,7 @@ curl.exe -s -o /dev/null -w "%{http_code}\n" -X POST http://127.0.0.1:8989/run -
 ## 더 해보기
 
 - 실제 `OPENROUTER_API_KEY`를 발급받아 두 `.env`에 각각 넣고, Step 7처럼 유효한 식별자 이름의 사본으로 `2_1_openai_adk_agent`와 `2_2_anthropic_adk_agent`를 각각 띄워 같은 "Tell me a fun fact!"에 두 페르소나가 실제로 다르게 응답하는지 비교해보기
-- `2_2_anthropic_adk_agent/agent.py`(`ai_agent_framework_crash_course/google_adk_crash_course/2_model_agnostic_agent/2_2_anthropic_adk_agent/agent.py:31-34`)에서 "Anthropic Claude 4 Sonnet"과 "Anthropic Claude"가 섞인 것을 찾아 통일해보기
+- `OPENROUTER_ANTHROPIC_MODEL`에 `openrouter/` 접두사가 있는 값과 없는 값을 각각 넣고, `LiteLlm`에 넘어가는 모델 문자열이 같아지는지 비교해보기 (`ai_agent_framework_crash_course/google_adk_crash_course/2_model_agnostic_agent/2_2_anthropic_adk_agent/agent.py:20-25`)
 - `get_fun_fact`에 인자를 하나 추가(예: 카테고리 문자열)하고 타입 힌트를 붙여, ADK가 만드는 도구 스키마에 그 인자가 어떻게 반영되는지 확인해보기
 
 ## 다음 날 예고
