@@ -9,6 +9,6 @@ qdrant: "Qdrant" { class: store }
 
 ui -> embed: embed(페이지 본문)\n(페이지마다 한 번)
 embed -> ui: 페이지 벡터
-ui -> qdrant: upsert(uuid, 벡터,\n본문 · 주소 · 제목)
+ui -> qdrant: upsert(주소 기반 id, 벡터,\n본문 · 주소 · 제목)
 ui -> agents: setup_agents()
 ui -> user: System initialized successfully!

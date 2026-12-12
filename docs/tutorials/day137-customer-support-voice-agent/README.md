@@ -1,12 +1,12 @@
 # Day 137 · 📞 Customer Support Voice Agent
 
-> 볼륨 11 🗣️ Voice AI Agents · 난이도 ★★☆ ⚠ 오늘 풀리는 `firecrawl-py` 4.50.0에서는 "Initialize System"이 크롤링 단계에서 `FirecrawlClient.crawl() got an unexpected keyword argument 'params'`로 멈춰 질문까지 가지 못하고(Step 4), 앱이 쓰는 `gpt-4o`와 `gpt-4o-mini-tts`는 기본 스냅숏이 OpenAI 폐기 문서에서 2027년 1월 종료 예정입니다(사전 준비) · 예상 소요 160분(앱은 392줄 한 파일이지만 가짜 서버 하나와 확인 스크립트 일곱(`patches.py`·`run_app.py`·`screen_app.py`·`screen_check.py`·`sig_check.py`·`embed_check.py`·`guard.py`)을 직접 저장하고, 같은 앱을 시나리오를 바꿔 여러 번 돌려 서버 기록과 맞대어 보며, 그림 열아홉 장 가운데 시퀀스 일곱 장을 따라가는 손 시간이 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다). 진짜 키로 질문 한 건에 `gpt-4o` 두 번 약 $0.02에 음성 합성 요금이 더 붙습니다(⚠ 추정이며 Step 6에 계산을 적었습니다. 음성 합성의 분당 요금은 확인하지 못했습니다) · 원본 앱: `voice_ai_agents/customer_support_voice_agent`
+> 볼륨 11 🗣️ Voice AI Agents · 난이도 ★★☆ ⚠ 오늘 풀리는 `firecrawl-py` 4.50.0에서는 "Initialize System"이 크롤링 단계에서 `FirecrawlClient.crawl() got an unexpected keyword argument 'params'`로 멈춰 질문까지 가지 못하고(Step 4), 앱이 쓰는 `gpt-4o`와 `gpt-4o-mini-tts`는 기본 스냅숏이 OpenAI 폐기 문서에서 2027년 1월 종료 예정입니다(사전 준비) · 예상 소요 160분(앱은 399줄 한 파일이지만 가짜 서버 하나와 확인 스크립트 일곱(`patches.py`·`run_app.py`·`screen_app.py`·`screen_check.py`·`sig_check.py`·`embed_check.py`·`guard.py`)을 직접 저장하고, 같은 앱을 시나리오를 바꿔 여러 번 돌려 서버 기록과 맞대어 보며, 그림 열아홉 장 가운데 시퀀스 일곱 장을 따라가는 손 시간이 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다). 진짜 키로 질문 한 건에 `gpt-4o` 두 번 약 $0.02에 음성 합성 요금이 더 붙습니다(⚠ 추정이며 Step 6에 계산을 적었습니다. 음성 합성의 분당 요금은 확인하지 못했습니다) · 원본 앱: `voice_ai_agents/customer_support_voice_agent`
 
 ## 오늘 만들 것
 
-문서 사이트 주소 하나를 주면 Firecrawl로 최대 다섯 쪽을 긁어 Qdrant에 넣고, 그 문서에 대한 질문에 글과 음성으로 답하는 Streamlit 앱을 따라 봅니다. 앱은 `customer_support_voice_agent.py` 한 파일(`wc -l`은 392, 마지막 줄에 개행이 없어 편집기에서는 393줄)이고 `requirements.txt`는 일곱 줄입니다. 사이드바에 Qdrant 주소·키, Firecrawl 키, OpenAI 키, 문서 주소를 넣고 목소리 열한 개 가운데 하나를 고른 뒤 "Initialize System"을 누르면 지식 베이스가 만들어집니다. 질문을 적으면 가장 가까운 페이지 셋을 찾아 `gpt-4o` 에이전트가 답을 쓰고, 두 번째 `gpt-4o` 에이전트("TTS 에이전트")를 한 번 더 거친 뒤, `gpt-4o-mini-tts`가 mp3를 만들어 화면의 오디오 플레이어에 올립니다.
+문서 사이트 주소 하나를 주면 Firecrawl로 최대 다섯 쪽을 긁어 Qdrant에 넣고, 그 문서에 대한 질문에 글과 음성으로 답하는 Streamlit 앱을 따라 봅니다. 앱은 `customer_support_voice_agent.py` 한 파일(399줄)이고 `requirements.txt`는 일곱 줄입니다. 사이드바에 Qdrant 주소·키, Firecrawl 키, OpenAI 키, 문서 주소를 넣고 목소리 열한 개 가운데 하나를 고른 뒤 "Initialize System"을 누르면 지식 베이스가 만들어집니다. 질문을 적으면 가장 가까운 페이지 셋을 찾아 `gpt-4o` 에이전트가 답을 쓰고, 두 번째 `gpt-4o` 에이전트("TTS 에이전트")를 한 번 더 거친 뒤, `gpt-4o-mini-tts`가 mp3를 만들어 화면의 오디오 플레이어에 올립니다.
 
-오늘이 볼륨 11 "🗣️ Voice AI Agents"의 첫날입니다. 앞 볼륨 10은 소리가 없는 게임 앱들이었습니다. 이어지는 것은 셋입니다. OpenAI Agents SDK는 Day 024~034가 다뤘고 Day 033이 트레이싱 기본값을, Day 118이 가짜 서버로 이 SDK의 호출을 센 방법을 보였습니다. 음성은 Day 034가 `VoicePipeline`(STT → 에이전트 → TTS)의 기본 TTS 모델이 `gpt-4o-mini-tts`라는 것을, Day 109가 업로드한 영상에서 오디오를 뽑아 분석하는 쪽을 다뤘습니다. Qdrant와 사이드바에서 주소·키를 받는 RAG는 Day 057·059가 다뤘고, Firecrawl의 버전 드리프트는 Day 104·105가 `extract`로 다뤘습니다. 새로운 것은 두 가지입니다. 하나는 마이크 없이 글을 소리로 바꾸는 일만 하는 앱이라는 점이고(앱에 `sounddevice`·`pyaudio`·`LocalAudioPlayer`·`getUserMedia`가 없습니다. grep 0건), 다른 하나는 `fastembed`입니다. 앞 날들의 README에서 `fastembed`를 찾았지만 없었습니다. Day 136의 "다음 날 예고"가 말한 392줄, 사이드바 입력(`:40-65`), `gpt-4o` 228·240행, `gpt-4o-mini-tts` 288행, `from agents import Agent, Runner` 9행은 소스와 같았습니다.
+오늘이 볼륨 11 "🗣️ Voice AI Agents"의 첫날입니다. 앞 볼륨 10은 소리가 없는 게임 앱들이었습니다. 이어지는 것은 셋입니다. OpenAI Agents SDK는 Day 024~034가 다뤘고 Day 033이 트레이싱 기본값을, Day 118이 가짜 서버로 이 SDK의 호출을 센 방법을 보였습니다. 음성은 Day 034가 `VoicePipeline`(STT → 에이전트 → TTS)의 기본 TTS 모델이 `gpt-4o-mini-tts`라는 것을, Day 109가 업로드한 영상에서 오디오를 뽑아 분석하는 쪽을 다뤘습니다. Qdrant와 사이드바에서 주소·키를 받는 RAG는 Day 057·059가 다뤘고, Firecrawl의 버전 드리프트는 Day 104·105가 `extract`로 다뤘습니다. 새로운 것은 두 가지입니다. 하나는 마이크 없이 글을 소리로 바꾸는 일만 하는 앱이라는 점이고(앱에 `sounddevice`·`pyaudio`·`LocalAudioPlayer`·`getUserMedia`가 없습니다. grep 0건), 다른 하나는 `fastembed`입니다. 앞 날들의 README에서 `fastembed`를 찾았지만 없었습니다. Day 136의 "다음 날 예고"가 말한 399줄, 사이드바 입력(`:40-65`), `gpt-4o` 234·246행, `gpt-4o-mini-tts` 294행, `from agents import Agent, Runner` 9행은 소스와 같았습니다.
 
 직접 돌려 보고 알게 된 것이 넷 있습니다.
 
@@ -37,14 +37,14 @@
 |---|---|---|
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | Python | 이 문서는 3.13.3(uv가 고른 판)으로 확인했고, 따로 3.14.2 환경에서도 같은 결과였습니다 | 공통 사전 준비와 같음 |
-| OpenAI API 키 | `gpt-4o` 두 번과 `gpt-4o-mini-tts` 한 번. 사이드바 입력칸에서 받아 `os.environ["OPENAI_API_KEY"]`에 넣습니다(217행). 이 문서는 가짜 값만 씁니다 | https://platform.openai.com/api-keys |
+| OpenAI API 키 | `gpt-4o` 두 번과 `gpt-4o-mini-tts` 한 번. 사이드바 입력칸에서 받아 `os.environ["OPENAI_API_KEY"]`에 넣습니다(223행). 이 문서는 가짜 값만 씁니다 | https://platform.openai.com/api-keys |
 | Firecrawl API 키 | 문서 사이트 크롤링. 페이지당 1크레딧이고 앱은 `limit` 5를 겁니다(Firecrawl 문서 https://docs.firecrawl.dev/features/crawl, 2026-10-15 확인) | https://www.firecrawl.dev/ |
 | Qdrant 주소와 키 | 벡터 저장소. 사이드바가 요구하는 것은 비어 있지 않은 문자열 둘이고 `QdrantClient(url=..., api_key=...)`가 받습니다(133행) | Qdrant Cloud 또는 직접 띄운 Qdrant. Day 057·059가 같은 사이드바 모양을 다뤘습니다 |
 | `fastembed` 기본 모델 | 이 앱의 `TextEmbedding()`이 처음 만들어질 때 Hugging Face에서 `Qdrant/bge-small-en-v1.5-onnx-Q`(fastembed 목록의 크기 0.067GB)를 내려받아 `%TEMP%\fastembed_cache`(환경변수 `FASTEMBED_CACHE_PATH`로 바꿈)에 둡니다(소스로 확인, Step 3). 이 문서의 실행은 내려받지 않았습니다 | 자동 |
 | 새 작업 폴더 `support-voice-lab` | 앱 파일을 복사해 와서 이 폴더 안에서만 돌립니다 | Step 1에서 만듭니다 |
 | `PYTHONIOENCODING=utf-8` | 한국어 Windows 콘솔(cp949)에서 출력이 깨지지 않게 합니다 | bash: `export PYTHONIOENCODING=utf-8`, PowerShell: `$env:PYTHONIOENCODING = "utf-8"`(실행해 보지 못했습니다) |
 
-⚠ 모델. OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-15 확인)의 "2026-10-14: GPT-4 series model deprecations" 표에 `gpt-4o-2024-08-06`과 `gpt-4o-2024-11-20`이 "January 14, 2027" 종료로 올라 있고 권하는 대체는 `gpt-6-luna`입니다. 모델 페이지의 기본 스냅숏이 `gpt-4o-2024-08-06`입니다(https://developers.openai.com/api/docs/models/gpt-4o). 음성 모델은 별칭 `gpt-4o-mini-tts` 자체의 항목이 없고, "2026-10-01: Text-to-speech models" 표에 `gpt-4o-mini-tts-2025-03-20`과 `gpt-4o-mini-tts-2025-12-15`가 "Jan 6, 2027" 종료로 올라 있으며 권하는 대체는 `gpt-realtime-2.1-mini`입니다. 모델 페이지의 기본 스냅숏은 `gpt-4o-mini-tts-2025-12-15`입니다. 종료일 뒤에 별칭이 어떻게 움직이는지는 폐기 문서가 말하지 않습니다. 그런데 `gpt-realtime-2.1-mini`는 이름만 바꿔 `audio.speech.create`에 넣을 수 있는 모델로 보이지 않습니다. 음성 API 레퍼런스(https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create)의 `model` 목록은 `tts-1`·`tts-1-hd`·`gpt-4o-mini-tts`·`gpt-4o-mini-tts-2025-12-15`이고 `gpt-realtime`이 없습니다. 폐기 문서의 안내는 "Migrate to gpt-realtime-2.1-mini … See the Realtime API guide"이며, `gpt-realtime-2.1-mini` 모델 페이지는 지원 엔드포인트로 `v1/realtime`만 표시하고 `v1/audio/speech`는 지원하지 않는 것으로 표시합니다(2026-10-15 확인. 요청을 보내 보지는 않았습니다). 그래서 교체는 둘로 나뉩니다. `gpt-4o`는 복사본의 228·240행(`model="gpt-4o"`)을 바꾸면 되고, 288행의 음성 합성은 이름 교체가 아니라 Realtime API로 옮기는 일이 되는 것으로 보입니다. 원본은 고치지 마세요.
+⚠ 모델. OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-15 확인)의 "2026-10-14: GPT-4 series model deprecations" 표에 `gpt-4o-2024-08-06`과 `gpt-4o-2024-11-20`이 "January 14, 2027" 종료로 올라 있고 권하는 대체는 `gpt-6-luna`입니다. 모델 페이지의 기본 스냅숏이 `gpt-4o-2024-08-06`입니다(https://developers.openai.com/api/docs/models/gpt-4o). 음성 모델은 별칭 `gpt-4o-mini-tts` 자체의 항목이 없고, "2026-10-01: Text-to-speech models" 표에 `gpt-4o-mini-tts-2025-03-20`과 `gpt-4o-mini-tts-2025-12-15`가 "Jan 6, 2027" 종료로 올라 있으며 권하는 대체는 `gpt-realtime-2.1-mini`입니다. 모델 페이지의 기본 스냅숏은 `gpt-4o-mini-tts-2025-12-15`입니다. 종료일 뒤에 별칭이 어떻게 움직이는지는 폐기 문서가 말하지 않습니다. 그런데 `gpt-realtime-2.1-mini`는 이름만 바꿔 `audio.speech.create`에 넣을 수 있는 모델로 보이지 않습니다. 음성 API 레퍼런스(https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create)의 `model` 목록은 `tts-1`·`tts-1-hd`·`gpt-4o-mini-tts`·`gpt-4o-mini-tts-2025-12-15`이고 `gpt-realtime`이 없습니다. 폐기 문서의 안내는 "Migrate to gpt-realtime-2.1-mini … See the Realtime API guide"이며, `gpt-realtime-2.1-mini` 모델 페이지는 지원 엔드포인트로 `v1/realtime`만 표시하고 `v1/audio/speech`는 지원하지 않는 것으로 표시합니다(2026-10-15 확인. 요청을 보내 보지는 않았습니다). 그래서 교체는 둘로 나뉩니다. `gpt-4o`는 복사본의 234·246행(`model="gpt-4o"`)을 바꾸면 되고, 294행의 음성 합성은 이름 교체가 아니라 Realtime API로 옮기는 일이 되는 것으로 보입니다. 원본은 고치지 마세요.
 
 ## 아키텍처 한눈에 보기
 
@@ -54,7 +54,7 @@
 | 사이드바 | 입력칸 다섯, 목소리 열한 개, "Initialize System" 버튼과 그 처리 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:41-130` |
 | Qdrant 준비 | 클라이언트 생성, 임베딩 모델 생성, 컬렉션 `docs_embeddings` 만들기 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:132-147` |
 | 크롤링 | Firecrawl로 최대 5쪽을 받아 페이지 목록으로 바꿈 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:149-196` |
-| 저장 | 페이지마다 벡터 하나와 본문·주소·제목을 Qdrant에 넣음 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:198-214` |
+| 저장 | 페이지마다 벡터 하나와 본문·주소·제목을 Qdrant에 넣음 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:198-220` |
 | 에이전트 둘 | 처리 에이전트와 "TTS 에이전트"(둘 다 `gpt-4o`) | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:222-249` |
 | 질문 처리 | 검색, 에이전트 둘, 음성 합성, mp3 쓰기 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:251-325` |
 | 화면 | 질문 칸, 답·오디오·내려받기·출처 표시 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:327-396` |
@@ -151,7 +151,7 @@ IMPORT_OK
         )
 ```
 
-네 칸이 `type="password"`입니다. Qdrant 주소도 가려진다는 뜻입니다. 칸의 초기값은 모두 빈 문자열이고(`:24-28`) 앱은 환경변수에서 키를 읽지 않습니다. 환경변수를 읽는 코드는 없고 217행이 `OPENAI_API_KEY`를 쓸 뿐입니다(`grep -n "getenv\|environ"`). `load_dotenv()`(19행)는 `.env`의 값을 환경에 올리기만 해서 칸을 채워 주지 않습니다. 그래서 세션마다 키를 다시 넣어야 합니다. 목소리 목록은 75~82행에 열한 개이고, OpenAI 문서(https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create, 2026-10-15 확인)는 여기에 `marin`·`cedar`도 지원 목록에 있다고 적습니다. 버튼의 검사는 이렇습니다.
+네 칸이 `type="password"`입니다. Qdrant 주소도 가려진다는 뜻입니다. 칸의 초기값은 모두 빈 문자열이고(`:24-28`) 앱은 환경변수에서 키를 읽지 않습니다. 환경변수를 읽는 코드는 없고 223행이 `OPENAI_API_KEY`를 쓸 뿐입니다(`grep -n "getenv\|environ"`). `load_dotenv()`(19행)는 `.env`의 값을 환경에 올리기만 해서 칸을 채워 주지 않습니다. 그래서 세션마다 키를 다시 넣어야 합니다. 목소리 목록은 75~82행에 열한 개이고, OpenAI 문서(https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create, 2026-10-15 확인)는 여기에 `marin`·`cedar`도 지원 목록에 있다고 적습니다. 버튼의 검사는 이렇습니다.
 
 `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:84-91`
 
@@ -634,23 +634,29 @@ progress lines: ['🔄 Setting up Qdrant connection...', '✅ Qdrant setup compl
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
-### Step 5. 저장 — 페이지 하나가 벡터 하나, 다시 누르면 두 배
+### Step 5. 저장 — 페이지 하나가 벡터 하나, 다시 누르면 같은 점을 덮어씀
 
 **목적.** 크롤링한 페이지가 Qdrant에 어떤 모양으로 들어가는지, 두 번 초기화하면 어떻게 되는지 봅니다.
 
 **할 일.**
 
-`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:198-214`
+`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:198-220`
 
 ```python
 def store_embeddings(client: QdrantClient, embedding_model: TextEmbedding, pages: List[Dict], collection_name: str):
     for page in pages:
-        embedding = list(embedding_model.embed([page["content"]]))[0]
+        content = page["content"]
+        if not content or not content.strip():
+            continue
+        # Re-crawling a URL updates its document instead of adding another hit.
+        # Pages without a source URL still need stable, distinct identities.
+        identity = f"url:{page['url']}" if page["url"] else f"content:{content}"
+        embedding = list(embedding_model.embed([content]))[0]
         client.upsert(
             collection_name=collection_name,
             points=[
                 models.PointStruct(
-                    id=str(uuid.uuid4()),
+                    id=str(uuid.uuid5(uuid.NAMESPACE_URL, identity)),
                     vector=embedding.tolist(),
                     payload={
                         "content": page["content"],
@@ -662,7 +668,7 @@ def store_embeddings(client: QdrantClient, embedding_model: TextEmbedding, pages
         )
 ```
 
-페이지를 쪼개지 않습니다. `page["content"]` 전체를 한 번에 임베딩하고(200행), 점 하나의 `payload`에 본문 전체와 주소·제목 등을 함께 넣습니다(207~211행). 점의 `id`는 `uuid4()`라 같은 페이지를 다시 넣어도 새 점이 생깁니다. 모델 설명이 "512 input tokens truncation"이므로 긴 페이지는 앞부분만 벡터에 반영된다고 읽을 수 있지만, 실제 자르는 길이는 모델을 내려받지 않아 확인하지 못했습니다. 저장은 페이지마다 `upsert` 한 번입니다.
+페이지를 쪼개지 않습니다. 본문이 비었으면 건너뛰고(200~202행), `content` 전체를 한 번에 임베딩하고(206행), 점 하나의 `payload`에 본문 전체와 주소·제목 등을 함께 넣습니다(213~217행). 이 문서를 쓸 때는 점의 `id`가 `uuid4()`여서 같은 페이지를 다시 넣으면 새 점이 생겼습니다. 원본이 이후(PR #1543) 주소가 있으면 `url:<주소>`, 없으면 `content:<본문>`을 `uuid5`로 해시해 `id`로 쓰도록 고쳐, 같은 주소는 같은 점을 덮어씁니다. 모델 설명이 "512 input tokens truncation"이므로 긴 페이지는 앞부분만 벡터에 반영된다고 읽을 수 있지만, 실제 자르는 길이는 모델을 내려받지 않아 확인하지 못했습니다. 저장은 페이지마다 `upsert` 한 번입니다.
 
 ![페이지 저장과 에이전트 만들기](diagrams/extra-store.svg)
 
@@ -686,7 +692,7 @@ points in collection after 2nd init: 6
 sources on screen: ['- https://docs.example.test/limits', '- https://docs.example.test/limits', '- https://docs.example.test/auth']
 ```
 
-첫 초기화 뒤 점은 셋이었고 두 번째 뒤에는 여섯입니다. 그리고 질문의 검색 결과 셋 중 두 개가 같은 페이지(`/limits`)로 바뀌었습니다. 점 여섯 가운데 같은 벡터를 가진 쌍이 생기기 때문이고, 모델에게 가는 문맥에 같은 페이지가 겹쳐 들어간다는 뜻입니다. 이 가짜 임베딩으로는 `limits`가 먼저 나오는 순위가 뜻이 없다는 점을 다시 적어 둡니다. 이 컬렉션은 앱이 지우지 않으므로, 다른 사이트로 바꿔 다시 누르면 두 사이트의 페이지가 한 컬렉션에서 섞입니다(소스로 확인, 컬렉션 이름 고정과 삭제 호출 없음).
+⚠ 아래 출력과 설명은 `uuid4()` id였던 옛 코드로 얻은 것입니다. 지금 코드에서는 같은 주소가 같은 id로 가므로 두 번째 초기화 뒤에도 점이 셋이어야 하고 출처가 겹치지 않아야 하지만(소스로 따진 것), 새 코드로 다시 돌려 보지는 않았습니다. 옛 코드에서는 첫 초기화 뒤 점은 셋이었고 두 번째 뒤에는 여섯입니다. 그리고 질문의 검색 결과 셋 중 두 개가 같은 페이지(`/limits`)로 바뀌었습니다. 점 여섯 가운데 같은 벡터를 가진 쌍이 생기기 때문이고, 모델에게 가는 문맥에 같은 페이지가 겹쳐 들어간다는 뜻입니다. 이 가짜 임베딩으로는 `limits`가 먼저 나오는 순위가 뜻이 없다는 점을 다시 적어 둡니다. 이 컬렉션은 앱이 지우지 않으므로, 다른 사이트로 바꿔 다시 누르면 두 사이트의 페이지가 한 컬렉션에서 섞입니다(소스로 확인, 컬렉션 이름 고정과 삭제 호출 없음).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -775,7 +781,7 @@ def setup_agents(openai_api_key: str):
         )
 ```
 
-질문 한 건에 모델 호출이 셋입니다. 질문 벡터로 검색해 점 셋을 받고(255~261행) 문맥 글을 만든 뒤(268~278행), 처리 에이전트에게 문맥을 주고(280행), 그 답(`processor_response`)을 TTS 에이전트에게 그대로 넘기고(283행), 음성 합성에는 두 글을 이렇게 나눠 줍니다. 읽을 글(`input`)은 처리 에이전트의 답이고(290행), TTS 에이전트의 글은 `instructions`로 들어갑니다(291행). OpenAI 문서는 `instructions`를 "Control the voice of your generated audio with additional instructions"라고 적습니다. 말투를 정하는 칸이라는 뜻입니다. 그러니 이름과 달리 "TTS 에이전트"는 소리를 만들지 않고 글을 한 편 더 쓰는 두 번째 `gpt-4o` 호출입니다. 그 지시문(233~239행)은 "음성으로 바꾸라"고 하지만 모델이 돌려주는 것은 글이고, 그 글이 말투 지시 칸에 들어갑니다. 진짜 `gpt-4o`가 이 지시문에 어떤 글을 쓰는지는 확인하지 못했습니다. 문서는 `input`의 최대 길이를 4096자라고 적으므로 답이 그보다 길면 음성 합성이 거절될 수 있습니다(문서에서 읽었고 진짜 API로는 확인하지 못했습니다).
+질문 한 건에 모델 호출이 셋입니다. 질문 벡터로 검색해 점 셋을 받고(261~267행) 문맥 글을 만든 뒤(274~284행), 처리 에이전트에게 문맥을 주고(286행), 그 답(`processor_response`)을 TTS 에이전트에게 그대로 넘기고(289행), 음성 합성에는 두 글을 이렇게 나눠 줍니다. 읽을 글(`input`)은 처리 에이전트의 답이고(296행), TTS 에이전트의 글은 `instructions`로 들어갑니다(297행). OpenAI 문서는 `instructions`를 "Control the voice of your generated audio with additional instructions"라고 적습니다. 말투를 정하는 칸이라는 뜻입니다. 그러니 이름과 달리 "TTS 에이전트"는 소리를 만들지 않고 글을 한 편 더 쓰는 두 번째 `gpt-4o` 호출입니다. 그 지시문(239~245행)은 "음성으로 바꾸라"고 하지만 모델이 돌려주는 것은 글이고, 그 글이 말투 지시 칸에 들어갑니다. 진짜 `gpt-4o`가 이 지시문에 어떤 글을 쓰는지는 확인하지 못했습니다. 문서는 `input`의 최대 길이를 4096자라고 적으므로 답이 그보다 길면 음성 합성이 거절될 수 있습니다(문서에서 읽었고 진짜 API로는 확인하지 못했습니다).
 
 다음 명령은 위의 두 단계(`ask`)를 서버 기록과 함께 봅니다. `server.log`를 비우고 돌립니다.
 
@@ -801,7 +807,7 @@ mp3 files in temp: 1
 {"path": "/v1/audio/speech", "model": "gpt-4o-mini-tts", "voice": "coral", "format": "mp3", "input": "FAKE ANSWER: send the key in the X-Acme-Key header. Source https://docs.example.test/auth", "instructions": "FAKE STYLE: calm, friendly, slow pace.", "auth": "sidebar"}
 ```
 
-세 가지를 읽습니다. 첫째, 에이전트 둘은 Responses API의 `/v1/responses`로, 음성은 `/v1/audio/speech`로 갑니다. 둘째, TTS 에이전트의 입력은 처리 에이전트의 답 그대로(`input_head`가 `FAKE ANSWER`)이고, 음성 요청의 `input`은 그 답, `instructions`는 TTS 에이전트의 글(`FAKE STYLE`)입니다. 셋째, 처리 에이전트의 입력 624자는 페이지 셋의 본문 전체와 질문이 들어간 것이어서, 진짜 문서라면 페이지가 커서 이 입력이 가장 큰 비용이 됩니다. 오디오는 `audio_response.content`를 임시 폴더의 `response_<uuid>.mp3`로 씁니다(295~299행). 이 파일을 지우는 코드는 없습니다(`remove`·`unlink` grep 0건). 위 출력의 `mp3 files in temp: 1`이 그 파일이고, 질문 한 건에 하나씩 쌓입니다.
+세 가지를 읽습니다. 첫째, 에이전트 둘은 Responses API의 `/v1/responses`로, 음성은 `/v1/audio/speech`로 갑니다. 둘째, TTS 에이전트의 입력은 처리 에이전트의 답 그대로(`input_head`가 `FAKE ANSWER`)이고, 음성 요청의 `input`은 그 답, `instructions`는 TTS 에이전트의 글(`FAKE STYLE`)입니다. 셋째, 처리 에이전트의 입력 624자는 페이지 셋의 본문 전체와 질문이 들어간 것이어서, 진짜 문서라면 페이지가 커서 이 입력이 가장 큰 비용이 됩니다. 오디오는 `audio_response.content`를 임시 폴더의 `response_<uuid>.mp3`로 씁니다(301~305행). 이 파일을 지우는 코드는 없습니다(`remove`·`unlink` grep 0건). 위 출력의 `mp3 files in temp: 1`이 그 파일이고, 질문 한 건에 하나씩 쌓입니다.
 
 비용을 어림합니다(⚠ 추정). 모델 페이지의 `gpt-4o` 값은 입력 $2.5·출력 $10(1M 토큰당, 2026-10-15 확인)입니다. 페이지 셋을 합쳐 약 6,000토큰이라 가정하면 처리 에이전트의 입력은 지시문과 질문을 더해 약 6,200토큰, 출력은 약 250토큰이고, TTS 에이전트는 입력 약 360에 출력 약 250토큰으로 가정합니다. 곱하면 처리 에이전트가 약 $0.018, TTS 에이전트가 약 $0.003으로 둘을 합쳐 약 $0.02입니다. 토큰 수는 내가 정한 값이라 실제 페이지가 크면 몇 배가 됩니다. 음성 합성은 `gpt-4o-mini-tts` 모델 페이지에 텍스트 입력 $0.6·오디오 출력 $12(1M 토큰당)가 있지만 오디오 토큰 수와 길이의 대응이 없어 어림하지 못했습니다. Firecrawl는 초기화 한 번에 페이지당 1크레딧, 최대 5크레딧입니다. 임베딩은 내 PC에서 돌아 요금이 없습니다.
 
@@ -825,7 +831,7 @@ mp3 files in temp: 0
 
 (`sidebar inputs`·`QdrantClient asked`·`progress lines` 줄은 뺐습니다. `mp3 files in temp`는 이 명령의 임시 폴더가 비어 있어 0입니다.)
 
-`fail.log`에는 `/v1/responses` 둘과 `/v1/audio/speech` 하나가 있었습니다(직접 확인). 처리 에이전트의 답은 이미 만들어졌고 요금도 나갔는데, 314~319행이 모든 예외를 오류 딕셔너리 하나로 바꿔서 화면에는 오류 문구만 있고 답과 출처가 없습니다. 이 서버를 확인한 뒤 터미널 C의 서버는 끕니다.
+`fail.log`에는 `/v1/responses` 둘과 `/v1/audio/speech` 하나가 있었습니다(직접 확인). 처리 에이전트의 답은 이미 만들어졌고 요금도 나갔는데, 320~325행이 모든 예외를 오류 딕셔너리 하나로 바꿔서 화면에는 오류 문구만 있고 답과 출처가 없습니다. 이 서버를 확인한 뒤 터미널 C의 서버는 끕니다.
 
 ![질문에서 처리 에이전트의 답까지](diagrams/sequence.svg)
 
@@ -874,7 +880,7 @@ mp3 files in temp: 0
                             )
 ```
 
-Streamlit은 위젯이 바뀔 때마다 스크립트를 처음부터 다시 실행합니다. 이 앱의 화면 쪽은 `query`(질문 칸의 글)가 비어 있지 않고 `setup_complete`이면 매번 `process_query`를 부릅니다(345~357행). 결과를 `session_state`에 담아 두지 않으므로 질문 칸 말고 다른 위젯을 건드려도 같은 질문이 다시 처리됩니다. 목소리 선택칸(`selectbox`)이 대표입니다. 시나리오 `rerun`은 질문 한 건 뒤에 목소리를 `nova`, `onyx`로 차례로 바꾸고, 서버가 받은 음성 요청의 `voice`를 함께 봅니다. 임시 폴더를 비운 뒤 돌립니다.
+Streamlit은 위젯이 바뀔 때마다 스크립트를 처음부터 다시 실행합니다. 이 앱의 화면 쪽은 `query`(질문 칸의 글)가 비어 있지 않고 `setup_complete`이면 매번 `process_query`를 부릅니다(351~363행). 결과를 `session_state`에 담아 두지 않으므로 질문 칸 말고 다른 위젯을 건드려도 같은 질문이 다시 처리됩니다. 목소리 선택칸(`selectbox`)이 대표입니다. 시나리오 `rerun`은 질문 한 건 뒤에 목소리를 `nova`, `onyx`로 차례로 바꾸고, 서버가 받은 음성 요청의 `voice`를 함께 봅니다. 임시 폴더를 비운 뒤 돌립니다.
 
 ```bash
 rm -rf tmp-out && mkdir tmp-out
@@ -897,9 +903,9 @@ responses: 6, speech: 3
 "voice": "coral" "voice": "nova" "voice": "nova"
 ```
 
-(`sidebar inputs`·`QdrantClient asked`·`progress lines` 줄은 뺐습니다.) 질문은 한 번이었는데 모델 요청이 여섯, 음성 요청이 셋, mp3가 셋입니다(직접 확인). 진짜 키라면 목소리를 바꿀 때마다 `gpt-4o` 두 번과 음성 합성 한 번의 요금이 다시 나갑니다. 그런데 `onyx`로 바꾼 두 번째 변경은 선택칸에 반영되지 않았습니다. 선택칸이 `nova`로 되돌아가 있고 서버가 받은 `voice`도 `nova`가 두 번입니다. 요금은 나가는데 고른 목소리는 나오지 않는 것입니다. 원인은 77~82행의 `st.selectbox(…, index=voices.index(st.session_state.selected_voice))`로 읽었습니다. 키가 없는 위젯에 실행마다 바뀌는 `index`를 주면 Streamlit이 인자가 바뀐 위젯을 새 위젯으로 보고 기본값으로 되돌립니다(소스로 읽었고 이 동작은 위 출력으로 확인했습니다). 그래서 목소리는 한 번 더 골라야 바뀝니다. 내려받기 버튼(`st.download_button`, 371~376행)도 눌러 재실행되는 것은 같습니다. 설치된 Streamlit 1.66.0의 `download_button`은 `on_click` 기본값이 `"rerun"`이라고 소스(`streamlit/elements/widgets/button.py`)에서 읽었고, 브라우저에서 눌러 보지는 않았습니다. 같은 `asyncio.run`이 세 번 이어서 돌았는데 오류가 없었다는 점도 같은 출력에서 보입니다.
+(`sidebar inputs`·`QdrantClient asked`·`progress lines` 줄은 뺐습니다.) 질문은 한 번이었는데 모델 요청이 여섯, 음성 요청이 셋, mp3가 셋입니다(직접 확인). 진짜 키라면 목소리를 바꿀 때마다 `gpt-4o` 두 번과 음성 합성 한 번의 요금이 다시 나갑니다. 그런데 `onyx`로 바꾼 두 번째 변경은 선택칸에 반영되지 않았습니다. 선택칸이 `nova`로 되돌아가 있고 서버가 받은 `voice`도 `nova`가 두 번입니다. 요금은 나가는데 고른 목소리는 나오지 않는 것입니다. 원인은 77~82행의 `st.selectbox(…, index=voices.index(st.session_state.selected_voice))`로 읽었습니다. 키가 없는 위젯에 실행마다 바뀌는 `index`를 주면 Streamlit이 인자가 바뀐 위젯을 새 위젯으로 보고 기본값으로 되돌립니다(소스로 읽었고 이 동작은 위 출력으로 확인했습니다). 그래서 목소리는 한 번 더 골라야 바뀝니다. 내려받기 버튼(`st.download_button`, 377~382행)도 눌러 재실행되는 것은 같습니다. 설치된 Streamlit 1.66.0의 `download_button`은 `on_click` 기본값이 `"rerun"`이라고 소스(`streamlit/elements/widgets/button.py`)에서 읽었고, 브라우저에서 눌러 보지는 않았습니다. 같은 `asyncio.run`이 세 번 이어서 돌았는데 오류가 없었다는 점도 같은 출력에서 보입니다.
 
-트레이스는 목적지와 끄는 법이 Day 033 Step 3·4, Day 118 Step 6과 같습니다. 담기는 내용은 `openai-agents`의 판과 경로에 따라 다릅니다. `setup_agents`의 217행이 `OPENAI_API_KEY`를 환경에 쓰고, 질문을 처리할 때(`Runner.run`) 실행 기록이 OpenAI의 트레이스 서버로 올라갑니다. 키를 넣고 초기화만 한 `init` 시나리오에서는 업로드가 0건이었습니다(직접 확인). `run_app.py`는 이 업로드 주소를 늘 가짜 서버로 돌려 두었으므로 환경변수 없이도 바깥으로 나가지 않습니다. 그 서버가 무엇을 받는지 봅니다. 환경변수 값이 `0`이면 트레이싱이 켜집니다.
+트레이스는 목적지와 끄는 법이 Day 033 Step 3·4, Day 118 Step 6과 같습니다. 담기는 내용은 `openai-agents`의 판과 경로에 따라 다릅니다. `setup_agents`의 223행이 `OPENAI_API_KEY`를 환경에 쓰고, 질문을 처리할 때(`Runner.run`) 실행 기록이 OpenAI의 트레이스 서버로 올라갑니다. 키를 넣고 초기화만 한 `init` 시나리오에서는 업로드가 0건이었습니다(직접 확인). `run_app.py`는 이 업로드 주소를 늘 가짜 서버로 돌려 두었으므로 환경변수 없이도 바깥으로 나가지 않습니다. 그 서버가 무엇을 받는지 봅니다. 환경변수 값이 `0`이면 트레이싱이 켜집니다.
 
 ```bash
 : > server.log
@@ -1033,7 +1039,7 @@ voice -> no error | nova
 crawl: 1, responses: 4, speech: 2
 ```
 
-직접 확인한 출력입니다(`ScriptRunContext` 경고는 뺐습니다). 사이드바의 Qdrant 주소는 `https://qdrant.invalid:6333`이었는데 `QdrantClient`가 메모리 저장소로 바뀌어 있어 그 주소로는 요청이 나가지 않았고, fastembed도 모델을 받지 않았습니다. 바깥 접속을 기록하는 장치(내 쪽 안전망)는 이 실행 내내 0건이었습니다. 목소리를 바꾼 재실행이 모델 요청 둘과 음성 요청 하나를 더 만든 것도 보입니다(질문 한 번에 셋, 합쳐 4와 2). 일부러 `patches.py`의 패치 줄 하나(`fastembed.TextEmbedding = …` 줄, 또는 트레이스 주소 줄)를 지운 사본으로 같은 명령을 돌리면 `screen stopped: fastembed would download a model`처럼 화면이 뜨기 전에 멈춥니다(직접 확인, 바깥 접속 0). 진짜 키와 진짜 주소를 쓰려면 이 문서의 방식을 떠나 원본 앱을 직접 띄워야 하고 그때는 위의 모든 요금과 접속이 나갑니다. 이 문서는 그 길을 안내하지 않습니다. 소리는 서버가 아니라 브라우저의 `st.audio`가 재생합니다(367행). 서버 쪽 코드에는 스피커를 여는 부분이 없습니다.
+직접 확인한 출력입니다(`ScriptRunContext` 경고는 뺐습니다). 사이드바의 Qdrant 주소는 `https://qdrant.invalid:6333`이었는데 `QdrantClient`가 메모리 저장소로 바뀌어 있어 그 주소로는 요청이 나가지 않았고, fastembed도 모델을 받지 않았습니다. 바깥 접속을 기록하는 장치(내 쪽 안전망)는 이 실행 내내 0건이었습니다. 목소리를 바꾼 재실행이 모델 요청 둘과 음성 요청 하나를 더 만든 것도 보입니다(질문 한 번에 셋, 합쳐 4와 2). 일부러 `patches.py`의 패치 줄 하나(`fastembed.TextEmbedding = …` 줄, 또는 트레이스 주소 줄)를 지운 사본으로 같은 명령을 돌리면 `screen stopped: fastembed would download a model`처럼 화면이 뜨기 전에 멈춥니다(직접 확인, 바깥 접속 0). 진짜 키와 진짜 주소를 쓰려면 이 문서의 방식을 떠나 원본 앱을 직접 띄워야 하고 그때는 위의 모든 요금과 접속이 나갑니다. 이 문서는 그 길을 안내하지 않습니다. 소리는 서버가 아니라 브라우저의 `st.audio`가 재생합니다(373행). 서버 쪽 코드에는 스피커를 여는 부분이 없습니다.
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
@@ -1059,7 +1065,7 @@ TTS 에이전트의 호출은 모델 요청 한 번이고 그 글은 말투 지�
 - [ ] `embed_check.py`로 `TextEmbedding()`이 모델 이름 없이 만들어지고 캐시 폴더가 `FASTEMBED_CACHE_PATH`나 `%TEMP%\fastembed_cache`라는 것을 읽었다
 - [ ] 4.50.0에서 `init`이 `unexpected keyword argument 'params'`로 멈추는 것을 봤다
 - [ ] `firecrawl-py==1.17.0`으로 고정하고 `Crawled 3 documentation pages!`를 봤다
-- [ ] `twice`에서 점이 6개가 되고 검색 결과에 같은 페이지가 겹치는 것을 봤다
+- [ ] `twice`에서 (옛 코드의 `uuid4()` id로) 점이 6개가 되고 검색 결과에 같은 페이지가 겹치는 것을 봤다
 - [ ] `ask`의 서버 기록에서 `/v1/responses` 둘과 `/v1/audio/speech` 하나를 확인하고 `instructions`가 TTS 에이전트의 글인 것을 봤다
 - [ ] `speech-fail` 서버에서 오류 문구만 뜨고 답이 사라지는 것을 봤다
 - [ ] `rerun`에서 질문 한 건에 요청이 `responses: 6, speech: 3`이 되는 것을 봤다
@@ -1076,14 +1082,14 @@ TTS 에이전트의 호출은 모델 요청 한 번이고 그 글은 말투 지�
 | 초기화에서 `Please fill in all the required fields!`(직접 확인) | 다섯 칸 가운데 하나라도 비었다(85~91행). 앱은 환경변수나 `.env`로 칸을 채우지 않는다 | 다섯 칸을 모두 채운다 |
 | 초기화에서 `Error during setup: …`에 연결 거부나 이름 조회 실패가 있음(닫힌 포트에서 `create_collection`을 직접 불러 확인) | Qdrant 주소가 틀렸거나 서버가 없다. 클라이언트는 만들 때가 아니라 139~142행의 컬렉션 만들기에서 처음 연결한다 | 주소와 키를 확인한다. `http` 주소에 키를 주면 `UserWarning`이 뜨는 것은 정상이다 |
 | 처음 초기화가 오래 걸리거나 모델 오류가 남 | 134행의 `TextEmbedding()`이 Hugging Face에서 모델 약 67MB를 내려받는다(소스로 확인. 바깥을 막은 환경에서는 `huggingface.co:443` 접속 시도가 찍히고 3초·9초·27초 간격으로 다시 시도한다는 것을 내 프록시 아래에서 확인) | 인터넷이 되는 곳에서 한 번 기다린다. 캐시는 `FASTEMBED_CACHE_PATH`로 옮긴다 |
-| 질문하자 답 없이 `Error: Error code: 400 …`만 뜸(가짜 서버로 확인) | 음성 합성이 실패하면 314~319행이 모든 예외를 오류 하나로 바꿔 답을 버린다. `input`이 4096자를 넘으면 합성이 거절될 수 있다(문서에서 읽음) | 오류 문구를 읽는다. 답 글을 보려면 사본의 `process_query`에서 합성 앞에서 답을 먼저 돌려주게 고친다(더 해보기) |
-| 목소리를 바꾸거나 내려받기를 눌렀더니 답이 다시 만들어지고 요금이 나감(`rerun`으로 직접 확인) | 질문 칸에 글이 남아 있으면 위젯 변경마다 `process_query`가 다시 돈다(345~357행) | 목소리는 질문을 지운 뒤에 고른다. 사본을 고치려면 더 해보기 |
+| 질문하자 답 없이 `Error: Error code: 400 …`만 뜸(가짜 서버로 확인) | 음성 합성이 실패하면 320~325행이 모든 예외를 오류 하나로 바꿔 답을 버린다. `input`이 4096자를 넘으면 합성이 거절될 수 있다(문서에서 읽음) | 오류 문구를 읽는다. 답 글을 보려면 사본의 `process_query`에서 합성 앞에서 답을 먼저 돌려주게 고친다(더 해보기) |
+| 목소리를 바꾸거나 내려받기를 눌렀더니 답이 다시 만들어지고 요금이 나감(`rerun`으로 직접 확인) | 질문 칸에 글이 남아 있으면 위젯 변경마다 `process_query`가 다시 돈다(351~363행) | 목소리는 질문을 지운 뒤에 고른다. 사본을 고치려면 더 해보기 |
 | 목소리를 바꿨는데 이전 목소리로 나옴. 선택칸이 되돌아가 있음(`rerun`으로 직접 확인: 서버가 받은 `voice`가 `coral`, `nova`, `nova`) | 77~82행이 키 없는 `selectbox`에 매번 바뀌는 `index`를 줘서 두 번째 변경이 기본값으로 되돌려진다고 읽었다(Step 7) | 한 번 더 고른다. 사본을 고치려면 `key=`를 주는 식으로 고친다(고쳐 보지는 않았다) |
-| 초기화를 두 번 눌렀더니 출처에 같은 주소가 겹침(`twice`로 직접 확인) | 점 `id`가 `uuid4()`라 같은 페이지가 다시 들어간다(205행). 컬렉션을 지우는 코드가 없다 | Qdrant에서 `docs_embeddings` 컬렉션을 지우고 다시 초기화한다 |
+| (옛 코드) 초기화를 두 번 눌렀더니 출처에 같은 주소가 겹침(`twice`로 직접 확인) | 옛 코드는 점 `id`가 `uuid4()`라 같은 페이지가 다시 들어갔다. 원본이 이후 주소로 정한 `uuid5` id로 고쳐(211행) 같은 주소는 덮어쓴다. 컬렉션을 지우는 코드는 여전히 없어, 이미 쌓인 옛 점은 그대로다 | 옛 코드로 쌓인 컬렉션이면 Qdrant에서 `docs_embeddings` 컬렉션을 지우고 다시 초기화한다 |
 | 앱을 띄운 터미널에 `[non-fatal] Tracing request failed`(바깥을 막은 환경에서만 나오는 줄이고, 내 프록시 아래에서 직접 확인) | 환경변수 없이 키를 넣고 질문을 처리하면 `openai-agents`가 트레이스를 OpenAI로 올리려 한다. 바깥이 막혀 있으면 이 줄이 찍히고, 인터넷에 붙은 PC에서 진짜 키면 아무 말 없이 올라간다 | `OPENAI_AGENTS_DISABLE_TRACING=1`을 건다(Step 7). 올라가는 것은 이름·응답 아이디·토큰 수이고 본문은 아니다 |
 | 가짜 키로 인터넷에 붙은 채 질문을 처리하면 `Tracing client error 401` 같은 줄이 한 번 찍힌다고 소스에서 읽음(`processors.py`의 4xx 처리. 실행해 보지는 않았다) | 틀린 키로 트레이스 업로드가 거절된 것이다. 401 같은 4xx는 재시도하지 않고 408·409·429만 다시 시도한다(소스로 확인) | 같은 변수로 끈다 |
-| 임시 폴더에 `response_*.mp3`가 계속 쌓임(직접 확인) | 질문마다(위젯 재실행마다) 파일 하나를 쓰고 지우지 않는다(295~299행) | 임시 폴더를 가끔 비운다 |
-| 모델이 곧 종료된다는 ⚠ | `gpt-4o`와 `gpt-4o-mini-tts`의 기본 스냅숏이 2027-01에 종료 예정이다(사전 준비) | `gpt-4o`는 사본의 228·240행 `model=` 값을 바꾼다. 288행의 음성 합성은 권하는 대체 `gpt-realtime-2.1-mini`가 음성 API 목록에 없어 이름 교체가 안 되고 Realtime API로 옮기라는 안내다(요청을 보내 보지는 않았다) |
+| 임시 폴더에 `response_*.mp3`가 계속 쌓임(직접 확인) | 질문마다(위젯 재실행마다) 파일 하나를 쓰고 지우지 않는다(301~305행) | 임시 폴더를 가끔 비운다 |
+| 모델이 곧 종료된다는 ⚠ | `gpt-4o`와 `gpt-4o-mini-tts`의 기본 스냅숏이 2027-01에 종료 예정이다(사전 준비) | `gpt-4o`는 사본의 234·246행 `model=` 값을 바꾼다. 294행의 음성 합성은 권하는 대체 `gpt-realtime-2.1-mini`가 음성 API 목록에 없어 이름 교체가 안 되고 Realtime API로 옮기라는 안내다(요청을 보내 보지는 않았다) |
 
 ## 더 해보기
 
@@ -1093,4 +1099,4 @@ TTS 에이전트의 호출은 모델 요청 한 번이고 그 글은 말투 지�
 
 ## 다음 날 예고
 
-[Day 138 · 🔊 Voice RAG Agent (OpenAI SDK)](../day138-voice-rag-openaisdk/README.md) — 오늘과 구조가 비슷한 다음 앱입니다. `voice_ai_agents/voice_rag_openaisdk/rag_voice.py`(`wc -l` 400, 마지막 줄에 개행이 없어 편집기에서는 401줄, Streamlit)는 문서를 크롤링하는 대신 PDF를 올리게 하고(임시 파일을 `NamedTemporaryFile(delete=False)`로 만드는 곳이 108행), 요구 사항이 `openai-agents==0.4.2`·`streamlit==1.51.0`·`qdrant-client==1.15.1`·`fastembed==0.7.3` 같은 고정판입니다(`requirements.txt`). 17행의 `from openai.helpers import LocalAudioPlayer`와 262행의 `await LocalAudioPlayer().play(stream_response)`는 이 PC의 스피커로 직접 재생하는 코드이고, 267행의 `audio.speech.create`는 오늘처럼 mp3를 만듭니다(모두 소스로 확인).
+[Day 138 · 🔊 Voice RAG Agent (OpenAI SDK)](../day138-voice-rag-openaisdk/README.md) — 오늘과 구조가 비슷한 다음 앱입니다. `voice_ai_agents/voice_rag_openaisdk/rag_voice.py`(382줄, Streamlit)는 문서를 크롤링하는 대신 PDF를 올리게 하고(임시 파일을 `NamedTemporaryFile(delete=False)`로 만드는 곳이 107행), 요구 사항이 `openai-agents==0.4.2`·`streamlit==1.51.0`·`qdrant-client==1.15.1`·`fastembed==0.7.3` 같은 고정판입니다(`requirements.txt`). 255행의 `audio.speech.create`는 오늘처럼 mp3를 만들고, 그 바이트(`audio_bytes`)를 `st.audio`와 내려받기 버튼에 그대로 넘깁니다(모두 소스로 확인). 오늘 문서를 쓸 때의 Day 138 앱은 `LocalAudioPlayer`로 이 PC의 스피커에 직접 재생하는 코드를 더 갖고 있었으나 원본이 이후 걷어냈습니다.
