@@ -3,10 +3,10 @@ shape: sequence_diagram
 
 user: 사용자 { class: person }
 ui: Streamlit UI { class: ours }
-agent: GPT-5 에이전트 { class: ours }
+agent: GPT-6.2 에이전트 { class: ours }
 embed_model: 임베딩 모델 (text-embedding-3-small) { class: ext }
 storage: LanceDB { class: store }
-chat_model: 채팅 모델 (gpt-5) { class: ext }
+chat_model: 채팅 모델 (gpt-6.2-sol) { class: ext }
 
 user -> ui: 질문 입력 후 "Get Answer" 클릭
 ui -> agent: agent.run(query, stream=True)

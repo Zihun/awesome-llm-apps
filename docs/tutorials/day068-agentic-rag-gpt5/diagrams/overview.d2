@@ -5,9 +5,9 @@ logic: "앱 로직 (agentic_rag_gpt5.py)" {
   class: group
   sources: 지식 소스 URL (웹에서 다운로드) { class: file }
   knowledge: 지식 베이스 (load_knowledge) { class: ours }
-  agent: GPT-5 에이전트 (load_agent) { class: ours }
+  agent: GPT-6.2 Sol 에이전트 (load_agent) { class: ours }
 
-  sources -> knowledge: add_content(url=..)
+  sources -> knowledge: insert(url=..)
   knowledge -> agent: 검색 도구로 등록
 }
 
@@ -23,7 +23,7 @@ storage: LanceDB (agentic_rag_docs) { class: store }
 providers: "OpenAI API" {
   class: group
   embed_model: 임베딩 모델 (text-embedding-3-small) { class: ext }
-  chat_model: 채팅 모델 (gpt-5) { class: ext }
+  chat_model: 채팅 모델 (gpt-6.2-sol) { class: ext }
 }
 
 front.ui -> logic: 질문·URL
