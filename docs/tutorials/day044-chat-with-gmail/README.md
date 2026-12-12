@@ -1,10 +1,10 @@
 # Day 044 · 📨 Chat with Gmail
 
-> 볼륨 4 💬 Chat with X · 난이도 ★★☆ ⚠(앱의 `gpt-4-turbo`는 2026-10-23 종료 예정) · 예상 소요 85분(Google Cloud OAuth 설정·동의 절차까지 함께 다뤄 이 볼륨의 다른 날보다 깁니다) · API 비용 대략 질문 1건당 `gpt-4-turbo` 호출 1회(약 $0.01, $5/$15 per 1M 토큰) + 메일 재임베딩(`text-embedding-ada-002`, $0.10/1M 토큰; 메일 최대 100통 기준이지만 질문마다 반복됨 — Step 7) · 대략치, 키가 없어 실제 과금은 확인 못함 · 원본 앱: `advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail`
+> 볼륨 4 💬 Chat with X · 난이도 ★★☆ · 예상 소요 85분(Google Cloud OAuth 설정·동의 절차까지 함께 다뤄 이 볼륨의 다른 날보다 깁니다) · API 비용 대략 질문 1건당 `gpt-5.6-sol` 호출 1회(단가는 확인하지 못함) + 메일 재임베딩(`text-embedding-ada-002`, $0.10/1M 토큰; 메일 최대 100통 기준이지만 질문마다 반복됨 — Step 7) · 대략치, 키가 없어 실제 과금은 확인 못함 · 원본 앱: `advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail`
 
 ## 오늘 만들 것
 
-이번 튜토리얼도 40줄짜리 파일 하나로 RAG 챗봇을 완성하지만, 이번에 `.add()`가 읽어 오는 대상은 뉴스레터나 논문이 아니라 **독자 자신의 Gmail 받은편지함**입니다. 코드 구조는 Day 039(Substack)와 거의 같습니다 — `embedchain`의 `App.from_config()` 한 번과 `.add()`/`.query()` 두 번의 호출 뒤에 벡터 저장·검색·프롬프트 조립이 전부 숨어 있고, 답은 OpenAI의 `gpt-4-turbo`(temperature 0.5)가 만들며 임베딩은 모델명을 적지 않았는데도 `text-embedding-ada-002`로 채워집니다 — 둘 다 Day 039의 결과를 그대로 옮기지 않고 이 앱의 `embedchain_bot()`을 직접 호출해 다시 확인했습니다(Step 3). 하지만 이 앱만의 진짜 주제는 코드 자체보다 **무엇에 동의하게 되는가**입니다. `requirements.txt`의 두 번째 줄은 `embedchain`이 아니라 `embedchain[gmail]`이고, 이 extra가 정의하는 접근 범위는 정확히 `https://www.googleapis.com/auth/gmail.readonly` 하나뿐입니다(`GmailReader.SCOPES`, 소스로 확인) — Google 문서에 따르면 이 범위는 읽기 전용이며 메일을 보내거나 지우거나 라벨을 바꾸는 동작은 전혀 허용하지 않습니다(정확한 원문은 Step 4에서 확인합니다). 인증에 쓸 `credentials.json`은 독자가 직접 Google Cloud 프로젝트를 만들고 OAuth 클라이언트를 발급받아 내려받아야 하는 파일이고, 동의가 끝나면 그 결과인 토큰이 앱을 실행한 작업 디렉터리에 평문 JSON 파일 `token.json`으로 새로 쓰입니다(둘 다 소스로 확인, Step 4). 조회 대상도 전체 메일함이 아니라 코드에 고정된 Gmail 검색어 `"to: me label:inbox"`(`gmail_filter`)로 제한되고, 그나마도 `GmailReader.load_emails()`가 `maxResults`도 페이지네이션도 쓰지 않아 실질적으로 Gmail API 기본 페이지 크기인 최대 100통까지만 읽힙니다 — 생성자에 있는 `results_per_page=10`이라는 인자는 이름과 달리 어디에서도 쓰이지 않는 죽은 매개변수라는 것도 직접 확인합니다(Step 5). 메일 한 통에서는 제목·보낸사람·받는사람·날짜와 본문 텍스트 하나만 뽑히고 — 원본 MIME에 첨부파일이 들어 있어도 본문 추출 함수는 `text/plain`·`text/html` 파트만 보므로 첨부파일 내용은 임베딩에도, OpenAI로 나가는 요청에도 포함되지 않습니다(소스로 확인) — 이렇게 뽑힌 텍스트만 청크로 쪼개져 OpenAI 임베딩 API로, 검색된 청크는 다시 OpenAI Chat API로 나갑니다. 그리고 Day 039와 똑같이 벡터 저장소 경로가 `tempfile.mkdtemp()`로 캐시 없이 매번 새로 뽑히기 때문에, 질문을 하나 더 던질 때마다 메일함 조회부터 재임베딩까지 전체가 반복됩니다 — 다만 동의 자체는 `token.json`이 남아 있는 한 한 번으로 끝나고, 되풀이되는 것은 Gmail API 조회와 OpenAI 임베딩 호출이라는 것을 실험으로 구분합니다(Step 7). 완성하면 이 모든 과정을 거쳐 자신의 받은편지함에 대해 자유롭게 묻고 답하는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
+이번 튜토리얼도 40줄짜리 파일 하나로 RAG 챗봇을 완성하지만, 이번에 `.add()`가 읽어 오는 대상은 뉴스레터나 논문이 아니라 **독자 자신의 Gmail 받은편지함**입니다. 코드 구조는 Day 039(Substack)와 거의 같습니다 — `embedchain`의 `App.from_config()` 한 번과 `.add()`/`.query()` 두 번의 호출 뒤에 벡터 저장·검색·프롬프트 조립이 전부 숨어 있고, 답은 OpenAI의 `gpt-5.6-sol`(temperature 0.5)이 만들며 임베딩은 모델명을 적지 않았는데도 `text-embedding-ada-002`로 채워집니다 — 둘 다 Day 039의 결과를 그대로 옮기지 않고 이 앱의 `embedchain_bot()`을 직접 호출해 다시 확인했습니다(Step 3). 하지만 이 앱만의 진짜 주제는 코드 자체보다 **무엇에 동의하게 되는가**입니다. `requirements.txt`의 두 번째 줄은 `embedchain`이 아니라 `embedchain[gmail]`이고, 이 extra가 정의하는 접근 범위는 정확히 `https://www.googleapis.com/auth/gmail.readonly` 하나뿐입니다(`GmailReader.SCOPES`, 소스로 확인) — Google 문서에 따르면 이 범위는 읽기 전용이며 메일을 보내거나 지우거나 라벨을 바꾸는 동작은 전혀 허용하지 않습니다(정확한 원문은 Step 4에서 확인합니다). 인증에 쓸 `credentials.json`은 독자가 직접 Google Cloud 프로젝트를 만들고 OAuth 클라이언트를 발급받아 내려받아야 하는 파일이고, 동의가 끝나면 그 결과인 토큰이 앱을 실행한 작업 디렉터리에 평문 JSON 파일 `token.json`으로 새로 쓰입니다(둘 다 소스로 확인, Step 4). 조회 대상도 전체 메일함이 아니라 코드에 고정된 Gmail 검색어 `"to: me label:inbox"`(`gmail_filter`)로 제한되고, 그나마도 `GmailReader.load_emails()`가 `maxResults`도 페이지네이션도 쓰지 않아 실질적으로 Gmail API 기본 페이지 크기인 최대 100통까지만 읽힙니다 — 생성자에 있는 `results_per_page=10`이라는 인자는 이름과 달리 어디에서도 쓰이지 않는 죽은 매개변수라는 것도 직접 확인합니다(Step 5). 메일 한 통에서는 제목·보낸사람·받는사람·날짜와 본문 텍스트 하나만 뽑히고 — 원본 MIME에 첨부파일이 들어 있어도 본문 추출 함수는 `text/plain`·`text/html` 파트만 보므로 첨부파일 내용은 임베딩에도, OpenAI로 나가는 요청에도 포함되지 않습니다(소스로 확인) — 이렇게 뽑힌 텍스트만 청크로 쪼개져 OpenAI 임베딩 API로, 검색된 청크는 다시 OpenAI Chat API로 나갑니다. 그리고 Day 039와 똑같이 벡터 저장소 경로가 `tempfile.mkdtemp()`로 캐시 없이 매번 새로 뽑히기 때문에, 질문을 하나 더 던질 때마다 메일함 조회부터 재임베딩까지 전체가 반복됩니다 — 다만 동의 자체는 `token.json`이 남아 있는 한 한 번으로 끝나고, 되풀이되는 것은 Gmail API 조회와 OpenAI 임베딩 호출이라는 것을 실험으로 구분합니다(Step 7). 완성하면 이 모든 과정을 거쳐 자신의 받은편지함에 대해 자유롭게 묻고 답하는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -12,7 +12,7 @@
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| OpenAI API 키 | `gpt-4-turbo`(답변)와 `text-embedding-ada-002`(임베딩) 호출 인증. 화면 입력창에 직접 붙여넣는다(환경변수 아님 — 코드에 `os.environ`·`os.getenv` 참조가 전혀 없음, 직접 확인) | https://platform.openai.com/api-keys 가입 후 발급. `gpt-4-turbo`는 2026-10-23에 종료 예정이다 |
+| OpenAI API 키 | `gpt-5.6-sol`(답변)과 `text-embedding-ada-002`(임베딩) 호출 인증. 화면 입력창에 직접 붙여넣는다(환경변수 아님 — 코드에 `os.environ`·`os.getenv` 참조가 전혀 없음, 직접 확인) | https://platform.openai.com/api-keys 가입 후 발급 |
 | Google Cloud 프로젝트 + OAuth 클라이언트(데스크톱 앱) | Gmail을 읽기 전용으로 조회하는 동의 화면을 만들고, 그 클라이언트의 비밀정보를 `credentials.json`으로 내려받는다 | https://console.cloud.google.com/ 에서 프로젝트 생성 → "Gmail API" 사용 설정 → OAuth 동의 화면 구성 → OAuth 클라이언트 ID(데스크톱 앱) 생성 → JSON 다운로드 후 앱 작업 폴더에 `credentials.json`으로 저장 |
 | 접근을 허용할 Gmail 계정 | 실제로 조회되는 진짜 받은편지함. 시험 삼아 돌려볼 목적이라면 본계정 대신 별도 테스트 계정 사용을 권장 | 기존 Google 계정 또는 새로 만든 테스트 계정 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
@@ -32,7 +32,7 @@
 | Chroma 벡터 저장소 | 메일 청크 임베딩을 로컬 디스크(임시 폴더)에 저장하고 유사도 검색으로 상위 3개 청크를 반환 | `advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:10` |
 | Google 동의 화면 / Gmail API | 사용자 인증(최초 1회)과 메일함 조회(최대 100통) | 코드 없음 (외부 서비스) |
 | OpenAI 임베딩 API | 메일 청크를 벡터로 변환 (`text-embedding-ada-002`) | `advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:11` |
-| OpenAI Chat API | 검색된 청크를 근거로 최종 답변 생성 (`gpt-4-turbo`) | `advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:9` |
+| OpenAI Chat API | 검색된 청크를 근거로 최종 답변 생성 (`gpt-5.6-sol`) | `advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:9` |
 
 ## 단계별 진행
 
@@ -167,14 +167,14 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8501
 def embedchain_bot(db_path, api_key):
     return App.from_config(
         config={
-            "llm": {"provider": "openai", "config": {"model": "gpt-4-turbo", "temperature": 0.5, "api_key": api_key}},
+            "llm": {"provider": "openai", "config": {"model": "gpt-5.6-sol", "temperature": 0.5, "api_key": api_key}},
             "vectordb": {"provider": "chroma", "config": {"dir": db_path}},
             "embedder": {"provider": "openai", "config": {"api_key": api_key}},
         }
     )
 ```
 
-`llm`은 모델명(`gpt-4-turbo`)과 온도(0.5)를 명시하지만 `embedder`는 `api_key`만 주고 모델명을 적지 않았습니다. 이 함수를 파일에서 직접 꺼내(`runpy.run_path`) 가짜 키로 호출해 무엇으로 채워지는지 확인합니다 — `App.from_config()`는 모델 API를 부르지 않습니다. 다만 "네트워크를 전혀 건드리지 않는다"고 하면 사실이 아닙니다 — embedchain은 App을 만들 때 익명 사용 통계를 PostHog로 보냅니다(`embedchain/telemetry/posthog.py`의 `AnonymousTelemetry`, 기본값 `enabled=True`). 이 전송은 posthog 로거를 일부러 꺼 두어 화면에 아무 흔적도 남기지 않습니다. 끄려면 `EC_TELEMETRY=false`를 환경변수로 두고 실행합니다.
+`llm`은 모델명(`gpt-5.6-sol`, 원래는 `gpt-4-turbo`였다가 PR #1266에서 바뀜)과 온도(0.5)를 명시하지만 `embedder`는 `api_key`만 주고 모델명을 적지 않았습니다. 이 함수를 파일에서 직접 꺼내(`runpy.run_path`) 가짜 키로 호출해 무엇으로 채워지는지 확인합니다 — `App.from_config()`는 모델 API를 부르지 않습니다. 다만 "네트워크를 전혀 건드리지 않는다"고 하면 사실이 아닙니다 — embedchain은 App을 만들 때 익명 사용 통계를 PostHog로 보냅니다(`embedchain/telemetry/posthog.py`의 `AnonymousTelemetry`, 기본값 `enabled=True`). 이 전송은 posthog 로거를 일부러 꺼 두어 화면에 아무 흔적도 남기지 않습니다. 끄려면 `EC_TELEMETRY=false`를 환경변수로 두고 실행합니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -202,10 +202,12 @@ shutil.rmtree(db_path, ignore_errors=True)
 
 ```
 embedder model: text-embedding-ada-002
-llm model/temp: gpt-4-turbo 0.5
+llm model/temp: gpt-5.6-sol 0.5
 top_k (number_documents): 3
 stream: False
 ```
+
+이 출력은 모델명이 `gpt-4-turbo`였을 때 직접 확인한 것이고, 모델명 줄만 지금 코드의 문자열 `gpt-5.6-sol`로 바꿔 적었습니다(`config.model`을 그대로 읽어 찍는 줄이라 코드에서 곧바로 따라 나오지만 다시 실행해 보지는 않았습니다).
 
 `sk-fake-test-key`라는 가짜 키로도 `App.from_config()`는 그대로 성공합니다 — 키를 생성 시점에는 검증하지 않는, 지금까지의 다른 날들과 같은 패턴입니다. 임베딩 모델은 명시하지 않았는데도 `text-embedding-ada-002`로 채워지고(embedchain 0.1.128의 `embedchain/embedder/openai.py`, 소스로 확인: `config.model`이 `None`이면 이 문자열을 대입), 검색 시 가져올 청크 수(`number_documents`)는 3, 스트리밍(`stream`)은 꺼져 있는 것이 기본값입니다 — 이 앱은 이 값들을 하나도 바꾸지 않았습니다.
 
@@ -310,7 +312,7 @@ chunk_overlap: 0
 
 ### Step 6. 질문과 답변 (`app.query`)
 
-**목적.** 질문 한 건이 몇 개의 청크를 근거로 어떤 프롬프트로 `gpt-4-turbo`에 전달되는지 확인합니다.
+**목적.** 질문 한 건이 몇 개의 청크를 근거로 어떤 프롬프트로 `gpt-5.6-sol`에 전달되는지 확인합니다.
 
 **할 일.**
 
@@ -326,7 +328,7 @@ chunk_overlap: 0
         st.write(answer)
 ```
 
-`app.query(prompt)`는 Chroma에서 질문과 가장 비슷한 청크를 유사도 검색으로 가져옵니다 — Step 3에서 확인한 `number_documents=3`이 기본값이므로 상위 3개입니다. 이 청크들과 질문은 embedchain의 기본 프롬프트 템플릿에 채워져 `gpt-4-turbo`(temperature 0.5)로 전달됩니다. Step 3에서 확인했듯 `stream`이 꺼져 있으므로 답은 스트리밍 없이 한 번에 `st.write(answer)`로 표시됩니다.
+`app.query(prompt)`는 Chroma에서 질문과 가장 비슷한 청크를 유사도 검색으로 가져옵니다 — Step 3에서 확인한 `number_documents=3`이 기본값이므로 상위 3개입니다. 이 청크들과 질문은 embedchain의 기본 프롬프트 템플릿에 채워져 `gpt-5.6-sol`(temperature 0.5)로 전달됩니다. Step 3에서 확인했듯 `stream`이 꺼져 있으므로 답은 스트리밍 없이 한 번에 `st.write(answer)`로 표시됩니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -414,14 +416,14 @@ add() calls: [('C:\\Users\\zihun\\AppData\\Local\\Temp\\tmpo7hhcr0c', 'to: me la
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-사용자가 OpenAI 키를 입력하면 `embedchain_bot()`이 새 App을 만들고 `add(gmail_filter, data_type='gmail')`이 실행됩니다. 이 시점에 유효한 `token.json`이 없으면 로컬 서버로 Google 동의 화면이 뜨고 승인 후 토큰이 발급·저장됩니다(최초 1회) — 그림에서는 이 동의 왕복을 화살표 하나로 단순화했습니다. 동의(또는 캐시된 토큰) 이후 Gmail API에서 검색어에 맞는 메일을 최대 100통까지 원문으로 받아와 제목·본문 텍스트를 뽑고 청크로 쪼갠 뒤 OpenAI 임베딩 API로 벡터를 얻어 Chroma에 저장합니다. 이어서 질문을 입력하면 `query()`가 호출되어 Chroma에서 가장 비슷한 청크 3개를 찾고, 그 청크들과 질문을 프롬프트에 담아 `gpt-4-turbo`에 보낸 뒤 돌아온 답을 화면에 그대로 표시합니다. 그림은 이 흐름을 최초 1회 동의를 포함한 한 번의 성공 경로로 그렸습니다 — Step 7에서 확인했듯 질문을 한 번 더 던지면 동의 화살표만 빠진 채(토큰이 남아 있으므로) 메일 조회부터 임베딩까지 나머지 전부가 처음부터 반복됩니다. 이 시퀀스는 키와 자격 증명이 없어 실제 응답을 재현하지 못했고, 각 구간을 소스 코드와 안전한 모의 호출로 개별 확인한 것입니다.
+사용자가 OpenAI 키를 입력하면 `embedchain_bot()`이 새 App을 만들고 `add(gmail_filter, data_type='gmail')`이 실행됩니다. 이 시점에 유효한 `token.json`이 없으면 로컬 서버로 Google 동의 화면이 뜨고 승인 후 토큰이 발급·저장됩니다(최초 1회) — 그림에서는 이 동의 왕복을 화살표 하나로 단순화했습니다. 동의(또는 캐시된 토큰) 이후 Gmail API에서 검색어에 맞는 메일을 최대 100통까지 원문으로 받아와 제목·본문 텍스트를 뽑고 청크로 쪼갠 뒤 OpenAI 임베딩 API로 벡터를 얻어 Chroma에 저장합니다. 이어서 질문을 입력하면 `query()`가 호출되어 Chroma에서 가장 비슷한 청크 3개를 찾고, 그 청크들과 질문을 프롬프트에 담아 `gpt-5.6-sol`에 보낸 뒤 돌아온 답을 화면에 그대로 표시합니다. 그림은 이 흐름을 최초 1회 동의를 포함한 한 번의 성공 경로로 그렸습니다 — Step 7에서 확인했듯 질문을 한 번 더 던지면 동의 화살표만 빠진 채(토큰이 남아 있으므로) 메일 조회부터 임베딩까지 나머지 전부가 처음부터 반복됩니다. 이 시퀀스는 키와 자격 증명이 없어 실제 응답을 재현하지 못했고, 각 구간을 소스 코드와 안전한 모의 호출로 개별 확인한 것입니다.
 
 ## 실행 체크리스트
 
 - [ ] OpenAI API 키를 발급받아 두었다
 - [ ] Google Cloud 프로젝트에서 Gmail API를 사용 설정하고 OAuth 클라이언트(데스크톱 앱)를 만들어 `credentials.json`으로 받아 두었다
 - [ ] `uv venv --python 3.11`로 만든 가상환경에 `uv pip install -r requirements.txt`로 의존성 164개를 설치했다 (기본 Python 3.13에서는 `chroma-hnswlib` 빌드가 실패한다는 것을 확인했다)
-- [ ] `embedchain_bot`이 만드는 App의 기본 임베딩 모델(`text-embedding-ada-002`)과 LLM(`gpt-4-turbo`, temperature 0.5)을 이 앱 코드로 직접 확인했다
+- [ ] `embedchain_bot`이 만드는 App의 기본 임베딩 모델(`text-embedding-ada-002`)과 LLM(`gpt-5.6-sol`, temperature 0.5)을 이 앱 코드로 직접 확인했다
 - [ ] `GmailReader.SCOPES`가 읽기 전용 범위(`gmail.readonly`) 하나뿐이라는 것과, `credentials.json`이 없을 때 나는 예외를 직접 확인했다
 - [ ] `gmail_filter`가 코드에 고정돼 있고 결과가 Gmail API 기본 페이지 크기(최대 100통)로 제한되며 첨부파일은 읽히지 않는다는 것을 소스로 이해했다
 - [ ] Streamlit이 재실행마다 벡터 저장소를 새로 만들어 질문마다 메일함을 다시 조회·재임베딩한다는 것을 직접 실험으로 확인했다
@@ -435,7 +437,7 @@ add() calls: [('C:\\Users\\zihun\\AppData\\Local\\Temp\\tmpo7hhcr0c', 'to: me la
 | `app.add()` 호출 시 `FileNotFoundError: Missing 'credentials.json'. Download it from your Google Developer account.` | 작업 디렉터리에 `credentials.json`이 없다(`GmailReader._get_credentials()`, 직접 확인) | Google Cloud 콘솔에서 OAuth 클라이언트(데스크톱 앱)를 만들어 JSON을 내려받고, `chat_gmail.py`를 실행하는 디렉터리에 `credentials.json`으로 저장 |
 | 동의 화면이 뜨려다 실패하거나 브라우저가 연결을 거부함 | `InstalledAppFlow.run_local_server(port=8080)`이 포트 8080을 코드에 고정해서 쓴다(`embedchain/loaders/gmail.py`, 소스로 확인) — 이미 8080을 쓰는 프로세스가 있으면 실패한다 | 기존 프로세스 종료 후 재시도 (Windows: `netstat -ano \| findstr :8080`으로 PID 확인 후 `taskkill /F /PID <PID>` — PowerShell에서도 같은 명령을 그대로 쓸 수 있음) |
 | 질문을 두 개 연달아 던지면 두 번째 질문이 유난히 오래 걸리고 OpenAI 대시보드의 임베딩 호출 수가 계속 늘어남 | `db_path = tempfile.mkdtemp()`가 캐시나 세션 상태 없이 재실행마다 실행돼(`advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:26-31`) 질문마다 새 Chroma 저장소를 만들고 메일함을 처음부터 재조회·재임베딩한다(직접 확인, Step 7) | 리포 코드는 고치지 않는 것이 이 시리즈의 방침이지만, 직접 고친다면 `embedchain_bot`을 `@st.cache_resource`로 감싸 재사용하도록 바꾸는 것을 고려 |
-| 2026-10-23 이후 Gmail 동의까지 마치고 질문을 입력하면 `app.query()`(`advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:39`)가 실패할 것으로 예상됨. 앱에 `try`/`except`가 없어(Step 4, 소스로 확인) 앱이 직접 만드는 오류 안내는 없다. 어떻게 보일지는 확인하지 못함(종료 뒤의 실제 오류 문구는 아직 볼 수 없어 직접 보지 못함) | 답변 모델 `gpt-4-turbo`(`advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:9`)가 OpenAI 폐기 표(https://developers.openai.com/api/docs/deprecations, "2026-04-22: Legacy GPT model snapshots" 절)에 올라 있다. 그 행은 종료일 `October 23, 2026`, 모델 스냅숏 칸 `gpt-4-turbo`(같은 칸에 `gpt-4-turbo-2024-04-09`, `gpt-4-turbo-completions`), 대체 모델 `gpt-5.6-sol`이다(공식 문서로 확인, 2026-10-05에 받은 원문) | 리포 코드는 고치지 않음. 복사본에서 9행의 모델 이름을 `gpt-5.6-sol`로 바꾼다. 이 앱의 호출(embedchain 0.1.128, `temperature` 0.5)과 맞는지는 키가 없어 확인하지 못했다 |
+| (PR #1266 이전 코드에서) 2026-10-23 이후 Gmail 동의까지 마치고 질문을 입력하면 `app.query()`(`advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:39`)가 실패할 것으로 예상됨. 앱에 `try`/`except`가 없어(Step 4, 소스로 확인) 앱이 직접 만드는 오류 안내는 없다. 어떻게 보일지는 확인하지 못함(종료 뒤의 실제 오류 문구는 아직 볼 수 없어 직접 보지 못함) | 당시 답변 모델 `gpt-4-turbo`(`advanced_llm_apps/chat_with_X_tutorials/chat_with_gmail/chat_gmail.py:9`)가 OpenAI 폐기 표(https://developers.openai.com/api/docs/deprecations, "2026-04-22: Legacy GPT model snapshots" 절)에 올라 있다. 그 행은 종료일 `October 23, 2026`, 모델 스냅숏 칸 `gpt-4-turbo`(같은 칸에 `gpt-4-turbo-2024-04-09`, `gpt-4-turbo-completions`), 대체 모델 `gpt-5.6-sol`이다(공식 문서로 확인, 2026-10-05에 받은 원문) | 원본이 PR #1266에서 9행의 모델 이름을 `gpt-5.6-sol`로 바꿔 지금 코드에는 해당하지 않는다. 이 앱의 호출(embedchain 0.1.128, `temperature` 0.5)과 맞는지는 키가 없어 확인하지 못했다 |
 
 ## 더 해보기
 
