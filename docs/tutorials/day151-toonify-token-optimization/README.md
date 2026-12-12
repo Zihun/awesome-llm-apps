@@ -1,20 +1,20 @@
 # Day 151 · 🎯 Toonify Token Optimization
 
-> 볼륨 14 🎯 LLM Optimization · 난이도 ★★☆(앱은 파일 셋에 키 둘, 외부 API 둘이지만 이 문서의 실습은 키 없이 로컬에서 돕니다) ⚠ 앱의 데모(`toonify_demo.py`)가 부르는 모델 둘은 오늘 기준으로 곧 끝나거나 이미 끝났습니다. `gpt-4`는 OpenAI 폐기 문서에서 `gpt-4-0613` 행의 별칭으로 올라 2026-10-23에 종료될 예정이고, `claude-3-5-sonnet-20241022`는 Anthropic 문서에서 2025-10-28에 종료됐습니다(사전 준비). 화면은 지금 이름으로도 돌고 가격표만 낡았습니다. 다만 모델 이름을 `gpt-5.x`로 바꾸면 `tiktoken`이 `o200k_base`를 쓰게 되어 그 파일을 따로 받아야 합니다(사전 준비, Step 2) · 예상 소요 155분(앱은 세 파일 697줄이지만 스크립트 아홉을 저장하고, 서버 둘과 터미널 둘을 오가며 같은 숫자를 여러 방식으로 재 보는 손 시간이 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 실습은 0원(OpenAI·Anthropic을 한 번도 부르지 않았습니다. 데모를 진짜 키로 돌리면 `gpt-4` 호출 한 번이 최대 1.5센트 안팎이라는 계산값이 있는데, 입력 94토큰·출력 최대 200토큰에 `gpt-4` 요금 입력 $30·출력 $60/백만 토큰을 곱한 ⚠ 추정입니다) · 원본 앱: `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization`
+> 볼륨 14 🎯 LLM Optimization · 난이도 ★★☆(앱은 파일 셋에 키 둘, 외부 API 둘이지만 이 문서의 실습은 키 없이 로컬에서 돕니다) ⚠ 이 문서를 쓸 때 앱의 데모(`toonify_demo.py`)가 부르던 모델 둘은 곧 끝나거나 이미 끝난 것이었습니다. `gpt-4`는 OpenAI 폐기 문서에서 `gpt-4-0613` 행의 별칭으로 올라 2026-10-23에 종료될 예정이고, `claude-3-5-sonnet-20241022`는 Anthropic 문서에서 2025-10-28에 종료됐습니다(사전 준비). 원본이 그 뒤 데모의 모델을 `gpt-5.6-sol`과 `claude-sonnet-5-5`로 바꿨고, 화면의 가격표 열쇠는 옛 이름 그대로라 가격표만 낡았습니다. 다만 모델 이름을 `gpt-5.x`로 바꾸면 `tiktoken`이 `o200k_base`를 쓰게 되어 그 파일을 따로 받아야 합니다(사전 준비, Step 2) · 예상 소요 155분(앱은 세 파일 699줄이지만 스크립트 아홉을 저장하고, 서버 둘과 터미널 둘을 오가며 같은 숫자를 여러 방식으로 재 보는 손 시간이 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 실습은 0원(OpenAI·Anthropic을 한 번도 부르지 않았습니다. 원본이 모델을 바꾸기 전 데모를 진짜 키로 돌렸다면 `gpt-4` 호출 한 번이 최대 1.5센트 안팎이라는 계산값이 있는데, 입력 94토큰·출력 최대 200토큰에 `gpt-4` 요금 입력 $30·출력 $60/백만 토큰을 곱한 ⚠ 추정입니다. 지금 모델 `gpt-5.6-sol`의 요금으로는 계산하지 않았습니다) · 원본 앱: `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization`
 
 ## 오늘 만들 것
 
-JSON 데이터를 TOON(Token-Oriented Object Notation)이라는 더 짧은 글 형식으로 바꿔 모델에게 보낼 토큰을 줄인다는 앱을 따라 봅니다. 앱은 파이썬 파일 셋과 README로 이루어집니다. `toonify_app.py`(312줄)는 Streamlit 화면이고, `toonify_demo.py`(311줄)는 같은 비교를 터미널에서 하면서 키가 있으면 `gpt-4`와 `claude-3-5-sonnet-20241022`를 실제로 부르는 데모이며, `quick_test.py`(74줄)는 설치 확인용입니다. 바꾸는 일은 `from toon import encode, decode`로 가져오는 두 함수가 맡고, 토큰은 `tiktoken`으로 셉니다. 볼륨 14의 둘째이자 마지막 날입니다. 첫날 [Day 150](../day150-headroom-context-optimization/README.md)의 원본 `headroom_demo.py`는 토큰을 `len(json_output) // 4`, 곧 글자 수 나누기 4로 어림합니다(58·98·119~120행, 소스로 확인). Day 150은 그 어림 옆에 `tiktoken`으로 센 실제 토큰 수를 나란히 놓고 읽었고, 인코딩 파일을 내려받는 단계도 Step 2에 따로 두었습니다. 오늘 앱은 처음부터 어림이 아니라 `tiktoken`의 인코딩으로 셉니다. 같은 목표(모델에 보낼 글을 줄이기)를 두 도구가 다른 쪽에서 건드리는 셈입니다.
+JSON 데이터를 TOON(Token-Oriented Object Notation)이라는 더 짧은 글 형식으로 바꿔 모델에게 보낼 토큰을 줄인다는 앱을 따라 봅니다. 앱은 파이썬 파일 셋과 README로 이루어집니다. `toonify_app.py`(313줄)는 Streamlit 화면이고, `toonify_demo.py`(312줄)는 같은 비교를 터미널에서 하면서 키가 있으면 `gpt-5.6-sol`과 `claude-sonnet-5-5`를 실제로 부르는 데모(이 문서를 쓸 때는 `gpt-4`와 `claude-3-5-sonnet-20241022`였습니다)이며, `quick_test.py`(74줄)는 설치 확인용입니다. 원본이 그 뒤 토큰 세기 시험 `test_token_counting.py`(36줄)를 더했지만 이 문서는 다루지 않습니다. 바꾸는 일은 `from toon import encode, decode`로 가져오는 두 함수가 맡고, 토큰은 `tiktoken`으로 셉니다. 볼륨 14의 둘째이자 마지막 날입니다. 첫날 [Day 150](../day150-headroom-context-optimization/README.md)의 원본 `headroom_demo.py`는 토큰을 `len(json_output) // 4`, 곧 글자 수 나누기 4로 어림합니다(58·98·119~120행, 소스로 확인). Day 150은 그 어림 옆에 `tiktoken`으로 센 실제 토큰 수를 나란히 놓고 읽었고, 인코딩 파일을 내려받는 단계도 Step 2에 따로 두었습니다. 오늘 앱은 처음부터 어림이 아니라 `tiktoken`의 인코딩으로 셉니다. 같은 목표(모델에 보낼 글을 줄이기)를 두 도구가 다른 쪽에서 건드리는 셈입니다.
 
 이 문서는 OpenAI와 Anthropic 어디에도 요청을 보내지 않았습니다. 데모의 두 호출은 `127.0.0.1`의 가짜 서버로만 가게 했고, 토큰을 세려면 `tiktoken`이 BPE 인코딩 파일을 한 번 내려받아야 하는데 그것은 Step 2에서 따로 한 단계로 둡니다. 그 한 단계가 이 문서에서 바깥으로 나가는 유일한 요청이고, 그 뒤의 모든 실행은 오프라인입니다. 캐시가 없으면 몰래 받지 않고 멈춥니다(Step 3). 직접 돌려 보거나 소스로 확인한 것이 일곱입니다.
 
 1. 설치 이름은 `toonify`, 불러오는 이름은 `toon`입니다. 앱 README의 예시 `from toonify import encode`는 `ModuleNotFoundError`로 실패하고, PyPI의 `toon`은 신경과학 실험 도구라는 전혀 다른 패키지입니다(Step 1).
-2. 앱과 데모는 JSON을 들여쓰기 2칸(`json.dumps(indent=2)`)으로 찍어 TOON과 비교합니다(`toonify_app.py:141`, `toonify_demo.py:78`). 그 기준에서 59.7·58.8·61.2·56.3%였고, 들여쓰기 없는 JSON과 비교하면 26.4·25.8·30.6·21.2%입니다(Step 5).
+2. 앱과 데모는 JSON을 들여쓰기 2칸(`json.dumps(indent=2)`)으로 찍어 TOON과 비교합니다(`toonify_app.py:142`, `toonify_demo.py:79`). 그 기준에서 59.7·58.8·61.2·56.3%였고, 들여쓰기 없는 JSON과 비교하면 26.4·25.8·30.6·21.2%입니다(Step 5).
 3. 사이드바의 모델 다섯은 토큰 수를 바꾸지 않고 가격만 바꿉니다. 다섯 모두 `cl100k_base`로 세고, 그것은 Claude의 토큰 수가 아닙니다(Step 5).
 4. 같은 키를 가진 표 모양이 아니면 TOON이 들여쓰기 없는 JSON보다 길어질 수 있습니다. 직접 만든 세 경우에서 6.7%에서 50.0% 더 길었습니다(Step 6).
 5. 앱의 "Roundtrip verification" 점검은 값이 달라지는 경우를 실제로 잡아냅니다(변환이 값을 바꾼다는 뜻입니다). `"02134"`는 `2134`로, `"null"`은 `None`으로 되돌아옵니다(Step 6, 8).
 6. 벤치마크 탭의 숫자(63.9·54.1·73.4%)와 앱 README의 "$2,147"은 계산이 아니라 글자로 박혀 있습니다. 같은 글이 `toonify` 패키지 설명에 있고 그쪽은 저장소의 `benchmark/RESULTS.md`를 가리키는데, 그 파일이 패키지에 들어 있지 않아 이 문서는 재현하지 못했습니다(Step 5, 8).
-7. 데모의 "Token Savings"는 `tiktoken`으로 센 JSON 프롬프트(187행)와 API가 돌려준 `usage.prompt_tokens`(188행)를 비교합니다(소스로 확인). 가짜 서버는 `prompt_tokens`를 같은 `cl100k_base`로 세어 돌려주므로 이 실행에서는 두 숫자가 같은 계량이고 50.0%가 나왔습니다. 진짜 API의 `prompt_tokens`가 같은 계량인지는 확인하지 못했습니다(Step 7).
+7. 데모의 "Token Savings"는 `tiktoken`으로 센 JSON 프롬프트(188행)와 API가 돌려준 `usage.prompt_tokens`(189행)를 비교합니다(소스로 확인). 가짜 서버는 `prompt_tokens`를 같은 `cl100k_base`로 세어 돌려주므로 이 실행에서는 두 숫자가 같은 계량이고 50.0%가 나왔습니다. 진짜 API의 `prompt_tokens`가 같은 계량인지는 확인하지 못했습니다(Step 7).
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -25,10 +25,10 @@ JSON 데이터를 TOON(Token-Oriented Object Notation)이라는 더 짧은 글 �
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | Python | 이 문서는 3.13.3으로 확인했다. `toonify` 1.6.0은 3.8 이상을 요구한다 | 공통 사전 준비와 같음 |
 | 인터넷(한 번만) | Step 2에서 `tiktoken`의 `cl100k_base` 인코딩 파일 1,681,126바이트를 받는다 | Step 2 |
-| OpenAI·Anthropic API 키 | 진짜로 쓸 때 데모의 두 호출이 부른다(`toonify_demo.py:157-158`). 이 문서의 실습은 `fake-`로 시작하는 가짜 값만 쓴다 | https://platform.openai.com/api-keys , https://console.anthropic.com/ |
+| OpenAI·Anthropic API 키 | 진짜로 쓸 때 데모의 두 호출이 부른다(`toonify_demo.py:158-159`). 이 문서의 실습은 `fake-`로 시작하는 가짜 값만 쓴다 | https://platform.openai.com/api-keys , https://console.anthropic.com/ |
 | 브라우저 | 필요 없다. 화면은 Streamlit의 `AppTest`로 확인한다 | 없음 |
 
-⚠ **모델.** 데모는 `gpt-4`(`toonify_demo.py:172`)와 `claude-3-5-sonnet-20241022`(203행)를 부르고, 화면의 선택 상자는 `gpt-4`·`gpt-4-turbo`·`gpt-3.5-turbo`·`claude-3-opus`·`claude-3-sonnet`을 가격표 열쇠로 씁니다(`toonify_app.py:26-32`, 55~59행). OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-19 확인)의 2026-04-22 항목에 `gpt-4-0613 | gpt-4, gpt-4-0613-completions, gpt-4-completions`와 `gpt-4-turbo | gpt-4-turbo-2024-04-09, gpt-4-turbo-completions`, `gpt-3.5-turbo-0125 | gpt-3.5-turbo, gpt-3.5-turbo-completions` 행이 있고 셋 모두 종료일이 2026-10-23, 대체 모델은 앞의 둘이 `gpt-5.6-sol`, 마지막이 `gpt-5.6-terra`입니다. 같은 날 확인한 `gpt-4`·`gpt-4-turbo`·`gpt-3.5-turbo` 모델 페이지는 종료일을 적지 않고 `gpt-4-turbo`와 `gpt-3.5-turbo`에 대해 더 새 모델(`gpt-4o`, `gpt-4o-mini`)을 권합니다. 별칭 `gpt-4`가 그 날 이후 어떻게 되는지는 두 문서가 말하지 않아 확인하지 못했습니다. Anthropic의 모델 폐기 문서(https://platform.claude.com/docs/en/about-claude/model-deprecations, 같은 날)에서 `claude-3-5-sonnet-20241022`는 2025-10-28 종료(대체 `claude-sonnet-5-5`), 가격표의 `claude-3-opus`·`claude-3-sonnet`은 API에 보내지 않는 가격 열쇠이고 이 이름 그대로는 폐기 문서에 없습니다. 해당하는 날짜 붙은 ID로 `claude-3-opus-20240229`는 2026-01-05 종료(대체 `claude-opus-4-8`), `claude-3-sonnet-20240229`는 2025-07-21 종료(대체 `claude-sonnet-5-5`)이고, 문서는 "Requests to retired models will fail."이라고 적습니다. 그러니 진짜 키로 데모를 돌리면 Claude 쪽은 이미 실패할 것이고(코드의 `except`가 `❌ Anthropic Error`를 찍는 자리입니다, 223~224행. 실행해 보지는 못했습니다) 2026-10-23 이후에는 GPT-4 쪽도 같을 수 있습니다. 교체할 자리는 문제 해결 표에 적었습니다.
+⚠ **모델.** 이 문서를 쓸 때 데모는 `gpt-4`와 `claude-3-5-sonnet-20241022`를 불렀고, 원본이 그 뒤 PR로 `gpt-5.6-sol`(`toonify_demo.py:173`)과 `claude-sonnet-5-5`(204행)로 바꿨으며 Claude 쪽 `max_tokens`를 200에서 1024로 올리고 응답은 첫 글 블록을 읽게 고쳤습니다(217행). 화면의 선택 상자는 여전히 `gpt-4`·`gpt-4-turbo`·`gpt-3.5-turbo`·`claude-3-opus`·`claude-3-sonnet`을 가격표 열쇠로 씁니다(`toonify_app.py:27-33`, 56~60행). 아래 폐기 문서 내용은 옛 이름에 대한 것입니다. OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-19 확인)의 2026-04-22 항목에 `gpt-4-0613 | gpt-4, gpt-4-0613-completions, gpt-4-completions`와 `gpt-4-turbo | gpt-4-turbo-2024-04-09, gpt-4-turbo-completions`, `gpt-3.5-turbo-0125 | gpt-3.5-turbo, gpt-3.5-turbo-completions` 행이 있고 셋 모두 종료일이 2026-10-23, 대체 모델은 앞의 둘이 `gpt-5.6-sol`, 마지막이 `gpt-5.6-terra`입니다. 같은 날 확인한 `gpt-4`·`gpt-4-turbo`·`gpt-3.5-turbo` 모델 페이지는 종료일을 적지 않고 `gpt-4-turbo`와 `gpt-3.5-turbo`에 대해 더 새 모델(`gpt-4o`, `gpt-4o-mini`)을 권합니다. 별칭 `gpt-4`가 그 날 이후 어떻게 되는지는 두 문서가 말하지 않아 확인하지 못했습니다. Anthropic의 모델 폐기 문서(https://platform.claude.com/docs/en/about-claude/model-deprecations, 같은 날)에서 `claude-3-5-sonnet-20241022`는 2025-10-28 종료(대체 `claude-sonnet-5-5`), 가격표의 `claude-3-opus`·`claude-3-sonnet`은 API에 보내지 않는 가격 열쇠이고 이 이름 그대로는 폐기 문서에 없습니다. 해당하는 날짜 붙은 ID로 `claude-3-opus-20240229`는 2026-01-05 종료(대체 `claude-opus-4-8`), `claude-3-sonnet-20240229`는 2025-07-21 종료(대체 `claude-sonnet-5-5`)이고, 문서는 "Requests to retired models will fail."이라고 적습니다. 그러니 옛 이름 그대로 진짜 키로 데모를 돌렸다면 Claude 쪽은 이미 실패했을 것이고(코드의 `except`가 `❌ Anthropic Error`를 찍는 자리입니다, 224~225행. 실행해 보지는 못했습니다) 2026-10-23 이후에는 GPT-4 쪽도 같을 수 있었습니다. 지금의 새 이름이 진짜 키로 통하는지는 이 문서가 확인하지 못했습니다. 문제 해결 표에 적었습니다.
 
 ⚠ **모델 이름을 바꾸면 인코딩도 바뀝니다.** 대체 이름 `gpt-5.6-sol`·`gpt-5.6-terra`는 `tiktoken` 0.14.0의 앞붙임 `gpt-5`(`tiktoken/model.py` 12행)에 걸려 `o200k_base`가 됩니다. 이 문서는 `cl100k_base`만 받으므로, 화면의 선택 상자나 `count_tokens`에 그 이름을 넣으면 가드 아래에서는 `RuntimeError: offline`으로 멈추고(직접 확인, Step 5), 가드 없는 원본 앱에서는 `o200k_base`를 모르는 사이에 내려받습니다. 정말 바꾸려면 Step 2의 둘째 명령으로 `o200k_base`를 따로 한 단계로 받으세요. 토큰 수도 `o200k_base` 기준으로 달라집니다.
 
@@ -50,14 +50,14 @@ $env:PYTHONIOENCODING = "utf-8"
 | 화면: 비교 탭 | 예시 넷 가운데 하나를 JSON과 TOON으로 바꿔 크기·토큰·비용을 보인다 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:91-204` |
 | 화면: 내 데이터 탭 | 붙여 넣은 JSON을 바꾸고 되돌려 읽어 같은지 본다 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:206-263` |
 | 화면: 벤치마크 탭 | 글자로 박힌 숫자 여덟(메트릭 셋, 표 다섯)과 안내 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:265-308` |
-| 토큰 세기·가격 | `tiktoken`으로 센 토큰 수와 가격표 곱하기 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:13-33` |
-| 데모 | 비교, 두 모델 호출, 고급 옵션 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:24-306` |
+| 토큰 세기·가격 | `tiktoken`으로 센 토큰 수와 가격표 곱하기 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:13-34` |
+| 데모 | 비교, 두 모델 호출, 고급 옵션 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:25-307` |
 | 빠른 시험 | 설치가 되었는지 바이트 수로 확인 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/quick_test.py:10-60` |
 | TOON 변환 (`toon` 모듈) | `encode`·`decode` | 코드 없음 (설치된 패키지 `toonify` 1.6.0, Step 1) |
 | 토큰 세기 (`tiktoken`) | 인코딩 이름으로 글을 토큰으로 자른다 | 코드 없음 (설치된 패키지 0.14.0) |
 | BPE 순위표 | `cl100k_base` 파일, 캐시 폴더에 둔다 | 코드 없음 (Step 2) |
 | OpenAI 공개 저장소 | 캐시에 없을 때 BPE 파일을 주는 곳 | 코드 없음 (외부, Step 2) |
-| OpenAI·Anthropic | 데모가 부르는 모델 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:164`, `200` |
+| OpenAI·Anthropic | 데모가 부르는 모델 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:164`, `201` |
 
 ## 단계별 진행
 
@@ -532,7 +532,7 @@ products[5]{id,name,price,stock}:
 88:✅ Roundtrip verification: PASSED
 ```
 
-TOON 글을 읽는 법은 첫 줄에 다 있습니다. `products[5]{id,name,category,price,stock,rating}:`는 배열 이름, 항목 수 5, 열 이름 여섯입니다. 그 아래 줄마다 들여쓰기 2칸에 값만 쉼표로 이어 적습니다. 열 이름이 행마다 반복되지 않고 중괄호·따옴표가 없어서 짧아집니다. 앱의 머리말과 데모의 머리 주석이 말하는 "30-60%"(`toonify_app.py:45`, `toonify_demo.py:3`)에 이 한 표는 56.4%로 들어갑니다. 다음 Step이 이 숫자가 무엇과 비교한 것인지 따져 봅니다. 데모 앞부분의 코드 순서는 그림이 보여 줍니다. 메시지가 길어 다섯 장으로 나누었고 이 장이 첫째입니다.
+TOON 글을 읽는 법은 첫 줄에 다 있습니다. `products[5]{id,name,category,price,stock,rating}:`는 배열 이름, 항목 수 5, 열 이름 여섯입니다. 그 아래 줄마다 들여쓰기 2칸에 값만 쉼표로 이어 적습니다. 열 이름이 행마다 반복되지 않고 중괄호·따옴표가 없어서 짧아집니다. 앱의 머리말과 데모의 머리 주석이 말하는 "30-60%"(`toonify_app.py:46`, `toonify_demo.py:3`)에 이 한 표는 56.4%로 들어갑니다. 다음 Step이 이 숫자가 무엇과 비교한 것인지 따져 봅니다. 데모 앞부분의 코드 순서는 그림이 보여 줍니다. 메시지가 길어 다섯 장으로 나누었고 이 장이 첫째입니다.
 
 ![데모의 비교 구간](diagrams/extra-demo.svg)
 
@@ -542,7 +542,7 @@ TOON 글을 읽는 법은 첫 줄에 다 있습니다. `products[5]{id,name,cate
 
 **할 일.** 앱과 데모는 같은 `count_tokens`를 각자 갖고 있습니다. 모델 이름으로 인코딩을 찾고 `KeyError`가 나면 `cl100k_base`로 떨어집니다.
 
-`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:13-21`
+`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:13-22`
 
 ```python
 def count_tokens(text: str, model: str = "gpt-4") -> int:
@@ -553,8 +553,11 @@ def count_tokens(text: str, model: str = "gpt-4") -> int:
         # tiktoken can't map non-OpenAI model names (e.g. claude-3-*); fall back
         # to the modern OpenAI encoding so the token count still renders.
         encoding = tiktoken.get_encoding("cl100k_base")
-    return len(encoding.encode(text))
+    # User data may contain literal token markers; count them as ordinary text.
+    return len(encoding.encode(text, disallowed_special=()))
 ```
+
+이 문서를 쓸 때의 `encode(text)`는 데이터에 `<|endoftext|>` 같은 토큰 표지 글이 들어 있으면 `tiktoken` 기본값(`disallowed_special="all"`) 때문에 예외를 냈습니다. 원본이 그 뒤 `disallowed_special=()`을 주도록 고쳐 이제는 그런 글도 보통 글로 셉니다(앱과 데모의 `count_tokens` 모두, 시험 `test_token_counting.py`가 이를 확인합니다. 이 문서는 돌려 보지 않았습니다).
 
 `tiktoken`의 모델 지도(`tiktoken/model.py`)에서 `gpt-4`와 `gpt-3.5-turbo`는 이름이 정확히 맞고(38~39행) `gpt-4-turbo`는 `gpt-4-` 앞붙임으로 `cl100k_base`가 됩니다(17행). `claude-`로 시작하는 이름은 지도에 없어 `KeyError`(103행)가 나고 앱이 그것을 받아 같은 `cl100k_base`를 씁니다(소스로 확인. 앱의 선택 상자 다섯으로 직접 확인한 것이 아래 첫째 표입니다). 가격은 따로 곱합니다.
 
@@ -573,7 +576,7 @@ def calculate_cost(tokens: int, model: str = "gpt-4") -> float:
     return tokens * pricing.get(model, 0.03 / 1000)
 ```
 
-아래를 `toonify-lab/measure.py`로 저장합니다. 앱의 `count_tokens`와 `calculate_cost`를 그대로 불러 쓰고, 네 예시 데이터는 앱의 106~135행을 옮겨 둔 것입니다(앱 화면의 바이트·토큰과 같은 숫자가 나오는 것으로 확인합니다).
+아래를 `toonify-lab/measure.py`로 저장합니다. 앱의 `count_tokens`와 `calculate_cost`를 그대로 불러 쓰고, 네 예시 데이터는 앱의 107~136행을 옮겨 둔 것입니다(앱 화면의 바이트·토큰과 같은 숫자가 나오는 것으로 확인합니다).
 
 ```python
 """Measure JSON (indent=2 and compact) against TOON on the app's own example data, with the app's own count_tokens."""
@@ -586,7 +589,7 @@ guard.install_offline()
 from toon import encode
 from toonify_app import calculate_cost, count_tokens
 
-# toonify_app.py:106-135, copied unchanged
+# toonify_app.py:107-136, copied unchanged
 EXAMPLES = {
     "E-commerce Products": {"products": [
         {"id": 1, "name": "Laptop Pro", "price": 1299, "stock": 45, "rating": 4.5},
@@ -674,7 +677,7 @@ pipe   safe  [91, 50, 54, 53]
 RuntimeError: offline: tiktoken wanted to download https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken
 ```
 
-**확인.** 읽을 것이 넷입니다. 첫째, 모델 다섯이 모두 221토큰입니다. 모델 이름은 가격표 열쇠일 뿐 토큰 수를 바꾸지 않고, `claude-3-opus`·`claude-3-sonnet` 줄의 221은 Claude의 토큰 수가 아니라 OpenAI `cl100k_base`로 센 값입니다. Anthropic 문서(https://platform.claude.com/docs/en/build-with-claude/token-counting, 2026-10-19 확인)는 토큰 수를 세는 전용 엔드포인트를 따로 두고 그 값을 "an **estimate**"라고 하며, Claude Opus 4.7 이후 모델의 새 토크나이저는 같은 글에 "approximately 30 percent more tokens"를 만든다고 적고, 세는 모델을 정해서 다시 세라고 권합니다. 그러므로 앱의 Claude 행은 어림이고, 실제 입력 토큰은 모델마다 다를 수 있습니다. 둘째, 기준입니다. 앱과 데모는 JSON을 `indent=2`로 찍어 비교합니다(`toonify_app.py:141`, `toonify_demo.py:78`). 이 기준에서 절약은 56.3~61.2%이고, 들여쓰기 없는 JSON(`separators=(",", ":")`)과 비교하면 21.2~30.6%입니다. 모델에 보내는 JSON이 어떤 모양인지에 따라 어느 쪽이 맞는지가 정해지니, 자기 데이터를 자기가 보내는 모양으로 재 봐야 합니다. 셋째, 구분자와 키 접기입니다. 쉼표가 세 표에서 가장 적고 Orders에서만 탭이 하나 적습니다. 파이프는 네 표 모두 쉼표와 같거나 1~4토큰 많습니다. 키 접기는 이 표들에 단일 키 사슬이 없어 아무 효과가 없습니다. 넷째, 앱의 "벤치마크" 숫자(63.9·54.1·73.4%)는 "50 real-world datasets"에서 나왔다고 하지만(`toonify_app.py:267-279`) 화면에서 계산하는 값이 아니라 글자입니다. 같은 숫자가 설치된 `toonify` 패키지의 설명(`METADATA` 602~612행)에도 있고 그쪽은 저장소의 `benchmark/RESULTS.md`를 가리킵니다. 앱은 라이브러리 쪽 주장을 옮겨 적은 것으로 보이며, 그 파일은 패키지에 없어(`RECORD`에는 `toon/` 아홉 파일과 `dist-info`뿐) 재현하지 못했습니다. 또 앱 README 11행은 63.9%를 "average token reduction"이라 부르지만, 앱 화면(`toonify_app.py:275-277`)과 패키지 설명은 63.9%를 크기, 54.1%를 토큰 감소로 적습니다. 박힌 숫자는 메트릭 셋과 표 다섯으로 여덟입니다. 이 문서가 잰 것은 앱 안의 네 표뿐이고 56~61%(들여쓰기 기준)가 그 범위입니다. 참고로 패키지의 명령줄 `toon --stats`는 `o200k_base`로 셉니다(`toon` 패키지의 `cli.py` 32~44행). 같은 글도 어떤 인코딩이냐에 따라 숫자가 달라집니다. `gpt-4o`와 `gpt-5` 계열은 지도에서 `o200k_base`가 되고(`model.py` 12행, 37행) 이 앱의 선택 상자에는 없습니다. `measure.py`의 마지막 구간이 `gpt-5.6-sol`을 세 보게 하는데, `o200k_base`를 받지 않았으면 위 출력처럼 `RuntimeError: offline`으로 멈춥니다. Step 2의 선택 줄로 받아 두었다면 이 구간은 `gpt-5.6-sol 1`을 찍습니다(`hello` 한 낱말이 1토큰). 두 경우 모두 직접 확인했습니다. 네 표를 `o200k_base`로 센 값은 이 문서가 재지 않았습니다.
+**확인.** 읽을 것이 넷입니다. 첫째, 모델 다섯이 모두 221토큰입니다. 모델 이름은 가격표 열쇠일 뿐 토큰 수를 바꾸지 않고, `claude-3-opus`·`claude-3-sonnet` 줄의 221은 Claude의 토큰 수가 아니라 OpenAI `cl100k_base`로 센 값입니다. Anthropic 문서(https://platform.claude.com/docs/en/build-with-claude/token-counting, 2026-10-19 확인)는 토큰 수를 세는 전용 엔드포인트를 따로 두고 그 값을 "an **estimate**"라고 하며, Claude Opus 4.7 이후 모델의 새 토크나이저는 같은 글에 "approximately 30 percent more tokens"를 만든다고 적고, 세는 모델을 정해서 다시 세라고 권합니다. 그러므로 앱의 Claude 행은 어림이고, 실제 입력 토큰은 모델마다 다를 수 있습니다. 둘째, 기준입니다. 앱과 데모는 JSON을 `indent=2`로 찍어 비교합니다(`toonify_app.py:142`, `toonify_demo.py:79`). 이 기준에서 절약은 56.3~61.2%이고, 들여쓰기 없는 JSON(`separators=(",", ":")`)과 비교하면 21.2~30.6%입니다. 모델에 보내는 JSON이 어떤 모양인지에 따라 어느 쪽이 맞는지가 정해지니, 자기 데이터를 자기가 보내는 모양으로 재 봐야 합니다. 셋째, 구분자와 키 접기입니다. 쉼표가 세 표에서 가장 적고 Orders에서만 탭이 하나 적습니다. 파이프는 네 표 모두 쉼표와 같거나 1~4토큰 많습니다. 키 접기는 이 표들에 단일 키 사슬이 없어 아무 효과가 없습니다. 넷째, 앱의 "벤치마크" 숫자(63.9·54.1·73.4%)는 "50 real-world datasets"에서 나왔다고 하지만(`toonify_app.py:268-280`) 화면에서 계산하는 값이 아니라 글자입니다. 같은 숫자가 설치된 `toonify` 패키지의 설명(`METADATA` 602~612행)에도 있고 그쪽은 저장소의 `benchmark/RESULTS.md`를 가리킵니다. 앱은 라이브러리 쪽 주장을 옮겨 적은 것으로 보이며, 그 파일은 패키지에 없어(`RECORD`에는 `toon/` 아홉 파일과 `dist-info`뿐) 재현하지 못했습니다. 또 앱 README 11행은 63.9%를 "average token reduction"이라 부르지만, 앱 화면(`toonify_app.py:275-277`)과 패키지 설명은 63.9%를 크기, 54.1%를 토큰 감소로 적습니다. 박힌 숫자는 메트릭 셋과 표 다섯으로 여덟입니다. 이 문서가 잰 것은 앱 안의 네 표뿐이고 56~61%(들여쓰기 기준)가 그 범위입니다. 참고로 패키지의 명령줄 `toon --stats`는 `o200k_base`로 셉니다(`toon` 패키지의 `cli.py` 32~44행). 같은 글도 어떤 인코딩이냐에 따라 숫자가 달라집니다. `gpt-4o`와 `gpt-5` 계열은 지도에서 `o200k_base`가 되고(`model.py` 12행, 37행) 이 앱의 선택 상자에는 없습니다. `measure.py`의 마지막 구간이 `gpt-5.6-sol`을 세 보게 하는데, `o200k_base`를 받지 않았으면 위 출력처럼 `RuntimeError: offline`으로 멈춥니다. Step 2의 선택 줄로 받아 두었다면 이 구간은 `gpt-5.6-sol 1`을 찍습니다(`hello` 한 낱말이 1토큰). 두 경우 모두 직접 확인했습니다. 네 표를 `o200k_base`로 센 값은 이 문서가 재지 않았습니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -816,7 +819,7 @@ tokens: as printed 72  indent=2 90  compact 46  TOON 38
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
-**확인.** 읽을 것이 다섯입니다. 첫째, 표가 아닌 세 경우(단일 키 사슬, 안에 목록이 든 행, 열이 다른 행)에서 TOON은 들여쓰기 없는 JSON보다 6.7%, 25.3%, 50.0% 더 깁니다. 한 레코드는 6.7% 짧습니다. 들여쓰기 2칸 JSON과 비교하면 이 경우들도 짧아 보입니다. 앱 사이드바의 "Avoid for: Highly nested data, Irregular structures"(`toonify_app.py:82-84`)는 이 결과와 맞습니다. 둘째, 데모의 고급 구간 두 장도 같은 이야기입니다. 키 접기는 단일 키 사슬(`api.response.product`)을 한 줄로 접어 7줄을 5줄로, 135바이트를 111바이트로 줄입니다(데모 출력의 `Savings: 135 → 111 bytes`, 직접 확인). 그런데 이 접힌 글을 앱의 방식(`decode(toon_str)`, 옵션 없음)으로 읽으면 키가 `a.b.c` 하나로 남아 원래와 달라집니다(위 출력의 마지막 줄). `expand_paths: safe`를 주어야 복원됩니다. 이 옵션은 앱의 253행에 없습니다.
+**확인.** 읽을 것이 다섯입니다. 첫째, 표가 아닌 세 경우(단일 키 사슬, 안에 목록이 든 행, 열이 다른 행)에서 TOON은 들여쓰기 없는 JSON보다 6.7%, 25.3%, 50.0% 더 깁니다. 한 레코드는 6.7% 짧습니다. 들여쓰기 2칸 JSON과 비교하면 이 경우들도 짧아 보입니다. 앱 사이드바의 "Avoid for: Highly nested data, Irregular structures"(`toonify_app.py:83-85`)는 이 결과와 맞습니다. 둘째, 데모의 고급 구간 두 장도 같은 이야기입니다. 키 접기는 단일 키 사슬(`api.response.product`)을 한 줄로 접어 7줄을 5줄로, 135바이트를 111바이트로 줄입니다(데모 출력의 `Savings: 135 → 111 bytes`, 직접 확인). 그런데 이 접힌 글을 앱의 방식(`decode(toon_str)`, 옵션 없음)으로 읽으면 키가 `a.b.c` 하나로 남아 원래와 달라집니다(위 출력의 마지막 줄). `expand_paths: safe`를 주어야 복원됩니다. 이 옵션은 앱의 254행에 없습니다.
 
 ![데모의 키 접기](diagrams/extra-fold.svg)
 
@@ -847,7 +850,7 @@ tokens: as printed 72  indent=2 90  compact 46  TOON 38
 
 **할 일.** `llm_integration_demo()`는 주문 네 건을 TOON으로 바꿔 두 모델에게 같은 질문을 보냅니다. 첫째 호출입니다.
 
-`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:165-190`
+`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:166-191`
 
 ```python
             prompt = f"""Analyze these customer orders and provide a brief summary:
@@ -857,7 +860,7 @@ tokens: as printed 72  indent=2 90  compact 46  TOON 38
 Provide: 1) Total revenue, 2) Orders by status, 3) Average order value"""
             
             response = client.chat.completions.create(
-                model="gpt-4",
+                model="gpt-5.6-sol",
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=200
             )
@@ -930,13 +933,15 @@ FAKE CLAUDE ANSWER
 `llm.log`(직접 확인)입니다.
 
 ```text
-{"path": "/v1/chat/completions", "model": "gpt-4", "max_tokens": 200, "key_head": "Bearer fake-", "prompt_chars": 297, "prompt_tokens_cl100k": 94}
-{"path": "/v1/messages", "model": "claude-3-5-sonnet-20241022", "max_tokens": 200, "key_head": "fake-anthrop", "prompt_chars": 297, "prompt_tokens_cl100k": 94}
+{"path": "/v1/chat/completions", "model": "gpt-5.6-sol", "max_tokens": 200, "key_head": "Bearer fake-", "prompt_chars": 297, "prompt_tokens_cl100k": 94}
+{"path": "/v1/messages", "model": "claude-sonnet-5-5", "max_tokens": 1024, "key_head": "fake-anthrop", "prompt_chars": 297, "prompt_tokens_cl100k": 94}
 ```
+
+(이 두 줄의 모델 이름과 `max_tokens`는 원본이 바뀐 뒤의 코드 상수에서 따라 쓴 것이고, 이 문서를 쓸 때 직접 받은 로그는 `gpt-4`·`claude-3-5-sonnet-20241022`에 둘 다 200이었습니다. 새 코드로 다시 돌려 확인하지는 못했습니다.)
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
-**확인.** 읽을 것이 넷입니다. 첫째, 요청은 두 건이고 모델 이름은 코드 그대로 `gpt-4`와 `claude-3-5-sonnet-20241022`, `max_tokens`는 둘 다 200, 키 머리는 `Bearer fake-`와 `fake-anthrop`이었습니다. 프롬프트는 297글자이고 `cl100k_base`로 94토큰입니다. 둘째, 출력의 "Input tokens: 94"와 "Token Savings: 50.0%"는 가짜 서버가 만든 숫자입니다. 서버가 요청 글을 `cl100k_base`로 세어 `usage`에 넣었고, 데모는 JSON으로 바꾼 같은 프롬프트를 `tiktoken`으로 센 값(188토큰)과 그 `usage.prompt_tokens`를 비교해 (188−94)/188 = 50.0%를 찍습니다(187~190행). 그러므로 이 실행에서는 두 숫자가 같은 계량입니다. 진짜 OpenAI의 `prompt_tokens`가 메시지 형식에 쓰는 토큰을 더해서 주는지는 이 문서가 확인하지 못했고, 더한다면 진짜 API에서 이 "절약률"은 서로 다른 계량의 비교가 됩니다. 셋째, Claude 쪽은 `usage.input_tokens`를 찍기만 하고(220행) 아무것과도 비교하지 않습니다. 이 앱에서 Claude의 토큰 수가 실제로 등장하는 유일한 자리인데 모델이 종료되어 진짜로는 닿지 않습니다. 넷째, 비용입니다. 앞의 94토큰과 출력 최대 200토큰을 `gpt-4` 요금으로 곱하면 입력 $0.0028, 출력 상한 $0.012로 합쳐 1.5센트 안팎이 최대입니다(⚠ 계산값이고 이 문서는 진짜 호출을 하지 않았습니다). 두 호출의 순서는 아래 두 장이 그립니다. 첫 장의 앞 두 메시지는 `main()`이 비교 구간 직후에 하는 되돌려 읽기 점검(292~294행)이고, 그 아래가 `llm_integration_demo()`입니다.
+**확인.** 읽을 것이 넷입니다. 첫째, 요청은 두 건이고 모델 이름은 코드 그대로 `gpt-5.6-sol`과 `claude-sonnet-5-5`, `max_tokens`는 OpenAI 쪽 200과 Claude 쪽 1024, 키 머리는 `Bearer fake-`와 `fake-anthrop`이었습니다. 프롬프트는 297글자이고 `cl100k_base`로 94토큰입니다. 둘째, 출력의 "Input tokens: 94"와 "Token Savings: 50.0%"는 가짜 서버가 만든 숫자입니다. 서버가 요청 글을 `cl100k_base`로 세어 `usage`에 넣었고, 데모는 JSON으로 바꾼 같은 프롬프트를 `tiktoken`으로 센 값(188토큰)과 그 `usage.prompt_tokens`를 비교해 (188−94)/188 = 50.0%를 찍습니다(188~191행). 그러므로 이 실행에서는 두 숫자가 같은 계량입니다. 진짜 OpenAI의 `prompt_tokens`가 메시지 형식에 쓰는 토큰을 더해서 주는지는 이 문서가 확인하지 못했고, 더한다면 진짜 API에서 이 "절약률"은 서로 다른 계량의 비교가 됩니다. 셋째, Claude 쪽은 `usage.input_tokens`를 찍기만 하고(221행) 아무것과도 비교하지 않습니다. 이 앱에서 Claude의 토큰 수가 실제로 등장하는 유일한 자리인데, 이 문서를 쓸 때의 옛 모델은 종료되어 진짜로는 닿지 않았습니다. 넷째, 비용입니다. 앞의 94토큰과 출력 최대 200토큰을 옛 `gpt-4` 요금으로 곱하면 입력 $0.0028, 출력 상한 $0.012로 합쳐 1.5센트 안팎이 최대였습니다(⚠ 계산값이고 이 문서는 진짜 호출을 하지 않았습니다. 지금 모델 `gpt-5.6-sol`의 요금으로는 계산하지 않았습니다). 두 호출의 순서는 아래 두 장이 그립니다. 첫 장의 앞 두 메시지는 `main()`이 비교 구간 직후에 하는 되돌려 읽기 점검(293~295행)이고, 그 아래가 `llm_integration_demo()`입니다.
 
 ![OpenAI 호출](diagrams/extra-llm.svg)
 
@@ -1081,7 +1086,7 @@ Analytics Data       size 67.0%  tokens 56.3%  Size: 342 bytes | Tokens: 119 -> 
 exceptions: []
 ```
 
-읽을 것이 여섯입니다. 첫째, 모델을 바꿔도 토큰(221/89)과 절감률(59.7%)은 그대로이고 비용만 바뀝니다(Step 5). 둘째, 화면의 가격표를 공식 값과 맞춰 봅니다. OpenAI 모델 페이지(2026-10-19 확인)는 `gpt-4`를 입력 $30·출력 $60, `gpt-4-turbo`를 입력 $10·출력 $30, `gpt-3.5-turbo`를 입력 $0.5·출력 $1.5(모두 백만 토큰당)로 적습니다. 앱은 `gpt-4`를 $0.03/1K, `gpt-4-turbo`를 $0.01/1K로 곱해(입력 가격과 맞습니다) `gpt-3.5-turbo`는 $0.0015/1K, 곧 백만 토큰당 $1.5로 곱합니다. 이것은 현재 입력 가격($0.5)이 아니라 출력 가격입니다. `claude-3-opus` $15·`claude-3-sonnet` $3(백만 토큰당)은 두 모델이 종료되어 Anthropic 가격 페이지(https://platform.claude.com/docs/en/about-claude/pricing, 같은 날)에 행이 없어 확인하지 못했습니다. 그리고 앱은 입력 토큰에만 가격을 곱하고 출력 토큰은 계산에 넣지 않습니다. 셋째, 비교 탭의 "Size Reduction"(71.3%)은 바이트 기준이라 들여쓰기 공백까지 세고, "Token Reduction"(59.7%)과 다릅니다. 넷째, 내 데이터 탭의 비교 기준은 붙여 넣은 글 그대로입니다(229~232행). 같은 JSON을 들여쓰기 없이 붙이면 절감이 13.3%로 줄어듭니다(출력의 마지막 줄). 다섯째, 같은 탭이 Step 6의 실패를 화면에 보입니다. 단일 키 사슬에 키 접기를 켜면 `Roundtrip verification failed`가 뜨고(경고 문구), `"02134"`도 같습니다. 잘못된 JSON은 `Invalid JSON: …` 오류가 되고 `{}`는 0.0%입니다. 여섯째, 벤치마크 탭의 세 숫자는 위 출력의 마지막 세 항목과 같은 글자입니다(Step 5). 이 실행의 stderr에는 Streamlit이 `use_container_width`를 `width`로 바꾸라는 경고를 계속 찍지만(`toonify_app.py:203`, `291`) 1.66.0에서 화면은 정상으로 그려졌습니다(문제 해결).
+읽을 것이 여섯입니다. 첫째, 모델을 바꿔도 토큰(221/89)과 절감률(59.7%)은 그대로이고 비용만 바뀝니다(Step 5). 둘째, 화면의 가격표를 공식 값과 맞춰 봅니다. OpenAI 모델 페이지(2026-10-19 확인)는 `gpt-4`를 입력 $30·출력 $60, `gpt-4-turbo`를 입력 $10·출력 $30, `gpt-3.5-turbo`를 입력 $0.5·출력 $1.5(모두 백만 토큰당)로 적습니다. 앱은 `gpt-4`를 $0.03/1K, `gpt-4-turbo`를 $0.01/1K로 곱해(입력 가격과 맞습니다) `gpt-3.5-turbo`는 $0.0015/1K, 곧 백만 토큰당 $1.5로 곱합니다. 이것은 현재 입력 가격($0.5)이 아니라 출력 가격입니다. `claude-3-opus` $15·`claude-3-sonnet` $3(백만 토큰당)은 두 모델이 종료되어 Anthropic 가격 페이지(https://platform.claude.com/docs/en/about-claude/pricing, 같은 날)에 행이 없어 확인하지 못했습니다. 그리고 앱은 입력 토큰에만 가격을 곱하고 출력 토큰은 계산에 넣지 않습니다. 셋째, 비교 탭의 "Size Reduction"(71.3%)은 바이트 기준이라 들여쓰기 공백까지 세고, "Token Reduction"(59.7%)과 다릅니다. 넷째, 내 데이터 탭의 비교 기준은 붙여 넣은 글 그대로입니다(230~233행). 같은 JSON을 들여쓰기 없이 붙이면 절감이 13.3%로 줄어듭니다(출력의 마지막 줄). 다섯째, 같은 탭이 Step 6의 실패를 화면에 보입니다. 단일 키 사슬에 키 접기를 켜면 `Roundtrip verification failed`가 뜨고(경고 문구), `"02134"`도 같습니다. 잘못된 JSON은 `Invalid JSON: …` 오류가 되고 `{}`는 0.0%입니다. 여섯째, 벤치마크 탭의 세 숫자는 위 출력의 마지막 세 항목과 같은 글자입니다(Step 5). 이 실행의 stderr에는 Streamlit이 `use_container_width`를 `width`로 바꾸라는 경고를 계속 찍지만(`toonify_app.py:204`, `292`) 1.66.0에서 화면은 정상으로 그려졌습니다(문제 해결).
 
 ## 요청 한 건이 흐르는 과정
 
@@ -1089,11 +1094,11 @@ exceptions: []
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-화면은 예시 데이터를 `indent=2` JSON으로 찍고(141행) 그 데이터를 `encode`에 옵션 딕셔너리(구분자, 키 접기)와 함께 넘겨 TOON 글을 받습니다(142~146행). 다음 그림은 두 글의 토큰을 세는 부분입니다.
+화면은 예시 데이터를 `indent=2` JSON으로 찍고(142행) 그 데이터를 `encode`에 옵션 딕셔너리(구분자, 키 접기)와 함께 넘겨 TOON 글을 받습니다(143~147행). 다음 그림은 두 글의 토큰을 세는 부분입니다.
 
 ![토큰 세기와 비용](diagrams/extra-count.svg)
 
-`count_tokens`는 JSON 글과 TOON 글에 한 번씩 불립니다(151~152행). 인코딩 파일 읽기는 프로세스에서 인코딩을 처음 만들 때 한 번뿐이고(`tiktoken`의 `registry.py` 63~87행, `ENCODINGS` 캐시) 그때 해시를 확인합니다. 두 번째 호출은 캐시된 인코딩을 씁니다. 그 뒤 화면은 크기와 토큰의 감소율을 계산하고(154~155행) 마지막 그림이 이어받습니다. `calculate_cost`가 JSON과 TOON에 한 번씩 불려 비용을 얻고(157~158행), 메트릭 넷과 코드 블록 둘, 비용 projection 표를 그립니다(162~203행).
+`count_tokens`는 JSON 글과 TOON 글에 한 번씩 불립니다(152~153행). 인코딩 파일 읽기는 프로세스에서 인코딩을 처음 만들 때 한 번뿐이고(`tiktoken`의 `registry.py` 63~87행, `ENCODINGS` 캐시) 그때 해시를 확인합니다. 두 번째 호출은 캐시된 인코딩을 씁니다. 그 뒤 화면은 크기와 토큰의 감소율을 계산하고(155~156행) 마지막 그림이 이어받습니다. `calculate_cost`가 JSON과 TOON에 한 번씩 불려 비용을 얻고(158~159행), 메트릭 넷과 코드 블록 둘, 비용 projection 표를 그립니다(163~204행).
 
 ![비용 계산과 화면](diagrams/extra-cost.svg)
 
@@ -1104,7 +1109,7 @@ exceptions: []
 - [ ] 터미널 A·B 모두 변수 블록을 걸고, `guard.py`가 `guard ok`를 찍고 다섯 가지 어긴 경우에서 종료 코드 1로 멈추는 것을 봤다
 - [ ] 터미널 A에서 `fake_llm.py 57314 llm.log`를 띄웠다
 - [ ] `quick_test.py`에서 474바이트가 125바이트(73.6%)가 되는 것을 봤다
-- [ ] `run_demo.py`의 `demo.out`에서 275토큰이 120토큰(56.4%)이 되는 것을 보고, `llm.log`에 `gpt-4`와 `claude-3-5-sonnet-20241022` 요청이 한 건씩인 것을 봤다
+- [ ] `run_demo.py`의 `demo.out`에서 275토큰이 120토큰(56.4%)이 되는 것을 보고, `llm.log`에 `gpt-5.6-sol`과 `claude-sonnet-5-5` 요청이 한 건씩인 것을 봤다
 - [ ] `measure.py`에서 모델 다섯의 토큰 수가 모두 221이고 절약이 들여쓰기 기준 56~61%, 들여쓰기 없는 기준 21~31%인 것을 봤다
 - [ ] `limits.py`에서 표가 아닌 데이터가 들여쓰기 없는 JSON보다 길어지고 `"02134"`가 `2134`로 돌아오는 것을 봤다
 - [ ] `guard.py && streamlit run screen_app.py …`의 `/_stcore/health`가 200이고 `screen_check.py`의 출력(모델 다섯, 예시 넷, 내 데이터 탭)을 봤다
@@ -1119,8 +1124,8 @@ exceptions: []
 | `the cl100k_base cache file is missing or wrong`(직접 확인) | Step 2를 하지 않았거나 `TIKTOKEN_CACHE_DIR`이 다른 폴더를 가리킨다 | `fetch_encoding.py`를 돌리고 변수가 `toonify-lab/tiktoken_cache`인지 본다 |
 | `RuntimeError: offline: tiktoken wanted to download …`(직접 확인) | 캐시에 없는 인코딩을 요청했다. 모델 이름을 `gpt-5.x`처럼 바꾸면 `o200k_base`가 된다(이름을 바꾸지 않았다면 앱의 모델 다섯은 모두 `cl100k_base`다) | 어느 인코딩인지 오류 주소의 파일 이름으로 본다. `o200k_base`가 필요하면 `fetch_encoding.py o200k_base`를 한 번 돌린다(Step 2) |
 | `Roundtrip verification failed` 경고(직접 확인) | 키 접기 결과를 `expand_paths` 없이 읽었거나, 숫자처럼 생긴 문자열이 숫자로 돌아왔다(Step 6) | 키 접기를 끄거나 `decode(text, {"expand_paths": "safe"})`로 읽는다. 문자열 값이 숫자 모양이면 TOON으로 보내기 전에 확인한다 |
-| 실행할 때마다 stderr에 `Please replace use_container_width with width`(직접 확인) | `toonify_app.py:203`, `291`이 옛 인자를 쓴다. 로그에 "after 2025-12-31"이라고 적혀 있지만 1.66.0에서 화면은 그려졌다 | 두 줄의 `use_container_width=True`를 `width="stretch"`로 바꾼다(원본을 고치지 말고 복사본에서). 지금은 경고일 뿐이다 |
-| ⚠ 데모의 `gpt-4`·`claude-3-5-sonnet-20241022` 호출이 진짜 키로 실패할 수 있다(실행하지 않았고 폐기 문서와 코드로 읽은 것) | `gpt-4`는 2026-10-23 종료 예정, Claude 모델은 2025-10-28 종료 | 복사본의 `toonify_demo.py` 172행과 203행의 모델 이름을 폐기 문서가 권하는 `gpt-5.6-sol`, `claude-sonnet-5-5`로 바꾼다(실행해 보지 못했다). `openai` SDK 3.35.1의 `completion_create_params.py` 124~133행은 `max_tokens`가 "not compatible with o-series models"이고 `max_completion_tokens`로 대체되었다고 적는다. `gpt-5.6-sol`이 이에 해당하는지는 공식 문서에서 확인하지 못했다. 화면은 지금 이름으로도 돌고 가격표(`toonify_app.py:26-32`)만 낡았다. 화면의 이름을 `gpt-5.x`로 바꾸면 `o200k_base`가 필요하다(위 행) |
+| 실행할 때마다 stderr에 `Please replace use_container_width with width`(직접 확인) | `toonify_app.py:204`, `292`가 옛 인자를 쓴다. 로그에 "after 2025-12-31"이라고 적혀 있지만 1.66.0에서 화면은 그려졌다 | 두 줄의 `use_container_width=True`를 `width="stretch"`로 바꾼다(원본을 고치지 말고 복사본에서). 지금은 경고일 뿐이다 |
+| ⚠ 데모의 `gpt-5.6-sol` 호출이 `max_tokens` 때문에 진짜 키로 실패할 수 있다(실행하지 않았고 코드로 읽은 것). 이 문서를 쓸 때의 옛 모델 `gpt-4`·`claude-3-5-sonnet-20241022`는 종료(예정)였고 원본이 이미 새 이름으로 바꿨다 | 옛 이름은 `gpt-4`가 2026-10-23 종료 예정, Claude 모델이 2025-10-28 종료였다. 새 이름은 폐기 문서가 권하는 `gpt-5.6-sol`, `claude-sonnet-5-5`이다 | 새 이름으로 바뀐 줄은 `toonify_demo.py` 173행과 204행이다. `openai` SDK 3.35.1의 `completion_create_params.py` 124~133행은 `max_tokens`가 "not compatible with o-series models"이고 `max_completion_tokens`로 대체되었다고 적는다. `gpt-5.6-sol`이 이에 해당하는지는 공식 문서에서 확인하지 못했다. 화면은 지금 이름으로도 돌고 가격표(`toonify_app.py:26-32`)만 낡았다. 화면의 이름을 `gpt-5.x`로 바꾸면 `o200k_base`가 필요하다(위 행) |
 
 ## 더 해보기
 
