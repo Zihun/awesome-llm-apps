@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-이번 튜토리얼은 Day 1의 "모델 + 도구" 골격을 그대로 재사용하지만, 입력이 자유 텍스트 질문이 아니라 **이미지**라는 점에서 처음으로 다른 종류의 에이전트를 만듭니다. 사용자는 X-ray·MRI·CT 같은 의료 이미지를 올리고 버튼 하나만 누르며, 실제로 무엇을 물을지는 파일에 미리 박혀 있는 37줄짜리 고정 프롬프트(`query`, `starter_ai_agents/ai_medical_imaging_agent/ai_medical_imaging.py:58-94`)가 대신 정합니다 — Day 1·5·6·7이 모두 자유 텍스트 질문창을 뒀던 것과 다른 지점입니다. 이 프롬프트는 이미지 종류·주요 소견·진단·환자용 설명·참고 문헌의 5개 섹션을 요구하고, 마지막 섹션에서 명시적으로 `DuckDuckGoTools`(Day 1에서 이미 다룬 바로 그 클래스)를 호출해 최신 문헌을 찾으라고 지시합니다. 이 문서에서 가장 공들여 확인한 것은 업로드된 이미지가 모델까지 가는 경로입니다 — 업로드 파일은 Pillow로 열려 가로 500px로 리사이즈된 뒤, `tempfile` 모듈 없이 `temp_resized_image.png`라는 고정된 이름으로 앱 실행 폴더에 그대로 저장되고(정리되지 않음, 소스로 확인), 이 경로가 `AgnoImage`로 감싸져서야 비로소 에이전트에 전달됩니다. 모델은 `agno.models.google.Gemini`가 감싼 `gemini-2.5-pro`인데, `requirements.txt`가 고정한 `google-generativeai==0.8.3`(Google이 이미 폐기를 선언한 옛 SDK)은 실제로는 설치된 agno 어디에서도 import되지 않는 죽은 의존성입니다 — 진짜로 필요한 것은 신규 SDK `google-genai`이며, 이를 설치하지 않으면 `Gemini`를 import하는 순간 바로 실패합니다(직접 확인). 완성하면 이미지를 올리고 분석 버튼을 눌러 5개 섹션짜리 소견을 받는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
+이번 튜토리얼은 Day 1의 "모델 + 도구" 골격을 그대로 재사용하지만, 입력이 자유 텍스트 질문이 아니라 **이미지**라는 점에서 처음으로 다른 종류의 에이전트를 만듭니다. 사용자는 X-ray·MRI·CT 같은 의료 이미지를 올리고 버튼 하나만 누르며, 실제로 무엇을 물을지는 파일에 미리 박혀 있는 37줄짜리 고정 프롬프트(`query`, `starter_ai_agents/ai_medical_imaging_agent/ai_medical_imaging.py:58-94`)가 대신 정합니다 — Day 1·5·6·7이 모두 자유 텍스트 질문창을 뒀던 것과 다른 지점입니다. 이 프롬프트는 이미지 종류·주요 소견·진단·환자용 설명·참고 문헌의 5개 섹션을 요구하고, 마지막 섹션에서 명시적으로 `DuckDuckGoTools`(Day 1에서 이미 다룬 바로 그 클래스)를 호출해 최신 문헌을 찾으라고 지시합니다. 이 문서에서 가장 공들여 확인한 것은 업로드된 이미지가 모델까지 가는 경로입니다 — 업로드 파일은 Pillow로 열려 가로 500px로 리사이즈된 뒤, `tempfile` 모듈 없이 `temp_resized_image.png`라는 고정된 이름으로 앱 실행 폴더에 그대로 저장되고(정리되지 않음, 소스로 확인), 이 경로가 `AgnoImage`로 감싸져서야 비로소 에이전트에 전달됩니다. 모델은 `agno.models.google.Gemini`가 감싼 `gemini-2.5-pro`인데, 예전 `requirements.txt`가 고정한 `google-generativeai==0.8.3`(Google이 이미 폐기를 선언한 옛 SDK)은 실제로는 설치된 agno 어디에서도 import되지 않는 죽은 의존성이었습니다 — 진짜로 필요한 것은 신규 SDK `google-genai`이며, 이를 설치하지 않으면 `Gemini`를 import하는 순간 바로 실패합니다(직접 확인). 원본이 이후 이 줄을 `google-genai>=1.0.0`으로 고쳤습니다. 완성하면 이미지를 올리고 분석 버튼을 눌러 5개 섹션짜리 소견을 받는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -33,7 +33,7 @@
 
 ### Step 1. 환경 만들기
 
-**목적.** 격리된 가상환경에 `requirements.txt`를 설치하고, 버전 고정이 실제로 무엇을 깨뜨리는지 직접 설치해 확인합니다.
+**목적.** 격리된 가상환경에 `requirements.txt`를 설치하고, 설치된 패키지로 agno 모듈이 실제로 불러와지는지 확인합니다.
 
 **할 일.**
 
@@ -41,14 +41,13 @@
 cd starter_ai_agents/ai_medical_imaging_agent
 uv venv
 uv pip install -r requirements.txt
-uv pip install google-genai ddgs
 ```
 
-(pip을 쓴다면 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && pip install google-genai ddgs`.)
+(pip을 쓴다면 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.)
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-`requirements.txt`의 다섯 줄(`streamlit==1.40.2`, `agno>=2.2.10`, `Pillow==10.0.0`, `duckduckgo-search>=6.4.2,<9`, `google-generativeai==0.8.3`)은 Python 3.12에 오류 없이 설치됩니다 — 2023년에 나온 `Pillow==10.0.0`도 Python 3.12에서 별다른 오류나 빌드 지연 없이 설치되었습니다(직접 확인). 문제는 설치가 끝난 **뒤**입니다. `agno>=2.2.10`은 상한이 없어 이 문서를 쓰며 설치했을 때 **agno 3.0.9**(Day 1·6과 같은 버전)를 받았는데, 이 버전의 `agno.models.google.Gemini`는 내부적으로 `google.genai`(신규 SDK)의 타입을 가져오며 이 패키지는 `requirements.txt`에 없습니다. 대신 설치된 것은 Google이 이미 폐기(deprecated)를 선언한 옛 SDK `google-generativeai==0.8.3`뿐이라, `from agno.models.google import Gemini`를 실행하는 순간 `ModuleNotFoundError: No module named 'google.genai'`에 이어 ``ImportError: `google-genai` not installed. Please install it using `pip install google-genai` ``가 그대로 발생합니다(직접 확인). 설치된 agno 패키지 전체에서 "generativeai" 문자열을 검색해도 한 건도 나오지 않아(소스로 확인), `google-generativeai==0.8.3`은 이 버전의 agno에서는 완전히 죽은 의존성입니다. 두 번째 문제는 Day 1과 원인이 정확히 같습니다 — `agno.tools.duckduckgo`가 `ddgs` 패키지를 요구하는데 `requirements.txt`는 `duckduckgo-search`만 설치하므로 같은 `ImportError`가 남습니다(`day001-xai-finance-agent/README.md` 문제 해결 참고, 원인이 동일해 여기서는 다시 재현하지 않습니다). 위 네 번째 명령으로 두 패키지를 마저 설치합니다.
+`requirements.txt`의 다섯 줄(`streamlit==1.40.2`, `agno>=2.2.10`, `Pillow==10.0.0`, `ddgs`, `google-genai>=1.0.0`)은 Python 3.12에 오류 없이 설치됩니다 — 2023년에 나온 `Pillow==10.0.0`도 Python 3.12에서 별다른 오류나 빌드 지연 없이 설치되었습니다(직접 확인). `agno>=2.2.10`은 상한이 없어 이 문서를 쓰며 설치했을 때 **agno 3.0.9**(Day 1·6과 같은 버전)를 받았는데, 이 버전의 `agno.models.google.Gemini`는 내부적으로 `google.genai`(신규 SDK)의 타입을 가져오고 `agno.tools.duckduckgo`는 `ddgs` 패키지를 요구합니다. 원본은 처음에 `google-generativeai==0.8.3`(Google이 폐기한 옛 SDK)과 `duckduckgo-search`를 적어 두어 `from agno.models.google import Gemini`가 ``ImportError: `google-genai` not installed``로, DuckDuckGo 도구가 `ddgs` 누락 `ImportError`로 실패했고 그래서 이 문서가 `uv pip install google-genai ddgs`를 따로 안내했습니다(직접 확인). 원본이 이후 두 줄을 `google-genai>=1.0.0`과 `ddgs`로 바꿔(커밋 d302add4) 이제 `requirements.txt`만 설치하면 됩니다. 이 문서의 아래 출력들은 두 패키지를 따로 설치한 환경에서 얻은 것입니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -358,7 +357,7 @@ content: {
 ## 실행 체크리스트
 
 - [ ] Google API 키(Gemini)를 발급받아 두었다
-- [ ] `uv venv && uv pip install -r requirements.txt`로 기본 의존성을, `uv pip install google-genai ddgs`로 누락된 의존성을 설치했다
+- [ ] `uv venv && uv pip install -r requirements.txt`로 의존성을 설치했다
 - [ ] `uv run streamlit run ai_medical_imaging.py`로 서버를 띄우고 `http://localhost:8501`에서 화면을 확인했다
 - [ ] 사이드바에 Google API 키를 입력해 "API Key saved!"와 disclaimer 문구를 확인했다
 - [ ] JPG/PNG 의료 이미지를 업로드하고 리사이즈된 미리보기를 확인했다
@@ -369,8 +368,8 @@ content: {
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `from agno.models.google import Gemini` 시 `ModuleNotFoundError: No module named 'google.genai'`에 이어 ``ImportError: `google-genai` not installed. Please install it using `pip install google-genai` `` | `requirements.txt`가 고정한 `google-generativeai==0.8.3`은 Google이 폐기한 옛 SDK이고, 설치된 agno 3.0.9는 신규 SDK `google-genai`만 가져온다 — agno 패키지 전체에 "generativeai" 문자열이 한 번도 없음(소스로 확인) | `uv pip install google-genai` 실행 |
-| `from agno.tools.duckduckgo import DuckDuckGoTools` 시 ``ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` | Day 1과 원인이 같다 — `agno.tools.duckduckgo`가 내부적으로 `ddgs`를 가져오는데 `requirements.txt`는 `duckduckgo-search`만 설치한다(`day001-xai-finance-agent/README.md` 문제 해결 참고) | `uv pip install ddgs` 실행 |
+| `from agno.models.google import Gemini` 시 `ModuleNotFoundError: No module named 'google.genai'`에 이어 ``ImportError: `google-genai` not installed. Please install it using `pip install google-genai` `` | 예전 `requirements.txt`가 고정한 `google-generativeai==0.8.3`은 Google이 폐기한 옛 SDK이고, 설치된 agno 3.0.9는 신규 SDK `google-genai`만 가져온다 — agno 패키지 전체에 "generativeai" 문자열이 한 번도 없음(소스로 확인). 원본이 이후 `google-genai>=1.0.0`으로 바꿔 이 오류는 고쳐졌다 | 예전 `requirements.txt`를 쓴다면 `uv pip install google-genai` 실행 |
+| `from agno.tools.duckduckgo import DuckDuckGoTools` 시 ``ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` | Day 1과 원인이 같다 — `agno.tools.duckduckgo`가 내부적으로 `ddgs`를 가져오는데 예전 `requirements.txt`는 `duckduckgo-search`만 설치했다(`day001-xai-finance-agent/README.md` 문제 해결 참고). 원본이 이후 `ddgs`로 바꿔 고쳐졌다 | 예전 `requirements.txt`를 쓴다면 `uv pip install ddgs` 실행 |
 | 업로더가 `dicom`도 받는다고 안내하지만, 실제 DICOM 바이트열을 열면 `PIL.UnidentifiedImageError: cannot identify image file ...` | Pillow에는 DICOM 디코더가 없다 — `PILImage.registered_extensions()`에 `.dcm`·`.dicom` 항목이 없음(직접 확인) | 실제 DICOM 파일이라면 `pydicom` 등으로 먼저 PNG/JPG로 변환한 뒤 업로드 |
 | 분석을 여러 번 실행해도 `temp_resized_image.png` 하나만 계속 덮어써지고 지워지지 않음 | `tempfile` 모듈을 쓰지 않고 고정 파일명을 앱 실행 폴더에 그대로 저장하며, 정리 코드가 없다(소스로 확인: `unlink`·`os.remove`·`tempfile` 검색 결과 0건) | 필요하면 분석 후 직접 파일을 지우거나, `ai_medical_imaging.py:145` 뒤에 `os.remove(temp_path)`를 추가 |
 | 앱 자체 `README.md`의 Notes에 "Uses Gemini 2.0 Flash"라고 적혀 있음 | 실제 코드는 `gemini-2.5-pro`를 쓴다(`ai_medical_imaging.py:47`, 소스로 확인) — 문서가 갱신되지 않음 | 그 문구는 무시하고 코드의 모델 이름을 기준으로 삼기 |
