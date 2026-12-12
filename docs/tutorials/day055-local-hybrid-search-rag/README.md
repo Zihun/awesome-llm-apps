@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-RAG 파이프라인에서 오늘 앱이 다르게 채우는 자리는 "검색"과 "저장"입니다. `raglite`라는 라이브러리 위에 257줄짜리 Streamlit 앱을 올린 이 앱은, 질문 하나마다 키워드 검색(BM25류)과 벡터 검색을 각각 따로 돌려 Reciprocal Rank Fusion(RRF)으로 한 순위 목록으로 합치고, 그 상위 결과를 FlashRank라는 별도의 로컬 크로스인코더로 다시 정렬합니다 — 이것이 제목의 "Hybrid"입니다. 그리고 "Local"은 이 앱에서 겉치레가 아닙니다: 답변을 쓰는 LLM도, 문서를 벡터로 바꾸는 임베더도 `llama-cpp-python`이 돌리는 GGUF 파일이고, 재순위화 모델도 API가 아니라 ONNX 런타임으로 이 컴퓨터에서 돕니다. 그 대가는 설치 단계에서부터 드러납니다 — PyPI에는 `llama-cpp-python`의 미리 빌드된 wheel이 없어(sdist뿐) 그 경로로는 소스 빌드가 강제되고, 이 컴퓨터에는 실제로 Visual Studio(MSVC)와 CMake가 있는데도(직접 확인) 그 빌드가 20분 넘게 끝나지 않았습니다 — 다만 프로젝트 자신이 운영하는 CPU 전용 wheel 인덱스에는 Python 버전과 무관한 `py3-none-win_amd64` wheel이 있어(직접 확인, Day 053이 바로 전날 썼던 인덱스) 그 경로로는 컴파일 없이 몇백 밀리초에 끝납니다. 여기에 더해 이 Python(3.13)에서는 `spacy`·`thinc`·`blis`도 미리 빌드된 wheel이 없어 별도로 컴파일해야 하는데, `blis` 0.7.11은 Cython 오류로 아예 실패합니다(직접 확인) — 컴파일러가 없어서도, 오래된 패키지가 최신 Cython과 안 맞아서도 아니라, numpy 자신이 "Cython 3.0 이상이 아니면 헤더를 못 쓴다"며 빌드를 스스로 중단시키는데 `blis`가 격리 빌드 환경에 `Cython<3.0`을 고정해 두기 때문입니다. 두 벽을 모두 넘겨도(Python 3.11/3.12 + CPU wheel 인덱스) raglite 0.2.1 자신이 요구하는 `pydantic`·`numpy` 버전이 하나씩 더 막습니다 — Day 053이 같은 스택에서 정확히 이 순서로 부딪힌 두 관문과 같습니다. "Local"이라는 이름과 달리, 그렇게 통과시킨 `import raglite`조차 그 자리에서 네트워크를 씁니다 — FlashRank 재순위 모델(이 앱이 실제로 쓰는 것은 하나뿐인데도 raglite의 import 시점 기본값 평가가 영어·다국어 두 모델을 모두 내려받습니다, 처음 한 번 약 195MB)과 litellm의 비용표(매번, GitHub)입니다. 데이터베이스도 앱 자체 README는 PostgreSQL(Neon)을 권하지만, 실제 코드와 `raglite` 소스를 보면 `sqlite:///`로 시작하는 URL도 그대로 받아들입니다 — 서버 없이 로컬 파일 하나로 시작할 길이 코드상 열려 있다는 뜻입니다. 마지막으로, 검색 결과가 없을 때 쓰는 폴백 함수 `handle_fallback`은 오늘 설치되는 `raglite`의 `rag()` 시그니처에 없는 인자를 넘겨 항상 `TypeError`로 죽고, 그 예외를 자기 자신의 `except`가 조용히 삼킵니다. 네 관문을 모두 넘기면(그리고 GGUF 모델까지 내려받으면, 이 문서는 받지 않았습니다) PDF를 올리고 질문하면 하이브리드 검색과 재순위화를 거친 근거로 로컬 LLM이 스트리밍으로 답하는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
+RAG 파이프라인에서 오늘 앱이 다르게 채우는 자리는 "검색"과 "저장"입니다. `raglite`라는 라이브러리 위에 254줄짜리 Streamlit 앱을 올린 이 앱은, 질문 하나마다 키워드 검색(BM25류)과 벡터 검색을 각각 따로 돌려 Reciprocal Rank Fusion(RRF)으로 한 순위 목록으로 합치고, 그 상위 결과를 FlashRank라는 별도의 로컬 크로스인코더로 다시 정렬합니다 — 이것이 제목의 "Hybrid"입니다. 그리고 "Local"은 이 앱에서 겉치레가 아닙니다: 답변을 쓰는 LLM도, 문서를 벡터로 바꾸는 임베더도 `llama-cpp-python`이 돌리는 GGUF 파일이고, 재순위화 모델도 API가 아니라 ONNX 런타임으로 이 컴퓨터에서 돕니다. 그 대가는 설치 단계에서부터 드러납니다 — PyPI에는 `llama-cpp-python`의 미리 빌드된 wheel이 없어(sdist뿐) 그 경로로는 소스 빌드가 강제되고, 이 컴퓨터에는 실제로 Visual Studio(MSVC)와 CMake가 있는데도(직접 확인) 그 빌드가 20분 넘게 끝나지 않았습니다 — 다만 프로젝트 자신이 운영하는 CPU 전용 wheel 인덱스에는 Python 버전과 무관한 `py3-none-win_amd64` wheel이 있어(직접 확인, Day 053이 바로 전날 썼던 인덱스) 그 경로로는 컴파일 없이 몇백 밀리초에 끝납니다. 여기에 더해 이 Python(3.13)에서는 `spacy`·`thinc`·`blis`도 미리 빌드된 wheel이 없어 별도로 컴파일해야 하는데, `blis` 0.7.11은 Cython 오류로 아예 실패합니다(직접 확인) — 컴파일러가 없어서도, 오래된 패키지가 최신 Cython과 안 맞아서도 아니라, numpy 자신이 "Cython 3.0 이상이 아니면 헤더를 못 쓴다"며 빌드를 스스로 중단시키는데 `blis`가 격리 빌드 환경에 `Cython<3.0`을 고정해 두기 때문입니다. 두 벽을 모두 넘겨도(Python 3.11/3.12 + CPU wheel 인덱스) raglite 0.2.1 자신이 요구하는 `pydantic`·`numpy` 버전이 하나씩 더 막습니다 — Day 053이 같은 스택에서 정확히 이 순서로 부딪힌 두 관문과 같습니다. "Local"이라는 이름과 달리, 그렇게 통과시킨 `import raglite`조차 그 자리에서 네트워크를 씁니다 — FlashRank 재순위 모델(이 앱이 실제로 쓰는 것은 하나뿐인데도 raglite의 import 시점 기본값 평가가 영어·다국어 두 모델을 모두 내려받습니다, 처음 한 번 약 195MB)과 litellm의 비용표(매번, GitHub)입니다. 데이터베이스도 앱 자체 README는 PostgreSQL(Neon)을 권하지만, 실제 코드와 `raglite` 소스를 보면 `sqlite:///`로 시작하는 URL도 그대로 받아들입니다 — 서버 없이 로컬 파일 하나로 시작할 길이 코드상 열려 있다는 뜻입니다. 마지막으로, 검색 결과가 없을 때 쓰는 폴백 함수 `handle_fallback`은 처음 쓸 때 오늘 설치되는 `raglite`의 `rag()` 시그니처에 없는 인자를 넘겨 항상 `TypeError`로 죽고, 그 예외를 자기 자신의 `except`가 조용히 삼켰습니다 — 원본이 PR #1438에서 이 호출을 고쳤습니다(Step 6). 네 관문을 모두 넘기면(그리고 GGUF 모델까지 내려받으면, 이 문서는 받지 않았습니다) PDF를 올리고 질문하면 하이브리드 검색과 재순위화를 거친 근거로 로컬 LLM이 스트리밍으로 답하는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -25,7 +25,7 @@ RAG 파이프라인에서 오늘 앱이 다르게 채우는 자리는 "검색"�
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 사이드바에 모델 경로·DB URL 입력, PDF 업로드, 질문 입력 | 코드 없음 (브라우저) |
-| Streamlit UI (local_main.py) | 설정 화면, 문서 업로드, 채팅 루프 조립 | `rag_tutorials/local_hybrid_search_rag/local_main.py:124-257` |
+| Streamlit UI (local_main.py) | 설정 화면, 문서 업로드, 채팅 루프 조립 | `rag_tutorials/local_hybrid_search_rag/local_main.py:124-254` |
 | RAGLiteConfig | DB URL·LLM·임베더·리랭커·청크 크기를 한데 묶은 설정 객체 | `rag_tutorials/local_hybrid_search_rag/local_main.py:42-49` |
 | 문서 삽입 (insert_document) | PDF→마크다운→문장 분리→임베딩→의미 기반 청킹→DB 저장 | `rag_tutorials/local_hybrid_search_rag/local_main.py:68` |
 | 하이브리드 검색 (hybrid_search) | 키워드 검색과 벡터 검색을 각각 수행해 RRF로 융합 | `rag_tutorials/local_hybrid_search_rag/local_main.py:88` |
@@ -379,6 +379,8 @@ embedder: llama-cpp-python/lm-kit/bge-m3-gguf/bge-m3-Q4_K_M.gguf@1024
         return True
 ```
 
+이 `process_document`는 채팅 질문으로 스크립트가 다시 실행될 때마다 업로더가 같은 PDF를 돌려주는 문제를 피하려고, 지금은 `local_main.py:187-189`에서 `upload_cache.py`의 `process_uploaded_document`를 거쳐 불립니다 — `(파일명, 내용의 SHA-256)`이 `session_state["processed_uploads"]`에 이미 있으면 적재를 건너뛰고, 설정이 바뀌면 이 기록을 비우며, 적재에 실패한 파일은 기록하지 않아 다시 시도할 수 있습니다(PR #1526, 소스로 확인).
+
 raglite 0.2.1의 `insert_document`(소스로 확인, `_insert.py`)는 `tqdm`으로 5단계를 진행합니다 — DB 초기화, 마크다운 변환, **문장 분리**(spaCy `xx_sent_ud_sm`, Step 1의 그 모델), **문장 임베딩**(`llama-cpp-python` 임베더), 그리고 **청크 분할**입니다. 순서가 중요합니다: 문장을 먼저 통째로 임베딩한 다음, 그 임베딩들의 유사도를 보고 의미가 이어지는 문장끼리 묶어 청크를 만듭니다(`embedder_sentence_window_size`, `chunk_max_size=512`로 이 앱이 raglite 기본값 1440에서 낮춘 값). Day 047의 agno 리더는 반대로 5000자 고정 크기로 먼저 자른 뒤 그 조각을 임베딩했습니다 — 오늘 앱은 의미가 끊기는 자리에서 청크를 나누려는 편입니다. Step 1의 네 관문은 이제 넘겼지만, 이 단계를 실제로 실행하려면 임베더 GGUF 파일(Step 2에서 확인한 약 417MiB~2.3GiB)을 실제로 내려받아야 하는데, 이 문서는 그 큰 다운로드는 하지 않았습니다 — 그래서 `insert_document` 자체의 실행은 이 문서에서 재현하지 못했습니다.
 
 **그림.**
@@ -500,25 +502,26 @@ top: Paris is the capital of France, known for the Eiff | score: 0.9998
 
 **확인.** 위 두 명령(설치, 실제 rank 호출)의 출력이 이 단계의 확인입니다. 드물게 다운로드 자체가 일시적으로 실패할 수 있습니다(위 SSL 오류 참고) — 실패하면 재시도하거나 같은 URL을 `curl`로 받아 봅니다.
 
-### Step 6. 답변 생성과 실패하는 폴백
+### Step 6. 답변 생성과 폴백 — 항상 실패하던 호출을 고쳤다
 
-**목적.** 검색 결과가 있을 때와 없을 때 각각 어떤 함수가 LLM을 부르는지, 그리고 없을 때 쓰는 `handle_fallback`이 왜 raglite 0.2.1에서 항상 실패하는지 정확히 확인합니다.
+**목적.** 검색 결과가 있을 때와 없을 때 각각 어떤 함수가 LLM을 부르는지, 그리고 없을 때 쓰는 `handle_fallback`이 왜 처음에는 raglite 0.2.1에서 항상 실패했고 원본이 어떻게 고쳤는지 정확히 확인합니다.
 
 **할 일.**
 
-`rag_tutorials/local_hybrid_search_rag/local_main.py:101-109`
+`rag_tutorials/local_hybrid_search_rag/local_main.py:102-109`
 
 ```python
         response_stream = rag(
             prompt=query,
             system_prompt=system_prompt,
-            search=None,
+            search=[],
+            context_neighbors=None,
             messages=[],
-            max_tokens=1024,
-            temperature=0.7,
             config=st.session_state.my_config
         )
 ```
+
+위가 지금 코드입니다. 이 튜토리얼을 처음 쓸 때는 같은 호출이 `search=None`에 `max_tokens=1024`, `temperature=0.7`을 함께 넘기고 있었고, 원본이 PR #1438에서 `max_tokens`·`temperature`를 빼고 `search=[]`와 `context_neighbors=None`을 넣었습니다. 아래 설명과 확인은 고치기 전 호출에 대한 것입니다.
 
 `rag_tutorials/local_hybrid_search_rag/local_main.py:226-233`
 
@@ -533,7 +536,7 @@ top: Paris is the capital of France, known for the Eiff | score: 0.9998
                         )
 ```
 
-두 호출 모두 raglite의 `rag()`를 부르지만 넘기는 인자가 다릅니다. raglite 0.2.1의 `rag()` 시그니처는(소스로 확인, `_rag.py`) `prompt, *, max_contexts=5, context_neighbors=(-1,1), search=hybrid_search, messages=None, system_prompt=..., config=None`이고 `**kwargs`가 없습니다 — `max_tokens`도 `temperature`도 이 함수가 아는 이름이 아닙니다. 즉 `handle_fallback`의 호출(101-109행)은 존재하지 않는 두 키워드 인자 때문에 **항상** `TypeError`가 나고, 그 예외는 `handle_fallback` 자신의 `except Exception as e:`(120행)가 그대로 삼켜 122행의 "I apologize, but I encountered an error while processing your request."만 화면에 남깁니다 — 검색 결과가 없을 때 나오는 이 문구는 raglite나 LLM의 실패가 아니라 이 두 인자 이름 때문입니다. 반대로 본문 채팅 경로(229-236행)는 `search`·`messages`·`max_contexts`만 넘기므로 이 함수의 실제 시그니처와 맞습니다 — 검색 결과가 있을 때만 정상적으로 LLM을 호출한다는 뜻입니다. `search=None`도 별개의 문제입니다: `_contexts()`(소스로 확인)는 `callable(search)`가 거짓이면 `search` 값 자체를 청크 목록으로 취급해 그대로 슬라이스하므로, `None`을 넘기면 `max_tokens` 문제와 별개로 `'NoneType' object is not subscriptable` 오류가 날 자리이기도 합니다 — 다만 앞선 인자 문제 때문에 이 코드는 실제로 이 줄까지 가지도 못합니다.
+두 호출 모두 raglite의 `rag()`를 부르지만 넘기는 인자가 다릅니다. raglite 0.2.1의 `rag()` 시그니처는(소스로 확인, `_rag.py`) `prompt, *, max_contexts=5, context_neighbors=(-1,1), search=hybrid_search, messages=None, system_prompt=..., config=None`이고 `**kwargs`가 없습니다 — `max_tokens`도 `temperature`도 이 함수가 아는 이름이 아닙니다. 즉 고치기 전 `handle_fallback`의 호출(당시 101-109행)은 존재하지 않는 두 키워드 인자 때문에 **항상** `TypeError`가 나고, 그 예외는 `handle_fallback` 자신의 `except Exception as e:`(120행)가 그대로 삼켜 122행의 "I apologize, but I encountered an error while processing your request."만 화면에 남겼습니다 — 검색 결과가 없을 때 나오던 이 문구는 raglite나 LLM의 실패가 아니라 이 두 인자 이름 때문이었습니다. 반대로 본문 채팅 경로(226-233행)는 `search`·`messages`·`max_contexts`만 넘기므로 이 함수의 실제 시그니처와 맞습니다 — 검색 결과가 있을 때만 정상적으로 LLM을 호출한다는 뜻입니다. `search=None`도 별개의 문제였습니다: `_contexts()`(소스로 확인)는 `callable(search)`가 거짓이면 `search` 값 자체를 청크 목록으로 취급해 그대로 슬라이스하므로, `None`을 넘기면 `max_tokens` 문제와 별개로 `'NoneType' object is not subscriptable` 오류가 날 자리이기도 했습니다 — 다만 앞선 인자 문제 때문에 이 코드는 실제로 이 줄까지 가지도 못했습니다. PR #1438의 커밋 메시지는 이 점을 짚으며 빈 목록 `search=[]`에 이웃 청크도 없는 `context_neighbors=None`을 넘기면 문맥 없이 LLM이 답한다고 설명합니다. 지금 코드의 새 호출이 실제로 응답을 만드는지는 GGUF 모델이 없어 실행해 보지 못했습니다.
 
 **그림.**
 
@@ -559,7 +562,7 @@ def rag(  # noqa: PLR0913
     config: RAGLiteConfig | None = None,
 ```
 
-`max_tokens`와 `temperature`가 이 목록에 없다는 것이 `handle_fallback`이 항상 실패하는 이유입니다. Step 1의 네 관문을 넘긴 환경에서, GGUF 모델 없이도 이 `TypeError`만은 직접 재현할 수 있습니다 — Python이 인자 이름을 확인하는 시점은 함수 본문이 실행되기 전이라, `config`가 실제로 쓸 수 있는 모델을 가리키는지는 상관이 없습니다.
+`max_tokens`와 `temperature`가 이 목록에 없다는 것이 고치기 전 `handle_fallback`이 항상 실패하던 이유입니다. 지금 코드가 넘기는 `search`·`context_neighbors`·`messages`·`system_prompt`·`config`는 모두 이 목록에 있는 이름입니다(소스로 확인). 아래는 Step 1의 네 관문을 넘긴 환경에서, GGUF 모델 없이도 고치기 전 호출이 내던 `TypeError`만은 직접 재현할 수 있었다는 확인입니다 — Python이 인자 이름을 확인하는 시점은 함수 본문이 실행되기 전이라, `config`가 실제로 쓸 수 있는 모델을 가리키는지는 상관이 없습니다.
 
 ```bash
 uv run --no-project python -c "
@@ -611,7 +614,7 @@ def main():
                     else:
 ```
 
-이 앱의 파일 맨 위 import(`rag_tutorials/local_hybrid_search_rag/local_main.py:5`)가 `from raglite import ...`이므로, Step 1의 네 관문을 넘기지 못한 환경에서는 `streamlit run local_main.py`가 사이드바나 제목이 뜨기도 전에 스크립트 실행 자체가 맨 처음 줄에서 실패합니다 — Streamlit은 이런 경우에도 정적 셸(HTTP 200)은 응답하지만, 그 안에는 이 예외가 표시됩니다. 네 관문을 넘긴 환경에서는 이 import가 성공하므로 화면이 정상적으로 뜹니다(아래 확인). 그리고 213행의 `perform_search` 호출을 보면, 이 함수가 돌려주는 `reranked_chunks`는 "있는지 없는지"만 검사될 뿐(214행) 정상 경로(else 블록, Step 6에서 본 229-236행)에서 그대로 재사용되지 않습니다 — `rag(..., search=hybrid_search, ...)`가 `_contexts()` 내부에서 **다시** `hybrid_search`를 호출합니다(이번엔 `num_results=max_contexts+extra_contexts`인 20개 후보로, `perform_search`의 10개와 다른 크기입니다). 즉 검색 결과가 있는 매 질문마다 `hybrid_search`(키워드+벡터+RRF 전부)가 서로 다른 후보 수로 **두 번** 실행됩니다 — 한 번은 폴백 여부를 결정하기 위해, 한 번은 실제 답변 컨텍스트를 만들기 위해서입니다.
+이 앱의 파일 맨 위 import(`rag_tutorials/local_hybrid_search_rag/local_main.py:5`)가 `from raglite import ...`이므로, Step 1의 네 관문을 넘기지 못한 환경에서는 `streamlit run local_main.py`가 사이드바나 제목이 뜨기도 전에 스크립트 실행 자체가 맨 처음 줄에서 실패합니다 — Streamlit은 이런 경우에도 정적 셸(HTTP 200)은 응답하지만, 그 안에는 이 예외가 표시됩니다. 네 관문을 넘긴 환경에서는 이 import가 성공하므로 화면이 정상적으로 뜹니다(아래 확인). 그리고 210행의 `perform_search` 호출을 보면, 이 함수가 돌려주는 `reranked_chunks`는 "있는지 없는지"만 검사될 뿐(211행) 정상 경로(else 블록, Step 6에서 본 226-233행)에서 그대로 재사용되지 않습니다 — `rag(..., search=hybrid_search, ...)`가 `_contexts()` 내부에서 **다시** `hybrid_search`를 호출합니다(이번엔 `num_results=max_contexts+extra_contexts`인 20개 후보로, `perform_search`의 10개와 다른 크기입니다). 즉 검색 결과가 있는 매 질문마다 `hybrid_search`(키워드+벡터+RRF 전부)가 서로 다른 후보 수로 **두 번** 실행됩니다 — 한 번은 폴백 여부를 결정하기 위해, 한 번은 실제 답변 컨텍스트를 만들기 위해서입니다.
 
 **그림.**
 
@@ -651,7 +654,7 @@ compiled
 지면을 아끼려 다시 그리지 않았습니다), 로컬 LLM에 스트리밍 생성을 요청하고 화면에 표시하는
 부분만 그립니다.
 
-사용자가 질문을 보내면 Streamlit UI는 먼저 `perform_search`로 하이브리드 검색을 한 번 돌립니다 — 데이터베이스에 키워드 검색과 벡터 검색을 각각 요청하고, 두 순위 목록을 RRF(k=60)로 합친 상위 10개를 재순위화 모델(FlashRank)에 보내 다시 정렬합니다. 이 결과는 "검색된 것이 있는가"를 판단하는 데만 쓰이고, 실제 답변을 만드는 단계에서는 버려집니다 — UI는 `rag()`를 호출하고, `rag()`는 내부적으로 하이브리드 검색과 재순위화를 후보 수를 바꿔(20개) **다시** 실행한 뒤, 그렇게 얻은 컨텍스트를 시스템 프롬프트에 넣어 로컬 LLM에 스트리밍 생성을 요청합니다. 토큰이 도착할 때마다 화면에 이어붙여 표시되고, 완성된 답이 대화 기록에 저장됩니다. 위 세 그림은 검색 결과가 있는 경우의 경로만 그린 것입니다 — 결과가 없으면 대신 `handle_fallback`이 불리는데, 이 함수가 넘기는 `max_tokens`·`temperature` 인자를 raglite 0.2.1의 `rag()`가 모르기 때문에 그 호출은 항상 `TypeError`로 끝나고 함수 자신의 `except`가 이를 삼켜 사과 메시지만 돌려줍니다(Step 6). 이 전체 시퀀스는 GGUF 모델(LLM 약 1.9GiB, 임베더 약 417MiB~2.3GiB, 이 문서는 받지 않았습니다) 없이는 처음부터 끝까지 한 번에 재현할 수 없고, RRF 융합(Step 4)과 재순위화(Step 5)는 각각 라이브러리 소스를 그대로 옮겨 실행하거나 실제 모델을 내려받아 개별적으로 확인한 것을 이어붙인 것입니다. `raglite` 자체의 import와 설정(Step 1·2)은 GGUF 모델 없이도 네 관문만 넘기면 통과한다는 것을 직접 확인했습니다.
+사용자가 질문을 보내면 Streamlit UI는 먼저 `perform_search`로 하이브리드 검색을 한 번 돌립니다 — 데이터베이스에 키워드 검색과 벡터 검색을 각각 요청하고, 두 순위 목록을 RRF(k=60)로 합친 상위 10개를 재순위화 모델(FlashRank)에 보내 다시 정렬합니다. 이 결과는 "검색된 것이 있는가"를 판단하는 데만 쓰이고, 실제 답변을 만드는 단계에서는 버려집니다 — UI는 `rag()`를 호출하고, `rag()`는 내부적으로 하이브리드 검색과 재순위화를 후보 수를 바꿔(20개) **다시** 실행한 뒤, 그렇게 얻은 컨텍스트를 시스템 프롬프트에 넣어 로컬 LLM에 스트리밍 생성을 요청합니다. 토큰이 도착할 때마다 화면에 이어붙여 표시되고, 완성된 답이 대화 기록에 저장됩니다. 위 세 그림은 검색 결과가 있는 경우의 경로만 그린 것입니다 — 결과가 없으면 대신 `handle_fallback`이 불립니다. 처음 쓸 때는 이 함수가 넘기는 `max_tokens`·`temperature` 인자를 raglite 0.2.1의 `rag()`가 모르기 때문에 그 호출이 항상 `TypeError`로 끝나고 함수 자신의 `except`가 이를 삼켜 사과 메시지만 돌려줬는데, 원본이 PR #1438에서 이 호출을 고쳐 지금은 빈 `search`로 문맥 없이 LLM을 부릅니다(Step 6, 새 호출의 실제 응답은 확인하지 못함). 이 전체 시퀀스는 GGUF 모델(LLM 약 1.9GiB, 임베더 약 417MiB~2.3GiB, 이 문서는 받지 않았습니다) 없이는 처음부터 끝까지 한 번에 재현할 수 없고, RRF 융합(Step 4)과 재순위화(Step 5)는 각각 라이브러리 소스를 그대로 옮겨 실행하거나 실제 모델을 내려받아 개별적으로 확인한 것을 이어붙인 것입니다. `raglite` 자체의 import와 설정(Step 1·2)은 GGUF 모델 없이도 네 관문만 넘기면 통과한다는 것을 직접 확인했습니다.
 
 ## 실행 체크리스트
 
@@ -664,7 +667,7 @@ compiled
 - [ ] raglite의 `db_url` 기본값이 `sqlite:///raglite.sqlite`이고 PostgreSQL·SQLite 둘 다 정식 경로라는 것을 소스로 확인했다 — 이 앱의 UI는 검사하지 않지만 앱 자체 README는 PostgreSQL만 안내한다
 - [ ] `hybrid_search`가 키워드 검색과 벡터 검색을 각각 최대 100개까지 뽑아 Reciprocal Rank Fusion(`1/(60+순위)`의 합)으로 융합한다는 것을 소스로 확인하고 같은 공식을 실제로 실행해 재현했다
 - [ ] 재순위화 모델(FlashRank ms-marco-MiniLM-L-12-v2)을 실제로 내려받아(zip 22.7MB, ONNX 34.0MB) 실제 문장 3개를 재정렬해 봤다
-- [ ] `handle_fallback`의 `rag()` 호출이 오늘 버전에 없는 키워드 인자(`max_tokens`, `temperature`) 때문에 항상 `TypeError`로 실패하고 자기 자신의 `except`가 이를 삼킨다는 것을 시그니처 대조로 확인했다
+- [ ] 고치기 전 `handle_fallback`의 `rag()` 호출이 오늘 버전에 없는 키워드 인자(`max_tokens`, `temperature`) 때문에 항상 `TypeError`로 실패하고 자기 자신의 `except`가 이를 삼킨다는 것을 시그니처 대조로 확인했고, 지금 코드의 인자는 모두 시그니처에 있는 이름임을 확인했다
 - [ ] 검색 결과가 있는 질문마다 `hybrid_search`가 서로 다른 후보 수로 두 번(폴백 판단용 10개, 실제 컨텍스트용 20개) 실행된다는 것을 코드로 확인했다
 
 ## 문제 해결
@@ -675,7 +678,7 @@ compiled
 | Python 3.13에서 `spacy`/`thinc`/`blis` 설치 시 `Cython.Compiler.Errors.CompileError: blis\py.pyx` | `blis` 0.7.11이 격리 빌드 환경에 고정하는 `Cython<3.0`과, 상한 없이 함께 받아지는 `numpy`(오늘 2.5.3) 헤더가 요구하는 "Cython>=3.0"이 서로 맞지 않아 numpy 자신이 빌드를 중단시킴(직접 확인). 세 패키지 모두 cp313 wheel이 없음 | `uv venv --python 3.12`처럼 3.10~3.12로 내리면 이 벽은 피함 — 위 CPU wheel 인덱스는 `llama-cpp-python` 전용이라 이 벽에는 안 통함, 두 벽은 함께 넘겨야 함(직접 확인, Python 3.11 + 두 조치 모두 적용해 `requirements.txt` 15줄 설치를 성공시켰음) |
 | 설치가 성공해도 `from raglite import ...`가 `pydantic.errors.PydanticSchemaGenerationError`로 실패 | `pydantic==2.10.1`이 전이 의존성 `litellm`의 최신판이 쓰는 타입 표기를 처리하지 못함(직접 확인, Day 053과 같은 원인) | `uv pip install -U pydantic` |
 | `pydantic`을 올려도 `ValueError: numpy.dtype size changed`로 실패 | `spacy`가 끌어오는 `thinc`의 사전 빌드 wheel이 numpy 1.x ABI로 컴파일돼 있는데 numpy 2.x가 함께 설치됨(직접 확인) | `uv pip install "numpy<2"` — 이후 `import raglite`·`import local_main` 모두 성공(직접 확인) |
-| `handle_fallback`을 거치면 항상 "I apologize, but I encountered an error while processing your request."만 나옴 | `rag(..., max_tokens=1024, temperature=0.7, ...)`가 raglite 0.2.1의 `rag()`에 없는 키워드 인자를 넘겨 `TypeError`가 나고, 같은 함수의 `except`(120행)가 이를 삼킴(직접 확인 — GGUF 모델 없이도 이 `TypeError`만은 재현된다) | 리포 코드는 고치지 않는 것이 이 시리즈의 방침 — 고친다면 `max_tokens`/`temperature`를 빼거나 `search=hybrid_search`로 바꿔야 함 |
+| (PR #1438 이전 코드에서) `handle_fallback`을 거치면 항상 "I apologize, but I encountered an error while processing your request."만 나옴 | `rag(..., max_tokens=1024, temperature=0.7, ...)`가 raglite 0.2.1의 `rag()`에 없는 키워드 인자를 넘겨 `TypeError`가 나고, 같은 함수의 `except`(120행)가 이를 삼킴(직접 확인 — GGUF 모델 없이도 이 `TypeError`만은 재현된다) | 원본이 PR #1438에서 `max_tokens`/`temperature`를 빼고 `search=[]`, `context_neighbors=None`을 넣어 지금 코드에는 해당하지 않는다(새 호출의 실제 응답은 모델이 없어 확인하지 못했다) |
 | "Database URL"에 PostgreSQL이 아닌 문자열을 넣으면 동작이 불확실해 보임 | raglite는 `postgresql`·`sqlite` 두 스킴만 인식함(소스로 확인) | `sqlite:///로컬파일명.db` 형식이면 서버 없이 동작할 것으로 보임(소스로 확인 — GGUF 모델을 받지 않아 이 문서에서 끝까지 실행하지는 못함) |
 | `flashrank.Ranker` 생성 시 `requests.exceptions.SSLError: ... SSLEOFError`로 모델 다운로드 실패 | 이 환경에서 한 번 관찰된 huggingface.co와의 TLS 핸드셰이크 실패(직접 확인) — 재현에서는 같은 URL이 매번 1초 남짓에 끝나, 매번 일어나는 문제는 아닌 것으로 보임 | 같은 URL을 `curl`로 받거나 잠시 뒤 다시 시도(직접 확인, 둘 다 성공) |
 
