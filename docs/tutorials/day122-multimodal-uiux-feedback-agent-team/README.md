@@ -8,7 +8,9 @@
 
 이 문서는 Gemini에 요청을 한 번도 보내지 않았고, `google_search`도 부르지 않았습니다. 모델은 내 PC의 가짜 서버(대본)로 대신했기 때문에 아래의 분석 글과 이미지는 모두 내가 쓴 대본이고, 진짜 Gemini가 도구 인자를 어떻게 채우는지, 진짜 이미지가 어떻게 나오는지는 확인하지 못했습니다. 그래도 도구가 호출되는 순간부터 파일이 저장되는 곳까지는 ADK가 진짜로 돌았으므로, 코드의 문제는 그대로 드러납니다. 직접 돌려 보고 알게 된 것이 여섯입니다.
 
-1. 이미지를 만드는 두 도구는 첫 줄에서 항상 실패합니다. ADK가 인자를 Pydantic 모델로 바꿔 넘기는데 도구가 다시 `**inputs`로 풀어서(`tools.py:99`, `tools.py:233`) `argument after ** must be a mapping`이 납니다. 설치된 2.11.0과 옛 1.17.0 두 버전에서 같았습니다(Step 5).
+⚠ 아래 1·2번과 Step 5·6은 이 문서를 만들 때의 코드로 직접 확인한 것입니다. 원본이 나중에(커밋 df31dfe5) 두 도구의 `EditLandingPageInput(**inputs)`·`GenerateImprovedLandingPageInput(**inputs)`를 `model_validate(inputs)`(`tools.py:99`, `tools.py:233`)로 바꿨고, 이미지를 고르는 부분도 첫 파트만 보던 것을 파트 전체에서 생각 조각(`thought`)이 아닌 이미지 데이터를 찾도록 바꿨습니다(커밋 626fe1d3, `tools.py:167-175`와 `tools.py:314-322` 근처). 그래서 지금 코드에서는 1·2번 오류가 나지 않을 것이고, 새 코드로는 다시 돌려 보지 못했습니다.
+
+1. 이미지를 만드는 두 도구는 이 문서를 만들 때 첫 줄에서 항상 실패했습니다. ADK가 인자를 Pydantic 모델로 바꿔 넘기는데 도구가 다시 `**inputs`로 풀어서(그때의 `tools.py:99`, `tools.py:233`) `argument after ** must be a mapping`이 났습니다. 설치된 2.11.0과 옛 1.17.0 두 버전에서 같았습니다(Step 5).
 2. 이 오류는 예외가 아니라 문자열로 돌아가고, 이미지 모델 요청은 한 번도 나가지 않습니다(Step 5).
 3. 한 줄씩 고치면 PNG가 `adk web`의 아티팩트 폴더에 저장됩니다. 그 폴더는 앱 폴더 안의 `.adk/`이고, `git`이 무시하는 것은 `session.db`뿐이라 PNG는 추적 대상으로 뜹니다(Step 6).
 4. 올린 스크린샷은 아티팩트로 저장되지 않아서 `reference_image`를 도구가 읽어도 못 찾고, 이미지 생성 요청에는 원본이 실리지 않습니다(Step 6).
@@ -248,8 +250,10 @@ DesignStrategist -> AgentTool wraps SearchAgent | same object: True
 
     try:
         client = genai.Client()
-        inputs = EditLandingPageInput(**inputs)
+        inputs = EditLandingPageInput.model_validate(inputs)
 ```
+
+이 마지막 줄이 이 문서를 만들 때는 `inputs = EditLandingPageInput(**inputs)`였고, 생성 도구(233행)도 같았습니다. 원본이 나중에 둘 다 `model_validate`로 고쳤습니다. 아래 Step 5의 오류와 Step 6의 "한 줄 고치기"는 그 예전 코드 이야기입니다.
 
 키 확인은 `try` 밖이라 키가 없으면 문자열이 아니라 예외가 나갑니다. 도구는 `genai.Client()`를 인자 없이 만듭니다. 그래서 키와 주소를 환경변수(`GOOGLE_API_KEY`, `GOOGLE_GEMINI_BASE_URL`)로 받는데, 뒤의 변수는 google-genai의 `_base_url.py`가 읽는 것을 소스로 확인했고 Step 5가 이것으로 가짜 서버를 겁니다. 이미지 모델 ID는 `tools.py:111`과 `tools.py:287`의 `"gemini-2.5-flash-image"`이고, 요청 설정은 이미지와 글을 모두 받겠다는 `response_modalities=["IMAGE", "TEXT"]`입니다(`tools.py:139-144`). 생성 도구는 이미지 요청 앞에 `gemini-2.5-flash`로 프롬프트를 한 번 다듬습니다(`tools.py:280-285`). 앱 README는 시각 구현 에이전트가 "Gemini 2.5 Flash"로 이미지를 만든다고 하지만, 이미지는 `gemini-2.5-flash-image`가 만듭니다.
 
@@ -514,7 +518,7 @@ VisualImplementer 글   개선 요약(가짜)
 SearchAgent       gemini-2.5-flash        stream=False 이미지파트=0 도구=[]['googleSearch'] -> ['text']
 ```
 
-이미지 요청이 없는 까닭은 도구가 `**inputs`에서 죽었기 때문입니다. ADK의 `FunctionTool`이 JSON 인자를 먼저 Pydantic 모델로 바꾸기 때문에(google-adk 1.17.0과 2.11.0 모두 소스에서 `_preprocess_args`로 확인하고, 두 버전에서 `FunctionTool`로 도구를 직접 불러 같은 오류를 봤습니다) 모델이 이미 들어 있는 `inputs`를 `**`로 다시 풀 수 없는 것입니다. 마지막 줄의 "개선 요약"은 내 대본이 오류와 상관없이 말한 것입니다. 진짜 Gemini가 이 오류 문장을 보고 어떻게 말할지는 확인하지 못했습니다.
+(위 출력과 이 설명은 `**inputs`를 쓰던 때의 코드로 직접 확인한 것이고, 지금 코드는 `model_validate`라 이 오류가 나지 않을 것입니다. 다시 돌려 보지 못했습니다.) 이미지 요청이 없는 까닭은 도구가 `**inputs`에서 죽었기 때문입니다. ADK의 `FunctionTool`이 JSON 인자를 먼저 Pydantic 모델로 바꾸기 때문에(google-adk 1.17.0과 2.11.0 모두 소스에서 `_preprocess_args`로 확인하고, 두 버전에서 `FunctionTool`로 도구를 직접 불러 같은 오류를 봤습니다) 모델이 이미 들어 있는 `inputs`를 `**`로 다시 풀 수 없는 것입니다. 마지막 줄의 "개선 요약"은 내 대본이 오류와 상관없이 말한 것입니다. 진짜 Gemini가 이 오류 문장을 보고 어떻게 말할지는 확인하지 못했습니다.
 
 앱 폴더 안에 `.adk/session.db`가 생겼습니다.
 
@@ -537,7 +541,7 @@ agent_teams/multimodal_uiux_feedback_agent_team/.adk/session.db
 
 **목적.** `**inputs`를 고쳐 이미지 경로가 끝까지 도는 것을 보고, 파일이 어디에 저장되는지와 무엇이 Gemini로 가는지 확인합니다.
 
-**할 일.** 복사본의 `tools.py`에서 두 줄을 고칩니다. Pydantic의 `model_validate`는 딕셔너리도 모델 인스턴스도 받습니다.
+**할 일.** (원본이 나중에 이 두 줄을 이미 고쳐 지금의 `tools.py`에는 아래 `+` 줄이 들어 있어 이 치환은 아무것도 바꾸지 않습니다. 아래는 이 문서를 만들 때의 코드에서 한 일입니다.) 복사본의 `tools.py`에서 두 줄을 고칩니다. Pydantic의 `model_validate`는 딕셔너리도 모델 인스턴스도 받습니다.
 
 ```diff
 -        inputs = EditLandingPageInput(**inputs)
@@ -652,7 +656,7 @@ curl.exe -s http://127.0.0.1:53418/apps/multimodal_uiux_feedback_agent_team/user
 
 `asset_versions`가 1에서 오르지 않았습니다. `update_asset_version`(Step 4의 발췌)은 처음 한 번만 딕셔너리를 상태에 새로 넣고, 그 뒤에는 상태에서 꺼낸 딕셔너리 안쪽을 고치기만 하는데, ADK의 `State.__setitem__`이 키를 대입할 때만 변경(`_delta`)을 적기 때문입니다(google-adk의 `sessions/state.py`, 102~109행, 소스로 확인). 이벤트도 같았습니다. 첫 요청의 이벤트에는 `asset_versions`가 실렸고 편집 요청의 이벤트에는 `last_edited_landing_page`와 `current_asset_name`만 실렸습니다. 편집 도구가 쓰는 이름은 `asset_versions`에서 계산되므로(`tools.py:157-158`) 세션 상태가 1에 머무르는 한 편집은 계속 v2를 덮어씁니다.
 
-진짜 키로 쓸 때 알아 둘 것은 둘입니다. 하나는 이 문서의 가짜 서버가 확인하지 못한 부분으로, 이미지 모델이 실제로 `parts[0]`에 이미지를 담아 주는지(`tools.py:174`는 첫 파트만 봅니다)입니다. 다른 하나는 위 ⚠ 모델 종료입니다. 오류는 도구가 문자열로 돌려주므로 이미지가 안 나와도 파이프라인은 멈추지 않습니다.
+진짜 키로 쓸 때 알아 둘 것은 둘입니다. 하나는 이 문서의 가짜 서버가 확인하지 못한 부분으로, 이미지 모델이 실제로 `parts[0]`에 이미지를 담아 주는지(이 문서를 만들 때는 `tools.py:174`가 첫 파트만 봤고, 지금은 `tools.py:171-174`가 파트 전체에서 생각 조각이 아닌 이미지 데이터를 찾습니다)입니다. 다른 하나는 위 ⚠ 모델 종료입니다. 오류는 도구가 문자열로 돌려주므로 이미지가 안 나와도 파이프라인은 멈추지 않습니다.
 
 ## 요청 한 건이 흐르는 과정
 
@@ -706,7 +710,7 @@ curl.exe -s http://127.0.0.1:53418/apps/multimodal_uiux_feedback_agent_team/user
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| 도구 응답이 `An error occurred while …: …() argument after ** must be a mapping, not …` | ADK가 `inputs`를 이미 Pydantic 모델로 바꿔 넘기는데 도구가 `**inputs`로 다시 푼다(`tools.py:99`, `tools.py:233`) | `Model.model_validate(inputs)`로 바꾼다(Step 6) |
+| 도구 응답이 `An error occurred while …: …() argument after ** must be a mapping, not …` (이 문서를 만들 때의 코드) | ADK가 `inputs`를 이미 Pydantic 모델로 바꿔 넘기는데 도구가 `**inputs`로 다시 풀었다(그때의 `tools.py:99`, `tools.py:233`). 원본이 나중에 고쳐 지금은 나지 않을 것이다 | 예전 코드라면 `Model.model_validate(inputs)`로 바꾼다(Step 6) |
 | 도구 응답은 오류인데 에이전트가 이어서 글을 씀 | 도구가 예외를 문자열로 돌려주고(`tools.py:210-212`) 에이전트는 계속 진행한다. 이 문서의 가짜 모델은 "개선 요약(가짜)"이라고 답했다 | 진짜 모델이 어떻게 말할지는 확인하지 못했다. 도구 응답 줄과 `.adk/artifacts` 파일 유무로 판단한다 |
 | 가짜 서버나 `adk web`이 `PermissionError: [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다`로 죽음 | Windows가 막아 둔 제외 포트 대역의 포트를 골랐다(이 PC에서 58731로 재현했고, `netsh int ipv4 show excludedportrange protocol=tcp`에 58726~58825가 있었다) | 그 명령으로 제외 대역을 보고 대역 밖의 높은 포트를 고른다 |
 | 키 없이 `adk web` 요청이 HTTP 500 | 모델 호출 전에 `ValueError: No API key was provided. …` (확인함) | 키를 환경변수로 건 셸에서 `adk web`을 띄운다 |
