@@ -1,8 +1,8 @@
 ...@../../_tools/theme
 shape: sequence_diagram
 
-openai: "OpenAI API\n(gpt-5)" { class: ext }
+openai: "OpenAI API\n(gpt-6.2-sol)" { class: ext }
 finder: "기업 탐색\n(CompanyFinderAgent)" { class: ours }
 
-finder -> openai: "gpt-5 재요청\n(assistant · tool 메시지)"
+finder -> openai: "gpt-6.2-sol 재요청\n(assistant · tool 메시지)"
 openai -> finder: "{\" companies\": [...]}\n텍스트"
