@@ -4,11 +4,11 @@
 
 ## 오늘 만들 것
 
-Day 088(AI Consultant Agent)·091(AI Sales Intelligence Agent Team)·092(AI VC Due Diligence Agent Team)에 이어 이 볼륨에서 **네 번째**로 google-adk를 쓰는 자리입니다(078~093 전체 README를 `google.adk` 문자열로 검색해 확인 — 088·091·092만 걸립니다). 시리즈 전체로는 (Day 014~023 크래시 코스를 한 묶음으로 셀 때) 일곱 번째이고, 크래시 코스 이후 앱 단위로는 **다섯 번째**(067·077·088·091·092에 이어)입니다. 091·092는 코디네이터 `LlmAgent`가 `sub_agents`에 `SequentialAgent`를 넣고 `transfer_to_agent`로 제어를 통째로 넘기는 간접 구조였지만, 오늘의 968줄짜리(마지막 줄에 개행이 없어 `wc -l`은 967로 셉니다) `ai_financial_coach_agent.py`는 그런 감싸는 `LlmAgent` 없이 **`SequentialAgent`(`FinanceCoordinatorAgent`) 자체를 `Runner`에 직접 물립니다** — Day 022의 `9_1_sequential_agent`(`Runner`가 `SequentialAgent`를 바로 구동)와 같은 형태이고, `transfer_to_agent`라는 문자열은 이 파일 어디에도 없습니다(그렙 확인).
+Day 088(AI Consultant Agent)·091(AI Sales Intelligence Agent Team)·092(AI VC Due Diligence Agent Team)에 이어 이 볼륨에서 **네 번째**로 google-adk를 쓰는 자리입니다(078~093 전체 README를 `google.adk` 문자열로 검색해 확인 — 088·091·092만 걸립니다). 시리즈 전체로는 (Day 014~023 크래시 코스를 한 묶음으로 셀 때) 일곱 번째이고, 크래시 코스 이후 앱 단위로는 **다섯 번째**(067·077·088·091·092에 이어)입니다. 091·092는 코디네이터 `LlmAgent`가 `sub_agents`에 `SequentialAgent`를 넣고 `transfer_to_agent`로 제어를 통째로 넘기는 간접 구조였지만, 오늘의 957줄짜리(`wc -l` 기준, 마지막 줄 개행 있음) `ai_financial_coach_agent.py`는 그런 감싸는 `LlmAgent` 없이 **`SequentialAgent`(`FinanceCoordinatorAgent`) 자체를 `Runner`에 직접 물립니다** — Day 022의 `9_1_sequential_agent`(`Runner`가 `SequentialAgent`를 바로 구동)와 같은 형태이고, `transfer_to_agent`라는 문자열은 이 파일 어디에도 없습니다(그렙 확인).
 
 예산 분석→저축 전략→부채 상환, 세 전문 `LlmAgent`가 이 순서로 실행되며 각자 중첩된 Pydantic 모델을 `output_schema`로 강제합니다. `output_schema`·`output_key` 자체는 Day 016이 이미 다뤘지만, 오늘 스키마는 `List[SpendingCategory]`나 `PayoffPlans`(그 안에 `PayoffPlan`이 둘) 처럼 **모델 안에 모델이 들어가는 중첩 구조**라는 점이 새롭습니다(Step 2, 직접 확인). 세 에이전트를 만들 때마다 "output_schema cannot co-exist with agent transfer configurations"라는 경고도 뜨는데, Day 022가 이미 확인했듯 `SequentialAgent`의 자식은 애초에 전환 대상이 없어 이 경고 없이도 전환은 불가능합니다 — 그래도 생성자가 이를 별도로, 보수적으로 잠근다는 것을 직접 실행으로 확인합니다(Step 3).
 
-`requirements.txt`가 고정한 `google-adk==0.1.0`은 실제로 설치하면 `deprecated` 패키지가 없어 첫 `import google.adk`부터 깨지는 실제 패키징 버그가 있고(Step 1, 직접 확인), 목록에 있는 `matplotlib`은 앱 코드 어디에서도 쓰이지 않습니다(그렙 확인 — 시각화는 전부 `plotly`가 맡습니다). 키 없이 실제로 파이프라인을 돌리면 `analyze_finances`가 `google.genai`의 `Client()` 생성자에서 `ValueError`로 멈춥니다 — 088·091·092와 같은 지점입니다(Step 5, 직접 확인). 이 앱이 만드는 예산·저축·부채 조언은 Gemini가 그때그때 생성하는 일반적인 제안일 뿐 자격을 가진 재무 상담사의 조언이 아니며, 앱 자신의 코드에도 이를 밝히는 문구는 없습니다(전체 검색으로 확인). 또한 앱 화면은 "All data is processed locally and not stored anywhere"(664행)·"No financial information is stored or transmitted"(956-957행)라고 적지만, 이는 사실이 아닙니다 — 입력한 소득·부양가족·거래·지출·부채는 전부 `json.dumps(financial_data)`로 JSON이 되어 `Runner.run_async`의 사용자 메시지로 Gemini API에 그대로 전송됩니다(232-235행, 소스로 확인). 이 문서에서 입력하는 숫자는 앱이 사이드바에서 내려받게 해 주는 예시 CSV(Step 6)뿐이고, 실제 개인 재무 정보는 넣지 않습니다 — 화면의 "로컬 처리" 문구를 믿고 실제 정보를 넣지 않도록 주의하세요. 완성 아키텍처는 다음과 같습니다.
+`requirements.txt`가 고정한 `google-adk==0.1.0`은 실제로 설치하면 `deprecated` 패키지가 없어 첫 `import google.adk`부터 깨지는 실제 패키징 버그가 있고(Step 1, 직접 확인), 목록에 있는 `matplotlib`은 앱 코드 어디에서도 쓰이지 않습니다(그렙 확인 — 시각화는 전부 `plotly`가 맡습니다). 키 없이 실제로 파이프라인을 돌리면 `analyze_finances`가 `google.genai`의 `Client()` 생성자에서 `ValueError`로 멈춥니다 — 088·091·092와 같은 지점입니다(Step 5, 직접 확인). 이 앱이 만드는 예산·저축·부채 조언은 Gemini가 그때그때 생성하는 일반적인 제안일 뿐 자격을 가진 재무 상담사의 조언이 아니며, 앱 자신의 코드에도 이를 밝히는 문구는 없습니다(전체 검색으로 확인). 또한 앱 화면은 "All data is processed locally and not stored anywhere"(653행)·"No financial information is stored or transmitted"(945-946행)라고 적지만, 이는 사실이 아닙니다 — 입력한 소득·부양가족·거래·지출·부채는 전부 `json.dumps(financial_data)`로 JSON이 되어 `Runner.run_async`의 사용자 메시지로 Gemini API에 그대로 전송됩니다(232-235행, 소스로 확인). 이 문서에서 입력하는 숫자는 앱이 사이드바에서 내려받게 해 주는 예시 CSV(Step 6)뿐이고, 실제 개인 재무 정보는 넣지 않습니다 — 화면의 "로컬 처리" 문구를 믿고 실제 정보를 넣지 않도록 주의하세요. 완성 아키텍처는 다음과 같습니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -31,7 +31,7 @@ Day 088(AI Consultant Agent)·091(AI Sales Intelligence Agent Team)·092(AI VC D
 | 재무 코디네이터 (`FinanceCoordinatorAgent`, `SequentialAgent`) | 세 에이전트를 선언 순서대로 끝까지 실행(Day 022 확인 그대로) | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:189-197` |
 | `Runner` | `FinanceCoordinatorAgent`를 구동하고 세션 서비스와 이어줌 | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:199-203` |
 | 세션 저장소 (`InMemorySessionService`) | 세션 생성·조회·삭제를 담당(프로세스 메모리, 종료 시 사라짐) | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:101` |
-| CSV 파싱·검증 (`parse_csv_transactions`, `validate_csv_format`) | 업로드된 거래 내역을 표준 형식으로 변환. 순수 pandas라 키 없이도 동작 | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:516-580` |
+| CSV 파싱·검증 (`parse_csv_transactions`, `validate_csv_format`) | 업로드된 거래 내역을 표준 형식으로 변환. 순수 pandas라 키 없이도 동작 | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:516-569` |
 | 키별 기본값 대체 (`_create_default_results`) | 성공 경로에서도 state 키가 비었거나 JSON 파싱에 실패하면 그 키만 규칙 기반 값으로 조용히 대체(252-254행) | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:293-355` |
 | Streamlit UI (`main`) | 입력 폼·분석 버튼·결과 탭·plotly 시각화 | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:601-954` |
 | Gemini API (`gemini-2.5-flash`) | 세 에이전트의 실제 추론 수행 | 코드 없음 (외부 서비스) |
@@ -87,7 +87,7 @@ uv pip install Deprecated
 uv run --no-project python -m py_compile ai_financial_coach_agent.py && echo compiled
 ```
 
-직접 확인한 출력(리다이렉트가 없어 `py_compile`이 컴파일 시점에 내는 경고가 그대로 보입니다):
+직접 확인한 출력(리다이렉트가 없어 `py_compile`이 컴파일 시점에 내는 경고가 그대로 보입니다). 원본이 커밋 `1514bfad`에서 정규식을 raw string(`r'[$,]'`)으로 고치기 전에는 옛 533·574행의 `'[\$,]'`가 `SyntaxWarning: invalid escape sequence '\$'`를 두 번 냈지만(아래 출력이 그때의 것), 지금 코드는 이 경고를 내지 않아 `compiled`만 찍힐 것으로 보입니다(고친 뒤에는 다시 실행해 보지 못했습니다):
 
 ```
 ai_financial_coach_agent.py:533: SyntaxWarning: invalid escape sequence '\$'
@@ -97,7 +97,7 @@ ai_financial_coach_agent.py:574: SyntaxWarning: invalid escape sequence '\$'
 compiled
 ```
 
-정규식 문자열이 raw string(`r'...'`)이 아니라서 나는 경고이고 동작에는 지장이 없습니다(문제 해결 절 참고). 버전을 확인할 때는 `2>/dev/null`로 이 경고와, `import google.adk`가 함께 끌고 오는 `FutureWarning`(google-cloud-aiplatform)·`UserWarning`(`vertexai.preview.rag` deprecated)을 모두 지웁니다.
+옛 코드에서는 정규식 문자열이 raw string(`r'...'`)이 아니라서 경고가 났고 동작에는 지장이 없었습니다(문제 해결 절 참고). 버전을 확인할 때는 `2>/dev/null`로 경고와, `import google.adk`가 함께 끌고 오는 `FutureWarning`(google-cloud-aiplatform)·`UserWarning`(`vertexai.preview.rag` deprecated)을 모두 지웁니다.
 
 ```bash
 uv run --no-project python -c "
@@ -126,7 +126,7 @@ google-genai 2.25.0
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
-**확인.** `compiled`가 SyntaxWarning 4줄 뒤에 찍히고, 이어서 여섯 버전 줄(`streamlit 1.64.0`부터 `google-genai 2.25.0`까지)이 그대로 나오면 다음 스텝으로 넘어갈 준비가 된 것입니다. 이 시점에는 아직 에이전트·세션 저장소·Gemini 호출 중 무엇도 만들어지지 않았습니다(아래 그림 전체가 `-todo`인 이유).
+**확인.** `compiled`가 (옛 코드에서는 SyntaxWarning 4줄 뒤에) 찍히고, 이어서 여섯 버전 줄(`streamlit 1.64.0`부터 `google-genai 2.25.0`까지)이 그대로 나오면 다음 스텝으로 넘어갈 준비가 된 것입니다. 이 시점에는 아직 에이전트·세션 저장소·Gemini 호출 중 무엇도 만들어지지 않았습니다(아래 그림 전체가 `-todo`인 이유).
 
 ### Step 2. Pydantic 출력 스키마 — 모델 안에 모델이 들어가는 중첩 구조
 
@@ -393,7 +393,7 @@ Day 088·091·092가 키 없이 멈추던 지점(`google.genai`의 `Client()` �
 
 ### Step 6. 전처리와 키별 기본값 대체 — 모델 없이도 도는 부분
 
-**목적.** CSV 파싱·검증과 세션 전처리는 순수 pandas·csv 코드라 키 없이도 끝까지 실행된다는 것을, 저장소 안에 실제로 있는 샘플 데이터로 확인합니다.
+**목적.** CSV 파싱·검증과 세션 전처리는 순수 pandas 코드라 키 없이도 끝까지 실행된다는 것을, 저장소 안에 실제로 있는 샘플 데이터로 확인합니다.
 
 **할 일.** 사이드바가 내려주는 샘플 CSV는 코드에 그대로 박혀 있습니다.
 
@@ -454,7 +454,7 @@ print(parse_csv_transactions(sample_csv.encode())['category_totals'])
 [{'Category': 'Food', 'Amount': 150.5}, {'Category': 'Housing', 'Amount': 1200.0}, {'Category': 'Transportation', 'Amount': 45.0}]
 ```
 
-`_create_default_results`(293-355)도 순수 계산입니다 — Step 5에서 봤듯 이 함수가 만드는 `default_results`는 **성공 경로에서** 251-254행이 키별로 조용히 갖다 쓰는 값이라, 실제 앱에서도 매번 계산됩니다.
+원본이 커밋 `ba031df8`에서 이 두 함수를 손봤습니다. `parse_csv_transactions`는 빈 파일·빈 Date/Category/Amount 칸·공백뿐인 Category·해석 못 하는 날짜·`inf`/`nan` 금액이면 `ValueError`를 던지고(`advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:529-547`), `validate_csv_format`은 자기 검증 코드를 따로 두지 않고 `parse_csv_transactions(file.read())`를 불러 `(True, ...)`/`(False, ...)`를 돌려주며 `finally`에서 `file.seek(0)`을 합니다(`advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:561-569`). 위 샘플은 이 검사를 모두 통과하므로 출력은 같습니다. `_create_default_results`(293-355)도 순수 계산입니다 — Step 5에서 봤듯 이 함수가 만드는 `default_results`는 **성공 경로에서** 251-254행이 키별로 조용히 갖다 쓰는 값이라, 실제 앱에서도 매번 계산됩니다.
 
 ```bash
 uv run --no-project python -c "
@@ -498,7 +498,7 @@ uv run --no-project streamlit run ai_financial_coach_agent.py
 uv run --no-project streamlit run ai_financial_coach_agent.py --server.headless true --server.port 61234 --server.address localhost
 ```
 
-`--server.address localhost`가 없으면 헤드리스 시작 배너가 외부 IP를 조회하려고 `checkip.amazonaws.com`에 요청을 보냅니다(Day 060에서 이미 확인한 동작) — 이 문서는 그 요청도 함께 막았습니다. 직접 확인한 콘솔 출력(정규식이 raw string이 아니라 `SyntaxWarning`도 함께 뜹니다 — 문제 해결 절 참고):
+`--server.address localhost`가 없으면 헤드리스 시작 배너가 외부 IP를 조회하려고 `checkip.amazonaws.com`에 요청을 보냅니다(Day 060에서 이미 확인한 동작) — 이 문서는 그 요청도 함께 막았습니다. 직접 확인한 콘솔 출력(옛 코드에서는 정규식이 raw string이 아니라 `SyntaxWarning`도 함께 떴고, 아래 첫 두 줄이 그것입니다 — 원본이 `1514bfad`에서 고쳤으니 지금은 이 두 줄이 없을 것으로 보이지만 다시 확인하지 못했습니다. 문제 해결 절 참고):
 
 ```
 <unknown>:533: SyntaxWarning: invalid escape sequence '\$'
@@ -556,7 +556,7 @@ uv run --no-project streamlit run ai_financial_coach_agent.py --server.headless 
 - [ ] 키 없이 `analyze_finances`를 호출하면 `google.genai.Client()`에서 `ValueError: No API key was provided`로 끝난다는 것을 확인했다
 - [ ] 저장소에 내장된 샘플 CSV로 `parse_csv_transactions`·`validate_csv_format`이 키 없이도 동작하고, `_create_default_results`가 성공 경로에서도 키별 기본값 대체에 쓰인다는 것을 확인했다
 - [ ] `uv run --no-project streamlit run ai_financial_coach_agent.py --server.headless true --server.address localhost`로 서버가 뜨고, 종료 후 포트가 비었다는 것을 확인했다
-- [ ] 앱 화면의 "로컬 처리·전송 없음" 문구(664, 956-957행)와 달리 입력 값이 `json.dumps`로 Gemini API에 전송된다는 것(232-235행)을 소스로 확인했다
+- [ ] 앱 화면의 "로컬 처리·전송 없음" 문구(653, 945-946행)와 달리 입력 값이 `json.dumps`로 Gemini API에 전송된다는 것(232-235행)을 소스로 확인했다
 
 ## 문제 해결
 
@@ -564,9 +564,9 @@ uv run --no-project streamlit run ai_financial_coach_agent.py --server.headless 
 |---|---|---|
 | `uv pip install -r requirements.txt` 후 `import google.adk`가 `ModuleNotFoundError: No module named 'deprecated'`로 실패 | google-adk==0.1.0의 패키지 메타데이터가 `deprecated`를 의존성으로 선언하지 않음(직접 확인, site-packages의 `METADATA`) | `uv pip install Deprecated`를 추가로 설치 |
 | `requirements.txt`의 `matplotlib`이 설치는 되지만 실행에 아무 영향이 없음 | 시각화는 전부 `plotly`(`px`·`go`)로 되어 있고 `import matplotlib`이 코드 어디에도 없음(그렙 확인) | 무시해도 됨 — 설치 시간만 늘어남 |
-| 키 없이 앱을 열면 입력 폼·"분석하기" 버튼이 아예 안 보이고 오류 문구만 뜸(눌러 볼 버튼 자체가 없음) | 메인 영역은 `GEMINI_API_KEY`가 없으면 `st.error` 한 줄만 띄우고 즉시 `return`해(649-651행) 탭·버튼을 만드는 코드(660행 이후)까지 가지 않음. `FinanceAdvisorSystem`을 직접 호출하면 그 안쪽인 `google.genai.Client()` 생성자의 `ValueError`까지 감(Step 5) | `.env`에 `GOOGLE_API_KEY` 설정 |
-| 실행 중 콘솔에 `SyntaxWarning: invalid escape sequence '\$'`가 두 번 뜸 | `df['Amount'].replace('[\$,]', '', regex=True)`의 정규식 문자열이 raw string(`r'...'`)이 아님(533·574행, 직접 확인) | 동작에는 지장 없음(경고일 뿐) — 고치려면 `r'[\$,]'`로 바꾸면 되지만 이 문서는 리포 코드를 고치지 않음 |
-| 화면은 "로컬 처리·전송 없음"이라고 하는데 실제로 Gemini에 데이터가 나가는지 헷갈림 | 664·956-957행의 문구는 사실이 아님 — `analyze_finances`가 `json.dumps(financial_data)`로 소득·지출·부채 전체를 사용자 메시지에 담아 `Runner.run_async`로 Gemini API에 보냄(232-235행, 소스로 확인) | 실습에는 예시 CSV만 쓰고 실제 재무 정보는 입력하지 않기 |
+| 키 없이 앱을 열면 입력 폼·"분석하기" 버튼이 아예 안 보이고 오류 문구만 뜸(눌러 볼 버튼 자체가 없음) | 메인 영역은 `GEMINI_API_KEY`가 없으면 `st.error` 한 줄만 띄우고 즉시 `return`해(638-640행) 탭·버튼을 만드는 코드(649행 이후)까지 가지 않음. `FinanceAdvisorSystem`을 직접 호출하면 그 안쪽인 `google.genai.Client()` 생성자의 `ValueError`까지 감(Step 5) | `.env`에 `GOOGLE_API_KEY` 설정 |
+| (옛 코드에서) 실행 중 콘솔에 `SyntaxWarning: invalid escape sequence '\$'`가 두 번 뜸 | 옛 `df['Amount'].replace('[\$,]', '', regex=True)`의 정규식 문자열이 raw string(`r'...'`)이 아니었음(옛 533·574행, 직접 확인) | 원본이 `1514bfad`에서 `r'[$,]'`로 고쳤고, 같은 커밋 계열(`ba031df8`)이 중복이던 `validate_csv_format`을 `parse_csv_transactions` 호출 한 번으로 줄여 574행의 두 번째 정규식은 없어졌습니다. 옛 환경이라면 최신 코드를 받으면 됨 |
+| 화면은 "로컬 처리·전송 없음"이라고 하는데 실제로 Gemini에 데이터가 나가는지 헷갈림 | 653·945-946행의 문구는 사실이 아님 — `analyze_finances`가 `json.dumps(financial_data)`로 소득·지출·부채 전체를 사용자 메시지에 담아 `Runner.run_async`로 Gemini API에 보냄(232-235행, 소스로 확인) | 실습에는 예시 CSV만 쓰고 실제 재무 정보는 입력하지 않기 |
 
 ## 더 해보기
 
