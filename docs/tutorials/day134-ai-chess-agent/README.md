@@ -1,14 +1,14 @@
 # Day 134 · ♜ AI Chess Agent
 
-> 볼륨 10 🎮 Autonomous Game-Playing · 난이도 ★★☆ ⚠(앱이 쓰는 `gpt-4o-mini`의 기본 스냅숏 `gpt-4o-mini-2024-07-18`은 OpenAI 폐기 문서에서 2027-01-14에 종료될 예정입니다 — 사전 준비. 또 `max_turns`를 101 이상으로 두거나 게임이 중간에 막히면, 이 앱은 Streamlit을 띄운 터미널에서 사람의 입력을 기다리며 멈추고 화면에는 API 키 탓이라는 오류가 뜹니다 — Step 8) · 예상 소요 140분(앱은 248줄 단일 파일이지만 시퀀스 그림 열 장을 따라가야 하고 AutoGen 에이전트 둘과 진행자가 주고받는 메시지를 가짜 서버 기록으로 하나하나 세어 보고, 가짜 서버 하나(모드 셋)와 확인 스크립트 넷을 직접 저장해 돌리고, 같은 앱을 `max_turns`와 서버 모드를 바꿔 가며 열 번 넘게 돌려 보는 손 시간이 읽는 시간보다 큽니다) · API 비용 대략 기본값(5턴, 9수)에 약 $0.002, 100턴(199수)에 약 $0.04(⚠ 추정입니다. 이 문서는 OpenAI를 한 번도 부르지 않았습니다. `gpt-4o-mini`는 OpenAI 모델 페이지의 입력 $0.15·출력 $0.60(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-4o-mini, 2026-10-15 확인)이고, 한 수당 모델 호출 3번에 입력 약 770토큰·출력 약 100토큰을 가정했습니다. 입력은 가짜 서버가 받은 요청 본문의 글자 수를 4로 나눈 어림이고 출력 길이는 지어낸 값이라, 진짜 모델이 길게 말하면 몇 배가 될 수 있습니다) · 원본 앱: `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent`
+> 볼륨 10 🎮 Autonomous Game-Playing · 난이도 ★★☆ ⚠(앱이 쓰는 `gpt-4o-mini`의 기본 스냅숏 `gpt-4o-mini-2024-07-18`은 OpenAI 폐기 문서에서 2027-01-14에 종료될 예정입니다 — 사전 준비. 또 이 문서의 Step 8 측정(`max_turns` 101 이상이거나 게임이 막히면 Streamlit을 띄운 터미널에서 사람의 입력을 기다리며 멈추고 화면에는 API 키 탓이라는 오류가 뜸)은 원본이 PR #1504에서 종료 처리를 고치기 전의 코드로 한 것입니다 — Step 8) · 예상 소요 140분(앱은 259줄 단일 파일이지만 시퀀스 그림 열 장을 따라가야 하고 AutoGen 에이전트 둘과 진행자가 주고받는 메시지를 가짜 서버 기록으로 하나하나 세어 보고, 가짜 서버 하나(모드 셋)와 확인 스크립트 넷을 직접 저장해 돌리고, 같은 앱을 `max_turns`와 서버 모드를 바꿔 가며 열 번 넘게 돌려 보는 손 시간이 읽는 시간보다 큽니다) · API 비용 대략 기본값(5턴, 9수)에 약 $0.002, 100턴(199수)에 약 $0.04(⚠ 추정입니다. 이 문서는 OpenAI를 한 번도 부르지 않았습니다. `gpt-4o-mini`는 OpenAI 모델 페이지의 입력 $0.15·출력 $0.60(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-4o-mini, 2026-10-15 확인)이고, 한 수당 모델 호출 3번에 입력 약 770토큰·출력 약 100토큰을 가정했습니다. 입력은 가짜 서버가 받은 요청 본문의 글자 수를 4로 나눈 어림이고 출력 길이는 지어낸 값이라, 진짜 모델이 길게 말하면 몇 배가 될 수 있습니다) · 원본 앱: `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent`
 
 ## 오늘 만들 것
 
-사이드바에 OpenAI 키와 `max_turns`를 넣고 "Start Game"을 누르면, `gpt-4o-mini`로 움직이는 AutoGen 에이전트 둘(백 `Agent_White`, 흑 `Agent_Black`)이 서로 체스를 두는 Streamlit 앱입니다. 한 수마다 에이전트는 먼저 `available_moves()`로 합법 수를 받고 `execute_move(move)`로 수를 두며, 끝나면 수마다 판 그림(SVG)이 화면 아래에 쌓입니다. 앱은 `ai_chess_agent.py` 하나(편집기 기준 249줄, 마지막 줄에 개행이 없어 `wc -l`은 248)이고 `requirements.txt`는 `streamlit`·`chess==1.11.1`·`autogen==0.6.1`·`cairosvg`·`pillow`입니다.
+사이드바에 OpenAI 키와 `max_turns`를 넣고 "Start Game"을 누르면, `gpt-4o-mini`로 움직이는 AutoGen 에이전트 둘(백 `Agent_White`, 흑 `Agent_Black`)이 서로 체스를 두는 Streamlit 앱입니다. 한 수마다 에이전트는 먼저 `available_moves()`로 합법 수를 받고 `execute_move(move)`로 수를 두며, 끝나면 수마다 판 그림(SVG)이 화면 아래에 쌓입니다. 앱은 `ai_chess_agent.py` 하나(지금은 259줄이고 마지막 줄에 개행이 있습니다. 이 문서를 쓸 때는 편집기 기준 249줄, 마지막 줄에 개행이 없어 `wc -l`은 248이었습니다)이고 `requirements.txt`는 `streamlit`·`chess==1.11.1`·`autogen==0.6.1`·`cairosvg`·`pillow`입니다.
 
-오늘이 볼륨 10의 첫날입니다. 앞 볼륨 9는 MCP 서버를 `npx`·`docker`·URL로 붙인 앱들이었는데, 오늘은 서버가 없고 도구는 같은 파일 안의 파이썬 함수 둘뿐입니다. 판을 계산하는 것도 모델이 아니라 파이썬 라이브러리 `chess`입니다. AutoGen 계열은 이미 세 번 나왔습니다. Day 085와 Day 116은 AG2의 Swarm(`SwarmAgent`·`initiate_swarm_chat`)을 `pyautogen==0.6.1`과 `autogen`으로 다뤘고, Day 119는 `AssistantAgent`와 `generate_reply`만 썼습니다. 그 세 날의 README에서 `register_function`과 `register_nested_chats`를 grep으로 찾았지만 없었습니다. 오늘 새로 보는 것이 바로 이 둘입니다 — 도구를 에이전트와 실행자 사이에 이어 주는 `register_function`, 그리고 "상대가 말을 걸면 별도의 작은 대화를 열어 답을 만든다"는 `register_nested_chats`입니다. Day 133의 "다음 날 예고"가 말한 파일 길이·`gpt-4o-mini`(102·109행)·`autogen import`는 소스와 같았습니다.
+오늘이 볼륨 10의 첫날입니다. 앞 볼륨 9는 MCP 서버를 `npx`·`docker`·URL로 붙인 앱들이었는데, 오늘은 서버가 없고 도구는 같은 파일 안의 파이썬 함수 둘뿐입니다. 판을 계산하는 것도 모델이 아니라 파이썬 라이브러리 `chess`입니다. AutoGen 계열은 이미 세 번 나왔습니다. Day 085와 Day 116은 AG2의 Swarm(`SwarmAgent`·`initiate_swarm_chat`)을 `pyautogen==0.6.1`과 `autogen`으로 다뤘고, Day 119는 `AssistantAgent`와 `generate_reply`만 썼습니다. 그 세 날의 README에서 `register_function`과 `register_nested_chats`를 grep으로 찾았지만 없었습니다. 오늘 새로 보는 것이 바로 이 둘입니다 — 도구를 에이전트와 실행자 사이에 이어 주는 `register_function`, 그리고 "상대가 말을 걸면 별도의 작은 대화를 열어 답을 만든다"는 `register_nested_chats`입니다. Day 133의 "다음 날 예고"가 말한 파일 길이·`gpt-4o-mini`(당시 102·109행, 지금은 108·115행)·`autogen import`는 그때 소스와 같았습니다.
 
-이 문서는 OpenAI에 요청을 보내지 않습니다. 모델은 내 PC의 가짜 서버로 대신했고, 그래서 아래의 "수"는 모두 가짜 서버가 합법 수 목록에서 아무거나 고른 것입니다. 진짜 `gpt-4o-mini`가 얼마나 잘 두는지, 몇 수 만에 끝나는지는 확인하지 못했습니다. 직접 확인한 것은 구조입니다. 호출이 몇 번 나가는지, 에이전트가 무엇을 보는지, `max_turns`가 무엇을 세는지, 어떤 경우에 멈추는지입니다. 이 가운데 세 가지가 앱 화면과 다릅니다. 에이전트는 판도 지난 수도 보지 못합니다(Step 6). `max_turns` N은 수 N개가 아니라 2N−1개입니다(Step 7). 그리고 사이드바가 권하는 200턴은 터미널 입력 없이는 갈 수 없습니다(Step 8). 아래는 완성된 아키텍처입니다.
+이 문서는 OpenAI에 요청을 보내지 않습니다. 모델은 내 PC의 가짜 서버로 대신했고, 그래서 아래의 "수"는 모두 가짜 서버가 합법 수 목록에서 아무거나 고른 것입니다. 진짜 `gpt-4o-mini`가 얼마나 잘 두는지, 몇 수 만에 끝나는지는 확인하지 못했습니다. 직접 확인한 것은 구조입니다. 호출이 몇 번 나가는지, 에이전트가 무엇을 보는지, `max_turns`가 무엇을 세는지, 어떤 경우에 멈추는지입니다. 이 가운데 세 가지가 앱 화면과 다릅니다. 에이전트는 판도 지난 수도 보지 못합니다(Step 6). `max_turns` N은 수 N개가 아니라 2N−1개입니다(Step 7). 그리고 이 문서를 쓸 때는 사이드바가 권하는 200턴이 터미널 입력 없이는 갈 수 없었습니다(Step 8, 원본이 PR #1504에서 백·흑을 `human_input_mode="NEVER"`로 고쳤습니다). 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -19,13 +19,13 @@
 | OpenAI API 키 | 에이전트 둘의 `gpt-4o-mini` 호출 인증. 사이드바 입력창(`type="password"`)에 직접 붙여넣고 환경변수는 읽지 않습니다. 이 문서의 재현은 가짜 키로 합니다 | https://platform.openai.com/ 가입 후 발급 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | 새 작업 폴더 `chess-lab` | 앱 파일을 복사해 와서 이 폴더 안에서만 돌립니다. 이 앱은 `cache_seed`를 `None`으로 두어 AutoGen의 디스크 캐시(`.cache/`)를 만들지 않습니다(Step 4) | Step 1에서 만듭니다 |
-| 터미널의 표준 입력 | 대화 로그가 Streamlit을 띄운 터미널에 찍히고, 100번째 자동 응답 뒤에는 그 터미널이 입력을 기다립니다 | Step 8 |
+| 터미널의 표준 입력 | 대화 로그가 Streamlit을 띄운 터미널에 찍힙니다. 이 문서를 쓸 때는 100번째 자동 응답 뒤에 그 터미널이 입력을 기다렸습니다(지금 코드는 백·흑이 `NEVER`라 묻지 않습니다) | Step 8 |
 | `cairosvg`의 Cairo 라이브러리 | 앱이 쓰지 않습니다. `requirements.txt`에 있어서 설치는 되지만 이 Windows PC에서는 import가 실패합니다 | 필요 없음 — Step 1 |
 | `PYTHONIOENCODING=utf-8` | 한국어 Windows 콘솔(cp949)에서 말 기호(♙)가 든 출력이 깨지지 않게 합니다 | bash: `export PYTHONIOENCODING=utf-8`, PowerShell: `$env:PYTHONIOENCODING = "utf-8"`(실행해 보지 못했습니다) |
 
 앱이 닿는 외부 서비스는 OpenAI 하나입니다. 이 앱은 agno를 쓰지 않으므로 앞 날들의 agno 통계 전송이 없습니다(`import` 줄이 `chess`·`streamlit`·`autogen`뿐 — 소스로 확인). 설치된 `autogen` 소스에서 `posthog`·`telemetry`를 언급하는 `.py`는 이 앱이 쓰지 않는 `teachability.py` 하나였습니다(grep으로 확인).
 
-⚠ 모델. OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-15 확인)에는 별칭 `gpt-4o-mini` 자체가 아니라 날짜 붙은 `gpt-4o-mini-2024-07-18`이 "January 14, 2027" 종료로 올라 있고 권하는 대체는 `gpt-6-luna`입니다. 모델 페이지의 "Default snapshot"(기본 스냅숏)이 `gpt-4o-mini-2024-07-18`입니다. 종료일 뒤에 별칭이 어떻게 움직이는지는 폐기 문서가 말하지 않습니다. 교체할 때는 `ai_chess_agent.py`를 고치지 말고 복사본의 102행과 109행 `"model"` 값 두 곳을 바꿉니다(사이드 안내문 194·195행의 "GPT-4o-mini"는 화면 글일 뿐입니다).
+⚠ 모델. OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-15 확인)에는 별칭 `gpt-4o-mini` 자체가 아니라 날짜 붙은 `gpt-4o-mini-2024-07-18`이 "January 14, 2027" 종료로 올라 있고 권하는 대체는 `gpt-6-luna`입니다. 모델 페이지의 "Default snapshot"(기본 스냅숏)이 `gpt-4o-mini-2024-07-18`입니다. 종료일 뒤에 별칭이 어떻게 움직이는지는 폐기 문서가 말하지 않습니다. 교체할 때는 `ai_chess_agent.py`를 고치지 말고 복사본의 108행과 115행 `"model"` 값 두 곳을 바꿉니다(사이드 안내문 204·205행의 "GPT-4o-mini"는 화면 글일 뿐입니다).
 
 ## 아키텍처 한눈에 보기
 
@@ -33,8 +33,8 @@
 |---|---|---|
 | 세션 상태 | 키·판(`chess.Board`)·`made_move`·수 기록·`max_turns`를 보관 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:6-17` |
 | 사이드바 | 키 입력, 200턴 안내문, `max_turns` 입력 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:19-41` |
-| 도구 함수와 종료 판정 | 합법 수 조회, 수 두기, 한 수를 뒀는지 알리는 깃발 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:45-96` |
-| 모델 설정과 에이전트 셋 | 백·흑(`gpt-4o-mini`)과 진행자(모델 없음) | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:98-136` |
+| 도구 함수와 종료 판정 | 합법 수 조회, 수 두기, 판이 끝났는지 보는 판정, 한 수를 뒀는지 알리는 깃발 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:45-102` |
+| 모델 설정과 에이전트 셋 | 백·흑(`gpt-4o-mini`)과 진행자(모델 없음) | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:104-146` |
 | 도구 등록 | 두 함수를 백·흑에게 도구로 보이고 진행자가 실행하게 이음 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:148-178` |
 | 중첩 대화 등록 | 상대가 말을 걸면 진행자와 작은 대화를 열어 답을 만듦 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:180-200` |
 | 게임 시작과 표시 | 초기 판 그림, `initiate_chat(max_turns=…)`, 수 기록 그림 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:202-246` |
@@ -194,7 +194,7 @@ max_turns 입력: Enter the number of turns (max_turns): | 값 5 | 범위 1.0 ~ 
 버튼: ['Start Game', 'Reset Game'] | 소제목: ['Initial Board']
 ```
 
-키가 없으면 249행의 경고만 뜨고 에이전트는 만들어지지 않습니다. 키가 있어야 98행의 `if` 안으로 들어가 버튼 둘이 생깁니다.
+키가 없으면 259행의 경고만 뜨고 에이전트는 만들어지지 않습니다. 키가 있어야 104행의 `if` 안으로 들어가 버튼 둘이 생깁니다.
 
 ### Step 3. 도구 함수 둘과 종료 깃발
 
@@ -202,7 +202,7 @@ max_turns 입력: Enter the number of turns (max_turns): | 값 5 | 범위 1.0 ~ 
 
 **할 일.**
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:45-96`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:45-102`
 
 ```python
 def available_moves() -> str:
@@ -210,6 +210,9 @@ def available_moves() -> str:
     return "Available moves are: " + ",".join(available_moves)
 
 def execute_move(move: str) -> str:
+    outcome = st.session_state.board.outcome()
+    if outcome is not None:
+        return f"Game is already over ({outcome.result()}). Start a new game to make another move."
     try:
         chess_move = chess.Move.from_uci(move)
         if chess_move not in st.session_state.board.legal_moves:
@@ -251,21 +254,24 @@ def execute_move(move: str) -> str:
     except ValueError:
         return f"Invalid move format: {move}. Please use UCI format (e.g., 'e2e4')."
 
+def check_game_over(msg):
+    return st.session_state.board.is_game_over()
+
 def check_made_move(msg):
     if st.session_state.made_move:
         st.session_state.made_move = False
         return True
     else:
-        return False
+        return check_game_over(msg)
 ```
 
-`available_moves()`는 합법 수를 `g1h3,g1f3,...`처럼 UCI 문자열(출발칸+도착칸)로 이어 붙여 돌려줍니다. `execute_move(move)`는 수가 합법인지 확인하고, 아니면 아무것도 바꾸지 않은 채 "Invalid move" 문장을 돌려줍니다. 합법이면 세 가지가 한꺼번에 일어납니다. 판에 수를 두고(56행), `made_move`를 `True`로 세우고(57행), 방금 둔 수를 화살표로 표시한 판 그림을 `board_svg`와 `move_history` 양쪽에 저장합니다(60~65행). 돌려주는 문장은 어느 말이 어디서 어디로 갔는지와, 체크메이트·스테일메이트·말 부족·체크 가운데 해당하는 한 줄입니다. `check_made_move`는 `made_move`가 `True`이면 `False`로 되돌리고 `True`를 돌려주는 일회용 깃발입니다. 이 함수가 나중에 진행자의 종료 판정이 됩니다(Step 4).
+`available_moves()`는 합법 수를 `g1h3,g1f3,...`처럼 UCI 문자열(출발칸+도착칸)로 이어 붙여 돌려줍니다. `execute_move(move)`는 먼저 판이 이미 끝났는지(`board.outcome()`) 보고(50~52행), 끝났으면 "Game is already over (…)" 문장만 돌려줍니다. 원본이 PR #1504에서 더한 확인입니다. 그다음 수가 합법인지 확인하고, 아니면 아무것도 바꾸지 않은 채 "Invalid move" 문장을 돌려줍니다. 합법이면 세 가지가 한꺼번에 일어납니다. 판에 수를 두고(59행), `made_move`를 `True`로 세우고(60행), 방금 둔 수를 화살표로 표시한 판 그림을 `board_svg`와 `move_history` 양쪽에 저장합니다(63~68행). 돌려주는 문장은 어느 말이 어디서 어디로 갔는지와, 체크메이트·스테일메이트·말 부족·체크 가운데 해당하는 한 줄입니다. `check_game_over`는 판이 끝났는지(`is_game_over()`)만 알려 줍니다. `check_made_move`는 `made_move`가 `True`이면 `False`로 되돌리고 `True`를 돌려주는 일회용 깃발이고, 깃발이 서 있지 않을 때는 `check_game_over`의 값을 돌려줍니다. 이 두 함수가 나중에 진행자와 백·흑의 종료 판정이 됩니다(Step 4).
 
-이 코드에 작은 불일치가 둘 있습니다. 71행의 `piece_unicode.isupper()`는 체스 기호(♙·♟)가 대소문자가 없는 글자라 늘 `False`여서, 말 이름이 대문자가 되는 분기는 죽은 코드이고 백 폰도 "Moved pawn (♙)"으로 나옵니다. 그리고 `except ValueError`(88행)가 잡는 것은 `chess.InvalidMoveError`입니다. 이것이 `ValueError`의 하위 클래스라서 `hello`나 빈 문자열 같은 형식 오류가 "Invalid move format"으로 처리됩니다(둘 다 직접 확인).
+이 코드에 작은 불일치가 둘 있습니다. 74행의 `piece_unicode.isupper()`는 체스 기호(♙·♟)가 대소문자가 없는 글자라 늘 `False`여서, 말 이름이 대문자가 되는 분기는 죽은 코드이고 백 폰도 "Moved pawn (♙)"으로 나옵니다. 그리고 `except ValueError`(91행)가 잡는 것은 `chess.InvalidMoveError`입니다. 이것이 `ValueError`의 하위 클래스라서 `hello`나 빈 문자열 같은 형식 오류가 "Invalid move format"으로 처리됩니다(둘 다 직접 확인).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
-**확인.** 아래를 `toolcheck.py`로 저장합니다. 앱 파일에서 세 함수만 뽑아 가짜 `st`와 함께 실행하므로 Streamlit도 모델도 필요 없습니다.
+**확인.** 아래를 `toolcheck.py`로 저장합니다. 앱 파일에서 네 함수만 뽑아 가짜 `st`와 함께 실행하므로 Streamlit도 모델도 필요 없습니다.
 
 ```python
 import ast
@@ -276,7 +282,7 @@ import chess.svg
 
 src = open("ai_chess_agent.py", encoding="utf-8").read()
 tree = ast.parse(src)
-want = {"available_moves", "execute_move", "check_made_move"}
+want = {"available_moves", "execute_move", "check_game_over", "check_made_move"}
 st = types.SimpleNamespace(session_state=types.SimpleNamespace(
     board=chess.Board(), made_move=False, board_svg=None, move_history=[]))
 ns = {"chess": chess, "st": st}
@@ -319,10 +325,10 @@ check_made_move 첫 호출: True 둘째 호출: False
 Moved pawn (♟) from e7 to e5.
 Moved queen (♕) from h5 to f7. / Checkmate! White wins!
 available_moves 끝난 판: 'Available moves are: '
-Invalid move format: . Please use UCI format (e.g., 'e2e4').
+Game is already over (1-0). Start a new game to make another move.
 ```
 
-마지막 두 줄을 눈여겨보세요. 게임이 끝난 판에서도 `available_moves`는 오류가 아니라 빈 목록 문장을 돌려주고, 거기서 모델이 낼 수 있는 수는 없습니다. Step 8에서 이것이 무슨 일을 일으키는지 봅니다.
+마지막 두 줄을 눈여겨보세요. 게임이 끝난 판에서도 `available_moves`는 오류가 아니라 빈 목록 문장을 돌려주고, 거기서 모델이 낼 수 있는 수는 없습니다. 마지막 줄은 PR #1504 전에는 빈 문자열이 "Invalid move format"으로 처리되던 자리이고(그때의 출력), 지금은 `execute_move`가 끝난 판을 먼저 알아봅니다. 이 마지막 줄은 새 코드로 다시 돌려 얻은 것이 아니라 코드에서 읽은 값입니다. Step 8에서 이것이 무슨 일을 일으키는지 봅니다.
 
 ![판 상태와 도구 함수, 화면의 관계](diagrams/extra-board.svg)
 
@@ -332,7 +338,7 @@ Invalid move format: . Please use UCI format (e.g., 'e2e4').
 
 **할 일.**
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:98-136`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:104-146`
 
 ```python
 if st.session_state.openai_api_key:
@@ -353,6 +359,8 @@ if st.session_state.openai_api_key:
 
         agent_white = ConversableAgent(
             name="Agent_White",  
+            is_termination_msg=check_game_over,
+            human_input_mode="NEVER",
             system_message="You are a professional chess player and you play as white. "
             "First call available_moves() first, to get list of legal available moves. "
             "Then call execute_move(move) to make a move.",
@@ -361,6 +369,8 @@ if st.session_state.openai_api_key:
 
         agent_black = ConversableAgent(
             name="Agent_Black",  
+            is_termination_msg=check_game_over,
+            human_input_mode="NEVER",
             system_message="You are a professional chess player and you play as black. "
             "First call available_moves() first, to get list of legal available moves. "
             "Then call execute_move(move) to make a move.",
@@ -376,15 +386,15 @@ if st.session_state.openai_api_key:
         )
 ```
 
-백과 흑은 같은 모양입니다. `config_list`에 모델 이름과 사이드바에서 받은 키를 넣고, 시스템 메시지는 한 문장(이름·색·"먼저 `available_moves()`, 그다음 `execute_move(move)`")뿐입니다. `cache_seed`가 `None`이라 AutoGen의 디스크 캐시를 끕니다. Day 085·116에서는 이 값이 없어 작업 폴더에 `.cache/41/cache.db`가 생겼지만, 오늘은 문서의 모든 실행을 마친 `chess-lab`에 `.cache/`가 없었습니다(직접 확인). 진행자 `Game_Master`는 `llm_config=False`라서 모델을 부르지 않고, 받은 메시지가 `check_made_move`를 통과하면(방금 수를 뒀으면) 대화를 끝내고, 아니면 "Please make a move."를 자동으로 답합니다.
+백과 흑은 같은 모양입니다. `config_list`에 모델 이름과 사이드바에서 받은 키를 넣고, 시스템 메시지는 한 문장(이름·색·"먼저 `available_moves()`, 그다음 `execute_move(move)`")뿐입니다. `cache_seed`가 `None`이라 AutoGen의 디스크 캐시를 끕니다. Day 085·116에서는 이 값이 없어 작업 폴더에 `.cache/41/cache.db`가 생겼지만, 오늘은 문서의 모든 실행을 마친 `chess-lab`에 `.cache/`가 없었습니다(직접 확인). 진행자 `Game_Master`는 `llm_config=False`라서 모델을 부르지 않고, 받은 메시지가 `check_made_move`를 통과하면(방금 수를 뒀거나 판이 끝났으면) 대화를 끝내고, 아니면 "Please make a move."를 자동으로 답합니다. 백과 흑에도 `is_termination_msg=check_game_over`를 줘서, 판이 끝난 뒤에는 이들도 대화를 끝냅니다. 둘 다 원본이 PR #1504에서 더한 것입니다.
 
 `config_list` 항목에 `base_url`이 없습니다. 이 앱에서는 `OPENAI_BASE_URL` 환경변수가 대신 먹힙니다. Step 7에서 그 변수만으로 요청이 가짜 서버에 도착하는 것을 서버 기록으로 봅니다. 항목에 `base_url`을 직접 넣는 것도 AutoGen이 받아 줍니다(`oai/client.py`가 `OpenAI.__init__`의 키워드 인자를 그대로 통과시키는 것을 소스로 확인했습니다). 둘이 겹치면 항목이 이깁니다. 가짜 서버 둘(하나는 `OPENAI_BASE_URL`, 하나는 항목의 `base_url`)을 띄우고 `OpenAIWrapper`로 한 번씩 요청해 보니 항목에 `base_url`이 없을 때는 환경변수 쪽 서버만, 있을 때는 항목 쪽 서버만 요청을 받았고, 두 요청의 `Authorization`은 모두 항목의 `api_key`(`Bearer sk-fake-config-ke…`)였지 셸의 `OPENAI_API_KEY`(`sk-fake-shell-key`)가 아니었습니다(직접 확인, `pyautogen 0.6.1`·`openai 3.31.0`). 이 앱은 키를 항상 사이드바에서 받아 항목에 넣으므로 셸의 키는 쓰이지 않습니다. 가짜 키 `sk-fake-...`는 AutoGen이 "The API key specified is not a valid OpenAI format" 경고를 찍지만 동작에는 지장이 없었습니다. 에이전트 둘이 만들어질 때 둘, `register_function` 넷이 클라이언트를 새로 만들 때 넷이라 모두 여섯 줄이 나옵니다(직접 확인).
 
-기본값 둘이 Step 8에서 중요합니다. 백과 흑은 `human_input_mode`를 주지 않아 기본값 `"TERMINATE"`이고, `max_consecutive_auto_reply`도 기본 100입니다. 진행자는 `"NEVER"`입니다. 그리고 진행자에게는 `code_execution_config`가 없어 코드 실행이 꺼져 있어서 `docker`를 쓰지 않습니다(직접 확인, 아래 출력).
+기본값 둘이 Step 8에서 중요합니다. `max_consecutive_auto_reply`는 셋 모두 기본 100입니다. `human_input_mode`는 이 문서를 쓸 때 백과 흑이 값을 주지 않아 기본값 `"TERMINATE"`였는데, 지금은 셋 모두 `"NEVER"`입니다(PR #1504). 그리고 진행자에게는 `code_execution_config`가 없어 코드 실행이 꺼져 있어서 `docker`를 쓰지 않습니다(직접 확인, 아래 출력).
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
-**확인.** 아래를 `agentcheck.py`로 저장합니다. 앱의 100~190행을 그대로 실행해(Step 5·6의 코드까지 포함) 에이전트를 만들고 설정을 읽습니다. 요청은 보내지 않습니다.
+**확인.** 아래를 `agentcheck.py`로 저장합니다. 앱의 106~200행을 그대로 실행해(Step 5·6의 코드까지 포함) 에이전트를 만들고 설정을 읽습니다. 요청은 보내지 않습니다.
 
 ```python
 import json
@@ -395,8 +405,8 @@ import chess
 from autogen import ConversableAgent, register_function
 
 lines = open("ai_chess_agent.py", encoding="utf-8").read().splitlines()
-# 100~190행: config_list 둘, 에이전트 셋, register_function 넷, register_nested_chats 둘 (if/try 안이라 8칸 들여쓰기)
-body = textwrap.dedent("\n".join(lines[99:190]))
+# 106~200행: config_list 둘, 에이전트 셋, register_function 넷, register_nested_chats 둘 (if/try 안이라 8칸 들여쓰기)
+body = textwrap.dedent("\n".join(lines[105:200]))
 st = types.SimpleNamespace(session_state=types.SimpleNamespace(openai_api_key="sk-fake-1234567890"))
 def available_moves() -> str:
     return ""
@@ -406,13 +416,18 @@ def execute_move(move: str) -> str:
     return ""
 
 
+def check_game_over(msg):
+    return False
+
+
 def check_made_move(msg):
     return False
 
 
 ns = {"st": st, "ConversableAgent": ConversableAgent, "register_function": register_function,
-      "available_moves": available_moves, "execute_move": execute_move, "check_made_move": check_made_move}
-exec(compile(body, "ai_chess_agent.py:100-190", "exec"), ns)
+      "available_moves": available_moves, "execute_move": execute_move,
+      "check_game_over": check_game_over, "check_made_move": check_made_move}
+exec(compile(body, "ai_chess_agent.py:106-200", "exec"), ns)
 w, b, gm = ns["agent_white"], ns["agent_black"], ns["game_master"]
 
 for a in (w, b, gm):
@@ -437,11 +452,11 @@ print("진행자 종료 판정:", gm._is_termination_msg.__name__, "| 기본 답
 uv run --no-project python -X utf8 -W ignore agentcheck.py
 ```
 
-직접 확인한 출력입니다(위의 가짜 키 경고 여섯 줄은 생략했습니다).
+직접 확인한 출력입니다(위의 가짜 키 경고 여섯 줄은 생략했습니다). 앞의 두 줄의 `human_input_mode`만 PR #1504 전에는 `TERMINATE`였고, 지금 값(`NEVER`)은 코드에서 읽어 바꿨으며 스크립트를 새 코드로 다시 돌리지는 않았습니다.
 
 ```text
-Agent_White | llm_config: ['cache_seed', 'tools'] | human_input_mode: TERMINATE | max_consecutive_auto_reply: 100
-Agent_Black | llm_config: ['cache_seed', 'tools'] | human_input_mode: TERMINATE | max_consecutive_auto_reply: 100
+Agent_White | llm_config: ['cache_seed', 'tools'] | human_input_mode: NEVER | max_consecutive_auto_reply: 100
+Agent_Black | llm_config: ['cache_seed', 'tools'] | human_input_mode: NEVER | max_consecutive_auto_reply: 100
 Game_Master | llm_config: False | human_input_mode: NEVER | max_consecutive_auto_reply: 100
 white tools: ['execute_move', 'available_moves'] | cache_seed: None
 model/base_url: gpt-4o-mini / None
@@ -483,7 +498,7 @@ available_moves 인자: {"type": "object", "properties": {}, "required": []}
         )
 ```
 
-`register_function(f, caller=, executor=, name=, description=)` 한 번이 두 일을 합니다. `caller`(백)의 모델 요청에 도구 스키마를 싣고, `executor`(진행자)의 실행 목록에 함수를 넣습니다. 154~168행이 같은 두 호출을 흑에게 반복하므로 모두 네 번이고, 진행자의 실행 목록은 이름이 같은 함수를 덮어쓰며 두 개로 남습니다(위 출력의 `game_master 실행 함수`). 모델이 보는 스키마는 함수 정의에서 만들어집니다. `execute_move`는 `move`라는 문자열 인자 하나, `available_moves`는 인자 없음입니다(위 출력). 이 스키마는 함수의 타입 주석(`move: str`, `-> str`)에서 나옵니다. 주석 없는 `lambda`로 바꿔 등록해 보면 "All parameters of the function ... must be annotated"라는 `TypeError`가 났습니다(직접 확인). 도구 설명은 "Call this tool to make a move."와 "Get legal moves."가 전부입니다. 같은 스키마가 요청마다 실립니다(Step 7의 `tools=2`).
+`register_function(f, caller=, executor=, name=, description=)` 한 번이 두 일을 합니다. `caller`(백)의 모델 요청에 도구 스키마를 싣고, `executor`(진행자)의 실행 목록에 함수를 넣습니다. 164~178행이 같은 두 호출을 흑에게 반복하므로 모두 네 번이고, 진행자의 실행 목록은 이름이 같은 함수를 덮어쓰며 두 개로 남습니다(위 출력의 `game_master 실행 함수`). 모델이 보는 스키마는 함수 정의에서 만들어집니다. `execute_move`는 `move`라는 문자열 인자 하나, `available_moves`는 인자 없음입니다(위 출력). 이 스키마는 함수의 타입 주석(`move: str`, `-> str`)에서 나옵니다. 주석 없는 `lambda`로 바꿔 등록해 보면 "All parameters of the function ... must be annotated"라는 `TypeError`가 났습니다(직접 확인). 도구 설명은 "Call this tool to make a move."와 "Get legal moves."가 전부입니다. 같은 스키마가 요청마다 실립니다(Step 7의 `tools=2`).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -529,7 +544,7 @@ available_moves 인자: {"type": "object", "properties": {}, "required": []}
 
 ![백·흑·진행자의 바깥 대화와 중첩 대화](diagrams/extra-chats.svg)
 
-화면과 흑 사이에는 호출과 반환이 하나씩 있습니다. 화면이 `initiate_chat(...)`을 부르고(218행) 대화가 끝나면 `ChatResult`가 돌아와 요약을 씁니다(224행).
+화면과 흑 사이에는 호출과 반환이 하나씩 있습니다. 화면이 `initiate_chat(...)`을 부르고(228행) 대화가 끝나면 `ChatResult`가 돌아와 요약을 씁니다(234행).
 
 ![화면과 흑 사이의 initiate_chat 호출과 ChatResult 반환](diagrams/extra-run.svg)
 
@@ -583,7 +598,7 @@ available_moves 인자: {"type": "object", "properties": {}, "required": []}
                 st.image(move_svg)
 ```
 
-버튼은 판과 깃발·기록을 초기화한 뒤 `agent_black.initiate_chat(recipient=agent_white, ...)`를 부릅니다. 첫 메시지를 보내는 쪽이 흑이고 받는 쪽이 백이라서 백이 먼저 둡니다. `summary_method="reflection_with_llm"`은 대화가 끝난 뒤 모델을 한 번 더 불러 요약을 만들게 하고, 그 글이 `chat_result.summary`로 화면(224행)에 나옵니다. 이어 수 기록의 그림을 짝수 번째는 백, 홀수 번째는 흑이라고 붙여 보여 줍니다(230~233행). 대화 로그는 화면이 아니라 터미널에 찍힙니다(215행의 안내가 이것입니다). 판 그림은 대화가 모두 끝난 뒤에야 한꺼번에 나옵니다. 완성 아키텍처 그림에서 `ChatResult(summary)` 화살표는 진행자에서 `ai_chess_agent.py` 묶음 전체(화면의 224행)로 가는 묶음 화살표입니다. 묶음 안의 두 상자가 나란히 있어 화살촉이 도구 함수 상자 밑에 닿아 보일 뿐, 도구 함수로 가는 것이 아닙니다.
+버튼은 판과 깃발·기록을 초기화한 뒤 `agent_black.initiate_chat(recipient=agent_white, ...)`를 부릅니다. 첫 메시지를 보내는 쪽이 흑이고 받는 쪽이 백이라서 백이 먼저 둡니다. `summary_method="reflection_with_llm"`은 대화가 끝난 뒤 모델을 한 번 더 불러 요약을 만들게 하고, 그 글이 `chat_result.summary`로 화면(234행)에 나옵니다. 이어 수 기록의 그림을 짝수 번째는 백, 홀수 번째는 흑이라고 붙여 보여 줍니다(240~243행). 대화 로그는 화면이 아니라 터미널에 찍힙니다(225행의 안내가 이것입니다). 판 그림은 대화가 모두 끝난 뒤에야 한꺼번에 나옵니다. 완성 아키텍처 그림에서 `ChatResult(summary)` 화살표는 진행자에서 `ai_chess_agent.py` 묶음 전체(화면의 234행)로 가는 묶음 화살표입니다. 묶음 안의 두 상자가 나란히 있어 화살촉이 도구 함수 상자 밑에 닿아 보일 뿐, 도구 함수로 가는 것이 아닙니다.
 
 가짜 서버로 이 흐름을 끝까지 돌려 봅니다. 서버는 이 문서가 재현용으로 만든 것이라 저장소에 없으니 아래 둘을 `chess-lab`에 저장하세요. 서버는 `/v1/chat/completions`만 흉내 냅니다. 마지막 메시지만 보고, 막 시작했으면 `available_moves`를 부르고, 합법 수 목록을 받았으면 그중 하나로 `execute_move`를 부르고, 수의 결과를 받았으면 "I have made my move."라고 말하고, 시스템 메시지로 끝나는 요청(요약)에는 "FAKE SUMMARY"라고 답합니다. 호출마다 한 줄씩 누가·메시지 몇 개·도구 몇 개·요청 글자 수·무엇을 답했는지 찍습니다. 두 번째 인자로 모드를 줄 수 있고(`mate`·`text`는 Step 8) 기본은 `normal`입니다.
 
@@ -815,7 +830,9 @@ curl http://localhost:58231/_stcore/health
 
 **목적.** 대화가 스스로 끝나지 않는 두 경우(`max_turns`가 101 이상일 때, 게임이 막혔을 때)에 앱이 어떻게 되는지 봅니다.
 
-**할 일.** 이 앱에는 대화를 끊는 장치가 둘 있습니다. 진행자의 종료 판정(수를 두면 끝, Step 3)과 AutoGen의 연속 자동 응답 한도입니다. 한도는 Step 4의 출력대로 백·흑·진행자 모두 기본 100이고, 백과 흑은 `human_input_mode="TERMINATE"`라서 한도에 닿으면 사람에게 입력을 묻습니다(`check_termination_and_human_reply`, 소스로 확인). 그 물음은 `input()`이라서 앱을 띄운 터미널에서 일어납니다. 진행자는 `"NEVER"`라서 한도에 닿으면 묻지 않고 대화를 끝냅니다.
+**먼저 알아 둘 것.** 이 Step의 표와 출력은 원본이 PR #1504로 고치기 전의 코드로 얻은 것입니다. 그때는 백과 흑이 `human_input_mode`를 주지 않은 기본값(`"TERMINATE"`)이었고 판이 끝났는지는 아무도 보지 않았습니다. 지금 코드는 백·흑·진행자가 모두 `"NEVER"`이고(`ai_chess_agent.py`의 123·133·145행), 백·흑은 `is_termination_msg=check_game_over`, 진행자의 `check_made_move`는 깃발이 없으면 `check_game_over`를 돌려줍니다(97~102행). 그래서 체크메이트 같은 끝난 판에서는 대화가 거기서 끝나고, 한도에 닿아도 터미널에 묻지 않습니다. 아래 내용은 옛 동작의 기록이고 새 코드로 다시 돌려 보지 않았습니다.
+
+**할 일.** 이 앱에는 대화를 끊는 장치가 둘 있었습니다. 진행자의 종료 판정(수를 두면 끝, Step 3)과 AutoGen의 연속 자동 응답 한도입니다. 한도는 백·흑·진행자 모두 기본 100이고, 그때 백과 흑은 `human_input_mode="TERMINATE"`라서 한도에 닿으면 사람에게 입력을 묻습니다(`check_termination_and_human_reply`, 소스로 확인). 그 물음은 `input()`이라서 앱을 띄운 터미널에서 일어납니다. 진행자는 `"NEVER"`라서 한도에 닿으면 묻지 않고 대화를 끝냅니다.
 
 **100번째 턴을 넘기면.** 백은 바깥 대화에서 흑의 메시지를 한 턴에 하나씩 받고, 그때마다 자동 응답 수가 하나씩 오릅니다. 아래 네 번의 실행은 같은 서버(51733)에 `max_turns`만 바꿔 돌린 결과입니다. 입력 파일은 둘 만듭니다.
 
@@ -836,7 +853,7 @@ uv run --no-project python -X utf8 -W ignore drive.py 101 < exit.txt
 | 101턴, Enter | 201 | 1 | 없음 | 604 |
 | 101턴, `exit` | 200 | 1 | 없음 | 601 |
 
-100턴까지는 한 번도 묻지 않고 199수를 둡니다. 101턴째에 터미널이 `Please give feedback to Agent_Black. Press enter to skip and use auto-reply, or type 'exit' to stop the conversation:`이라고 묻습니다. Enter를 누르면 자동 응답으로 계속되고 201수까지 갑니다. `exit`를 입력하면 대화가 거기서 끝나지만 화면은 그때까지의 200수를 보여 줍니다. 표준 입력이 없는 터미널(여기서는 `/dev/null`)이면 `input()`이 `EOFError`를 내고, 앱의 가장 바깥 `except`(245~246행)가 이것을 잡아 "API 키를 확인하라"는 문구를 보여 줍니다. 키 문제가 아닌데 키 문제처럼 보이는 오류이고, 그때까지 둔 수는 화면에 남지 않습니다(`화면의 수` 0). Enter는 자동 응답 횟수를 0으로 되돌리지 않아서(소스: 빈 입력이면 횟수가 하나 더 오릅니다) 한 번으로 끝나지 않습니다. `max_turns=104`에 Enter 스무 번을 준 결과 화면에 207수가 나왔고 `input()`은 7번 불렸습니다(직접 확인). 101턴째에 1번, 102턴부터는 턴마다 백과 흑이 한 번씩이라 200턴이면 약 199번입니다. 그래서 사이드바가 권하는 "200턴 이상"은 이 앱에서 Enter를 눌러 줄 사람이 터미널 앞에 있어야만 갑니다. 한 판이 보통 몇 수에서 끝나는지는 이 문서가 재지 못했습니다.
+100턴까지는 한 번도 묻지 않고 199수를 둡니다. 101턴째에 터미널이 `Please give feedback to Agent_Black. Press enter to skip and use auto-reply, or type 'exit' to stop the conversation:`이라고 묻습니다. Enter를 누르면 자동 응답으로 계속되고 201수까지 갑니다. `exit`를 입력하면 대화가 거기서 끝나지만 화면은 그때까지의 200수를 보여 줍니다. 표준 입력이 없는 터미널(여기서는 `/dev/null`)이면 `input()`이 `EOFError`를 내고, 앱의 가장 바깥 `except`(255~256행)가 이것을 잡아 "API 키를 확인하라"는 문구를 보여 줍니다. 키 문제가 아닌데 키 문제처럼 보이는 오류이고, 그때까지 둔 수는 화면에 남지 않습니다(`화면의 수` 0). Enter는 자동 응답 횟수를 0으로 되돌리지 않아서(소스: 빈 입력이면 횟수가 하나 더 오릅니다) 한 번으로 끝나지 않습니다. `max_turns=104`에 Enter 스무 번을 준 결과 화면에 207수가 나왔고 `input()`은 7번 불렸습니다(직접 확인). 101턴째에 1번, 102턴부터는 턴마다 백과 흑이 한 번씩이라 200턴이면 약 199번입니다. 그래서 사이드바가 권하는 "200턴 이상"은 이 앱에서 Enter를 눌러 줄 사람이 터미널 앞에 있어야만 갑니다. 한 판이 보통 몇 수에서 끝나는지는 이 문서가 재지 못했습니다.
 
 **게임이 막히면.** 체크메이트가 난 판이나 모델이 수를 못 두는 판에서는 진행자가 "Please make a move."를 계속 보내고 모델은 계속 답합니다. 서버를 `mate`(바보의 메이트로 네 수에 흑이 이기게 하는 모드) 또는 `text`(도구를 안 쓰고 말만 하는 모드)로 띄워 봅니다. `mate`는 서버 하나당 한 번만 수를 짜 주니, 다시 돌릴 때는 서버를 새로 띄우세요. 51733 서버가 첫 터미널을 차지하고 있으니 아래 서버는 새 터미널(`cd chess-lab` 먼저)에, `drive.py`는 또 다른 터미널에서 돌립니다.
 
@@ -919,8 +936,8 @@ uv run --no-project python -X utf8 -W ignore drive.py 1 < /dev/null
 - [ ] `agentcheck.py`로 에이전트 셋의 `human_input_mode`·한도 100·`cache_seed=None`·도구 둘의 스키마·중첩 대화 트리거를 확인했다
 - [ ] 가짜 서버로 `max_turns=1`일 때 호출 4번(도구 둘·말 하나·요약 하나)과 메시지 순서를 확인했다
 - [ ] `max_turns` 1·2·3·5에서 수가 `2N−1`, 호출이 `3(2N−1)+1`인 것을 확인했다
-- [ ] `max_turns=101`에서 터미널이 입력을 묻고, 입력이 없으면 API 키 오류로 보이는 것을 확인했다
-- [ ] `mate` 서버로 체크메이트 뒤 호출 112번 만에 터미널이 입력을 묻는 것을 확인했다
+- [ ] (PR #1504 전의 코드에서) `max_turns=101`에서 터미널이 입력을 묻고, 입력이 없으면 API 키 오류로 보이는 것을 확인했다
+- [ ] (PR #1504 전의 코드에서) `mate` 서버로 체크메이트 뒤 호출 112번 만에 터미널이 입력을 묻는 것을 확인했다
 - [ ] (키가 있다면) 새 터미널에서 `max_turns=1`로 실제로 한 수를 두게 해 보았다
 
 ## 문제 해결
@@ -928,22 +945,22 @@ uv run --no-project python -X utf8 -W ignore drive.py 1 < /dev/null
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `import cairosvg`가 `cannot load library 'libcairo-2.dll'`로 실패(직접 확인, 이 Windows PC) | `requirements.txt`의 `cairosvg`는 설치되지만 Cairo 네이티브 라이브러리가 없음. 앱은 `cairosvg`를 import하지 않음 | 무시해도 됩니다. Linux·macOS에서는 Cairo가 이미 있을 수 있지만 이 PC 밖에서는 확인하지 못했습니다 |
-| 화면에 `An error occurred: EOF when reading a line. Please check your API key and try again.`(직접 확인) | AutoGen이 100번째 자동 응답 뒤에 터미널 입력을 요구했는데 표준 입력이 없어 `EOFError`. 키 문제가 아님 | 앱을 띄운 터미널에서 Enter(계속)나 `exit`(끝내기)를 입력. `max_turns`를 100 이하로 |
-| 턴을 시작한 뒤 화면이 멈춘 듯하고 터미널에 `Please give feedback to Agent_Black. ...` 또는 `... to Game_Master. ...`(직접 확인) | 같은 이유. `max_turns`가 101 이상이거나, 게임이 끝났거나 모델이 수를 못 두어 100번 되풀이한 경우 | Enter 또는 `exit`. 호출은 이미 100번 나간 뒤입니다(Step 8) |
-| 체크메이트가 났는데 호출이 계속 나감(직접 확인, 가짜 모델) | `available_moves`가 빈 목록을 돌려줘도 대화를 끊는 장치가 없음. 진행자는 `made_move`가 `True`일 때만 끝냄 | 사본에서 `max_turns`를 짧게. 막힌 판의 되풀이는 Step 8 |
-| 게임이 끝난 뒤 "Initial Board" 제목 아래에 마지막 판이 보이고, 다른 위젯을 건드리면 "Move History"가 사라짐(직접 확인) | 204~206행이 세션의 `board` 현재 상태로 그림을 그리고, 수 기록은 "Start Game" 블록 안에서만 그려짐 | "Reset Game"을 눌러 판을 되돌리고, 기록은 게임이 끝난 화면에서 바로 보세요 |
-| `Moved pawn (♙) from ...`처럼 백 말 이름이 대문자로 나오지 않음(직접 확인) | 71행의 `isupper()`가 체스 기호에서 늘 `False` | 무시해도 됩니다(표시 문구일 뿐) |
+| 화면에 `An error occurred: EOF when reading a line. Please check your API key and try again.`(직접 확인) | PR #1504 전의 사본에서 AutoGen이 100번째 자동 응답 뒤에 터미널 입력을 요구했는데 표준 입력이 없어 `EOFError`. 키 문제가 아님 | 그때 백·흑의 `human_input_mode`가 기본 `TERMINATE`였음. 지금 원본은 `NEVER`라 묻지 않음 | 옛 사본이면 앱을 띄운 터미널에서 Enter(계속)나 `exit`(끝내기)를 입력하거나 `human_input_mode="NEVER"`를 준다. `max_turns`를 100 이하로 |
+| 턴을 시작한 뒤 화면이 멈춘 듯하고 터미널에 `Please give feedback to Agent_Black. ...` 또는 `... to Game_Master. ...`(옛 코드에서 직접 확인) | 같은 이유. `max_turns`가 101 이상이거나, 게임이 끝났거나 모델이 수를 못 두어 100번 되풀이한 경우 | Enter 또는 `exit`. 호출은 이미 100번 나간 뒤였습니다(Step 8) |
+| 체크메이트가 났는데 호출이 계속 나감(옛 코드에서 직접 확인, 가짜 모델) | 그때는 `available_moves`가 빈 목록을 돌려줘도 대화를 끊는 장치가 없었고 진행자는 `made_move`가 `True`일 때만 끝냈음 | 지금 원본은 `check_game_over`가 끝난 판에서 대화를 끊는다(PR #1504). 옛 사본이면 같게 고친다 |
+| 게임이 끝난 뒤 "Initial Board" 제목 아래에 마지막 판이 보이고, 다른 위젯을 건드리면 "Move History"가 사라짐(직접 확인) | 214~216행이 세션의 `board` 현재 상태로 그림을 그리고, 수 기록은 "Start Game" 블록 안에서만 그려짐 | "Reset Game"을 눌러 판을 되돌리고, 기록은 게임이 끝난 화면에서 바로 보세요 |
+| `Moved pawn (♙) from ...`처럼 백 말 이름이 대문자로 나오지 않음(직접 확인) | 74행의 `isupper()`가 체스 기호에서 늘 `False` | 무시해도 됩니다(표시 문구일 뿐) |
 | 사이드바가 "Max turns of total chess moves"라고 하는데 수가 `2N−1`개 | `max_turns`는 `initiate_chat`의 턴이고 첫 턴만 한 수(Step 7) | 턴과 수를 구분해서 읽기 |
-| `gpt-4o-mini`가 종료됨 또는 응답 오류 | `gpt-4o-mini-2024-07-18`이 2027-01-14에 종료 예정(OpenAI 폐기 문서). 별칭 동작은 문서가 말하지 않음 | 복사본의 102·109행 `"model"` 값을 폐기 문서가 권하는 `gpt-6-luna` 등으로 바꿈(리포 코드는 고치지 않음) |
+| `gpt-4o-mini`가 종료됨 또는 응답 오류 | `gpt-4o-mini-2024-07-18`이 2027-01-14에 종료 예정(OpenAI 폐기 문서). 별칭 동작은 문서가 말하지 않음 | 복사본의 108·115행 `"model"` 값을 폐기 문서가 권하는 `gpt-6-luna` 등으로 바꿈(리포 코드는 고치지 않음) |
 | 로그에 `The API key specified is not a valid OpenAI format`(직접 확인) | 가짜 키(`sk-fake-...`)가 AutoGen의 키 모양 검사에 걸림 | 무시해도 됩니다. 진짜 키에서는 나오지 않았습니다(진짜 키는 써 보지 않았으니 확인하지는 못했습니다) |
-| 앱 자체 README의 "Board Proxy"라는 이름과 `git clone` 뒤의 `cd` | 코드에는 `Board Proxy`가 없고 진행자는 `Game_Master`(98~136행). `git clone` 직후 `cd`는 저장소 폴더 이름이 빠짐(`cd awesome-llm-apps`를 먼저 해야 함) | 무시해도 됩니다 |
+| 앱 자체 README의 "Board Proxy"라는 이름과 `git clone` 뒤의 `cd` | 코드에는 `Board Proxy`가 없고 진행자는 `Game_Master`(104~146행). `git clone` 직후 `cd`는 저장소 폴더 이름이 빠짐(`cd awesome-llm-apps`를 먼저 해야 함) | 무시해도 됩니다 |
 | 가짜 서버가 `PermissionError: [WinError 10013]`로 죽음 | 고른 포트가 Windows의 TCP 제외 포트 범위(Hyper-V·WSL 등)에 걸림. 이 PC는 49825~49924, 50000~50059, 53643~53742, 55778~55877, 57803~57902, 61153~61352가 제외(`netsh interface ipv4 show excludedportrange protocol=tcp`로 직접 확인) | 그 명령으로 범위를 보고 밖의 포트를 고름 |
 | `streamlit run`을 헤드리스로 띄우면 시작 중 외부 IP 조회가 나갈 수 있음 | `--server.address`를 안 주면 Streamlit이 외부 IP를 알아내려 `checkip.amazonaws.com`에 요청(Day 060) | `--server.headless true --server.address localhost` |
 | 확인 스크립트에 `missing ScriptRunContext!` 경고 | `AppTest`를 Streamlit 서버 밖에서 부름 | 무시해도 됩니다(직접 확인) |
 
 ## 더 해보기
 
-- `drive.py`와 앱 사본에서 `"human_input_mode": "NEVER"`와 `max_consecutive_auto_reply`를 백·흑에 주고, `mate` 서버로 Step 8을 다시 돌려 막힌 판에서 호출이 몇 번에 끝나는지, 터미널이 더는 묻지 않는지 비교해 보기
+- 지금 원본(백·흑이 `human_input_mode="NEVER"`이고 `check_game_over`로 끝난 판을 끊습니다)으로 `mate` 서버의 Step 8을 다시 돌려, 호출이 112번 대신 몇 번에 끝나는지, 터미널이 더는 묻지 않는지 옛 기록과 비교해 보기
 - 사본의 `execute_move`가 돌려주는 문장에 판의 FEN(`chess.Board.fen()`)을 덧붙이면 상대에게 판이 전달되는지, 서버 기록의 `messages`·`chars`가 어떻게 달라지는지 보기
 - 사본의 `config_list` 항목에 `"base_url"`을 직접 넣고 `OPENAI_BASE_URL`은 걸지 않은 채 Step 7을 돌려, 환경변수 없이도 서버 기록에 요청이 찍히는지 보기(둘이 겹치면 항목이 이긴다는 것은 Step 4에서 확인했습니다)
 
