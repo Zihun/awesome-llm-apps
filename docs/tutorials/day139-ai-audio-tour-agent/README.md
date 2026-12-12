@@ -148,10 +148,10 @@ from printer import Printer
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
-**확인.** 서버는 아직 없지만 먼저 `. ./envfake.sh 58731`을 겁니다.
+**확인.** 서버는 아직 없지만 먼저 `. ./envfake.sh 48000`을 겁니다.
 
 ```bash
-. ./envfake.sh 58731
+. ./envfake.sh 48000
 uv run --no-project python -c "
 import importlib.metadata as m, sys
 print(sys.version.split()[0], 'openai-agents', m.version('openai-agents'), 'openai', m.version('openai'), 'streamlit', m.version('streamlit'))
@@ -293,7 +293,7 @@ print("관심사를 비우고 누르면:", [e.value for e in at.error])
 ```
 
 ```bash
-. ./envfake.sh 58731
+. ./envfake.sh 48000
 uv run --no-project python -X utf8 uicheck.py
 ```
 
@@ -312,12 +312,12 @@ uv run --no-project python -X utf8 uicheck.py
 앱을 눈으로 확인하려면 Step 3을 마친 뒤, 가짜 서버(터미널 A)를 둔 채 새 터미널에서 환경변수를 다시 걸고 앱을 띄웁니다.
 
 ```bash
-. ./envfake.sh 58731
+. ./envfake.sh 48000
 echo $OPENAI_BASE_URL
-uv run --no-project python guard.py && uv run --no-project streamlit run ai_audio_tour_agent.py --server.headless true --server.address localhost --server.port 58751 --browser.gatherUsageStats false
+uv run --no-project python guard.py && uv run --no-project streamlit run ai_audio_tour_agent.py --server.headless true --server.address localhost --server.port 48002 --browser.gatherUsageStats false
 ```
 
-(PowerShell: `$env:OPENAI_BASE_URL = "http://127.0.0.1:58731/v1"`, `$env:OPENAI_API_KEY = "sk-fake-env-key"`, `$env:OPENAI_AGENTS_DISABLE_TRACING = "1"`, `$env:NO_PROXY = "127.0.0.1,localhost"`을 차례로 실행한 뒤, 검사는 `uv run --no-project python guard.py`로 따로 돌리고 `if ($LASTEXITCODE -eq 0) { uv run --no-project streamlit run ai_audio_tour_agent.py --server.headless true --server.address localhost --server.port 58751 --browser.gatherUsageStats false }`로 띄웁니다. 실행해 보지 못했습니다.) `envfake.sh` 줄을 빠뜨린 터미널이면 `guard.py`가 멈추므로 서버가 뜨지 않습니다. `--server.headless true`를 주면서 `--server.address`를 주지 않으면 Streamlit이 시작하며 외부 주소를 알아내려고 `checkip.amazonaws.com`에 요청합니다(Day 060에서 확인, streamlit 1.43.2 `web/bootstrap.py`를 소스로 확인). headless가 아니면 브라우저를 엽니다. 그래서 두 옵션을 함께 줍니다. 이 문서는 브라우저로 화면을 열어 보지 않았고 `curl http://localhost:58751/_stcore/health`가 `ok`를 돌려주는 것까지만 확인했습니다. 화면의 동작은 `AppTest`로 대신 확인했습니다. 화면을 닫을 때는 앱을 띄운 터미널에서 Ctrl+C를 누릅니다.
+(PowerShell: `$env:OPENAI_BASE_URL = "http://127.0.0.1:48000/v1"`, `$env:OPENAI_API_KEY = "sk-fake-env-key"`, `$env:OPENAI_AGENTS_DISABLE_TRACING = "1"`, `$env:NO_PROXY = "127.0.0.1,localhost"`을 차례로 실행한 뒤, 검사는 `uv run --no-project python guard.py`로 따로 돌리고 `if ($LASTEXITCODE -eq 0) { uv run --no-project streamlit run ai_audio_tour_agent.py --server.headless true --server.address localhost --server.port 48002 --browser.gatherUsageStats false }`로 띄웁니다. 실행해 보지 못했습니다.) `envfake.sh` 줄을 빠뜨린 터미널이면 `guard.py`가 멈추므로 서버가 뜨지 않습니다. `--server.headless true`를 주면서 `--server.address`를 주지 않으면 Streamlit이 시작하며 외부 주소를 알아내려고 `checkip.amazonaws.com`에 요청합니다(Day 060에서 확인, streamlit 1.43.2 `web/bootstrap.py`를 소스로 확인). headless가 아니면 브라우저를 엽니다. 그래서 두 옵션을 함께 줍니다. 이 문서는 브라우저로 화면을 열어 보지 않았고 `curl http://localhost:48002/_stcore/health`가 `ok`를 돌려주는 것까지만 확인했습니다. 화면의 동작은 `AppTest`로 대신 확인했습니다. 화면을 닫을 때는 앱을 띄운 터미널에서 Ctrl+C를 누릅니다.
 
 ### Step 3. 에이전트 여섯 — 호스팅 웹 검색이 요청에 실리는 모양
 
@@ -376,6 +376,7 @@ import json
 import re
 import socketserver
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -400,8 +401,11 @@ def text_of(n):
     return " ".join(WORDS[i % len(WORDS)] for i in range(n)) + "."
 
 
+LOCK = threading.Lock()  # 전문가 요청이 동시에 들어와도 기록 줄이 섞이지 않게 한다
+
+
 def write_log(rec):
-    with open(LOG, "a", encoding="utf-8") as f:
+    with LOCK, open(LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
@@ -527,10 +531,10 @@ if __name__ == "__main__":
     srv.serve_forever()
 ```
 
-터미널 A에서 서버를 띄웁니다. 인자는 포트, 기록 파일, 호출마다 기다릴 초, 가짜 모델이 쓸 글의 길이 배율입니다. 이 문서는 `58731`에 배율 1.0(요청한 낱말 수를 지킴)과 1초 지연으로 띄우고, 음성이 성공하는 경로를 볼 Step 6에서 `58741`에 배율 0.4(짧게 씀)로 하나 더 띄웁니다. 포트는 다른 프로그램과 겹치지 않는 임의의 높은 번호로 바꿔도 됩니다.
+터미널 A에서 서버를 띄웁니다. 인자는 포트, 기록 파일, 호출마다 기다릴 초, 가짜 모델이 쓸 글의 길이 배율입니다. 이 문서는 `48000`에 배율 1.0(요청한 낱말 수를 지킴)과 1초 지연으로 띄우고, 음성이 성공하는 경로를 볼 Step 6에서 `48001`에 배율 0.4(짧게 씀)로 하나 더 띄웁니다. 포트는 다른 프로그램과 겹치지 않는 임의의 높은 번호로 바꿔도 됩니다.
 
 ```bash
-uv run --no-project python fake_openai.py 58731 serverA.jsonl 1.0 1.0
+uv run --no-project python fake_openai.py 48000 serverA.jsonl 1.0 1.0
 ```
 
 그리고 이 Step의 확인 스크립트 `agentcheck.py`와, 기록을 한 줄로 줄여 보여 주는 `summ.py`를 저장합니다.
@@ -580,7 +584,7 @@ for i, r in enumerate(rows, 1):
 **확인.** 터미널 B에서 환경변수를 걸고 돌립니다.
 
 ```bash
-. ./envfake.sh 58731
+. ./envfake.sh 48000
 uv run --no-project python -X utf8 agentcheck.py
 uv run --no-project python summ.py serverA.jsonl
 ```
@@ -732,24 +736,24 @@ print("소개 문장 있음:", "Welcome to the tour." in tour, "| 맺음 문장 
 ```
 
 ```bash
-. ./envfake.sh 58731
+. ./envfake.sh 48000
 rm -f serverA.jsonl
 uv run --no-project python -X utf8 tourcheck.py History,Architecture 10
 uv run --no-project python summ.py serverA.jsonl
 ```
 
-(`rm -f serverA.jsonl`은 앞 Step의 기록을 지웁니다. 서버는 기록 파일을 열 때마다 이어 쓰므로 서버를 끄지 않은 채 지워도 됩니다.) ⚠ 아래 출력은 원본이 전문가 호출을 동시 실행으로 고치고 소개·맺음을 최종 글에 넣기 전의 코드로 직접 확인한 것입니다. 지금 코드에서는 전문가 호출이 1초 간격이 아니라 거의 같은 시각에 나가고 소개·맺음 문장도 글에 들어갈 것으로 코드를 읽어 판단했지만, 다시 돌려 보지는 않았습니다. 아래 설명도 그때의 출력을 기준으로 합니다. 걸린 시간은 실행마다 조금씩 다르고(4.7~4.8초를 보았습니다) 서버가 받은 시각은 `+N.0s`로 1초 단위를 지킵니다.
+(`rm -f serverA.jsonl`은 앞 Step의 기록을 지웁니다. 서버는 기록 파일을 열 때마다 이어 쓰므로 서버를 끄지 않은 채 지워도 됩니다.) 걸린 시간은 실행마다 조금씩 다르고(3.7~3.8초를 보았습니다) 서버가 받은 시각은 `+N.0s`로 1초 단위를 지킵니다. 앱이 찍는 `✅` 진행 줄은 생략했습니다.
 
 ```text
-걸린 시간 4.8초 | 낱말 1520 | 글자 9402 | 구역 낱말 [760, 760]
-소개 문장 있음: False | 맺음 문장 있음: False
+걸린 시간 3.7초 | 낱말 1529 | 글자 9453 | 구역 낱말 [4, 760, 760, 5]
+소개 문장 있음: True | 맺음 문장 있음: True
 1 +  0.0s planner      gpt-4o      tools=[] tool_choice=None format=final_output 입력 62자 지시문 2657자
-2 +  1.0s architecture gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 421자 지시문 1284자
-3 +  2.0s history      gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 430자 지시문 1349자
-4 +  3.0s orchestrator gpt-4o-mini tools=[] tool_choice=None format=final_output 입력 10349자 지시문 2272자
+2 +  1.0s history      gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 430자 지시문 1349자
+3 +  1.0s architecture gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 421자 지시문 1284자
+4 +  2.0s orchestrator gpt-4o-mini tools=[] tool_choice=None format=final_output 입력 10349자 지시문 2272자
 ```
 
-호출은 네 번이고 서버가 받은 시각이 정확히 1초 간격(`+0.0s`, `+1.0s`, `+2.0s`, `+3.0s`)입니다. 순서는 계획, 건축, 역사, 오케스트레이터입니다. 관심사가 N개면 모델 호출은 N+2번입니다. 4개를 고른 투어를 Step 6에서 돌릴 때 여섯 번이 찍힙니다. 가짜 서버는 한도 750낱말에 10을 더해 760낱말씩 쓰고 오케스트레이터가 그것을 그대로 돌려주어 1,520낱말이 되었습니다. 그 가운데 소개 문장과 맺음 문장은 없습니다(`소개 문장 있음: False`, `맺음 문장 있음: False`). 가짜 서버의 오케스트레이터는 `Welcome to the tour.`와 `Thanks for walking with me.`를 소개·맺음 필드에 넣어 돌려주었지만 최종 글에 들어가지 않았습니다. 소개·맺음 필드는 모델이 쓰고 버려지는 출력 토큰입니다.
+호출은 네 번이고 서버가 받은 시각이 계획 `+0.0s`, 전문가 둘 모두 `+1.0s`, 오케스트레이터 `+2.0s`입니다. 계획과 오케스트레이터는 앞뒤로 기다리지만 전문가 둘은 같은 1초 안에 함께 나갑니다. 원본이 고치기 전에는 전문가도 하나씩 불러 네 호출이 +0.0·1.0·2.0·3.0초 간격이었고 같은 입력이 4.7~4.8초 걸렸습니다. 서버 기록의 순서는 요청이 도착한 순서라서 코드가 시작하는 순서(건축, 역사)와 다르게 역사가 먼저 찍혔습니다(세 번 돌려 세 번 같았습니다). 관심사가 N개면 모델 호출은 N+2번이고, 4개를 고른 투어를 Step 6에서 돌리면 여섯 번이 찍힙니다. 가짜 서버는 한도 750낱말에 10을 더해 760낱말씩 쓰고, 오케스트레이터가 그것을 그대로 돌려주는 데다 소개(`Welcome to the tour.`, 4낱말)와 맺음(`Thanks for walking with me.`, 5낱말)이 앞뒤에 붙어 1,529낱말이 되었습니다. `구역 낱말 [4, 760, 760, 5]`이 그 구역별 낱말 수이고, 소개·맺음 문장이 글에 들어갔습니다(`소개 문장 있음: True`, `맺음 문장 있음: True`). 원본이 고치기 전에는 이 두 필드가 모델이 쓰고 버려지는 출력 토큰이었습니다.
 
 ### Step 5. 트레이싱 — 사이드바 키를 들고 나가는 요청
 
@@ -809,7 +813,7 @@ default_processor().force_flush()
 터미널 B에서 `envfake.sh`를 건 채, 먼저 기본값(트레이싱 끔)으로 돌리고, 그다음 그 한 줄에서만 `OPENAI_AGENTS_DISABLE_TRACING=0`으로 켜서 돌립니다. 둘 다 `summ.py`로 가짜 서버가 받은 것을 봅니다.
 
 ```bash
-. ./envfake.sh 58731
+. ./envfake.sh 48000
 rm -f serverA.jsonl
 uv run --no-project python -X utf8 tracecheck.py
 uv run --no-project python summ.py serverA.jsonl
@@ -822,9 +826,9 @@ uv run --no-project python summ.py serverA.jsonl
 
 ```text
 기본 전송 대상: https://api.openai.com/v1/traces/ingest | 쓰는 키 앞 12자: sk-fake-side
-이 실행의 전송 대상: http://127.0.0.1:58731/v1/traces/ingest
+이 실행의 전송 대상: http://127.0.0.1:48000/v1/traces/ingest
 View trace: 
-https://platform.openai.com/traces/trace_96d1f13a6587451bbcd08c2b48136a49
+https://platform.openai.com/traces/trace_0b6c5840b00a4dd9854ec2fd15f0c37b
 1 +  0.0s planner      gpt-4o      tools=[] tool_choice=None format=final_output 입력 47자 지시문 2657자
 2 +  1.0s history      gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 416자 지시문 1349자
 3 +  2.0s orchestrator gpt-4o-mini tools=[] tool_choice=None format=final_output 입력 5629자 지시문 2272자
@@ -834,9 +838,9 @@ https://platform.openai.com/traces/trace_96d1f13a6587451bbcd08c2b48136a49
 
 ```text
 기본 전송 대상: https://api.openai.com/v1/traces/ingest | 쓰는 키 앞 12자: sk-fake-side
-이 실행의 전송 대상: http://127.0.0.1:58731/v1/traces/ingest
+이 실행의 전송 대상: http://127.0.0.1:48000/v1/traces/ingest
 View trace: 
-https://platform.openai.com/traces/trace_a122b8671a494796ae6849726e5be2be
+https://platform.openai.com/traces/trace_8d0f9676490345929df7ae55ecf3a492
 1 +  0.0s planner      gpt-4o      tools=[] tool_choice=None format=final_output 입력 47자 지시문 2657자
 2 +  1.0s history      gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 416자 지시문 1349자
 3 +  2.0s orchestrator gpt-4o-mini tools=[] tool_choice=None format=final_output 입력 5629자 지시문 2272자
@@ -855,8 +859,6 @@ https://platform.openai.com/traces/trace_a122b8671a494796ae6849726e5be2be
 ### Step 6. 음성 — 4096자 한도, 사이드바 키, 메모리의 mp3 바이트
 
 **목적.** 글이 어떻게 음성이 되는지, 한도를 넘으면 무슨 일이 생기는지, 어느 키가 쓰이는지, mp3가 어디에 담기는지 봅니다.
-
-> ⚠ 이 Step의 확인 출력(`[1]`~`[4]`)은 원본이 `tts()`를 고치기 전의 코드(환경변수 키, 앱 옆 `speech_tour.mp3`)로 직접 확인한 것입니다. 아래 코드와 설명은 지금의 원본을 따르지만 출력은 다시 돌려 보지 못했습니다. 지금 코드에서는 `[4]`처럼 환경변수 키를 지워도 사이드바 키로 음성 호출까지 가고, `speech_tour.mp3`는 생기지 않을 것으로 코드를 읽어 판단했습니다.
 
 **할 일.**
 
@@ -880,9 +882,9 @@ def tts(text, api_key):
 
 `tts`는 투어 글 전체를 `input`으로 한 번에 보내고, `instructions`로 말투(친근하고 대화체)를 정하고, 응답 바이트(`response.content`)를 파일 없이 그대로 돌려줍니다. `OpenAI(api_key=api_key)`(10행)는 화면이 넘긴 사이드바 키를 쓰고 `with`로 닫습니다. 원본이 이를 고치기 전에는 `OpenAI()`로 환경변수 `OPENAI_API_KEY`만 읽었고, 응답을 `stream_to_file`로 `ai_audio_tour_agent.py` 옆의 `speech_tour.mp3`에 써서 같은 이름의 파일을 사용자들이 서로 덮어쓸 수 있었습니다.
 
-`input`의 한도는 OpenAI API 문서의 음성 생성 항목에 "The maximum length is 4096 characters."로 적혀 있습니다(https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create, 2026-10-15 확인). 설치된 `openai 1.68.2`의 `audio/speech.py` 독스트링에도 같은 말이 있습니다. 모델 페이지는 `gpt-4o-mini-tts`의 입력을 토큰 2,000개까지라고 합니다. 투어 글은 `150 × 분`낱말을 목표로 하니 한도에 얼마나 가까운지 계산할 수 있습니다. Step 4의 실행에서 가짜 글 1,520낱말이 9,402자(공백 포함, 낱말당 약 6.19자)였습니다. 이 평균으로 4096자는 약 661낱말이고, 분당 150낱말이면 4.4분입니다. 낱말당 5.0자라고 쳐도 819낱말, 5.5분입니다. 모델이 실제로 쓰는 글의 길이는 확인하지 못했지만, 5분 목표(750낱말)조차 이 평균으로는 한도를 넘고 슬라이더 기본값 10분을 포함해 그 이상은 모두 넘는 목표입니다.
+`input`의 한도는 OpenAI API 문서의 음성 생성 항목에 "The maximum length is 4096 characters."로 적혀 있습니다(https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create, 2026-10-15 확인). 설치된 `openai 1.68.2`의 `audio/speech.py` 독스트링에도 같은 말이 있습니다. 모델 페이지는 `gpt-4o-mini-tts`의 입력을 토큰 2,000개까지라고 합니다. 투어 글은 `150 × 분`낱말을 목표로 하니 한도에 얼마나 가까운지 계산할 수 있습니다. Step 4의 실행에서 가짜 글 1,529낱말이 9,453자(공백 포함, 낱말당 약 6.18자)였습니다. 이 평균으로 4096자는 약 662낱말이고, 분당 150낱말이면 4.4분입니다. 낱말당 5.0자라고 쳐도 819낱말, 5.5분입니다. 모델이 실제로 쓰는 글의 길이는 확인하지 못했지만, 5분 목표(750낱말)조차 이 평균으로는 한도를 넘고 슬라이더 기본값 10분을 포함해 그 이상은 모두 넘는 목표입니다.
 
-또 하나. 원본이 고치기 전의 `stream_to_file`은 `openai 1.68.2`에서 `deprecated`로 표시되어 있고 문구가 "Due to a bug, this method doesn't actually stream the response content, `.with_streaming_response.method()` should be used instead"였습니다(`openai/_legacy_response.py`를 소스로 확인). 지금의 `response.content`에는 그 경고가 없을 것입니다(아래 출력에 남은 경고 줄은 고치기 전의 것입니다).
+또 하나. 원본이 고치기 전의 `stream_to_file`은 `openai 1.68.2`에서 `deprecated`로 표시되어 있고 문구가 "Due to a bug, this method doesn't actually stream the response content, `.with_streaming_response.method()` should be used instead"였습니다(`openai/_legacy_response.py`를 소스로 확인). 지금의 `response.content`에는 그 경고가 없었습니다(아래 [3]을 오류 출력까지 합쳐 돌려 `Deprecat`를 세자 0이었습니다).
 
 `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:103-123`
 
@@ -944,21 +946,21 @@ print("투어 글자:", [len(m.value) for m in at.markdown if len(m.value) > 300
       "| 오디오:", len(at.get("audio")), "| 내려받기:", len(at.get("download_button")))
 ```
 
-터미널 B에서 환경변수를 걸고 돌립니다. 서버는 앞의 `58731`(배율 1.0)입니다. 먼저 화면의 기본값(10분, 관심사 둘)이고, 둘째는 5분·관심사 하나입니다. 이어서 두 번째 서버를 터미널 D에서 띄워(`58741`, 지연 없음, 배율 0.4) 짧게 쓰는 모델에서 성공하는 경로와, 환경변수 키가 없을 때를 봅니다.
+터미널 B에서 환경변수를 걸고 돌립니다. 서버는 앞의 `48000`(배율 1.0)입니다. 먼저 화면의 기본값(10분, 관심사 둘)이고, 둘째는 5분·관심사 하나입니다. 이어서 두 번째 서버를 터미널 D에서 띄워(`48001`, 지연 없음, 배율 0.4) 짧게 쓰는 모델에서 성공하는 경로와, 환경변수 키가 없을 때를 봅니다.
 
 ```bash
-uv run --no-project python fake_openai.py 58741 serverB.jsonl 0 0.4
+uv run --no-project python fake_openai.py 48001 serverB.jsonl 0 0.4
 ```
 
 ```bash
-. ./envfake.sh 58731
+. ./envfake.sh 48000
 rm -f serverA.jsonl
 echo "[1] 기본값 10분 관심사 둘"
 uv run --no-project python -X utf8 apptest.py History,Architecture 10
 uv run --no-project python summ.py serverA.jsonl | tail -1
 echo "[2] 5분 관심사 하나"
 uv run --no-project python -X utf8 apptest.py History 5
-. ./envfake.sh 58741
+. ./envfake.sh 48001
 echo "[3] 짧게 쓰는 서버, 5분 관심사 넷"
 uv run --no-project python -X utf8 apptest.py Architecture,History,Culture,Culinary 5
 uv run --no-project python summ.py serverB.jsonl
@@ -970,50 +972,50 @@ uv run --no-project python summ.py serverB.jsonl
 ls speech_tour.mp3
 ```
 
-(`env -u`는 그 명령 한 줄에서만 키를 지웁니다. PowerShell에는 `rm -f`·`ls -l | awk`·`env -u`가 없습니다. `Remove-Item serverA.jsonl -ErrorAction SilentlyContinue`, `(Get-Item speech_tour.mp3).Length`, 그리고 `Remove-Item Env:OPENAI_API_KEY`를 실행한 뒤 같은 `uv run` 줄을 돌리고 새 터미널을 여는 식으로 바꾸세요. 실행해 보지 못했습니다.) 직접 확인한 출력을 네 묶음으로 옮깁니다. 서버 기록의 `+N.Ns`는 실행마다 조금씩 다릅니다. 예외의 스택 트레이스, `AppTest` 밖 경고, `ResourceWarning`은 생략하고 `오류 상자`·`예외`·`투어 글자` 줄만 옮겼습니다. 셋째 묶음에는 `DeprecationWarning` 한 줄도 옮겼습니다.
+(`env -u`는 그 명령 한 줄에서만 키를 지웁니다. PowerShell에는 `rm -f`·`ls -l | awk`·`env -u`가 없습니다. `Remove-Item serverA.jsonl -ErrorAction SilentlyContinue`, `(Get-Item speech_tour.mp3).Length`, 그리고 `Remove-Item Env:OPENAI_API_KEY`를 실행한 뒤 같은 `uv run` 줄을 돌리고 새 터미널을 여는 식으로 바꾸세요. 실행해 보지 못했습니다.) `ls … speech_tour.mp3` 두 줄은 앱 옆에 파일이 생겼는지 보는 것입니다. 직접 확인한 출력을 네 묶음으로 옮깁니다. 서버 기록의 `+N.Ns`는 실행마다 조금씩 다릅니다. 예외의 스택 트레이스, `AppTest` 밖 경고, `ResourceWarning`은 생략하고 `오류 상자`·`예외`·`투어 글자` 줄만 옮겼습니다.
 
 ```text
 [1] 기본값 10분 관심사 둘
 오류 상자: []
 예외: ["Error code: 400 - {'error': {'message': 'FAKE: input too long (limit 4096)', 'type': 'inva"]
-투어 글자: [9402] | 오디오: 0 | 내려받기: 0
-5 +  4.7s speech       gpt-4o-mini-tts voice=nova 입력 9402자 instructions=True -> 400
+투어 글자: [9453] | 오디오: 0 | 내려받기: 0
+5 +  3.6s speech       gpt-4o-mini-tts voice=nova 입력 9453자 instructions=True -> 400
 [2] 5분 관심사 하나
 오류 상자: []
 예외: ["Error code: 400 - {'error': {'message': 'FAKE: input too long (limit 4096)', 'type': 'inva"]
-투어 글자: [4700] | 오디오: 0 | 내려받기: 0
+투어 글자: [4751] | 오디오: 0 | 내려받기: 0
 [3] 짧게 쓰는 서버, 5분 관심사 넷
 오류 상자: []
 예외: []
-투어 글자: [1938] | 오디오: 1 | 내려받기: 1
-DeprecationWarning: Due to a bug, this method doesn't actually stream the response content, `.with_streaming_response.method()` should be used instead
+투어 글자: [1989] | 오디오: 1 | 내려받기: 1
 1 +  0.0s planner      gpt-4o      tools=[] tool_choice=None format=final_output 입력 80자 지시문 2657자
 2 +  0.0s architecture gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 440자 지시문 1284자
 3 +  0.0s history      gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 449자 지시문 1349자
 4 +  0.0s culinary     gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 451자 지시문 1309자
 5 +  0.0s culture      gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 423자 지시문 1287자
 6 +  0.0s orchestrator gpt-4o-mini tools=[] tool_choice=None format=final_output 입력 2900자 지시문 2272자
-7 +  0.7s speech       gpt-4o-mini-tts voice=nova 입력 1938자 instructions=True -> 200
-150 speech_tour.mp3
+7 +  0.6s speech       gpt-4o-mini-tts voice=nova 입력 1989자 instructions=True -> 200
+ls: cannot access 'speech_tour.mp3': No such file or directory
 [4] 환경변수 키 없음
 오류 상자: []
-예외: ['The api_key client option must be set either by passing api_key to the client or by settin']
-투어 글자: [1880] | 오디오: 0 | 내려받기: 0
+예외: []
+투어 글자: [1931] | 오디오: 1 | 내려받기: 1
 1 +  0.0s planner      gpt-4o      tools=[] tool_choice=None format=final_output 입력 47자 지시문 2657자
 2 +  0.0s history      gpt-4o-mini tools=['web_search_preview'] tool_choice=required format=final_output 입력 416자 지시문 1349자
 3 +  0.0s orchestrator gpt-4o-mini tools=[] tool_choice=None format=final_output 입력 2809자 지시문 2272자
+4 +  0.6s speech       gpt-4o-mini-tts voice=nova 입력 1931자 instructions=True -> 200
 ls: cannot access 'speech_tour.mp3': No such file or directory
 ```
 
-첫 묶음은 화면 기본값입니다. 연구 호출 넷(계획, 건축, 역사, 오케스트레이터)을 모두 쓴 뒤 다섯 번째 요청(음성, 입력 9,402자)이 400으로 돌아왔고 `speech_tour.mp3`는 생기지 않았습니다. 화면에는 투어 글(9,402자)이 먼저 나오고 그 아래에 예외가 붙습니다. 둘째 묶음은 5분·관심사 하나로, 가짜 글이 4,700자라서 같은 400이 났습니다. 셋째는 짧게 쓰는 서버(배율 0.4)에서 5분·관심사 넷으로, 호출 여섯 번 뒤 음성이 1,938자로 성공했고 `speech_tour.mp3`가 앱 폴더에 생겼으며(가짜 바이트 150B) 재생기와 내려받기 단추가 하나씩 생겼습니다. `stream_to_file`의 `DeprecationWarning`도 이때 찍혔습니다. 넷째는 환경변수 키를 지운 경우입니다. 사이드바 키는 있으니 연구 호출 셋(계획, 역사, 오케스트레이터)이 모두 나갔고, 그 뒤 `tts()`가 `OpenAIError: The api_key client option must be set either by passing api_key to the client or by setting the OPENAI_API_KEY environment variable`으로 멈췄습니다. 이 입력 길이 오류 문구(`FAKE: input too long`)는 내가 지은 것이고 진짜 서버의 문구는 확인하지 못했습니다. 진짜 서버가 한도를 넘는 입력을 400으로 거절하는지 잘라서 받는지도 이 문서는 확인하지 못했습니다.
+첫 묶음은 화면 기본값입니다. 연구 호출 넷(계획, 건축, 역사, 오케스트레이터)을 모두 쓴 뒤 다섯 번째 요청(음성, 입력 9,453자)이 400으로 돌아왔습니다. 화면에는 투어 글(9,453자, 소개·맺음 포함)이 먼저 나오고 그 아래에 예외가 붙습니다. 둘째 묶음은 5분·관심사 하나로, 가짜 글이 4,751자라서 같은 400이 났습니다. 셋째는 짧게 쓰는 서버(배율 0.4)에서 5분·관심사 넷으로, 호출 여섯 번 뒤 음성이 1,989자로 성공했고 재생기와 내려받기 단추가 하나씩 생겼습니다. 앱 폴더에는 `speech_tour.mp3`가 생기지 않았습니다(`ls`가 파일이 없다고 답합니다). 넷째는 환경변수 키를 지운 경우입니다. 사이드바 키는 있으니 연구 호출 셋(계획, 역사, 오케스트레이터)에 이어 `tts()`도 사이드바 키로 음성 호출까지 갔고(`speech ... -> 200`) 재생기와 내려받기 단추가 붙었습니다. 환경변수 키가 있는 실행에서 서버 기록 파일을 직접 열어 보면 음성 요청의 `auth`도 환경변수의 `sk-fake-env-key`가 아니라 사이드바 키(`Bearer sk-fake-sideb`)였습니다(`summ.py`는 이 값을 찍지 않습니다). 원본이 고치기 전에는 여기서 `OpenAIError: The api_key client option must be set either by passing api_key to the client or by setting the OPENAI_API_KEY environment variable`로 멈췄습니다. 이 입력 길이 오류 문구(`FAKE: input too long`)는 내가 지은 것이고 진짜 서버의 문구는 확인하지 못했습니다. 진짜 서버가 한도를 넘는 입력을 400으로 거절하는지 잘라서 받는지도 이 문서는 확인하지 못했습니다.
 
 터미널에 띄운 가짜 서버 둘(A·B)과 앱(Step 2에서 띄웠다면)은 이 Step 끝에서 Ctrl+C로 멈추고 포트가 비었는지 봅니다.
 
 ```bash
-netstat -ano | grep -E ":(58731|58741|58751) " | grep LISTEN
+netstat -ano | grep -E ":(48000|48001|48002) " | grep LISTEN
 ```
 
-아무것도 나오지 않으면 비었습니다(PowerShell: `netstat -ano | Select-String "LISTENING" | Select-String ":58731"` 등, 실행해 보지 못했습니다).
+아무것도 나오지 않으면 비었습니다(PowerShell: `netstat -ano | Select-String "LISTENING" | Select-String ":48000"` 등, 실행해 보지 못했습니다).
 
 ## 요청 한 건이 흐르는 과정
 
@@ -1069,10 +1071,10 @@ netstat -ano | grep -E ":(58731|58741|58751) " | grep LISTEN
 - [ ] Python 3.14에서는 `pydantic-core==2.27.2`가 설치되지 않는 것(이 PC에는 rustup의 기본 툴체인이 없음)을 알고 있다
 - [ ] `AppTest`로 키·장소·관심사 검사 오류 세 가지와 슬라이더 5~60분, `voice_style`이 쓰이지 않는 것을 확인했다
 - [ ] 가짜 서버로 에이전트 여섯의 모델·도구·`tool_choice`·출력 형식을 확인하고 요청의 도구가 `web_search_preview`인 것을 봤다
-- [ ] `tourcheck.py`로 호출이 N+2번인 것, 계획의 답이 쓰이지 않는 것을 확인했다(순차 1초 간격과 소개·맺음 문장 누락은 원본이 고치기 전의 코드에서 본 것이고, 지금 코드는 동시 실행에 소개·맺음을 넣습니다)
+- [ ] `tourcheck.py`로 호출이 N+2번인 것, 계획의 답이 쓰이지 않는 것을 확인했다(전문가 둘이 같은 `+1.0s`에 나가고 걸린 시간이 3.7초이며 소개·맺음 문장이 글에 들어갔다. 원본이 고치기 전에는 순차 1초 간격에 4.7초였고 두 문장이 빠졌다)
 - [ ] 트레이싱을 켜면 사이드바 키로 트레이스 묶음(워크플로·에이전트·응답 아이디, 장소와 글은 없음)이 전송 주소로 가고(가짜 서버 기록), 끄면 아무것도 가지 않는 것을 확인했다
-- [ ] 기본값(10분)과 5분·관심사 하나에서 음성 입력이 4096자를 넘어 400이 나고, 짧게 쓰는 서버에서는 성공하는 것을 확인했다(`speech_tour.mp3`가 생기는 것은 원본이 고치기 전의 결과)
-- [ ] (원본이 고치기 전의 코드에서) 환경변수 키를 지우면 연구 호출이 나간 뒤 `tts()`에서 멈추는 것을 확인했다. 지금의 `tts()`는 사이드바 키를 씁니다
+- [ ] 기본값(10분)과 5분·관심사 하나에서 음성 입력이 4096자를 넘어 400이 나고, 짧게 쓰는 서버에서는 성공하는 것을 확인했다(앱 폴더에 `speech_tour.mp3`가 생기지 않았다)
+- [ ] 환경변수 키를 지워도 `tts()`가 사이드바 키로 음성 호출까지 가서 재생기와 내려받기 단추가 붙는 것을 확인했다(원본이 고치기 전에는 여기서 `OpenAIError`로 멈췄다)
 - [ ] 띄운 서버와 앱을 모두 멈추고 포트가 빈 것을 확인했다
 - [ ] (키가 있다면) `envfake.sh`를 걸지 않은 새 터미널에서 5분·관심사 하나로 진짜 투어를 한 번 만들어 봤다 — 요금이 붙고, 입력 한도를 넘으면 실패한다. 그 터미널에는 `OPENAI_BASE_URL`이 걸려 있지 않아야 하고, 키는 사이드바에 넣어야 하고(음성 호출도 이 키를 씁니다, Step 6), 트레이스를 원치 않으면 `OPENAI_AGENTS_DISABLE_TRACING=1`을 걸어야 합니다. 터미널에서 거는 것을 담은 한 줄은 다음과 같습니다(실행해 보지 못했습니다)
 
@@ -1086,8 +1088,8 @@ OPENAI_AGENTS_DISABLE_TRACING=1 uv run --no-project streamlit run ai_audio_tour_
 |---|---|---|
 | `uv pip install -r requirements.txt`가 `Failed to build pydantic-core==2.27.2`와 `rustup could not choose a version of cargo`로 실패(직접 확인, Python 3.14, 이 PC에는 rustup만 있고 기본 툴체인이 없음) | 고정된 `pydantic_core==2.27.2`에 3.14용 휠이 없어 소스 빌드로 넘어감 | `uv venv --python 3.13`으로 가상환경을 다시 만들기(3.13.3에서 설치됨). 기본 툴체인이 있을 때 3.14에서 빌드되는지는 확인하지 못했습니다 |
 | 투어는 화면에 나오는데 곧바로 `openai.BadRequestError: Error code: 400`(직접 확인, 가짜 서버 — 문구는 내가 지은 것) | 음성 입력이 문서의 한도 4096자를 넘음. 150낱말/분 목표로는 5분 이후 대부분이 넘음(Step 6) | 사본의 `tts()`에서 입력을 문장 단위로 4096자 안으로 잘라 여러 번 부르고 mp3를 이어 붙이기. 호출 횟수만큼 음성 요금이 붙습니다. 진짜 서버의 오류 문구는 확인하지 못했습니다 |
-| 연구가 끝난 뒤 `OpenAIError: The api_key client option must be set ...`(직접 확인) | 원본이 고치기 전의 `tts()`는 `OpenAI()`로 사이드바 키를 모르고 `OPENAI_API_KEY`만 읽었음. 키를 사이드바에만 넣으면 연구 호출 요금이 이미 붙은 뒤에 실패 | 지금의 원본은 `OpenAI(api_key=api_key)`로 사이드바 키를 넘기므로 이 증상이 없을 것입니다(돌려 보지는 않았습니다). 옛 코드를 쓴다면 앱을 띄우는 터미널에도 `OPENAI_API_KEY`를 걸기 |
-| `DeprecationWarning: Due to a bug, this method doesn't actually stream the response content, .with_streaming_response.method() should be used instead`(직접 확인) | 원본이 고치기 전의 `stream_to_file`이 `openai 1.68.2`에서 deprecated | 지금의 원본은 `response.content`를 쓰므로 이 경고가 나오지 않을 것입니다(돌려 보지는 않았습니다). 옛 코드라면 무시해도 됩니다(결과 파일은 정상) |
+| 연구가 끝난 뒤 `OpenAIError: The api_key client option must be set ...`(원본이 고치기 전의 복사본에서만) | 그때의 `tts()`는 `OpenAI()`로 사이드바 키를 모르고 `OPENAI_API_KEY`만 읽었음. 키를 사이드바에만 넣으면 연구 호출 요금이 이미 붙은 뒤에 실패 | 지금의 원본은 `OpenAI(api_key=api_key)`로 사이드바 키를 넘기고, 환경변수 키를 지운 실행에서도 이 오류가 나지 않았습니다(Step 6 [4]). 그 복사본이라면 새 파일로 바꾸거나 앱을 띄우는 터미널에도 `OPENAI_API_KEY`를 걸기 |
+| `DeprecationWarning: Due to a bug, this method doesn't actually stream the response content, .with_streaming_response.method() should be used instead`(원본이 고치기 전의 복사본에서만) | 그때의 `stream_to_file`이 `openai 1.68.2`에서 deprecated | 지금의 원본은 `response.content`를 쓰고 이 경고가 나오지 않았습니다(Step 6 [3]을 오류 출력까지 합쳐 돌려 확인). 그 복사본이라면 무시해도 됩니다(결과 파일은 정상) |
 | `` `label` got an empty value `` 경고가 화면을 그릴 때마다 찍힘(직접 확인) | 장소 입력과 관심사 선택의 라벨이 빈 문자열(60·64행) | 무시해도 됩니다 |
 | `View trace: https://platform.openai.com/traces/...` 줄이 나오는데 트레이스 화면에는 없음 | 트레이싱을 끄면 트레이스가 만들어지지 않지만 `gen_trace_id()`로 만든 아이디의 링크는 그대로 찍힘(직접 확인) | 무시해도 됩니다. 트레이스를 보려면 환경변수 `OPENAI_AGENTS_DISABLE_TRACING`를 걸지 않거나 `0`으로 둡니다 |
 | 터미널에 `Tracing client error 401: ...`이 한 번 찍히고 재시도가 없음(소스로 판단, 이 PC에서는 인터넷으로 보내 보지 않았습니다) | 트레이싱이 켜져 있고 인터넷에 붙은 채 가짜·잘못된 키로 돌려서 라이브러리가 `api.openai.com`으로 트레이스를 올렸고 4xx 응답을 받음(`agents/tracing/processors.py`가 4xx면 재시도하지 않음). 요청은 이미 나간 것입니다 | `OPENAI_AGENTS_DISABLE_TRACING=1`. 진짜 키라면 묶음이 그 키의 계정에 올라갑니다(워크플로·에이전트 이름, 응답 아이디. Step 5) |
@@ -1095,15 +1097,15 @@ OPENAI_AGENTS_DISABLE_TRACING=1 uv run --no-project streamlit run ai_audio_tour_
 | 앱 README는 15·30·60분이라는데 슬라이더는 5~60분 | README가 오래됨. 코드(`ai_audio_tour_agent.py:72-79`)는 5분 단위 | 무시해도 됩니다. 길이를 분으로 곱한 낱말 수가 음성 한도에 걸립니다(Step 6) |
 | 모델이 종료됨 또는 응답 오류 | `gpt-4o`·`gpt-4o-mini`의 기본 스냅숏이 2027-01-14에, `gpt-4o-mini-tts`의 스냅숏이 2027-01-06에 종료 예정(OpenAI 폐기 문서). 별칭 동작은 문서가 말하지 않음 | 복사본의 `agent.py` 28·58·87·116·200·304행과 `ai_audio_tour_agent.py` 12행을 폐기 문서가 권하는 모델로 바꿈(리포 코드는 고치지 않음). 음성 쪽 권장 대체 `gpt-realtime-2.1-mini`는 음성 API 레퍼런스의 `model` 목록에 없어서 이 한 줄 교체로는 안 될 것으로 보입니다(보내 보지는 않았습니다) |
 | 목소리 스타일을 바꿔도 음성이 같음 | `voice_style`이 어디에도 쓰이지 않음(`ai_audio_tour_agent.py:82`) | 무시해도 됩니다. 말투는 15~17행의 고정 지시문입니다 |
-| 리포 폴더에서 돌렸더니 `speech_tour.mp3`가 생김 | 원본이 고치기 전의 `tts()`가 `Path(__file__).parent`에 썼음 | 지금의 원본은 파일을 쓰지 않습니다. 옛 코드라면 이 문서처럼 복사본에서 돌립니다 |
+| 리포 폴더에서 돌렸더니 `speech_tour.mp3`가 생김 | 원본이 고치기 전의 `tts()`가 `Path(__file__).parent`에 썼음 | 지금의 원본은 파일을 쓰지 않습니다(Step 6에서 `speech_tour.mp3`가 생기지 않는 것을 확인). 그 복사본이라면 이 문서처럼 복사본 폴더에서 돌립니다 |
 | `streamlit run`을 헤드리스로 띄우면 시작 중 외부 IP 조회가 나갈 수 있음 | `--server.address`를 안 주면 Streamlit이 외부 IP를 알아내려 `checkip.amazonaws.com`에 요청(Day 060) | `--server.headless true --server.address localhost` |
 | 확인 스크립트에 `missing ScriptRunContext!` 경고 | `AppTest`를 Streamlit 서버 밖에서 부름 | 무시해도 됩니다(직접 확인) |
 
 ## 더 해보기
 
-- `manager.py` 사본의 `asyncio.gather` 부분을 전문가마다 `await`로 하나씩 부르는 옛 방식으로 되돌리고, 가짜 서버를 1초 지연으로 두어 `tourcheck.py`의 걸린 시간이 어떻게 달라지는지, 서버 기록의 시각이 어떻게 벌어지는지 보기(옛 순차 코드에서 이 PC의 `tourcheck.py`는 4.8초였습니다)
+- `manager.py` 사본의 `asyncio.gather` 부분을 전문가마다 `await`로 하나씩 부르는 옛 방식으로 되돌리고, 가짜 서버를 1초 지연으로 두어 `tourcheck.py`의 걸린 시간이 어떻게 달라지는지, 서버 기록의 시각이 어떻게 벌어지는지 보기(옛 순차 `manager.py`를 `git show 7c2cadac:voice_ai_agents/ai_audio_tour_agent/manager.py`로 꺼내 돌리면 `tourcheck.py`가 4.7초였고 지금 코드는 3.7초입니다. 옛 파일에서는 소개·맺음 문장도 빠집니다)
 - 사본의 `voice_ai_agents/ai_audio_tour_agent/manager.py:42` 계획 호출을 지우고 `summ.py`의 호출 수와 입력 글자 수가 어떻게 바뀌는지, 투어 글이 달라지는지 보기(계획 답이 쓰이지 않는다는 것은 Step 4에서 확인했습니다)
-- `tts()` 사본이 입력을 4096자 안으로 문장 단위로 나눠 호출하게 하고, 가짜 서버로 5분·관심사 하나(4,700자)가 성공하는지, 호출이 몇 번이고 파일이 몇 개가 되는지 보기
+- `tts()` 사본이 입력을 4096자 안으로 문장 단위로 나눠 호출하게 하고, 가짜 서버로 5분·관심사 하나(4,751자)가 성공하는지, 호출이 몇 번이고 파일이 몇 개가 되는지 보기
 
 ## 다음 날 예고
 
