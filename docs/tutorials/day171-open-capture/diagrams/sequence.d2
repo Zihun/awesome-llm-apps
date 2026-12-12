@@ -1,0 +1,22 @@
+...@../../_tools/theme
+shape: sequence_diagram
+
+agent: "코딩 에이전트" { class: person }
+mcp: "MCP 서버" { class: ours }
+engine: "영상 엔진 (schema·compositor 포함)" { class: ours }
+ff: "ffmpeg · ffprobe" { class: ext }
+out: "영상 파일" { class: file }
+
+agent -> mcp: "capture_render_demo 호출"
+mcp -> engine: "renderScreenplay"
+engine -> engine: "각본 검증, 시간 지도"
+engine -> ff: "ffprobe로 원본 확인"
+ff -> engine: "길이·해상도"
+engine -> ff: "원본 프레임 읽기"
+ff -> engine: "RGBA 프레임"
+engine -> engine: "composeFrame (프레임마다)"
+engine -> ff: "합성한 프레임을 파이프로"
+ff -> out: "파일에 씀"
+engine -> ff: "출력 다시 검사"
+engine -> mcp: "결과 JSON"
+mcp -> agent: "결과 (실패면 isError)"

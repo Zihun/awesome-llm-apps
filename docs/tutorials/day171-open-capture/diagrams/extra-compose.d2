@@ -1,0 +1,15 @@
+...@../../_tools/theme
+direction: down
+
+src: "원본 프레임 (RGBA)" { class: file }
+pass1: "1차 가리기 (원본 좌표, 리샘플 전)" { class: ours }
+camera: "카메라 확대 (3차 보간)" { class: ours }
+overlay: "하이라이트·커서·캡션" { class: ours }
+pass2: "2차 가리기 (화면 좌표, 맨 끝)" { class: ours }
+frame: "출력 프레임" { class: file }
+
+src -> pass1
+pass1 -> camera
+camera -> overlay
+overlay -> pass2
+pass2 -> frame

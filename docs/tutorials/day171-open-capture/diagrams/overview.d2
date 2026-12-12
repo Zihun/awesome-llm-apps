@@ -1,0 +1,28 @@
+...@../../_tools/theme
+direction: down
+
+me: "독자 (또는 코딩 에이전트)" { class: person }
+
+reg: "등록 파일·스킬 (skills/)" { class: file }
+cli: "명령줄 (cli)" { class: ours }
+mcp: "MCP 서버 (mcp)" { class: ours }
+engine: "영상 엔진 (media)" { class: ours }
+schema: "각본 규칙 (schema)" { class: ours }
+compose: "합성기 (compositor)" { class: ours }
+
+ffmpeg: "ffmpeg · ffprobe" { class: ext }
+native: "화면 캡처 장치" { class: ext }
+files: "영상·그림 파일" { class: file }
+cfg: "설정 파일 (prefs)" { class: store }
+
+me -> reg: "읽기"
+me -> cli: "명령"
+me -> mcp: "도구 호출"
+cli -> engine
+mcp -> engine
+engine -> schema: "검증"
+engine -> compose: "프레임마다"
+engine <-> ffmpeg: "읽기·쓰기"
+engine -> native: "녹화"
+engine -> files: "저장"
+mcp -> cfg: "기록"
