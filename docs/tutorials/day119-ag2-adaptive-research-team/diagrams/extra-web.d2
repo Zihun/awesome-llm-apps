@@ -5,7 +5,7 @@ router: 라우터 (router.py) { class: ours }
 tools: 도구 (tools.py) { class: ours }
 searx: SearXNG (searxng.site) { class: ext }
 web: 웹 조사 (web_research_agent) { class: ours }
-gpt: gpt-5-nano (OpenAI) { class: ext }
+gpt: gpt-6-luna (OpenAI) { class: ext }
 
 router -> tools: "run_searxng(질문, max_results=5)"
 tools -> searx: "GET q=질문&format=json"

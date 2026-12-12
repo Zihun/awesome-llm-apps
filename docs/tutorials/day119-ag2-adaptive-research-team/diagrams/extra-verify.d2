@@ -3,7 +3,7 @@ shape: sequence_diagram
 
 router: 라우터 (router.py) { class: ours }
 verifier: 검증 (verifier_agent) { class: ours }
-gpt: gpt-5-nano (OpenAI) { class: ext }
+gpt: gpt-6-luna (OpenAI) { class: ext }
 
 router -> verifier: "run_agent(verifier_prompt) 질문 + 초안 + 증거 JSON"
 verifier -> gpt: "검증 프롬프트"

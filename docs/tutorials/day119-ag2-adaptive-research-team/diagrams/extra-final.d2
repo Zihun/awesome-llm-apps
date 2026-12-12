@@ -5,7 +5,7 @@ shape: sequence_diagram
 ui: 화면 (app.py) { class: ours }
 router: 라우터 (router.py) { class: ours }
 synth: 종합 (synthesizer_agent) { class: ours }
-gpt: gpt-5-nano (OpenAI) { class: ext }
+gpt: gpt-6-luna (OpenAI) { class: ext }
 
 router -> synth: "run_agent(초안·증거·판정)"
 synth -> gpt: "종합 프롬프트"

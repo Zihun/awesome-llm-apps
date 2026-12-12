@@ -4,7 +4,7 @@ shape: sequence_diagram
 tools: 도구 (tools.py) { class: ours }
 router: 라우터 (router.py) { class: ours }
 local: 로컬 조사 (local_research_agent) { class: ours }
-gpt: gpt-5-nano (OpenAI) { class: ext }
+gpt: gpt-6-luna (OpenAI) { class: ext }
 
 router -> tools: "search_local(질문, 조각, top_k=5)"
 tools -> router: "겹친 단어 수가 큰 조각 최대 5개"

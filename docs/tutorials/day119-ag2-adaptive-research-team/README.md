@@ -1,10 +1,10 @@
 # Day 119 · 🧭 AG2 Adaptive Research Team
 
-> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★★ ⚠(`requirements.txt`의 `ag2[openai]>=0.11.0`은 오늘 1.1.2로 풀리는데 이 버전에는 앱이 import하는 `autogen` 패키지가 없어, 설치 그대로는 첫 줄에서 `ModuleNotFoundError`로 멈춥니다. `ag2[openai]<0.14`로 고정해야 돕니다 — Step 1. 또 기본 모델 `gpt-5-nano`의 날짜 붙은 버전 `gpt-5-nano-2025-08-07`이 OpenAI 폐기 표에서 2026-12-11에 내려갑니다) · 예상 소요 105분(앱은 네 파일 402줄이지만 `ag2` 버전을 열 가지로 갈아 끼워 보고, 가짜 서버와 확인 스크립트 여섯을 직접 저장해 돌리고, 시퀀스·구조 그림 일곱 장을 따라가야 해서 읽는 시간보다 손으로 돌려 보는 시간이 더 걸립니다) · API 비용 대략 요청 1건에 `gpt-5-nano` 호출 4회, 합쳐서 $0.01 이하(OpenAI 모델 페이지의 입력 $0.05·출력 $0.40(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-5-nano, 2026-10-09 확인)에, 호출당 입력 2,000토큰·출력 4,000토큰(추론 토큰 포함)이라고 가정해 대입한 어림이며 키가 없어 실제 토큰 수는 재지 못했습니다) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team`
+> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★★ ⚠(이 문서를 만들 때 `requirements.txt`의 `ag2[openai]>=0.11.0`은 1.1.2로 풀렸고 이 버전에는 앱이 import하는 `autogen` 패키지가 없어 첫 줄에서 `ModuleNotFoundError`로 멈췄습니다. 원본이 나중에 `<0.12`를 붙여 지금 파일은 0.11 계열로 풀립니다 — Step 1. 또 기본 모델 `gpt-5-nano`가 2026-12-11에 내려가 원본이 기본값을 `gpt-6-luna`로 바꿨습니다) · 예상 소요 105분(앱은 네 파일 409줄이지만 `ag2` 버전을 열 가지로 갈아 끼워 보고, 가짜 서버와 확인 스크립트 여섯을 직접 저장해 돌리고, 시퀀스·구조 그림 일곱 장을 따라가야 해서 읽는 시간보다 손으로 돌려 보는 시간이 더 걸립니다) · API 비용 대략 요청 1건에 모델 호출 4회, `gpt-5-nano` 값으로 합쳐서 $0.01 이하(기본 모델이 `gpt-6-luna`로 바뀐 뒤의 요금은 확인하지 못했습니다. OpenAI 모델 페이지의 입력 $0.05·출력 $0.40(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-5-nano, 2026-10-09 확인)에, 호출당 입력 2,000토큰·출력 4,000토큰(추론 토큰 포함)이라고 가정해 대입한 어림이며 키가 없어 실제 토큰 수는 재지 못했습니다) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team`
 
 ## 오늘 만들 것
 
-PDF·텍스트 문서를 올리고 질문을 쓰고 "Run Research"를 누르면, 에이전트들이 차례로 일해서 근거가 붙은 답을 돌려주는 Streamlit 앱입니다. 네 파일(편집기 기준 `agents.py` 85줄, `app.py` 71줄, `router.py` 141줄, `tools.py` 105줄)로 이루어져 있습니다. 먼저 분류 에이전트가 질문이 "로컬 문서"로 풀릴지 "웹 검색"이 필요할지 JSON으로 답하고, 그 결과에 따라 로컬 조사 에이전트(올린 문서에서 단어가 겹치는 조각을 찾음)나 웹 조사 에이전트(공개 SearXNG 검색 결과를 읽음) 가운데 하나가 증거와 초안을 만듭니다. 그다음 검증 에이전트가 증거가 충분한지 판정하고, 종합 에이전트가 최종 답을 씁니다. 화면에는 라우팅 결정·증거·검증·최종 답 네 칸이 남습니다.
+PDF·텍스트 문서를 올리고 질문을 쓰고 "Run Research"를 누르면, 에이전트들이 차례로 일해서 근거가 붙은 답을 돌려주는 Streamlit 앱입니다. 네 파일(편집기 기준 `agents.py` 89줄, `app.py` 71줄, `router.py` 144줄, `tools.py` 105줄)로 이루어져 있습니다. 먼저 분류 에이전트가 질문이 "로컬 문서"로 풀릴지 "웹 검색"이 필요할지 JSON으로 답하고, 그 결과에 따라 로컬 조사 에이전트(올린 문서에서 단어가 겹치는 조각을 찾음)나 웹 조사 에이전트(공개 SearXNG 검색 결과를 읽음) 가운데 하나가 증거와 초안을 만듭니다. 그다음 검증 에이전트가 증거가 충분한지 판정하고, 종합 에이전트가 최종 답을 씁니다. 화면에는 라우팅 결정·증거·검증·최종 답 네 칸이 남습니다.
 
 이름은 "팀"이지만 AG2의 팀 기능(`GroupChat`, Swarm 등)은 쓰지 않습니다. 네 파일에서 `AssistantAgent`와 `generate_reply`만 쓰고 그 밖의 대화 API는 없다는 것을 grep으로 확인했습니다. 차례를 정하는 것은 `router.py`의 파이썬 `if`문입니다. 같은 볼륨의 Day 116은 AG2의 Swarm이 에이전트 사이의 차례를 쥐고 에이전트의 함수가 다음을 가리키는 앱이었고, 오늘은 그 대신 파이썬 코드가 에이전트를 하나씩 부릅니다. Day 116 Step 1이 `autogen`이라는 이름의 버전 경계를 다뤘는데, 오늘은 같은 AG2에서 이름 `ag2`로 설치되는 쪽의 경계입니다.
 
@@ -16,12 +16,12 @@ PDF·텍스트 문서를 올리고 질문을 쓰고 "Run Research"를 누르면,
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| OpenAI API 키 | 에이전트의 `gpt-5-nano` 호출 인증. 사이드바 입력창(`type="password"`)에 직접 붙여넣습니다(환경변수가 아닙니다). 이 문서의 재현은 가짜 키로 합니다 | https://platform.openai.com/ 가입 후 발급 |
+| OpenAI API 키 | 에이전트의 `gpt-6-luna`(기본값) 호출 인증. 사이드바 입력창(`type="password"`)에 직접 붙여넣습니다(환경변수가 아닙니다). 이 문서의 재현은 가짜 키로 합니다 | https://platform.openai.com/ 가입 후 발급 |
 | uv, Python | 가상환경 생성과 패키지 설치. 이 문서는 Python 3.13.3에서 확인했습니다 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
-| `ag2[openai]<0.14` | `import autogen`이 되고 앱이 쓰는 `SearxngSearchTool`이 남아 있는 마지막 계열(0.13.4). `requirements.txt` 그대로는 1.1.2가 깔려 실패합니다 | Step 1에서 `uv pip install` |
+| `ag2[openai]<0.14` | `import autogen`이 되고 앱이 쓰는 `SearxngSearchTool`이 남아 있는 마지막 계열(0.13.4). 이 문서를 만들 때의 `requirements.txt`는 1.1.2가 깔려 실패했고, 지금은 `<0.12`가 붙어 0.11 계열이 깔립니다 | Step 1에서 `uv pip install` |
 | 인터넷 연결 | PyPI 설치, OpenAI API 호출, 공개 SearXNG 검색 | 별도 설치 없음 |
 
-기본 모델 `gpt-5-nano`는 오늘 아직 쓸 수 있지만, OpenAI 폐기 표(https://developers.openai.com/api/docs/deprecations)에 `gpt-5-nano-2025-08-07`이 2026-12-11 제거, 대체 `gpt-5.6-luna`로 올라 있습니다(2026-10-10 원문을 `curl`로 받아 그 행을 직접 확인). 짧은 이름 `gpt-5-nano`는 표에 따로 없지만, 모델 페이지(https://developers.openai.com/api/docs/models/gpt-5-nano)가 "GPT-5 nano"를 Deprecated로 표시하고 스냅샷 목록에 `gpt-5-nano` → `gpt-5-nano-2025-08-07` 하나뿐이라, 짧은 이름도 같은 날 함께 내려가는 것으로 읽는 편이 안전합니다. 사이드바의 "Model" 칸에서 바꿀 수 있습니다. 앱이 닿는 외부 서비스는 OpenAI와 SearXNG 둘뿐이고, 이 앱은 agno를 쓰지 않으므로 앞 날들에서 본 agno 통계 전송도 없습니다(import 줄이 `autogen`·`streamlit`·`pypdf`·`os`·표준 라이브러리뿐 — 소스로 확인). `ag2` 0.13.4 소스에서 `posthog`를 언급하는 `.py`는 하나도 없었고, 앱이 쓰는 `oai/`·`agentchat/conversable_agent.py`·`agentchat/assistant_agent.py`·`tools/`에는 `telemetry`라는 글자도 없었습니다(grep으로 확인).
+원본이 나중에(커밋 adb3508b) 기본 모델을 `gpt-5-nano`에서 `gpt-6-luna`로 바꿨습니다. 아래는 이 문서를 만들 때 `gpt-5-nano`가 기본이던 코드로 쓴 내용입니다. 그때 `gpt-5-nano`는 아직 쓸 수 있었지만, OpenAI 폐기 표(https://developers.openai.com/api/docs/deprecations)에 `gpt-5-nano-2025-08-07`이 2026-12-11 제거, 대체 `gpt-5.6-luna`로 올라 있습니다(2026-10-10 원문을 `curl`로 받아 그 행을 직접 확인). 짧은 이름 `gpt-5-nano`는 표에 따로 없지만, 모델 페이지(https://developers.openai.com/api/docs/models/gpt-5-nano)가 "GPT-5 nano"를 Deprecated로 표시하고 스냅샷 목록에 `gpt-5-nano` → `gpt-5-nano-2025-08-07` 하나뿐이라, 짧은 이름도 같은 날 함께 내려가는 것으로 읽는 편이 안전합니다. 사이드바의 "Model" 칸에서 바꿀 수 있습니다. 앱이 닿는 외부 서비스는 OpenAI와 SearXNG 둘뿐이고, 이 앱은 agno를 쓰지 않으므로 앞 날들에서 본 agno 통계 전송도 없습니다(import 줄이 `autogen`·`streamlit`·`pypdf`·`os`·표준 라이브러리뿐 — 소스로 확인). `ag2` 0.13.4 소스에서 `posthog`를 언급하는 `.py`는 하나도 없었고, 앱이 쓰는 `oai/`·`agentchat/conversable_agent.py`·`agentchat/assistant_agent.py`·`tools/`에는 `telemetry`라는 글자도 없었습니다(grep으로 확인).
 
 ## 아키텍처 한눈에 보기
 
@@ -29,12 +29,12 @@ PDF·텍스트 문서를 올리고 질문을 쓰고 "Run Research"를 누르면,
 |---|---|---|
 | Streamlit 화면 | 사이드바(키·모델·웹 토글), 파일 업로더, 질문 칸, 버튼, 결과 네 칸 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/app.py:1-71` |
 | 문서 읽기와 조각 | PDF는 pypdf, 그 밖은 UTF-8(실패하면 latin-1)로 읽고 800단어씩 120단어 겹쳐 자름 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:11-81` |
-| 로컬 검색 | 질문과 조각의 영문·숫자 단어가 겹치는 수로 점수를 매겨 상위 5개 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:24-29`, `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:84-95` |
+| 로컬 검색 | 질문과 조각의 단어(글자·숫자 덩어리)가 겹치는 수로 점수를 매겨 상위 5개 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:24-29`, `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:84-95` |
 | 웹 검색 | AG2의 `SearxngSearchTool`로 공개 SearXNG를 GET | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:98-105` |
 | 에이전트 다섯 | 분류·로컬 조사·웹 조사·검증·종합. 모두 `AssistantAgent`, 시스템 메시지만 다름 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:28-82` |
-| 모델 설정과 호출 | `llm_config`(모델, 키, `temperature` 0.2), `generate_reply` 한 번 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8-21`, `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:85-89` |
-| 라우터 | 에이전트를 차례로 부르고 JSON을 꺼내 경로를 정함 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:11-141` |
-| OpenAI API | 에이전트의 실제 추론(`gpt-5-nano`) | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8` |
+| 모델 설정과 호출 | `llm_config`(모델, 키. `temperature`는 줄 때만), `generate_reply` 한 번 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8-25`, `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:85-89` |
+| 라우터 | 에이전트를 차례로 부르고 JSON을 꺼내 경로를 정함 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:10-144` |
+| OpenAI API | 에이전트의 실제 추론(`gpt-6-luna`) | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8` |
 | 공개 SearXNG | 웹 검색 결과 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/app.py:8` |
 
 ## 단계별 진행
@@ -69,10 +69,12 @@ Windows PowerShell 5.1에서는 bash 전용 줄이 그대로 돌지 않습니다
 `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/requirements.txt:1-3`
 
 ```text
-ag2[openai]>=0.11.0
+ag2[openai]>=0.11.0,<0.12
 streamlit>=1.33.0
 pypdf>=4.2.0
 ```
+
+원본이 나중에(커밋 2af5445d) 첫 줄에 `<0.12`를 붙였습니다. 이 문서를 만들 때의 파일은 `ag2[openai]>=0.11.0`이었고 오늘 1.1.2로 풀려 아래처럼 막혔습니다. 지금 파일은 0.11 계열로 풀리므로 아래 `ModuleNotFoundError`는 이 파일로는 나지 않을 것입니다(새 파일로 설치해 보지 못했습니다). 아래 표처럼 0.11 계열은 두 import가 모두 됩니다.
 
 ```bash
 uv venv
@@ -186,7 +188,7 @@ question = st.text_area("Research question")
 run_clicked = st.button("Run Research")
 ```
 
-사이드바에서 키(`type="password"`)와 모델(기본값 `DEFAULT_MODEL`, 곧 `gpt-5-nano`)과 "Enable Web Fallback" 토글(기본 켬)을 받고, 본문에서 파일(pdf·txt·md, 여러 개)과 질문을 받습니다. 검색 주소 `SEARXNG_BASE_URL`(8행)은 화면에서 바꿀 수 없는 상수입니다. 앱 폴더에서 앱을 실제로 띄우는 명령은 이렇습니다.
+사이드바에서 키(`type="password"`)와 모델(기본값 `DEFAULT_MODEL`, 곧 `gpt-6-luna`)과 "Enable Web Fallback" 토글(기본 켬)을 받고, 본문에서 파일(pdf·txt·md, 여러 개)과 질문을 받습니다. 검색 주소 `SEARXNG_BASE_URL`(8행)은 화면에서 바꿀 수 없는 상수입니다. 앱 폴더에서 앱을 실제로 띄우는 명령은 이렇습니다.
 
 ```bash
 cd app
@@ -352,7 +354,7 @@ def _clean_text(text: str) -> str:
 
 
 def _tokenize(text: str) -> List[str]:
-    return re.findall(r"[a-zA-Z0-9]+", text.lower())
+    return re.findall(r"[^\W_]+", text.casefold())
 ```
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:84-95`
@@ -383,7 +385,7 @@ def _summarize_chunks(chunks: List[Chunk]) -> str:
     return "\n".join(lines)
 ```
 
-점수는 질문 단어 집합과 조각 단어 집합의 교집합 크기이고, 겹침이 0이면 제외하며, 큰 순서로 5개를 고릅니다. 불용어를 거르지 않아서 "what is the" 같은 질문은 `the cat is on the mat`에도 맞습니다(직접 확인). 단어는 `[a-zA-Z0-9]+`로만 뽑으므로 **한글은 단어가 되지 않습니다.** 한글로만 된 질문은 단어가 하나도 없어 검색 결과가 늘 빈 목록이고, 질문에 영문·숫자가 섞이면("GPT-5 가격은?" 같은) 그 부분으로만 맞습니다. 문서가 한국어여도 한글 부분은 점수에 쓰이지 않습니다. 에이전트에게 가는 글은 조각 전체가 아니라 `chunk.text[:300]`, 곧 조각마다 앞 300자뿐입니다. 아래 스크립트의 조각은 701단어(4,906자)인데 그중 322자(줄 머리글 포함)만 갑니다. 800단어 조각이면 더 길어서 비율은 더 작아집니다. 확인 스크립트 `search.py`입니다.
+점수는 질문 단어 집합과 조각 단어 집합의 교집합 크기이고, 겹침이 0이면 제외하며, 큰 순서로 5개를 고릅니다. 불용어를 거르지 않아서 "what is the" 같은 질문은 `the cat is on the mat`에도 맞습니다(직접 확인). 단어는 `[^\W_]+`로 뽑습니다(글자·숫자가 이어진 덩어리, 밑줄 제외). 이 문서를 만들 때 코드는 `[a-zA-Z0-9]+`였고 한글은 단어가 되지 않아 한글로만 된 질문은 검색 결과가 늘 빈 목록이었는데, 원본이 나중에(커밋 2af5445d) 이렇게 고쳐 한글도 단어가 됩니다. 다만 공백과 기호로만 나누므로 "알파가"와 "알파는"은 서로 다른 단어이고(형태소 분석 없음), 조사가 다르면 맞지 않습니다. 에이전트에게 가는 글은 조각 전체가 아니라 `chunk.text[:300]`, 곧 조각마다 앞 300자뿐입니다. 아래 스크립트의 조각은 701단어(4,906자)인데 그중 322자(줄 머리글 포함)만 갑니다. 800단어 조각이면 더 길어서 비율은 더 작아집니다. 확인 스크립트 `search.py`입니다.
 
 `search.py`
 
@@ -408,7 +410,7 @@ print("조각 글자 수:", len(hit.text), "| 에이전트에 가는 글자 수:
 uv run --no-project python -B search.py
 ```
 
-직접 확인한 출력:
+직접 확인한 출력입니다. 첫 줄은 이 문서를 만들 때의 `[a-zA-Z0-9]+` 코드로 낸 것이고, 새 `_tokenize`로는 `['알파가', '무엇인가요', 'alpha', '2']`가 될 것입니다(코드에서 따라가 적었고 다시 돌려 보지 못했습니다). 둘째 줄은 두 코드에서 같습니다(겹치는 단어가 없음).
 
 ```text
 ['alpha', '2']
@@ -424,14 +426,14 @@ uv run --no-project python -B search.py
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8-35`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8-39`
 
 ```python
-DEFAULT_MODEL = "gpt-5-nano"
+DEFAULT_MODEL = "gpt-6-luna"
 
 
-def make_llm_config(api_key: str, model: str = DEFAULT_MODEL, temperature: float = 0.2) -> Dict[str, Any]:
-    return {
+def make_llm_config(api_key: str, model: str = DEFAULT_MODEL, temperature: Optional[float] = None) -> Dict[str, Any]:
+    config: Dict[str, Any] = {
         "config_list": [
             {
                 "api_type": "openai",
@@ -439,8 +441,12 @@ def make_llm_config(api_key: str, model: str = DEFAULT_MODEL, temperature: float
                 "api_key": api_key,
             }
         ],
-        "temperature": temperature,
     }
+    # Reasoning models such as gpt-6-luna may reject a non-default temperature,
+    # so only send one when the caller asks for it.
+    if temperature is not None:
+        config["temperature"] = temperature
+    return config
 
 
 def build_agents(api_key: str, model: str = DEFAULT_MODEL) -> Dict[str, AssistantAgent]:
@@ -467,7 +473,7 @@ def run_agent(agent: AssistantAgent, prompt: str) -> str:
     return str(reply)
 ```
 
-에이전트 다섯(분류 27~35행, 로컬 37~44행, 웹 46~53행, 검증 55~62행, 종합 64~70행)은 시스템 메시지만 다르고 `llm_config`는 같습니다. 대화 기능은 쓰지 않고 `generate_reply(messages=[{"role": "user", "content": prompt}])` 한 번이 호출 한 건입니다. 반환이 dict면 `content`를, 아니면 `str(reply)`를 돌려줍니다. 한 질문에 다섯 가운데 넷만 불립니다(분류·조사 하나·검증·종합). 시스템 메시지의 "Respond ONLY with JSON"은 부탁일 뿐이고 JSON을 강제하는 설정(`response_format` 등)은 없습니다. 요청 본문의 키를 가짜 서버로 봤더니 `messages`·`model`·`stream`·`temperature`뿐이었고 `temperature`는 0.2였습니다(직접 확인).
+에이전트 다섯(분류 31~39행, 로컬 41~48행, 웹 50~57행, 검증 59~66행, 종합 68~74행)은 시스템 메시지만 다르고 `llm_config`는 같습니다. 대화 기능은 쓰지 않고 `generate_reply(messages=[{"role": "user", "content": prompt}])` 한 번이 호출 한 건입니다. 반환이 dict면 `content`를, 아니면 `str(reply)`를 돌려줍니다. 한 질문에 다섯 가운데 넷만 불립니다(분류·조사 하나·검증·종합). 시스템 메시지의 "Respond ONLY with JSON"은 부탁일 뿐이고 JSON을 강제하는 설정(`response_format` 등)은 없습니다. 요청 본문의 키를 가짜 서버로 봤더니 `messages`·`model`·`stream`·`temperature`뿐이었고 `temperature`는 0.2였습니다(이 문서를 만들 때 직접 확인). 원본이 나중에 `temperature` 기본값을 `None`으로 바꿔(`agents.py:11-25`) 값을 줄 때만 보내므로, 지금 코드는 `temperature`를 아예 보내지 않습니다. 이 줄은 새 코드로 다시 확인하지 못했습니다.
 
 가짜 서버 `fake.py`를 저장합니다. 모델(OpenAI `chat/completions`)과 검색(`/search`)을 한 서버가 흉내 냅니다. 같은 폴더의 `ctl.txt`로 분류가 무엇이라 답할지 바꿉니다. `allow_reuse_address = False`로 이미 쓰는 포트에 겹쳐 뜨는 것을 막습니다.
 
@@ -570,16 +576,16 @@ verifier = {'verdict': 'sufficient', 'gaps': []}
 final    = FAKE-final-answer
 ```
 
-가짜 서버 로그 네 줄(분류 → 로컬 조사 → 검증 → 종합 순서):
+가짜 서버 로그 네 줄(분류 → 로컬 조사 → 검증 → 종합 순서). 이 문서를 만들 때 직접 확인한 줄은 `temperature= 0.2`였습니다. 지금 코드는 `temperature`를 보내지 않으므로(`agents.py:11-25`) 아래는 `None`으로 고쳐 적었고, 새 코드로 다시 돌려 확인하지는 못했습니다. 모델 이름은 구동 스크립트가 `model="gpt-5-nano"`를 직접 넘기는 값입니다.
 
 ```text
-POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are a triage agent for a r
-POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are a local research agent
-POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are a verifier. Check evid
-POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are the final synthesizer.
+POST /v1/chat/completions gpt-5-nano temperature= None | You are a triage agent for a r
+POST /v1/chat/completions gpt-5-nano temperature= None | You are a local research agent
+POST /v1/chat/completions gpt-5-nano temperature= None | You are a verifier. Check evid
+POST /v1/chat/completions gpt-5-nano temperature= None | You are the final synthesizer.
 ```
 
-`.cache/` 폴더는 작업 폴더에 생기지 않았습니다(0.11.0과 0.13.4 모두, 직접 확인). Day 116의 `autogen` 0.7.3은 `llm_config`에 `cache_seed`가 없으면 기본값 41로 디스크 캐시를 켰지만, 0.13.4는 `cache_seed`를 기본 `None`으로 읽고(`oai/client.py`의 1190행) 값이 있을 때만 `Cache.disk`를 만듭니다(같은 파일 1211행. `LEGACY_DEFAULT_CACHE_SEED = 41`은 201행에 정의만 있고 쓰이지 않음 — grep으로 확인). 같은 조건이어도 버전에 따라 캐시 동작이 다릅니다. 한 가지는 확인하지 못했습니다. 진짜 `gpt-5-nano`가 `temperature` 0.2를 받아 주는지입니다. 추론 모델 계열이 이 값을 거부하는 경우가 있다고 알려져 있지만 키가 없어 실제 요청을 보내지 못했고, OpenAI 모델 페이지에서도 이 값의 지원 여부를 찾지 못했습니다. 키가 있다면 첫 실행에서 이 줄이 오류를 내는지 보세요(문제 해결 표).
+`.cache/` 폴더는 작업 폴더에 생기지 않았습니다(0.11.0과 0.13.4 모두, 직접 확인). Day 116의 `autogen` 0.7.3은 `llm_config`에 `cache_seed`가 없으면 기본값 41로 디스크 캐시를 켰지만, 0.13.4는 `cache_seed`를 기본 `None`으로 읽고(`oai/client.py`의 1190행) 값이 있을 때만 `Cache.disk`를 만듭니다(같은 파일 1211행. `LEGACY_DEFAULT_CACHE_SEED = 41`은 201행에 정의만 있고 쓰이지 않음 — grep으로 확인). 같은 조건이어도 버전에 따라 캐시 동작이 다릅니다. 한 가지는 확인하지 못했습니다. 이 문서를 만들 때 코드가 보내던 `temperature` 0.2를 진짜 `gpt-5-nano`가 받아 주는지입니다. 추론 모델 계열이 이 값을 거부하는 경우가 있다고 알려져 있지만 키가 없어 실제 요청을 보내지 못했습니다. 원본은 나중에 같은 이유(추론 모델이 기본값이 아닌 `temperature`를 거부할 수 있음)로 이 값을 보내지 않게 고쳤으므로(`agents.py:21-24`의 주석) 지금 코드에서는 이 걱정이 줄었습니다.
 
 ### Step 6. 웹 검색 — `SearxngSearchTool`과 조용한 빈 목록
 
@@ -631,7 +637,7 @@ ag2 0.13.4 패키지에 들어 있는 `searxng_search.py`의 39~62행입니다.
         return []
 ```
 
-요청은 `GET <주소>?q=<질문>&format=json&language=en-US&count=5`이고 시간 제한 10초입니다. SearXNG가 돌려주는 `url`·`content`는 같은 파일의 `_searxng_search`(91~94행)에서 `link`·`snippet`으로 이름이 바뀝니다(`"link": item.get("url", "")`, `"snippet": item.get("content", "")`). 라우터가 `item.get('link')`·`item.get('snippet')`을 쓰는 것은 그 때문이고, 가짜 서버가 `url`·`content`를 돌려주는 것은 진짜 SearXNG와 같은 키입니다. 라우터는 이 결과를 `- 제목 | 링크 | 스니펫` 줄로 바꿔 웹 조사 에이전트 프롬프트에 붙입니다(`router.py:63-84`).
+요청은 `GET <주소>?q=<질문>&format=json&language=en-US&count=5`이고 시간 제한 10초입니다. SearXNG가 돌려주는 `url`·`content`는 같은 파일의 `_searxng_search`(91~94행)에서 `link`·`snippet`으로 이름이 바뀝니다(`"link": item.get("url", "")`, `"snippet": item.get("content", "")`). 라우터가 `item.get('link')`·`item.get('snippet')`을 쓰는 것은 그 때문이고, 가짜 서버가 `url`·`content`를 돌려주는 것은 진짜 SearXNG와 같은 키입니다. 라우터는 이 결과를 `- 제목 | 링크 | 스니펫` 줄로 바꿔 웹 조사 에이전트 프롬프트에 붙입니다(`router.py:66-87`).
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:66-87`
 
@@ -674,11 +680,11 @@ uv run --no-project python -B -W ignore drive.py 52718 docs web
 직접 확인한 출력은 `route = web`, `evidence = [{'source': 'http://fake.example/a', 'summary': 'FAKE-web'}]`이었고 가짜 서버 로그의 새 줄은 다섯 개였습니다.
 
 ```text
-POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are a triage agent for a r
+POST /v1/chat/completions gpt-5-nano temperature= None | You are a triage agent for a r
 GET  /search {'q': ['What is alpha?'], 'format': ['json'], 'language': ['en-US'], 'count': ['5']}
-POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are a web research agent. 
-POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are a verifier. Check evid
-POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are the final synthesizer.
+POST /v1/chat/completions gpt-5-nano temperature= None | You are a web research agent. 
+POST /v1/chat/completions gpt-5-nano temperature= None | You are a verifier. Check evid
+POST /v1/chat/completions gpt-5-nano temperature= None | You are the final synthesizer.
 ```
 
 로컬 경로(넷)보다 검색 GET이 하나 더 있습니다. 모델 호출은 두 경로 모두 네 번입니다.
@@ -689,17 +695,21 @@ POST /v1/chat/completions gpt-5-nano temperature= 0.2 | You are the final synthe
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:11-18`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:10-21`
 
 ```python
 def _extract_json(text: str) -> Dict[str, Any]:
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if not match:
-        return {}
-    try:
-        return json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return {}
+    decoder = json.JSONDecoder()
+    for start, character in enumerate(text):
+        if character != "{":
+            continue
+        try:
+            value, _ = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return {}
 ```
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:32-64`
@@ -740,7 +750,7 @@ Decide the best route. Output JSON with keys:
     draft_answer = ""
 ```
 
-`_extract_json`은 응답에서 첫 `{`부터 마지막 `}`까지를 한 덩어리로 잘라 파싱합니다. 그래서 JSON이 하나뿐이면 앞뒤 설명이나 코드 펜스(백틱 세 개와 `json`)가 있어도 되지만, 중괄호가 둘 이상의 덩어리로 흩어지면 통째로 파싱이 실패해 빈 dict가 됩니다. 확인 스크립트 `extract.py`의 직접 확인한 출력입니다.
+`_extract_json`은 응답에서 `{`가 나오는 자리마다 `raw_decode`로 JSON 하나를 읽어 보고, 처음으로 dict가 되는 것을 돌려줍니다. 그래서 앞뒤 설명이나 코드 펜스(백틱 세 개와 `json`)가 있어도 되고, 중괄호가 둘 이상 흩어져 있어도 첫 JSON 객체를 건집니다. 원본이 나중의 수정(커밋 2af5445d)에서 "첫 `{`부터 마지막 `}`까지 한 덩어리로 파싱"하던 정규식을 이렇게 바꿨고, 그 전에는 중괄호가 둘 이상의 덩어리로 흩어지면 통째로 파싱이 실패해 빈 dict가 됐습니다. 확인 스크립트 `extract.py`의 출력은 아래와 같고(이 문서를 만들 때 예전 코드로 직접 돌린 출력은 셋째·넷째 줄이 `{}`였습니다), 새 출력은 코드를 따라가 적었을 뿐 다시 돌려 보지 못했습니다.
 
 `extract.py`
 
@@ -754,12 +764,12 @@ for t in ['{"route": "web"}', '```json\n{"route": "web"}\n```', 'OK {"route": "w
 ```text
 '{"route": "web"}' → {'route': 'web'}
 '```json\n{"route": "web"}\n```' → {'route': 'web'}
-'OK {"route": "web"} and {x}' → {}
-'{"a": 1} {"b": 2}' → {}
+'OK {"route": "web"} and {x}' → {'route': 'web'}
+'{"a": 1} {"b": 2}' → {'a': 1}
 'no json' → {}
 ```
 
-분류에게는 문서의 이름과 조각 수만 갑니다(`doc_summary`, 39~42행). 문서 내용은 한 글자도 안 갑니다. 앱 README는 "문서 범위에 따른 라우팅"이라고 쓰지만 분류가 보는 것은 파일 이름과 조각 수가 전부입니다(가짜 서버가 받은 분류 프롬프트에서 직접 확인). 경로는 이 규칙으로 정해집니다.
+분류에게는 문서의 이름과 조각 수만 갑니다(`doc_summary`, 42~45행). 문서 내용은 한 글자도 안 갑니다. 앱 README는 "문서 범위에 따른 라우팅"이라고 쓰지만 분류가 보는 것은 파일 이름과 조각 수가 전부입니다(가짜 서버가 받은 분류 프롬프트에서 직접 확인). 경로는 이 규칙으로 정해집니다.
 
 ![라우팅 규칙](diagrams/extra-decision.svg)
 
@@ -938,7 +948,7 @@ json 칸: ['{"route": "local", "confidence": 0.9, "rationale": "FAKE"}', '[{"sou
 
 ![2: 라우터 시작과 분류](diagrams/extra-route.svg)
 
-2번은 `run_pipeline`이 에이전트 다섯을 만들고(`router.py:37`) 분류에게 질문과 문서 요약을 보내 JSON을 꺼내 경로를 정하는 지점입니다. 이 구간은 항상 있고 모델 호출 한 번입니다.
+2번은 `run_pipeline`이 에이전트 다섯을 만들고(`router.py:40`) 분류에게 질문과 문서 요약을 보내 JSON을 꺼내 경로를 정하는 지점입니다. 이 구간은 항상 있고 모델 호출 한 번입니다.
 
 ![3a: 웹 경로](diagrams/extra-web.svg)
 
@@ -963,25 +973,25 @@ json 칸: ['{"route": "local", "confidence": 0.9, "rationale": "FAKE"}', '[{"sou
 - [ ] `AppTest`로 첫 화면이 예외 없이 뜨고, 키 없이/질문 없이 누르면 각각 오류 상자만 뜨는 것을 확인했다
 - [ ] `chunks.py`로 2,000단어가 조각 셋(800·800·640)이 되는 것을 확인했다
 - [ ] `search.py`로 한글로만 된 질문의 검색 결과가 빈 목록이고, 조각의 앞 300자만 에이전트에게 가는 것을 확인했다
-- [ ] 가짜 서버로 로컬 경로 호출 4회(분류 → 로컬 → 검증 → 종합), `temperature` 0.2를 확인했다
+- [ ] 가짜 서버로 로컬 경로 호출 4회(분류 → 로컬 → 검증 → 종합), `temperature`가 요청에 없는 것을 확인했다(이 문서를 만들 때의 코드는 0.2를 보냈다)
 - [ ] 웹 경로에서 검색 GET 한 번이 추가되고, 검색이 500이어도 앱이 끝까지 가는 것을 확인했다
 - [ ] 문서 없음·웹 꺼짐·분류 오류 조합에서 "Routing Decision" 칸과 실제 경로가 어긋나는 행을 확인했다
 - [ ] 작업 폴더에 `.cache/`가 생기지 않는 것을 확인했다(0.13.4는 `cache_seed` 기본값이 `None`)
-- [ ] (키가 있다면) 실제로 실행해 `gpt-5-nano`가 `temperature` 0.2를 받아 주는지, 분류 JSON이 파싱되는지 확인한다
+- [ ] (키가 있다면) 실제로 실행해 기본 모델 `gpt-6-luna`가 요청을 받아 주는지, 분류 JSON이 파싱되는지 확인한다
 
 ## 문제 해결
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| 앱이 뜨자마자 `ModuleNotFoundError: No module named 'autogen'`(직접 확인) | `requirements.txt`의 `ag2[openai]>=0.11.0`이 오늘 1.1.2로 풀리는데 1.0 이상에는 `autogen` 패키지가 없음 | `uv pip install "ag2[openai]<0.14"`(리포 코드는 고치지 않음) |
+| 앱이 뜨자마자 `ModuleNotFoundError: No module named 'autogen'`(이 문서를 만들 때 직접 확인) | 그때의 `requirements.txt` `ag2[openai]>=0.11.0`이 1.1.2로 풀렸는데 1.0 이상에는 `autogen` 패키지가 없음. 지금 파일은 `<0.12`라 새로 설치하면 나지 않을 것 | `uv pip install "ag2[openai]<0.14"`(리포 코드는 고치지 않음) |
 | `ImportError: cannot import name 'SearxngSearchTool' from 'autogen.tools.experimental'`(직접 확인, 0.14.0) | 0.14.0에서 이 도구가 빠짐(0.13.4 경고문에 "removed in v0.14") | 0.14 미만으로 고정. 오래 쓸 계획이면 `DuckDuckGoSearchTool` 등으로 옮기는 것은 "더 해보기" |
 | 웹 검색이 실패해도 오류 없이 답이 나옴, 웹 조사 프롬프트의 `Web results:`가 비어 있음(직접 확인) | `SearxngSearchTool`이 모든 예외를 삼키고 `[]`를 돌려줌 | 터미널 로그의 `SearxNG Search failed: ...` 줄을 봄. 근거 없는 답이 나왔으면 의심 |
 | "Routing Decision" 칸은 `local`인데 웹 근거가 나옴(직접 확인) | 문서가 없고 웹이 켜져 있으면 `route`를 `web`으로 덮어쓰는데 화면은 분류의 원래 답을 보여 줌 | `result["route"]`를 같이 확인(리포 코드는 고치지 않음). 문서를 올리면 분류 답이 그대로 쓰임 |
-| 한글로만 된 질문을 하면 로컬 조사 증거가 비어 있거나 엉뚱함(직접 확인) | 단어를 `[a-zA-Z0-9]+`로만 뽑아 한글은 점수가 0, 발췌가 빈 프롬프트(영문·숫자가 섞이면 그 부분으로만 맞음) | 영문 질문을 쓰거나 `_tokenize`를 `\w+`로 바꿈(사본에서) |
+| 한글 질문인데 로컬 조사 증거가 비어 있거나 엉뚱함(이 문서를 만들 때의 코드로 직접 확인) | 그때는 단어를 `[a-zA-Z0-9]+`로만 뽑아 한글 점수가 0이었음. 지금은 `[^\W_]+`라 한글도 단어가 되지만 조사가 붙은 어절 그대로 맞춤(형태소 분석 없음) | 조사가 다르면 안 맞으니 질문에 문서와 같은 꼴의 낱말을 넣음 |
 | 답이 문서 뒷부분의 내용을 모름(직접 확인) | 조사 에이전트가 조각마다 앞 300자만 받음 | `router.py`의 `[:300]`을 키우는 것은 "더 해보기" |
 | 한국어 `.txt`가 깨진 글자로 읽힘(직접 확인) | CP949 파일은 UTF-8 읽기가 실패하고 latin-1 읽기가 오류 없이 성공함 | 파일을 UTF-8로 저장해서 올림 |
-| 첫 실행에서 `temperature` 관련 400 오류가 나는 것 같음(실제 요청으로는 확인하지 못함) | 코드가 모델과 상관없이 `temperature` 0.2를 보냄(직접 확인). 진짜 `gpt-5-nano`가 이 값을 받는지 확인하지 못함 | 오류가 나면 사본에서 `make_llm_config`의 `temperature`를 뺌 |
-| 2026-12-11 이후 모델 오류 | `gpt-5-nano-2025-08-07`이 OpenAI 폐기 표에서 이 날 제거됨(원문 직접 확인) | 사이드바 "Model"에서 대체 모델로 바꿈. 표의 대체는 `gpt-5.6-luna` |
+| 첫 실행에서 `temperature` 관련 400 오류가 나는 것 같음(실제 요청으로는 확인하지 못함) | 이 문서를 만들 때의 코드는 모델과 상관없이 `temperature` 0.2를 보냈음(직접 확인). 원본이 나중에 값을 줄 때만 보내도록 고쳐 지금 코드는 보내지 않음 | 예전 코드를 쓴다면 사본에서 `make_llm_config`의 `temperature`를 뺌 |
+| 2026-12-11 이후 모델 오류 | `gpt-5-nano-2025-08-07`이 OpenAI 폐기 표에서 이 날 제거됨(원문 직접 확인). 원본 기본값은 이제 `gpt-6-luna` | 예전 코드를 쓴다면 사이드바 "Model"에서 대체 모델로 바꿈. 표의 대체는 `gpt-5.6-luna` |
 | `streamlit run`을 헤드리스로 띄우면 시작 중 외부 IP 조회 요청이 나갈 수 있음 | `--server.address`를 안 주면 Streamlit이 외부 IP를 알아내려 `checkip.amazonaws.com`에 요청(Day 060) | `--server.headless true --server.address localhost` 지정 |
 | `missing ScriptRunContext!` 경고 | `AppTest`를 Streamlit 서버 밖에서 부름 | 무시해도 됨(직접 확인) |
 | 앱 README와 코드가 다름 | README의 AG-UI·OpenTelemetry는 코드에 없는 선택 기능 소개이고, "문서 범위에 따른 라우팅"은 문서 이름과 조각 수만 쓰는 코드와 다름(소스로 확인) | 코드를 기준으로 봄 |
@@ -989,7 +999,7 @@ json 칸: ['{"route": "local", "confidence": 0.9, "rationale": "FAKE"}', '[{"sou
 ## 더 해보기
 
 - 사본에서 `SearxngSearchTool`을 걷어 내고 같은 `run_searxng` 모양을 `DuckDuckGoSearchTool`(0.14.0 `autogen.tools.experimental`에 있음)로 바꿔 보기. 0.14에서도 도는지, 결과 키가 `title`·`link`·`snippet`으로 같은지는 확인하지 않았습니다
-- `_tokenize`를 `\w+`로 바꾸고 한국어 문서·질문으로 Step 4의 `search.py`를 다시 돌려 빈 목록이 사라지는지, 단어 단위가 아닌 형태소 문제가 남는지 보기
+- 원본 `_tokenize`는 이제 한글도 단어로 뽑습니다. 한국어 문서·질문으로 Step 4의 `search.py`를 다시 돌려 조사가 붙은 어절 때문에 놓치는 경우(형태소 문제)가 얼마나 되는지 보기
 - 검증의 `verdict`가 `insufficient`이면 웹 경로를 한 번 더 타게 하는 두 줄을 사본의 `run_pipeline`에 넣고, Step 7의 표를 다시 돌려 호출 횟수가 어떻게 바뀌는지 예측한 뒤 확인하기
 
 ## 다음 날 예고
