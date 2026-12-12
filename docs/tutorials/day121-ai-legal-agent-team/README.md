@@ -1,6 +1,6 @@
 # Day 121 · 👨‍⚖️ AI Legal Agent Team (Cloud & Local)
 
-> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★★ ⚠ 이 문서를 만들 때 앱이 쓰던 `gpt-5`는 스냅숏 `gpt-5-2025-08-07`이 2026-12-11에 종료됩니다(OpenAI 폐기 문서, 2026-10-09 확인). 원본이 나중에(커밋 ce1c3ea1) 모델을 `gpt-6.2-sol`(`OPENAI_MODEL`로 바꿀 수 있음)로, 호출 방식을 `OpenAIResponses`로 바꿨습니다 · 예상 소요 130분(앱은 클라우드판 414줄·로컬판 270줄이지만 설치 직후 문서를 올리는 곳에서 막히고, 가짜 서버와 대역 파일을 직접 저장해 터미널 둘로 돌려 봐야 하고, 로컬판은 다섯 곳을 고치며 따라가야 해서 읽는 시간보다 손으로 돌려 보는 시간이 더 걸립니다) · API 비용 대략 분석 1회에 $0.1~0.3(대본 기준으로 `gpt-5` 호출이 "Contract Review"는 7번, "Compliance Check"는 14번이었고(이 문서를 만들 때의 코드), 모델 페이지의 입력 $1.25·출력 $10(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-5, 2026-10-09 확인)에 입력 호출당 약 4,000토큰, 출력은 추론 토큰을 포함해 호출당 약 1,000토큰을 가정한 어림입니다. 키가 없어 실제 토큰 수는 재지 못했고 추론 토큰이 얼마나 나올지는 확인하지 못했습니다. 임베딩 `text-embedding-3-small`은 $0.02, 같은 곳 확인. 로컬판은 무료) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team`
+> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★★ · 이 문서를 만들 때 앱이 쓰던 `gpt-5`는 스냅숏 `gpt-5-2025-08-07`이 2026-12-11에 종료됩니다(OpenAI 폐기 문서, 2026-10-09 확인). 원본이 나중에(커밋 ce1c3ea1) 모델을 `gpt-6.2-sol`(`OPENAI_MODEL`로 바꿀 수 있음)로, 호출 방식을 `OpenAIResponses`로 바꿨고, 이 문서의 클라우드판 확인(Step 1~7)은 그 코드로 다시 쟀습니다 · 예상 소요 160분(앱은 클라우드판 414줄·로컬판 270줄이고, 가짜 서버와 대역 파일을 직접 저장해 터미널 둘로 돌려 봐야 하고, 로컬판은 새 환경에 설치해 다섯 곳을 고치며 따라가야 해서 읽는 시간보다 손으로 돌려 보는 시간이 더 걸립니다. 130분에서 늘린 것은 지금 코드의 요청 모양(`previous_response_id`)을 읽는 설명이 더해졌기 때문입니다) · API 비용 대략 분석 1회에 $0.1~0.3(대본 기준으로 모델 호출이 "Contract Review"는 7번, "Compliance Check"는 14번이었고(`gpt-6.2-sol`·Responses로 다시 쟀고 `gpt-5`·Chat Completions 때와 같았습니다), `gpt-5`의 모델 페이지의 입력 $1.25·출력 $10(1M 토큰당, https://developers.openai.com/api/docs/models/gpt-5, 2026-10-09 확인)에 입력 호출당 약 4,000토큰, 출력은 추론 토큰을 포함해 호출당 약 1,000토큰을 가정한 어림입니다. `gpt-6.2-sol`의 요금은 확인하지 못했고 키가 없어 실제 토큰 수도, 추론 토큰이 얼마나 나올지도 재지 못했습니다. 임베딩 `text-embedding-3-small`은 $0.02, 같은 곳 확인. 로컬판은 무료) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team`
 
 ## 오늘 만들 것
 
@@ -8,11 +8,11 @@
 
 원본 폴더에는 판이 둘입니다. 클라우드판 `legal_agent_team.py`(OpenAI `gpt-6.2-sol`(이 문서를 만들 때는 `gpt-5`), 임베딩 `text-embedding-3-small`, Qdrant 클라우드, DuckDuckGo)와 로컬판 `local_ai_legal_agent_team/local_legal_agent.py`(Ollama `llama3.1:8b`, 임베딩 `openhermes`, 내 PC의 Qdrant)입니다. 오늘은 **클라우드판을 중심**으로 합니다. 앱 README(`README.md`)와 `requirements.txt`가 실행 대상으로 가리키는 파일이 이쪽이고, 로컬판 폴더의 `README.md`는 0바이트 빈 파일이며, 두 판의 구조가 거의 같아서 클라우드판을 따라가면 로컬판은 달라지는 곳만 보면 되기 때문입니다(Step 8).
 
-⚠ 원본이 이 문서를 만든 뒤 고쳐졌습니다(커밋 ce1c3ea1, d302add4). 모델이 `gpt-5`(`OpenAIChat`)에서 `gpt-6.2-sol`(`OpenAIResponses`, 환경변수 `OPENAI_MODEL`로 변경)로 바뀌었고, 에이전트 넷을 만드는 코드가 `build_legal_team` 함수로 모였으며, `requirements.txt`가 `agno>=3.1.2`와 `ddgs`가 되고 `add_content`가 `insert`로 고쳐졌습니다. 그래서 아래 첫째·둘째 문제는 지금 코드에서는 나지 않을 것입니다. 가짜 서버로 받은 모델 요청 기록(`/v1/chat/completions`, `gpt-5`)은 이 문서를 만들 때의 `OpenAIChat` 호출을 잰 것이고, 새 코드의 `OpenAIResponses`(`/v1/responses`)로는 다시 돌려 보지 못했습니다. 각 곳에 그렇게 적었습니다.
+원본이 이 문서를 만든 뒤 고쳐졌습니다(커밋 ce1c3ea1, d302add4). 모델이 `gpt-5`(`OpenAIChat`)에서 `gpt-6.2-sol`(`OpenAIResponses`, 환경변수 `OPENAI_MODEL`로 변경)로 바뀌었고, 에이전트 넷을 만드는 코드가 `build_legal_team` 함수로 모였으며, `requirements.txt`가 `agno>=3.1.2`와 `ddgs`가 되고 `add_content`가 `insert`로 고쳐졌습니다. 그래서 아래 첫째·둘째 문제는 지금 코드에서는 나지 않습니다(직접 확인, Step 1·3). 가짜 서버는 새 호출(`POST /v1/responses`)을 받도록 다시 짰고, 클라우드판의 모델 요청 기록과 통계 출력은 새 코드로 다시 쟀습니다(agno 3.3.3). 달라진 점은 하나입니다. `OpenAIResponses`는 같은 실행 안의 둘째 요청부터 앞 응답의 번호(`previous_response_id`)를 보내고 새 입력(도구 결과)만 싣습니다(Step 6). 로컬판(Step 8)은 원본이 바뀌지 않았지만 새 가상환경에 다시 설치해 다섯 곳을 같은 순서로 다시 돌려 같은 결과를 확인했습니다(ollama·httpx 버전 숫자만 달랐습니다).
 
-직접 돌려 보고 알게 된 것이 여섯입니다(이 문서를 만들 때의 코드 기준). 첫째, `requirements.txt`를 그대로 설치하면 import가 막힙니다(`ddgs` 빠짐, Step 1). 둘째, 그것을 풀어도 오늘 설치되는 agno 3.1.2에는 `add_content`가 없어 문서를 올리는 순간 빨간 오류 셋이 뜨고, 올린 PDF의 사본이 임시 폴더에 남습니다(Step 3). 셋째, 화면의 "Successfully connected to Qdrant!"는 연결 확인이 아니라 객체를 만들었다는 뜻입니다(Step 2). 넷째, "분석 유형"은 팀의 멤버를 정하지 않습니다. 질문 글에 이름이 들어갈 뿐이고, 버튼 한 번에 팀이 세 번 실행됩니다(Step 5·6). 다섯째, 저장소에는 문서가 쌓이기만 합니다. 같은 파일을 새 세션에서 다시 올리면 중복되고, 저장된 문서 이름은 임시 파일 이름이며, 검색은 올린 문서 전부를 가로지릅니다(Step 7). 여섯째, 로컬판은 설치 직후 다섯 곳이 연달아 막히고, 그 가운데 하나는 화면이 "처리했다"고 말하는데 저장소는 비어 있습니다(Step 8). 앱 코드와 앱 README 어디에도 법률 조언이 아니라는 고지는 없습니다(grep으로 확인). 앱 README는 이 문서를 만들 때 "Uses GPT-4o"라고 썼지만 코드는 `gpt-5`였고(원본이 나중에 README를 `gpt-6.2-sol`로 고쳤습니다), 지금 코드는 `gpt-6.2-sol`입니다.
+직접 돌려 보고 알게 된 것이 여섯입니다(첫째·둘째는 이 문서를 만들 때의 코드 기준이고 지금 코드에서는 풀렸으며, 나머지는 지금 코드로 다시 쟀습니다). 첫째, `requirements.txt`를 그대로 설치하면 import가 막힙니다(`ddgs` 빠짐, Step 1). 둘째, 그것을 풀어도 그때 설치된 agno 3.1.2에는 `add_content`가 없어 문서를 올리는 순간 빨간 오류 셋이 뜨고, 올린 PDF의 사본이 임시 폴더에 남습니다(Step 3). 셋째, 화면의 "Successfully connected to Qdrant!"는 연결 확인이 아니라 객체를 만들었다는 뜻입니다(Step 2). 넷째, "분석 유형"은 팀의 멤버를 정하지 않습니다. 질문 글에 이름이 들어갈 뿐이고, 버튼 한 번에 팀이 세 번 실행됩니다(Step 5·6). 다섯째, 저장소에는 문서가 쌓이기만 합니다. 같은 파일을 새 세션에서 다시 올리면 중복되고, 저장된 문서 이름은 임시 파일 이름이며, 검색은 올린 문서 전부를 가로지릅니다(Step 7). 여섯째, 로컬판은 설치 직후 다섯 곳이 연달아 막히고, 그 가운데 하나는 화면이 "처리했다"고 말하는데 저장소는 비어 있습니다(Step 8). 앱 코드와 앱 README 어디에도 법률 조언이 아니라는 고지는 없습니다(grep으로 확인). 앱 README는 이 문서를 만들 때 "Uses GPT-4o"라고 썼지만 코드는 `gpt-5`였고(원본이 나중에 README를 `gpt-6.2-sol`로 고쳤습니다), 지금 코드는 `gpt-6.2-sol`입니다.
 
-이 문서는 OpenAI·Qdrant 클라우드·DuckDuckGo·Agno 통계 서버, 그리고 내 PC의 실제 Ollama와 Qdrant 어디에도 요청을 보내지 않고, 모델은 내 PC의 가짜 서버로, 벡터 저장소는 프로세스 안의 `:memory:`로 대신해 확인했습니다. 가짜 서버의 답은 대본이라 어떤 법률 판단의 근거도 아니고, 진짜 `gpt-5`나 Ollama 모델이 위임을 이렇게 하는지는 확인하지 못했습니다. 문서는 직접 만든 가짜 계약서(가상의 회사)만 썼습니다. 실제 앱에서는 올린 PDF의 모든 쪽 텍스트가 OpenAI 임베딩 서버와 Qdrant 클라우드로 가고, 질문과 검색된 조각이 `gpt-5`로 갑니다(소스로 확인). 기밀 문서를 올리기 전에 그 점을 먼저 따져 보세요. 아래는 완성된 아키텍처입니다.
+이 문서는 OpenAI·Qdrant 클라우드·DuckDuckGo·Agno 통계 서버, 그리고 내 PC의 실제 Ollama와 Qdrant 어디에도 요청을 보내지 않고, 모델은 내 PC의 가짜 서버로, 벡터 저장소는 프로세스 안의 `:memory:`로 대신해 확인했습니다. 가짜 서버의 답은 대본이라 어떤 법률 판단의 근거도 아니고, 진짜 `gpt-6.2-sol`이나 Ollama 모델이 위임을 이렇게 하는지는 확인하지 못했습니다. 문서는 직접 만든 가짜 계약서(가상의 회사)만 썼습니다. 실제 앱에서는 올린 PDF의 모든 쪽 텍스트가 OpenAI 임베딩 서버와 Qdrant 클라우드로 가고, 질문과 검색된 조각이 `gpt-6.2-sol`로 갑니다(소스로 확인). 기밀 문서를 올리기 전에 그 점을 먼저 따져 보세요. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -21,7 +21,7 @@
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 참고 |
-| Python | 이 문서는 3.13.3으로 확인했다 | 공통 사전 준비와 같음 |
+| Python | 이 문서는 처음 3.13.3으로 확인했고, 클라우드판을 다시 잴 때는 3.12.10을 썼다 | 공통 사전 준비와 같음 |
 | OpenAI API 키 | 에이전트 넷의 `gpt-6.2-sol` 호출(이 문서를 만들 때는 `gpt-5`)과 `text-embedding-3-small` 임베딩. 앱은 화면의 입력란에서 키를 받아 `os.environ['OPENAI_API_KEY']`에 쓴다. 이 문서는 가짜 값 `sk-fake`와 가짜 서버로 확인한다 | https://platform.openai.com/api-keys |
 | Qdrant 클라우드 | 클라우드판의 벡터 저장소. 화면에서 URL과 API 키를 모두 받는다(키가 비어 있으면 연결 객체를 만들지 않는다). 무료 등급은 1GB 메모리 노드 하나이고 카드가 필요 없다고 공식 문서에 적혀 있다(https://qdrant.tech/documentation/cloud/create-cluster/, 2026-10-09 확인). 이 문서는 쓰지 않는다 | https://cloud.qdrant.io |
 | Ollama와 Qdrant 서버 | 로컬판 전용(Step 8). `llama3.1:8b`는 4.9GB, `openhermes`는 4.1GB(Ollama 라이브러리 페이지, 2026-10-09 확인). Qdrant는 `http://localhost:6333` 고정. 이 문서는 어느 쪽도 받거나 띄우지 않는다 | https://ollama.com, Docker의 `qdrant/qdrant`(Day 047 참고) |
@@ -106,30 +106,23 @@ pypdf
 ddgs
 ```
 
-이 문서를 만들 때(2026-10-09)의 파일은 첫 줄이 `agno>=2.2.10`, 끝 줄이 `duckduckgo-search`였고, 그 파일로 77개가 설치돼 agno 3.1.2, openai 3.26.1, qdrant-client 1.19.1, streamlit 1.65.0, pypdf 6.20.0, duckduckgo-search 8.1.1이 포함됐습니다(직접 확인). 원본이 나중에(커밋 ce1c3ea1, d302add4) agno 하한을 3.1.2로 올리고 `duckduckgo-search`를 `ddgs`로 바꿨으므로 지금 파일에서는 아래 `ddgs` 오류가 나지 않을 것입니다(새 파일로 다시 설치해 보지 못했습니다). `agno>=3.1.2`처럼 하한만 있거나 버전이 아예 없어 그날의 최신판이 풀립니다.
+이 문서를 만들 때(2026-10-09)의 파일은 첫 줄이 `agno>=2.2.10`, 끝 줄이 `duckduckgo-search`였고, 그 파일로 77개가 설치돼 agno 3.1.2, openai 3.26.1, qdrant-client 1.19.1, streamlit 1.65.0, pypdf 6.20.0, duckduckgo-search 8.1.1이 포함됐습니다(직접 확인). 원본이 나중에(커밋 ce1c3ea1, d302add4) agno 하한을 3.1.2로 올리고 `duckduckgo-search`를 `ddgs`로 바꿨습니다. 2026-12-12에 이 파일로 설치하니 73개 패키지가 받아졌고 agno 3.3.3, openai 3.67.0, qdrant-client 1.20.1, streamlit 1.68.0, pypdf 7.3.1, ddgs 9.16.1이 포함됐습니다(직접 확인, `Resolved 73 packages`). `agno>=3.1.2`처럼 하한만 있거나 버전이 아예 없어 그날의 최신판이 풀립니다.
 
 **확인.**
 
 ```bash
 uv run --no-project python -m py_compile legal_agent_team.py && echo compiled
-uv run --no-project python -c "import agno.tools.duckduckgo"
-```
-
-(PowerShell 5.1에는 `&&`가 없으므로 첫 줄은 `uv run --no-project python -m py_compile legal_agent_team.py; if ($?) { echo compiled }`로 씁니다. 실행해 보지 못했습니다.) 이 문서를 만들 때의 `requirements.txt`로 직접 확인한 출력(각 명령의 마지막 줄)입니다.
-
-```text
-compiled
-ImportError: `ddgs` not installed. Please install using `pip install ddgs`
-```
-
-`py_compile`은 문법만 보므로 통과합니다. 앱은 `from agno.tools.duckduckgo import DuckDuckGoTools`로 시작하는데, agno의 검색 도구는 `ddgs` 패키지를 import합니다(agno 3.1.2의 `agno/tools/websearch.py`를 소스로 확인). 그때의 `requirements.txt`가 적은 `duckduckgo-search`는 설치돼도 쓰이지 않았습니다. 같은 증상을 Day 112가 겪었습니다. 지금 `requirements.txt`는 `ddgs`를 직접 적으므로 이 오류는 새로 설치하면 나지 않을 것입니다.
-
-```bash
-uv pip install ddgs
 uv run --no-project python -c "import agno.tools.duckduckgo; print('ddgs ok')"
 ```
 
-`ddgs 9.16.0`이 설치되고 `ddgs ok`가 찍힙니다(직접 확인). 이제 앱 파일 자체는 import됩니다.
+(PowerShell 5.1에는 `&&`가 없으므로 첫 줄은 `uv run --no-project python -m py_compile legal_agent_team.py; if ($?) { echo compiled }`로 씁니다. 실행해 보지 못했습니다.) 지금 `requirements.txt`로 직접 확인한 출력입니다.
+
+```text
+compiled
+ddgs ok
+```
+
+`py_compile`은 문법만 보지만 둘째 명령이 `agno.tools.duckduckgo`까지 불러 봅니다. 앱은 `from agno.tools.duckduckgo import DuckDuckGoTools`로 시작하고 agno의 검색 도구는 `ddgs` 패키지를 import하는데(agno 3.1.2의 `agno/tools/websearch.py`를 소스로 확인), 지금 `requirements.txt`가 `ddgs`를 직접 적으므로 추가 설치 없이 통과합니다. 이 문서를 만들 때의 파일은 `duckduckgo-search`를 적어 둘째 명령이 ``ImportError: `ddgs` not installed. Please install using `pip install ddgs` ``로 끝났고(직접 확인) `uv pip install ddgs`로 풀렸습니다. 같은 증상을 Day 112가 겪었습니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -196,15 +189,15 @@ def init_qdrant():
                 st.error(f"Failed to connect to Qdrant: {str(e)}")
 ```
 
-세 값(OpenAI 키, Qdrant 키, URL)은 `st.session_state`에 쌓입니다. 키와 URL이 **둘 다** 비어 있지 않아야 `init_qdrant`가 객체를 만들므로(114행), 키 칸이 비면 업로드 위젯이 열리지 않습니다. 키 없이 도는 로컬 Qdrant 서버에는 아무 값이나 넣으면 열릴 것으로 보이지만 확인하지는 않았습니다. 성공 메시지(224행)는 `init_qdrant`가 예외 없이 돌아오면 찍힙니다. 그런데 agno의 `Qdrant`는 만들 때 서버에 접속하지 않습니다(agno 3.1.2의 `agno/vectordb/qdrant/qdrant.py`를 소스로 확인, `client` 속성이 처음 쓸 때 `QdrantClient`를 만듭니다).
+세 값(OpenAI 키, Qdrant 키, URL)은 `st.session_state`에 쌓입니다. 키와 URL이 **둘 다** 비어 있지 않아야 `init_qdrant`가 객체를 만들므로(114행), 키 칸이 비면 업로드 위젯이 열리지 않습니다. 키 없이 도는 로컬 Qdrant 서버에는 아무 값이나 넣으면 열릴 것으로 보이지만 확인하지는 않았습니다. 성공 메시지(224행)는 `init_qdrant`가 예외 없이 돌아오면 찍힙니다. 그런데 agno의 `Qdrant`는 만들 때 서버에 접속하지 않습니다(agno 3.3.3의 `agno/vectordb/qdrant/qdrant.py`의 176~179행을 소스로 확인, `client` 속성이 처음 쓸 때 `QdrantClient`를 만듭니다).
 
-**확인.** 아무도 듣지 않는 포트(이 문서는 59999)를 가리켜 봅니다. 이 명령은 외부로 나가지 않습니다.
+**확인.** 아무도 듣지 않는 포트(이 문서는 47929)를 가리켜 봅니다. 이 명령은 외부로 나가지 않습니다.
 
 ```bash
 uv run --no-project python -c "
 from agno.vectordb.qdrant import Qdrant
 from agno.knowledge.embedder.openai import OpenAIEmbedder
-v = Qdrant(collection='legal_documents', url='http://127.0.0.1:59999', api_key='fake', embedder=OpenAIEmbedder(id='text-embedding-3-small', api_key='sk-fake'))
+v = Qdrant(collection='legal_documents', url='http://127.0.0.1:47929', api_key='fake', embedder=OpenAIEmbedder(id='text-embedding-3-small', api_key='sk-fake'))
 print('만들기 성공:', v.url, v.dimensions)
 try:
     v.exists()
@@ -216,7 +209,7 @@ except Exception as e:
 직접 확인한 출력입니다. 둘째 줄의 한국어는 Windows가 붙인 오류 문구입니다. 앞에 `UserWarning: Api key is used with an insecure connection.`이 함께 나옵니다.
 
 ```text
-만들기 성공: http://127.0.0.1:59999 1536
+만들기 성공: http://127.0.0.1:47929 1536
 exists() 실패: ResponseHandlingException [WinError 10061] 대상 컴퓨터에서 연결을 거부했으므로 연결하지 못했습니다
 ```
 
@@ -224,9 +217,9 @@ exists() 실패: ResponseHandlingException [WinError 10061] 대상 컴퓨터에�
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
-### Step 3. 문서 넣기 — `add_content`가 없어 빨간 오류 셋이 뜹니다
+### Step 3. 문서 넣기 — 예전에는 `add_content`가 없어 빨간 오류 셋이 떴습니다
 
-**목적.** PDF가 조각으로 쪼개져 Qdrant에 들어가는 길을 확인하고, 오늘의 agno에서 막히는 줄을 고칩니다. 이 단계에서 가짜 서버와 하네스를 처음 저장합니다. 이 문서를 만들 때의 코드는 `knowledge_base.add_content(`를 불러 막혔고, 원본이 나중에(커밋 ce1c3ea1) 이를 `insert`로 고쳐 지금 코드에서는 아래 첫 번째 실패와 복사본 고치기가 필요 없습니다. 첫 번째 출력은 그때 코드로 직접 확인한 것입니다.
+**목적.** PDF가 조각으로 쪼개져 Qdrant에 들어가는 길을 확인합니다. 이 단계에서 가짜 서버와 하네스를 처음 저장합니다. 이 문서를 만들 때의 코드는 `knowledge_base.add_content(`를 불러 막혔고, 원본이 나중에(커밋 ce1c3ea1) 이를 `insert`로 고쳐 지금 코드는 처음 돌려도 문서가 들어갑니다. 아래 확인은 지금 코드로 처음 돌린 출력이고, 예전 실패는 그 뒤에 기록으로만 남깁니다.
 
 **할 일.**
 
@@ -323,12 +316,13 @@ write("sample-contract.pdf", CONTRACT)
 write("sample-nda.pdf", NDA)
 ```
 
-모델 서버를 대신할 `fake_server.py`입니다. 임베딩은 낱말을 해시해 만든 결정적인 벡터라서 검색이 어느 정도 뜻을 갖고, 채팅은 도구를 부르는 순서만 정한 대본입니다. 대본은 Step 6에서 읽습니다. OpenAI 형식(`/v1/...`)과 Ollama 형식(`/api/...`)을 모두 받아 Step 8에서도 씁니다.
+모델 서버를 대신할 `fake_server.py`입니다. 임베딩은 낱말을 해시해 만든 결정적인 벡터라서 검색이 어느 정도 뜻을 갖고, 채팅은 도구를 부르는 순서만 정한 대본입니다. 대본은 Step 6에서 읽습니다. 지금 앱의 호출인 Responses 형식(`POST /v1/responses`)과 임베딩(`/v1/embeddings`), 그리고 Step 8의 Ollama 형식(`/api/chat`, `/api/embed`)을 받습니다. 응답 꼴은 설치된 SDK로 확인했습니다. `/v1/responses`는 `openai`의 `Response` 형(`id`·`object`·`created_at`·`status`·`model`·`output`·`parallel_tool_calls`·`tool_choice`·`tools`·`usage`)이고, agno 3.3.3의 `OpenAIResponses._parse_provider_response`가 `output`의 `message`와 `function_call` 항목 및 `usage`를 읽습니다. 요청은 `input` 항목 목록(`developer`·`user` 항목, 이어지는 요청에서는 `function_call_output`)과 `tools`(이름이 항목 바로 아래에 있음)입니다. `OpenAIResponses`는 같은 실행의 둘째 요청부터 `previous_response_id`로 앞 응답을 가리키고 지침과 질문을 다시 싣지 않으므로(agno 3.3.3의 `_chains_responses`, 소스로 확인) 서버가 응답 번호마다 지침과 질문, 지금까지의 도구 결과 수를 기억해 두었다가 이어 갑니다. 옛 Chat Completions 형식(`/v1/chat/completions`)도 그대로 받습니다.
 
 `fake_server.py`
 
 ```python
-# 가짜 모델 서버 하나가 OpenAI 형식(/v1/...)과 Ollama 형식(/api/...)을 모두 받는다.
+# 가짜 모델 서버 하나가 OpenAI Responses 형식(/v1/responses), OpenAI Chat 형식(/v1/chat/completions),
+# 임베딩(/v1/embeddings)과 Ollama 형식(/api/...)을 모두 받는다.
 # 임베딩은 낱말 해시로 만든 벡터, 채팅은 도구를 부르는 순서만 정한 대본이다.
 import hashlib, json, math, re, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -343,55 +337,100 @@ def embed(text, dim):
     n = math.sqrt(sum(x * x for x in v)) or 1.0
     return [x / n for x in v]
 
-def msg(content=None, call=None):
+SLUG = {"Legal Researcher": "legal-researcher", "Contract Analyst": "contract-analyst", "Legal Strategist": "legal-strategist"}
+ROLE = {"Legal research specialist": "Legal Researcher", "Contract analysis specialist": "Contract Analyst", "Legal strategy specialist": "Legal Strategist"}
+N = [0]
+STATE = {}                                                           # 응답 번호 -> (지침, 질문, 지금까지의 tool 결과 수). previous_response_id로 이어 갈 때 쓴다
+
+def text_of(c):                                                      # 문자열이거나 {type, text} 조각 목록
+    return " ".join(str(p.get("text", "")) for p in c if isinstance(p, dict)) if isinstance(c, list) else str(c)
+
+def read(body, responses):
+    """요청에서 (지침, 질문, tool 결과 수, 마지막 tool 결과, 도구 이름들, roles 표시, 이어 가는 요청인가)를 뽑는다."""
+    if not responses:                                                # Chat Completions / Ollama: messages
+        msgs, tools = body["messages"], [t["function"]["name"] for t in body.get("tools") or []]
+        k = sum(m["role"] == "tool" for m in msgs)
+        last = next((m["content"] for m in reversed(msgs) if m["role"] == "tool"), "")
+        return msgs[0]["content"], msgs[1]["content"], k, last, tools, [m["role"] for m in msgs], False
+    items = body["input"] if isinstance(body["input"], list) else [{"role": "user", "content": body["input"]}]
+    tools = [t["name"] for t in body.get("tools") or []]
+    outs = [i for i in items if i.get("type") == "function_call_output"]
+    last = outs[-1]["output"] if outs else ""
+    roles = [i.get("role") or i.get("type") for i in items]
+    prev = body.get("previous_response_id")
+    if prev:                                                         # 지침과 질문은 앞 응답에 이미 있다. 새로 실린 tool 결과만 센다
+        dev, user, k0 = STATE[prev]
+        return dev, user, k0 + len(outs), last, tools, roles, True
+    dev = text_of(next(i["content"] for i in items if i.get("role") in ("developer", "system")))
+    user = text_of(next(i["content"] for i in items if i.get("role") == "user"))
+    return dev, user, len(outs), last, tools, roles, False
+
+def script(dev, user, k, last, tools):
+    """(내용, 호출) 대본. 호출은 (함수 이름, 인자)."""
+    snippet = re.sub(r"\s+", " ", str(last))[:110]
+    if "delegate_task_to_member" in tools:                           # 팀 리더
+        who = "leader"
+        if "Based on this previous analysis" in user:
+            out = ("(가짜 팀 리더) 앞 분석을 요약한 답. 앞 분석의 첫머리: " + re.sub(r"\s+", " ", user.split("analysis:")[1])[:60], None)
+        else:
+            focus = [s.strip() for s in re.search(r"Focus Areas: (.*)", user).group(1).split(",")]
+            if k == 0:
+                out = (None, ("search_knowledge_base", {"query": "term fees termination liability"}))
+            elif k <= len(focus):
+                out = (None, ("delegate_task_to_member", {"member_id": SLUG[focus[k - 1]], "task": "Review the document for your part."}))
+            else:
+                out = ("(가짜 팀 리더) 멤버 %d명의 보고를 합친 답. 마지막 보고의 첫머리: %s" % (len(focus), snippet), None)
+    else:                                                            # 멤버
+        who = next(v for r, v in ROLE.items() if r in dev)
+        if k == 0:
+            out = (None, ("search_knowledge_base", {"query": "termination fees liability confidentiality"}))
+        elif k == 1 and "web_search" in tools:
+            out = (None, ("web_search", {"query": "limitation of liability clause case law"}))
+        else:
+            out = ("(가짜 %s) 마지막 도구 결과의 첫머리: %s" % (who, snippet), None)
+    return who, out
+
+def chat_completion(out):
+    content, call = out
     m = {"role": "assistant", "content": content}
     if call:
-        m["tool_calls"] = [{"id": "call_%d" % N[0], "type": "function",
-                            "function": {"name": call[0], "arguments": json.dumps(call[1])}}]
+        m["tool_calls"] = [{"id": "call_%d" % N[0], "type": "function", "function": {"name": call[0], "arguments": json.dumps(call[1])}}]
     return {"id": "x", "object": "chat.completion", "created": 0, "model": "fake",
             "choices": [{"index": 0, "message": m, "finish_reason": "tool_calls" if call else "stop"}],
             "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}
 
-SLUG = {"Legal Researcher": "legal-researcher", "Contract Analyst": "contract-analyst", "Legal Strategist": "legal-strategist"}
-ROLE = {"Legal research specialist": "Legal Researcher", "Contract analysis specialist": "Contract Analyst", "Legal strategy specialist": "Legal Strategist"}
-N = [0]
-
-def chat(body):
-    msgs, tools = body["messages"], [t["function"]["name"] for t in body.get("tools") or []]
-    dev, user = msgs[0]["content"], msgs[1]["content"]
-    k = sum(m["role"] == "tool" for m in msgs)                      # 이 요청에 쌓인 tool 메시지 수
-    last = next((m["content"] for m in reversed(msgs) if m["role"] == "tool"), "")
-    snippet = re.sub(r"\s+", " ", last)[:110]
-    if "delegate_task_to_member" in tools:                           # 팀 리더
-        who = "leader"
-        if "Based on this previous analysis" in user:
-            out = msg("(가짜 팀 리더) 앞 분석을 요약한 답. 앞 분석의 첫머리: " + re.sub(r"\s+", " ", user.split("analysis:")[1])[:60])
-        else:
-            focus = [s.strip() for s in re.search(r"Focus Areas: (.*)", user).group(1).split(",")]
-            if k == 0:
-                out = msg(call=("search_knowledge_base", {"query": "term fees termination liability"}))
-            elif k <= len(focus):
-                out = msg(call=("delegate_task_to_member", {"member_id": SLUG[focus[k - 1]], "task": "Review the document for your part."}))
-            else:
-                out = msg("(가짜 팀 리더) 멤버 %d명의 보고를 합친 답. 마지막 보고의 첫머리: %s" % (len(focus), snippet))
-    else:                                                            # 멤버
-        who = next(v for r, v in ROLE.items() if r in dev)
-        if k == 0:
-            out = msg(call=("search_knowledge_base", {"query": "termination fees liability confidentiality"}))
-        elif k == 1 and "web_search" in tools:
-            out = msg(call=("web_search", {"query": "limitation of liability clause case law"}))
-        else:
-            out = msg("(가짜 %s) 마지막 도구 결과의 첫머리: %s" % (who, snippet))
-    extra = " | 명단 %d명 | %s" % (dev.count("<member id="), re.search(r"Focus Areas: .*", user).group(0)) if who == "leader" and "Based on" not in user else ""
-    print("#%d 채팅 %-16s 도구 %d개 | roles=%s | 질문=%r%s" % (N[0], who, len(tools), [m["role"] for m in msgs], user.strip()[:30], extra), flush=True)
-    return out
+def response_object(out, model, rid):                                # openai의 Response 형. agno가 output의 message·function_call과 usage를 읽는다
+    content, call = out
+    if call:
+        output = [{"type": "function_call", "id": "fc_%d" % N[0], "call_id": "call_%d" % N[0], "name": call[0],
+                   "arguments": json.dumps(call[1]), "status": "completed"}]
+    else:
+        output = [{"type": "message", "id": "msg_%d" % N[0], "status": "completed", "role": "assistant",
+                   "content": [{"type": "output_text", "text": content, "annotations": []}]}]
+    return {"id": rid, "object": "response", "created_at": 0, "status": "completed", "model": model, "output": output,
+            "parallel_tool_calls": True, "tool_choice": "auto", "tools": [],
+            "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2,
+                      "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}}}
 
 def ollama_chat(out):                                            # OpenAI 형식 답을 Ollama 형식으로 바꾼다
-    m = out["choices"][0]["message"]
+    m = chat_completion(out)["choices"][0]["message"]
     msg = {"role": "assistant", "content": m["content"] or ""}
     if m.get("tool_calls"):
         msg["tool_calls"] = [{"function": {"name": c["function"]["name"], "arguments": json.loads(c["function"]["arguments"])}} for c in m["tool_calls"]]
     return {"model": "fake", "created_at": "2026-10-09T00:00:00Z", "message": msg, "done": True, "done_reason": "stop"}
+
+def handle_chat(path, body):
+    responses = path.endswith("/responses")
+    dev, user, k, last, tools, roles, chained = read(body, responses)
+    who, out = script(dev, user, k, last, tools)
+    rid = "resp_%d" % N[0]
+    STATE[rid] = (dev, user, k)
+    extra = " | 명단 %d명 | %s" % (dev.count("<member id="), re.search(r"Focus Areas: .*", user).group(0)) if who == "leader" and "Based on" not in user else ""
+    api = " %s model=%s prev=%s" % ("responses", body.get("model"), "있음" if chained else "없음") if responses else ""
+    print("#%d 채팅 %-16s 도구 %d개 | roles=%s%s | 질문=%r%s" % (N[0], who, len(tools), roles, api, user.strip()[:30], extra), flush=True)
+    if responses:
+        return response_object(out, body.get("model"), rid)
+    return ollama_chat(out) if path == "/api/chat" else chat_completion(out)
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -409,9 +448,7 @@ class Handler(BaseHTTPRequestHandler):
                 out = {"object": "list", "model": body["model"], "usage": {"prompt_tokens": 1, "total_tokens": 1},
                        "data": [{"object": "embedding", "index": i, "embedding": v} for i, v in enumerate(vecs)]}
         else:
-            out = chat(body)
-            if self.path == "/api/chat":
-                out = ollama_chat(out)
+            out = handle_chat(self.path, body)
         data = json.dumps(out).encode()
         self.send_response(200); self.send_header("content-type", "application/json")
         self.send_header("content-length", str(len(data))); self.end_headers(); self.wfile.write(data)
@@ -508,28 +545,43 @@ for kind in sys.argv[1:]:
 uv run --no-project python make_pdf.py
 ```
 
-`sample-contract.pdf 1842 bytes`, `sample-nda.pdf 975 bytes`가 찍힙니다(직접 확인). 터미널 A에서 가짜 서버를 띄웁니다. 포트는 비어 있는 높은 번호면 됩니다. Windows가 예약해 둔 범위는 피하세요(`netsh interface ipv4 show excludedportrange protocol=tcp`로 봅니다)(이 문서는 55101).
+`sample-contract.pdf 1842 bytes`, `sample-nda.pdf 975 bytes`가 찍힙니다(직접 확인). 터미널 A에서 가짜 서버를 띄웁니다. 포트는 비어 있는 높은 번호면 됩니다. Windows가 예약해 둔 범위는 피하세요(`netsh interface ipv4 show excludedportrange protocol=tcp`로 봅니다)(이 문서는 47921).
 
 ```bash
-uv run --no-project python fake_server.py 55101
+uv run --no-project python fake_server.py 47921
 ```
 
 터미널 B에서 모델 주소를 가짜 서버로 돌리고 통계를 끈 채 원본 그대로 돌립니다. `OPENAI_BASE_URL`은 OpenAI SDK가 읽는 환경변수라 앱 코드를 고치지 않아도 됩니다.
 
 ```bash
-OPENAI_BASE_URL=http://127.0.0.1:55101/v1 AGNO_TELEMETRY=false uv run --no-project python drive.py 2>&1 | grep "^>>"
+OPENAI_BASE_URL=http://127.0.0.1:47921/v1 AGNO_TELEMETRY=false uv run --no-project python drive.py 2>&1 | grep "^>>"
 ```
 
 ```powershell
 # 실행해 보지 못했습니다. 변수가 이 터미널에 남으므로 실제 키로 돌릴 때는 새 터미널을 쓰세요
-$env:OPENAI_BASE_URL = "http://127.0.0.1:55101/v1"; $env:AGNO_TELEMETRY = "false"
+$env:OPENAI_BASE_URL = "http://127.0.0.1:47921/v1"; $env:AGNO_TELEMETRY = "false"
 uv run --no-project python drive.py 2>&1 | Select-String "^>>"
 ```
 
-**확인.** 직접 확인한 출력입니다. 하네스가 앱의 Qdrant URL과 키를 쓰지 않았다는 줄이 먼저 나옵니다.
+**확인.** 지금 코드로 직접 확인한 출력입니다(agno 3.3.3). 하네스가 앱의 Qdrant URL과 키를 쓰지 않았다는 줄이 먼저 나옵니다. 팀 줄은 Step 4에서 읽습니다.
 
 ```text
 >> Qdrant 대역: url='https://qdrant.invalid:6333' api_key='fake-key' 는 쓰지 않음
+>> 성공: ['Successfully connected to Qdrant!', 'Documents stored successfully!', 'Document processed and team initialized!'] | 오류: []
+>> 저장소: 2 조각 | name: ['tmpkg2mgu02.pdf']
+>>   쪽 1 SAMPLE SERVICES AGREEMENT FICTIONAL This agre
+>>   쪽 2 4. Liability. Provider total liability is lim
+>> 팀: Legal Team Lead | gpt-6.2-sol | coordinate | search_knowledge: True
+>>    Legal Researcher | Legal research specialist | gpt-6.2-sol | 도구: ['web_search', 'search_news'] | search_knowledge: True
+>>    Contract Analyst | Contract analysis specialist | gpt-6.2-sol | 도구: [] | search_knowledge: True
+>>    Legal Strategist | Legal strategy specialist | gpt-6.2-sol | 도구: [] | search_knowledge: True
+```
+
+PDF 두 쪽이 조각 둘이 됐습니다. 쪽마다 한 조각이고, 각 조각의 `meta_data`에 쪽 번호가 들어 있습니다. 저장된 `name`은 올린 파일 이름(`sample-contract.pdf`)이 아니라 임시 파일 이름(`tmpkg2mgu02.pdf`, 실행마다 다름)입니다. 가짜 서버 로그에는 쪽마다 한 번씩 `임베딩 ... dimensions=1536`이 두 줄 찍힙니다(`#1`·`#2`, 직접 확인).
+
+이 문서를 만들 때의 코드(`add_content`)로 같은 명령을 돌리면 첫 줄 뒤가 이랬습니다(직접 확인, agno 3.1.2. 지금 코드에서는 나지 않습니다).
+
+```text
 >> 성공: ['Successfully connected to Qdrant!'] | 오류: ["Error loading documents: 'Knowledge' object has no attribute 'add_content'", "Document processing error: 'Knowledge' object has no attribute 'add_content'", "Error processing document: Error processing document: 'Knowledge' object has no attribute 'add_content'"]
 >> 저장소: 0 조각 | name: []
 >> 팀이 만들어지지 않아 여기서 끝냅니다
@@ -537,22 +589,7 @@ uv run --no-project python drive.py 2>&1 | Select-String "^>>"
 
 빨간 오류 셋이 같은 원인을 세 번 말합니다. 앱의 `except`가 안쪽에서 한 번(지금 168행), 바깥에서 한 번(180행), 호출한 쪽에서 한 번(255행) 화면에 찍기 때문입니다. agno 3.0.5와 3.1.2의 `Knowledge`에는 `add_content`가 없고 같은 일을 `insert`가 합니다. 2.9.0에는 `add_content`가 `insert`를 부르는 폐기 예정 래퍼로 남아 있었습니다(세 판을 설치해 소스로 확인). Day 047 Step 3이 먼저 본 변화입니다. 또 하나, 이 실패 뒤 임시 폴더에 올린 PDF의 사본(`tmp*.pdf`, 1842바이트)이 지워지지 않고 남았습니다(직접 확인). 지우는 줄(지금 173행)이 성공 경로에만 있기 때문입니다. 법률 문서를 다루는 앱에서는 눈여겨볼 점입니다.
 
-복사본의 한 줄을 고칩니다(지금 원본은 이미 `insert`라 이 치환은 아무것도 바꾸지 않습니다). 원본은 건드리지 않습니다.
-
-```bash
-uv run --no-project python -c "p='legal_agent_team.py'; s=open(p,encoding='utf-8').read(); open(p,'w',encoding='utf-8').write(s.replace('knowledge_base.add_content(','knowledge_base.insert('))"
-OPENAI_BASE_URL=http://127.0.0.1:55101/v1 AGNO_TELEMETRY=false uv run --no-project python drive.py 2>&1 | grep "^>>"
-```
-
-```text
->> Qdrant 대역: url='https://qdrant.invalid:6333' api_key='fake-key' 는 쓰지 않음
->> 성공: ['Successfully connected to Qdrant!', 'Documents stored successfully!', 'Document processed and team initialized!'] | 오류: []
->> 저장소: 2 조각 | name: ['tmp5djxubwf.pdf']
->>   쪽 1 SAMPLE SERVICES AGREEMENT FICTIONAL This agre
->>   쪽 2 4. Liability. Provider total liability is lim
-```
-
-PDF 두 쪽이 조각 둘이 됐습니다. 쪽마다 한 조각이고, 각 조각의 `meta_data`에 쪽 번호가 들어 있습니다. 저장된 `name`은 올린 파일 이름(`sample-contract.pdf`)이 아니라 임시 파일 이름(`tmp5djxubwf.pdf`, 실행마다 다름)입니다. 가짜 서버 로그에는 쪽마다 한 번씩 `임베딩 ... dimensions=1536`이 두 줄 찍힙니다. Qdrant에 저장된 순서는 이렇습니다.
+Qdrant에 저장된 순서는 이렇습니다.
 
 ![1단계: PDF 업로드와 임시 파일](diagrams/extra-ingest.svg)
 
@@ -611,7 +648,7 @@ Contract Analyst와 Legal Strategist가 차례로 만들어집니다.
     )
 ```
 
-이 문서를 만들 때는 이 네 에이전트가 `main()` 안(168~229행)에서 `OpenAIChat(id="gpt-5")`로 만들어졌고, 원본이 나중에(커밋 ce1c3ea1) `build_legal_team(knowledge_base, model_id)` 함수로 옮겨 `OpenAIResponses(id=model_id)`를 씁니다. `model_id`는 `OPENAI_MODEL`이 비어 있지 않으면 그 값, 아니면 `gpt-6.2-sol`입니다(`get_openai_model_id`, 20~22행). 주석은 gpt-6.2-sol이 도구 호출을 Responses API로만 하고 이 앱의 에이전트가 모두 도구(지식 검색·웹 검색·멤버 위임)를 쓰기 때문이라고 설명합니다. 이 아래 코드는 지금 것이고, 뒤의 가짜 서버 출력(요청 경로·모델 이름)은 `OpenAIChat`을 쓰던 때의 것입니다.
+이 문서를 만들 때는 이 네 에이전트가 `main()` 안(168~229행)에서 `OpenAIChat(id="gpt-5")`로 만들어졌고, 원본이 나중에(커밋 ce1c3ea1) `build_legal_team(knowledge_base, model_id)` 함수로 옮겨 `OpenAIResponses(id=model_id)`를 씁니다. `model_id`는 `OPENAI_MODEL`이 비어 있지 않으면 그 값, 아니면 `gpt-6.2-sol`입니다(`get_openai_model_id`, 20~22행). 주석은 gpt-6.2-sol이 도구 호출을 Responses API로만 하고 이 앱의 에이전트가 모두 도구(지식 검색·웹 검색·멤버 위임)를 쓰기 때문이라고 설명합니다. 이 아래 코드와 출력은 모두 지금 것입니다.
 
 Contract Analyst(46~58행)와 Legal Strategist(60~72행)는 같은 모양에 `tools`와 `debug_mode`가 없습니다. 이어서 팀 리더입니다.
 
@@ -638,13 +675,13 @@ Contract Analyst(46~58행)와 Legal Strategist(60~72행)는 같은 모양에 `to
 
 `mode`를 정하지 않아 `coordinate`이고, 리더가 `delegate_task_to_member`로 위임한다는 것은 Day 079 Step 5가 확인했습니다. 새로 붙는 것이 `knowledge`와 `search_knowledge=True`입니다. 리더도 멤버도 같은 `Knowledge` 객체를 받습니다. 모델은 넷 모두 같은 `model_id`(기본 `gpt-6.2-sol`)이고 `debug_mode=True`라 agno의 `DEBUG` 줄이 터미널에 쏟아집니다. 화면은 이 팀을 `build_legal_team(st.session_state.knowledge_base)`로 만들어 `st.session_state.legal_team`에 넣습니다(248~250행).
 
-**확인.** Step 3의 `drive.py`가 팀을 읽어 찍은 줄입니다(이 문서를 만들 때의 `OpenAIChat(id="gpt-5")` 코드로 직접 확인한 것이고, 지금 코드는 모델 칸이 `gpt-6.2-sol`일 것입니다. 다시 돌려 보지 못했습니다).
+**확인.** Step 3의 `drive.py`가 팀을 읽어 찍은 줄입니다(지금 코드로 직접 확인, agno 3.3.3. 이 문서를 만들 때는 모델 칸이 `gpt-5`였습니다).
 
 ```text
->> 팀: Legal Team Lead | gpt-5 | coordinate | search_knowledge: True
->>    Legal Researcher | Legal research specialist | gpt-5 | 도구: ['web_search', 'search_news'] | search_knowledge: True
->>    Contract Analyst | Contract analysis specialist | gpt-5 | 도구: [] | search_knowledge: True
->>    Legal Strategist | Legal strategy specialist | gpt-5 | 도구: [] | search_knowledge: True
+>> 팀: Legal Team Lead | gpt-6.2-sol | coordinate | search_knowledge: True
+>>    Legal Researcher | Legal research specialist | gpt-6.2-sol | 도구: ['web_search', 'search_news'] | search_knowledge: True
+>>    Contract Analyst | Contract analysis specialist | gpt-6.2-sol | 도구: [] | search_knowledge: True
+>>    Legal Strategist | Legal strategy specialist | gpt-6.2-sol | 도구: [] | search_knowledge: True
 ```
 
 Legal Researcher만 웹 검색 두 함수를 쥡니다. 나머지 둘은 지식 검색 하나뿐입니다. 팀 리더의 첫 요청(Step 6)을 보면 도구는 `delegate_task_to_member`와 `search_knowledge_base` 둘이고, 시스템 메시지에는 멤버 셋의 명단과 "Always search the knowledge base before delegating tasks"가 들어 있습니다.
@@ -727,21 +764,21 @@ Legal Researcher만 웹 검색 두 함수를 쥡니다. 나머지 둘은 지식 
 
 **목적.** 외부 서비스 없이 분석 한 번이 팀을 통과하는 전 과정을 로컬에서 봅니다.
 
-⚠ 이 절의 가짜 서버는 `OpenAIChat`이 보내는 `POST /v1/chat/completions`를 받도록 짠 것이고 모델 이름 `gpt-5`가 찍혀 있습니다. 지금 앱은 `OpenAIResponses`(Responses API, 보통 `/v1/responses`)로 호출하므로 이 가짜 서버와 아래 출력(호출 횟수·요청 모양·모델 이름)은 이 문서를 만들 때의 호출 방식을 잰 것이고, 새 코드로는 다시 돌려 보지 못했습니다.
+이 절은 지금 앱의 호출 방식(`OpenAIResponses`, `POST /v1/responses`)을 가짜 서버로 다시 쟀습니다. 이 문서를 만들 때는 `OpenAIChat`의 `POST /v1/chat/completions`와 모델 `gpt-5`였고, 모델 호출 횟수는 같았습니다.
 
-**할 일.** 가짜 서버의 대본(`fake_server.py`의 `chat`)은 이렇게 움직입니다. 리더에게는 지식 검색 → `Focus Areas`에 적힌 멤버를 하나씩 위임 → 종합을, 멤버에게는 지식 검색(Legal Researcher는 이어서 웹 검색) → 보고를, 핵심 요약·권고 요청에는 곧장 답을 시킵니다. 지식 검색 결과는 대본이 아니라 앱이 Qdrant에서 찾은 조각이 그대로 돌아와, 멤버의 보고 첫머리에 실립니다. 모델 호출 번호를 처음부터 세려고 Step 3의 서버를 터미널 A에서 Ctrl+C로 멈추고 새로 띄웁니다. 터미널 B에서 돌립니다.
+**할 일.** 가짜 서버의 대본(`fake_server.py`의 `script`)은 이렇게 움직입니다. 리더에게는 지식 검색 → `Focus Areas`에 적힌 멤버를 하나씩 위임 → 종합을, 멤버에게는 지식 검색(Legal Researcher는 이어서 웹 검색) → 보고를, 핵심 요약·권고 요청에는 곧장 답을 시킵니다. 지식 검색 결과는 대본이 아니라 앱이 Qdrant에서 찾은 조각이 그대로 돌아와, 멤버의 보고 첫머리에 실립니다. 모델 호출 번호를 처음부터 세려고 Step 3의 서버를 터미널 A에서 Ctrl+C로 멈추고 새로 띄웁니다. 터미널 B에서 돌립니다.
 
 ```bash
-uv run --no-project python fake_server.py 55102
+uv run --no-project python fake_server.py 47922
 ```
 
 ```bash
-OPENAI_BASE_URL=http://127.0.0.1:55102/v1 AGNO_TELEMETRY=false uv run --no-project python drive.py "Contract Review" 2>&1 | grep "^>>"
+OPENAI_BASE_URL=http://127.0.0.1:47922/v1 AGNO_TELEMETRY=false uv run --no-project python drive.py "Contract Review" 2>&1 | grep "^>>"
 ```
 
 ```powershell
 # 실행해 보지 못했습니다
-$env:OPENAI_BASE_URL = "http://127.0.0.1:55102/v1"; $env:AGNO_TELEMETRY = "false"
+$env:OPENAI_BASE_URL = "http://127.0.0.1:47922/v1"; $env:AGNO_TELEMETRY = "false"
 uv run --no-project python drive.py "Contract Review" 2>&1 | Select-String "^>>"
 ```
 
@@ -761,18 +798,18 @@ uv run --no-project python drive.py "Contract Review" 2>&1 | Select-String "^>>"
 터미널 A의 가짜 서버가 찍은 줄입니다. #1·#2는 Step 3의 문서 임베딩입니다.
 
 ```text
-#3 채팅 leader           도구 2개 | roles=['developer', 'user'] | 질문='Using the uploaded document as' | 명단 3명 | Focus Areas: Contract Analyst
+#3 채팅 leader           도구 2개 | roles=['developer', 'user'] responses model=gpt-6.2-sol prev=없음 | 질문='Using the uploaded document as' | 명단 3명 | Focus Areas: Contract Analyst
 #4 임베딩 /v1/embeddings model=text-embedding-3-small dimensions=1536 입력 1개 | 'term fees termination liabilit'
-#5 채팅 leader           도구 2개 | roles=['developer', 'user', 'assistant', 'tool'] | 질문='Using the uploaded document as' | 명단 3명 | Focus Areas: Contract Analyst
-#6 채팅 Contract Analyst 도구 1개 | roles=['developer', 'user'] | 질문='Review the document for your p'
+#5 채팅 leader           도구 2개 | roles=['function_call_output'] responses model=gpt-6.2-sol prev=있음 | 질문='Using the uploaded document as' | 명단 3명 | Focus Areas: Contract Analyst
+#6 채팅 Contract Analyst 도구 1개 | roles=['developer', 'user'] responses model=gpt-6.2-sol prev=없음 | 질문='Review the document for your p'
 #7 임베딩 /v1/embeddings model=text-embedding-3-small dimensions=1536 입력 1개 | 'termination fees liability con'
-#8 채팅 Contract Analyst 도구 1개 | roles=['developer', 'user', 'assistant', 'tool'] | 질문='Review the document for your p'
-#9 채팅 leader           도구 2개 | roles=['developer', 'user', 'assistant', 'tool', 'assistant', 'tool'] | 질문='Using the uploaded document as' | 명단 3명 | Focus Areas: Contract Analyst
-#10 채팅 leader           도구 2개 | roles=['developer', 'user'] | 질문='Based on this previous analysi'
-#11 채팅 leader           도구 2개 | roles=['developer', 'user'] | 질문='Based on this previous analysi'
+#8 채팅 Contract Analyst 도구 1개 | roles=['function_call_output'] responses model=gpt-6.2-sol prev=있음 | 질문='Review the document for your p'
+#9 채팅 leader           도구 2개 | roles=['function_call_output'] responses model=gpt-6.2-sol prev=있음 | 질문='Using the uploaded document as' | 명단 3명 | Focus Areas: Contract Analyst
+#10 채팅 leader           도구 2개 | roles=['developer', 'user'] responses model=gpt-6.2-sol prev=없음 | 질문='Based on this previous analysi'
+#11 채팅 leader           도구 2개 | roles=['developer', 'user'] responses model=gpt-6.2-sol prev=없음 | 질문='Based on this previous analysi'
 ```
 
-읽는 법입니다. 모델 호출은 일곱 번(#3·5·6·8·9·10·11)이고 임베딩이 문서 둘에 이어 검색 둘입니다. 리더가 멤버에게 넘기는 질문은 사용자의 문장이 아니라 리더가 쓴 `task`입니다. 핵심 요약(#10)과 권고(#11)는 `roles=['developer', 'user']`로 시작하는 새 실행이라 앞 대화가 없고, 앞 분석은 질문 글에 붙어 갑니다. 리더의 시스템 메시지에는 `Focus Areas`와 상관없이 멤버 셋이 모두 올라 있습니다. 같은 방식으로 "Compliance Check"를 돌리면 모델 호출 14번, 검색 임베딩 4번이 됩니다. Legal Researcher의 웹 검색은 `DuckDuckGo 대역: 검색어='limitation of liability clause case law'` 한 줄로 나타납니다(직접 확인). 진짜 모델이 위임을 몇 번에 나누고 검색을 몇 번 할지는 확인하지 못했습니다.
+읽는 법입니다. 모델 호출은 일곱 번(#3·5·6·8·9·10·11)이고 임베딩이 문서 둘에 이어 검색 둘입니다(옛 Chat Completions 때와 같은 횟수입니다). 달라진 것은 요청의 모양입니다. 같은 실행의 둘째 요청부터(`prev=있음`) `input`에는 방금 나온 도구 결과(`function_call_output`)만 있고, 지침(`developer`)과 질문(`user`)은 다시 실리지 않으며 앞 응답의 번호만 갑니다. 그래서 그 줄들의 `질문=`과 `명단`은 요청에서 읽은 것이 아니라 서버가 앞 요청에서 기억해 둔 값입니다. 옛 `OpenAIChat`은 매번 지금까지의 대화 전체(`['developer', 'user', 'assistant', 'tool', ...]`)를 다시 보냈습니다. 리더가 멤버에게 넘기는 질문은 사용자의 문장이 아니라 리더가 쓴 `task`입니다. 핵심 요약(#10)과 권고(#11)는 `roles=['developer', 'user']`, `prev=없음`으로 시작하는 새 실행이라 앞 대화가 없고, 앞 분석은 질문 글에 붙어 갑니다. 리더의 시스템 메시지에는 `Focus Areas`와 상관없이 멤버 셋이 모두 올라 있습니다. 같은 방식으로 "Compliance Check"를 돌리면 모델 호출 14번, 검색 임베딩 4번이 됩니다. Legal Researcher의 웹 검색은 `DuckDuckGo 대역: 검색어='limitation of liability clause case law'` 한 줄로 나타납니다(직접 확인). 진짜 모델이 위임을 몇 번에 나누고 검색을 몇 번 할지는 확인하지 못했습니다.
 
 agno의 사용 통계도 봅니다. `AGNO_TELEMETRY=false`를 걸지 않으면 실행이 끝날 때마다 Agno 서버로 통계를 보내려 합니다. 아래 `spy.py`는 보내지 않고 내용만 찍습니다.
 
@@ -793,25 +830,25 @@ runpy.run_path("drive.py", run_name="__main__")
 ```
 
 ```bash
-OPENAI_BASE_URL=http://127.0.0.1:55102/v1 uv run --no-project python spy.py "Contract Review" 2>&1 | grep "^>> 통계"
+OPENAI_BASE_URL=http://127.0.0.1:47922/v1 uv run --no-project python spy.py "Contract Review" 2>&1 | grep "^>> 통계"
 ```
 
 ```powershell
 # 실행해 보지 못했습니다. 앞에서 건 AGNO_TELEMETRY가 세션에 남아 있으면 0줄이 나오므로 먼저 지웁니다
 Remove-Item Env:AGNO_TELEMETRY
-$env:OPENAI_BASE_URL = "http://127.0.0.1:55102/v1"
+$env:OPENAI_BASE_URL = "http://127.0.0.1:47922/v1"
 uv run --no-project python spy.py "Contract Review" 2>&1 | Select-String "^>> 통계"
 ```
 
 bash에서 앞 명령의 `AGNO_TELEMETRY=false`는 그 명령에만 걸린 것이라 이 줄에는 남지 않습니다. 같은 터미널에서 `export`로 걸어 두었다면 `unset AGNO_TELEMETRY`로 지우고 돌리세요.
 
-직접 확인한 출력입니다(`gpt-5`·`OpenAIChat` 시절. 지금 코드는 `model_id`가 `gpt-6.2-sol`로 찍힐 것이고 다시 돌려 보지 못했습니다). 멤버 하나와 팀의 세 실행, 모두 넷입니다. `AGNO_TELEMETRY=false`를 걸고 다시 돌리면 한 줄도 나오지 않았습니다.
+지금 코드로 직접 확인한 출력입니다(agno 3.3.3, `model_id`는 `gpt-6.2-sol`. 이 문서를 만들 때는 `gpt-5`로 찍혔고 줄 수와 나머지 값은 같았습니다). 멤버 하나와 팀의 세 실행, 모두 넷입니다. `AGNO_TELEMETRY=false`를 걸고 다시 돌리면 한 줄도 나오지 않았습니다(직접 확인).
 
 ```text
->> 통계 전송 시도: agent {'team_id': None, 'agent_id': 'contract-analyst', 'model_id': 'gpt-5', 'member_count': None, 'has_knowledge': True}
->> 통계 전송 시도: team {'team_id': 'legal-team-lead', 'agent_id': None, 'model_id': 'gpt-5', 'member_count': 3, 'has_knowledge': True}
->> 통계 전송 시도: team {'team_id': 'legal-team-lead', 'agent_id': None, 'model_id': 'gpt-5', 'member_count': 3, 'has_knowledge': True}
->> 통계 전송 시도: team {'team_id': 'legal-team-lead', 'agent_id': None, 'model_id': 'gpt-5', 'member_count': 3, 'has_knowledge': True}
+>> 통계 전송 시도: agent {'team_id': None, 'agent_id': 'contract-analyst', 'model_id': 'gpt-6.2-sol', 'member_count': None, 'has_knowledge': True}
+>> 통계 전송 시도: team {'team_id': 'legal-team-lead', 'agent_id': None, 'model_id': 'gpt-6.2-sol', 'member_count': 3, 'has_knowledge': True}
+>> 통계 전송 시도: team {'team_id': 'legal-team-lead', 'agent_id': None, 'model_id': 'gpt-6.2-sol', 'member_count': 3, 'has_knowledge': True}
+>> 통계 전송 시도: team {'team_id': 'legal-team-lead', 'agent_id': None, 'model_id': 'gpt-6.2-sol', 'member_count': 3, 'has_knowledge': True}
 ```
 
 보내려는 것은 식별자·모델 이름·멤버 수 같은 구성 정보이고 질문이나 문서 내용은 보이지 않았습니다. 이 앱에는 AgentOS가 없어 Day 047 Step 5가 다룬 서버 기동 통계는 없습니다.
@@ -851,16 +888,16 @@ for hit in at.session_state["vector_db"].search("liability limited to fees", lim
     print(">> 검색 결과:", hit.name, "|", hit.content[:45])
 ```
 
-**확인.** 가짜 서버(55102)를 켠 채 돌립니다.
+**확인.** 가짜 서버(47922)를 켠 채 돌립니다.
 
 ```bash
-export OPENAI_BASE_URL=http://127.0.0.1:55102/v1 AGNO_TELEMETRY=false
+export OPENAI_BASE_URL=http://127.0.0.1:47922/v1 AGNO_TELEMETRY=false
 uv run --no-project python accumulate.py 2>&1 | grep "^>>"
 ```
 
 ```powershell
 # 실행해 보지 못했습니다
-$env:OPENAI_BASE_URL = "http://127.0.0.1:55102/v1"; $env:AGNO_TELEMETRY = "false"
+$env:OPENAI_BASE_URL = "http://127.0.0.1:47922/v1"; $env:AGNO_TELEMETRY = "false"
 uv run --no-project python accumulate.py 2>&1 | Select-String "^>>"
 ```
 
@@ -870,10 +907,10 @@ uv run --no-project python accumulate.py 2>&1 | Select-String "^>>"
 
 ```text
 >> Qdrant 대역: url='https://qdrant.invalid:6333' api_key='fake-key' 는 쓰지 않음
->> 계약서 | 조각 2 | name ['tmpn0z0w5l6.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf']
->> NDA 추가 | 조각 3 | name ['tmp9nl5k2hk.pdf', 'tmpn0z0w5l6.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf', 'sample-nda.pdf']
->> 검색 결과: tmpn0z0w5l6.pdf | 4. Liability. Provider total liability is lim
->> 검색 결과: tmp9nl5k2hk.pdf | SAMPLE MUTUAL NDA FICTIONAL This agreement is
+>> 계약서 | 조각 2 | name ['tmps5adapbv.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf']
+>> NDA 추가 | 조각 3 | name ['tmp8fruh82l.pdf', 'tmps5adapbv.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf', 'sample-nda.pdf']
+>> 검색 결과: tmps5adapbv.pdf | 4. Liability. Provider total liability is lim
+>> 검색 결과: tmp8fruh82l.pdf | SAMPLE MUTUAL NDA FICTIONAL This agreement is
 ```
 
 두 문서의 조각이 한 컬렉션(`legal_documents`)에 섞이고, 검색은 어느 문서인지 가리지 않아 계약서의 책임 조항을 찾는 검색어에도 NDA 조각이 둘째 후보로 올라옵니다. 저장된 이름은 임시 이름뿐이라 조각이 어느 파일에서 왔는지 이름으로는 알 수 없습니다. 세션 안에서는 `processed_files`(245행)가 같은 파일 이름의 재처리를 막습니다. 그런데 이 기록은 세션 상태에만 있습니다. 폴더에 저장하는 모드로 같은 스크립트를 두 번, 별개의 프로세스로 돌려 새 세션을 흉내 냅니다.
@@ -894,13 +931,13 @@ Remove-Item Env:QDRANT_PATH
 ```
 
 ```text
->> 계약서 | 조각 2 | name ['tmpkpc50e2i.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf']
->> NDA 추가 | 조각 3 | name ['tmpkpc50e2i.pdf', 'tmpldaamotp.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf', 'sample-nda.pdf']
->> 계약서 | 조각 5 | name ['tmpg_kub8kt.pdf', 'tmpkpc50e2i.pdf', 'tmpldaamotp.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf']
->> NDA 추가 | 조각 6 | name ['tmpg_kub8kt.pdf', 'tmpkpc50e2i.pdf', 'tmpldaamotp.pdf', 'tmpt_8p_tus.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf', 'sample-nda.pdf']
+>> 계약서 | 조각 2 | name ['tmpywwul9ns.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf']
+>> NDA 추가 | 조각 3 | name ['tmpwvp7ippu.pdf', 'tmpywwul9ns.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf', 'sample-nda.pdf']
+>> 계약서 | 조각 5 | name ['tmpwvp7ippu.pdf', 'tmpx_jn2at3.pdf', 'tmpywwul9ns.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf']
+>> NDA 추가 | 조각 6 | name ['tmp7lvbaj09.pdf', 'tmpwvp7ippu.pdf', 'tmpx_jn2at3.pdf', 'tmpywwul9ns.pdf'] | 이 세션이 처리한 파일 ['sample-contract.pdf', 'sample-nda.pdf']
 ```
 
-(직접 확인.) 둘째 프로세스는 같은 계약서를 올렸을 뿐인데 조각이 2개 늘었습니다. 임시 파일 이름이 매번 달라 내용 해시가 달라지기 때문에 같은 문서로 인식되지 않고 중복으로 쌓입니다. `insert(path=임시 파일, name=올린 파일 이름, skip_if_exists=True)`로 고친 복사본으로 같은 폴더 저장 모드를 두 번 돌려 봐도 저장된 이름만 `sample-contract.pdf`로 바뀔 뿐 조각은 2→3, 5→6으로 그대로 쌓였습니다(직접 확인). 내용 해시를 만들 때 이름에 더해 파일 경로(`str(content.path)`)가 들어가고 경로는 매번 다른 임시 파일이기 때문입니다(agno 3.1.2 `agno/knowledge/knowledge.py`의 `_build_content_hash`를 소스로 확인). 앱에는 저장소의 문서를 지우거나 고르는 기능이 없습니다. Qdrant 클라우드를 쓰면 이전 사용자의 문서가 컬렉션에 계속 남고 다음 분석의 검색 범위에 들어갑니다.
+(지금 코드로 직접 확인, agno 3.3.3. 이름은 실행마다 다릅니다.) 둘째 프로세스는 같은 계약서를 올렸을 뿐인데 조각이 2개 늘었습니다. 임시 파일 이름이 매번 달라 내용 해시가 달라지기 때문에 같은 문서로 인식되지 않고 중복으로 쌓입니다. `insert(path=임시 파일, name=올린 파일 이름, skip_if_exists=True)`로 고친 복사본으로 같은 폴더 저장 모드를 두 번 돌려 봐도 저장된 이름만 `sample-contract.pdf`로 바뀔 뿐 조각은 2→3, 5→6으로 그대로 쌓였습니다(직접 확인, 지금 코드·agno 3.3.3으로 다시 돌려도 같았습니다). 내용 해시를 만들 때 이름에 더해 파일 경로(`str(content.path)`)가 들어가고 경로는 매번 다른 임시 파일이기 때문입니다(agno 3.3.3 `agno/knowledge/knowledge.py`의 4196~4232행에 있는 `_build_content_hash`를 소스로 확인). 앱에는 저장소의 문서를 지우거나 고르는 기능이 없습니다. Qdrant 클라우드를 쓰면 이전 사용자의 문서가 컬렉션에 계속 남고 다음 분석의 검색 범위에 들어갑니다.
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
@@ -966,25 +1003,25 @@ uv run --no-project python make_pdf.py
 uv run --no-project python -c "import agno.models.ollama"
 ```
 
-직접 확인한 결과입니다. 설치는 agno **3.0.5**, ollama 0.4.4, qdrant-client 1.12.1, streamlit 1.40.2로 끝납니다. `requirements.txt`가 `agno>=2.2.10`만 적었는데도 3.1.2가 아닌 것은 `ollama==0.4.4`가 `httpx<0.28`을 요구하고 agno 3.1.2는 `httpx>=0.28.1`을 요구해서, 해석기가 agno를 한 칸 내렸기 때문입니다(`uv pip install --dry-run`으로 `agno==3.1.2`를 함께 요구해 `incompatible` 메시지를 직접 확인). import는 첫 문제를 만납니다.
+직접 확인한 결과입니다(2026-12-12에 새 가상환경으로 다시 해도 같았습니다. 로컬판 파일은 원본이 이 문서를 만든 뒤 바뀌지 않았습니다). 설치는 agno **3.0.5**, ollama 0.4.4, qdrant-client 1.12.1, streamlit 1.40.2로 끝납니다. `requirements.txt`가 `agno>=2.2.10`만 적었는데도 3.1.2가 아닌 것은 `ollama==0.4.4`가 `httpx<0.28`을 요구하고 agno 3.1.2는 `httpx>=0.28.1`을 요구해서, 해석기가 agno를 한 칸 내렸기 때문입니다(`uv pip install --dry-run`으로 `agno==3.1.2`를 함께 요구해 `incompatible` 메시지를 직접 확인). import는 첫 문제를 만납니다.
 
 ```text
 ImportError: `openai` not installed. Please install using `pip install openai`
 ```
 
-① agno의 `Ollama` 모델이 `openai` 패키지를 import하지만 로컬판 `requirements.txt`에는 없습니다. `uv pip install openai`로 채우면 import가 됩니다. 이제 가짜 서버(55103)를 띄우고 `OLLAMA_HOST`로 Ollama 주소를 돌립니다. 이 변수를 빼면 `ollama` 클라이언트의 기본 주소는 `127.0.0.1:11434`, 곧 내 PC의 실제 Ollama입니다(ollama 0.4.4 소스로 확인). 하네스에는 `APP` 변수로 앱 파일을 알려 줍니다.
+① agno의 `Ollama` 모델이 `openai` 패키지를 import하지만 로컬판 `requirements.txt`에는 없습니다. `uv pip install openai`로 채우면 import가 됩니다. 이제 가짜 서버(47923)를 띄우고 `OLLAMA_HOST`로 Ollama 주소를 돌립니다. 이 변수를 빼면 `ollama` 클라이언트의 기본 주소는 `127.0.0.1:11434`, 곧 내 PC의 실제 Ollama입니다(ollama 0.4.4 소스로 확인). 하네스에는 `APP` 변수로 앱 파일을 알려 줍니다.
 
 ```bash
-uv run --no-project python fake_server.py 55103
+uv run --no-project python fake_server.py 47923
 ```
 
 ```bash
-OLLAMA_HOST=http://127.0.0.1:55103 AGNO_TELEMETRY=false APP=local_legal_agent.py uv run --no-project python drive_local.py 2>&1 | grep "^>>"
+OLLAMA_HOST=http://127.0.0.1:47923 AGNO_TELEMETRY=false APP=local_legal_agent.py uv run --no-project python drive_local.py 2>&1 | grep "^>>"
 ```
 
 ```powershell
 # 실행해 보지 못했습니다
-$env:OLLAMA_HOST = "http://127.0.0.1:55103"; $env:AGNO_TELEMETRY = "false"; $env:APP = "local_legal_agent.py"
+$env:OLLAMA_HOST = "http://127.0.0.1:47923"; $env:AGNO_TELEMETRY = "false"; $env:APP = "local_legal_agent.py"
 uv run --no-project python drive_local.py 2>&1 | Select-String "^>>"
 ```
 
@@ -1023,7 +1060,7 @@ ERROR    Error inserting document: Failed to generate embedding: Client.embed() 
 >> 저장소: 0 조각 | name: []
 ```
 
-⑤ agno 3.0.5의 `OllamaEmbedder`는 `embed(..., dimensions=4096)`을 부르는데 `ollama==0.4.4`의 `Client.embed`에는 `dimensions` 인자가 없습니다. agno가 이 오류를 `ERROR` 로그로만 남기고 `insert`는 정상으로 돌아오므로 앱은 "✅ Document processed"를 띄우는데 저장소는 비어 있습니다. 이 상태에서 분석하면 지식 검색이 아무것도 찾지 못합니다. `dimensions`를 받는 `ollama` 0.6.3으로 올리면(`uv pip install -U ollama`, httpx도 0.28.1로 올라감) 풀립니다.
+⑤ agno 3.0.5의 `OllamaEmbedder`는 `embed(..., dimensions=4096)`을 부르는데 `ollama==0.4.4`의 `Client.embed`에는 `dimensions` 인자가 없습니다. agno가 이 오류를 `ERROR` 로그로만 남기고 `insert`는 정상으로 돌아오므로 앱은 "✅ Document processed"를 띄우는데 저장소는 비어 있습니다. 이 상태에서 분석하면 지식 검색이 아무것도 찾지 못합니다. `dimensions`를 받는 `ollama`로 올리면(`uv pip install -U ollama`) 풀립니다. 이 문서를 만들 때는 0.6.3(httpx 0.28.1)이 설치됐고, 2026-12-12에 다시 하니 ollama 0.6.5와 httpx 0.29.0이 설치돼 같은 결과(저장소 2조각)가 나왔습니다.
 
 ```text
 >> Qdrant 대역: url='http://localhost:6333' api_key=None 는 쓰지 않음
@@ -1127,7 +1164,7 @@ ERROR    Error inserting document: Failed to generate embedding: Client.embed() 
 | 로컬판: 버튼을 누를 때마다 느려지고 같은 조각이 쌓인다 | 문서 처리가 화면이 다시 그려질 때마다 돈다 | `st.session_state`에 처리한 파일 이름을 두는 클라우드판의 방식으로 감싼다(더 해보기) |
 | `fake_server.py`가 `PermissionError: [WinError 10013] ...`로 죽는다. 서버가 죽은 채 `drive.py`를 돌리면 오류 없이 세 탭에 `Connection error.`만 나온다 | 고른 포트가 Windows의 TCP 제외 범위에 들어 있다(이 PC의 제외 범위 `58726-58825`에 든 포트로 서버를 띄워 재현했습니다. 범위는 PC마다 다릅니다) | 다른 포트를 고른다. 가짜 서버의 첫 줄 `가짜 모델 서버: 127.0.0.1:포트`가 찍혔는지 먼저 본다 |
 | `\| grep "^>>"`가 `Binary file (standard input) matches`만 내거나 `drive.py`가 ``UnicodeEncodeError: 'cp949' codec can't encode character '\U0001f916'``로 죽는다 | 한국어 Windows에서 파이프 출력의 기본 인코딩이 `cp949`다 | 사전 준비의 `PYTHONIOENCODING=utf-8`을 건다 |
-| 머리말의 ⚠: `gpt-5` 호출이 모델 없음으로 실패한다 | `gpt-5-2025-08-07` 스냅숏이 2026-12-11에 종료된다 | 이 문서를 만들 때의 코드라면 네 곳의 `OpenAIChat(id="gpt-5")`를 바꾼다. 지금 코드는 기본이 `gpt-6.2-sol`이고 `OPENAI_MODEL` 환경변수로 바꿀 수 있다 |
+| 머리말의 모델 종료 안내: `gpt-5` 호출이 모델 없음으로 실패한다 | `gpt-5-2025-08-07` 스냅숏이 2026-12-11에 종료된다 | 이 문서를 만들 때의 코드라면 네 곳의 `OpenAIChat(id="gpt-5")`를 바꾼다. 지금 코드는 기본이 `gpt-6.2-sol`이고 `OPENAI_MODEL` 환경변수로 바꿀 수 있다 |
 
 ## 더 해보기
 
