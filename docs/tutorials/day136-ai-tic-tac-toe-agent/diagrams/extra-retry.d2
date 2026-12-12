@@ -7,5 +7,4 @@ board: "보드 (TicTacToeBoard)" { class: ours }
 ui -> board: "make_move(0, 0) (이미 찬 칸)"
 board -> ui: "(False, 'Invalid move: Position (0, 0) is already occupied.')"
 ui -> ui: "logger.error('Invalid move attempt: ...')"
-ui -> board: "get_board_state()"
-board -> ui: "판 글"
+ui -> ui: "st.rerun()"
