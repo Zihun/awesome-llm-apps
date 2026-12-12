@@ -42,7 +42,7 @@
 | ② LM Studio 대화 | OpenAI SDK로 `localhost:1234/v1`에 기록 전부를 보낸다(스트리밍 없음) | `advanced_llm_apps/cursor_ai_experiments/local_chatgpt_clone/chatgpt_clone_llama3.py:1-36` |
 | ③ 연구 팀(CrewAI) | 연구자·작가·편집자 에이전트 셋이 태스크 셋을 차례로 | `advanced_llm_apps/cursor_ai_experiments/multi_agent_researcher.py:1-146` |
 | ④ 웹 긁기(ScrapeGraphAI) | 주소와 질문을 받아 페이지에서 답을 뽑는다 | `advanced_llm_apps/cursor_ai_experiments/ai_web_scrapper.py:1-49` |
-| ⑤ 라우터(RouteLLM) | 질문마다 강한 모델과 약한 모델 가운데 고른다 | `advanced_llm_apps/cursor_ai_experiments/llm_router_app/llm_router.py:1-52` |
+| ⑤ 라우터(RouteLLM) | 질문마다 강한 모델과 약한 모델 가운데 고른다 | `advanced_llm_apps/cursor_ai_experiments/llm_router_app/llm_router.py:1-55` |
 | 이 문서의 가짜 서버·실행기 | 가짜 Ollama와 OpenAI 호환 서버, 소켓 가드, 브라우저 없는 실행기 | 코드 없음(Step 3에서 직접 만듦) |
 
 번호는 이 문서가 붙인 것입니다(③ 연구 팀, ④ 웹 긁기). 파일 이름 `ai_web_scrapper.py`의 철자는 원본 그대로입니다. 줄 수는 편집기에서 보이는 수입니다. 마지막 줄에 개행이 없는 파일이 많아서 `wc -l`은 하나씩 적게 셉니다.
@@ -117,7 +117,7 @@ cd "${LAB:?}/work/cursor_ai_experiments" && for f in chatgpt_clone_llama3.py loc
 36 local_chatgpt_clone/chatgpt_clone_llama3.py
 146 multi_agent_researcher.py
 49 ai_web_scrapper.py
-52 llm_router_app/llm_router.py
+55 llm_router_app/llm_router.py
 ```
 
 ### Step 2. 다섯 실험이 무엇을 부르는지 소스로 읽는다
@@ -153,9 +153,12 @@ llm_router_app/llm_router.py:4:os.environ['TOGETHERAI_API_KEY'] = "your_together
 llm_router_app/llm_router.py:12:    strong_model="gpt-4o-mini",
 llm_router_app/llm_router.py:13:    weak_model="together_ai/meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
 llm_router_app/llm_router.py:41:            model="router-mf-0.11593",
-llm_router_app/llm_router.py:45:        model_name = response.model
-llm_router_app/llm_router.py:49:        st.caption(f"Model used: {model_name}")
-llm_router_app/llm_router.py:52:    st.session_state.messages.append({"role": "assistant", "content": message_content, "model": model_name})
+llm_router_app/llm_router.py:48:        model_name = response.model
+llm_router_app/llm_router.py:52:        st.caption(f"Model used: {model_name}")
+llm_router_app/llm_router.py:55:    st.session_state.messages.append({"role": "assistant", "content": message_content, "model": model_name})
+llm_router_app/test_conversation_history.py:20:            model="selected-model",
+llm_router_app/test_conversation_history.py:29:    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+llm_router_app/test_conversation_history.py:30:    monkeypatch.setenv("TOGETHERAI_API_KEY", "test-key")
 local_chatgpt_clone/chatgpt_clone_llama3.py:9:client = OpenAI(base_url="http://localhost:1234/v1", api_key="lm-studio")
 local_chatgpt_clone/chatgpt_clone_llama3.py:29:        model="lmstudio-community/Meta-Llama-3-8B-Instruct-GGUF",
 (cursor라는 글자 없음)
@@ -541,16 +544,19 @@ client = Controller(
 
 3행의 대입은 독자가 이미 `export`해 둔 진짜 `OPENAI_API_KEY`를 자리 문자열로 **덮어씁니다.** `import` 전에 하는 이유는 `routellm`이 불러와질 때 `OPENAI_CLIENT = OpenAI()`를 만들기 때문입니다(`routers/similarity_weighted/utils.py`). 키가 없으면 이 줄에서 죽습니다. `"mf"` 라우터(행렬 분해)는 `routellm/mf_gpt4_augmented` 체크포인트를 `MFModel.from_pretrained`로 불러오고(`routers.py` MatrixFactorizationRouter, 설정은 `controller.py`의 `GPT_4_AUGMENTED_CONFIG`), 질문마다 `text-embedding-3-small`로 **OpenAI 임베딩을 부릅니다**(`matrix_factorization/model.py`). RouteLLM README도 모델 쌍과 상관없이 `mf`에는 `OPENAI_API_KEY`가 필요하다고 적습니다. 그러니 질문 하나는 임베딩 한 번 더하기 채팅 한 번입니다. 자리 문자열 키로는 임베딩부터 거절될 것입니다(이 문서는 부르지 않았으므로 추정입니다).
 
-`advanced_llm_apps/cursor_ai_experiments/llm_router_app/llm_router.py:40-43`
+`advanced_llm_apps/cursor_ai_experiments/llm_router_app/llm_router.py:40-46`
 
 ```python
         response = client.chat.completions.create(
             model="router-mf-0.11593",
-            messages=[{"role": "user", "content": prompt}]
+            messages=[
+                {"role": message["role"], "content": message["content"]}
+                for message in st.session_state.messages
+            ]
         )
 ```
 
-모델 이름 `router-mf-0.11593`에서 `mf`가 라우터, `0.11593`이 임계값입니다. 강한 모델이 이길 확률이 임계값 이상이면 강한 모델로 갑니다. RouteLLM README의 `0.11593`은 `gpt-4-1106-preview`와 Mixtral 쌍에서 강한 모델 호출이 약 50%가 되게 보정한 값으로 나옵니다. 이 앱의 쌍(`gpt-4o-mini`와 Llama 3.1 70B)에서 같은 비율이 나온다는 근거는 없습니다. 그리고 42행은 **방금 질문 하나만** 보냅니다. 기록은 화면에만 있고 모델은 앞 대화를 모릅니다(①②와 다릅니다). 약한 모델은 Together가 폐기 기록에 "2026-02-25 제거"로 올려 둔 모델이고 교체안도 적혀 있지 않습니다([Together 문서](https://docs.together.ai/docs/deprecations)). 약한 쪽으로 가는 질문은 실패할 것입니다(이 문서는 부르지 않았으므로 추정입니다). 모델 이름의 `together_ai/` 접두사와 `TOGETHERAI_API_KEY`는 litellm의 규칙입니다([litellm 문서](https://docs.litellm.ai/docs/providers/togetherai)). 의존성 `routellm[serve,eval]`은 torch를 끌어오는 무거운 묶음이라 설치하지 않았습니다.
+모델 이름 `router-mf-0.11593`에서 `mf`가 라우터, `0.11593`이 임계값입니다. 강한 모델이 이길 확률이 임계값 이상이면 강한 모델로 갑니다. RouteLLM README의 `0.11593`은 `gpt-4-1106-preview`와 Mixtral 쌍에서 강한 모델 호출이 약 50%가 되게 보정한 값으로 나옵니다. 이 앱의 쌍(`gpt-4o-mini`와 Llama 3.1 70B)에서 같은 비율이 나온다는 근거는 없습니다. 그리고 42~45행은 `st.session_state.messages`의 **user·assistant 메시지 전부**를 보냅니다(`model` 같은 화면용 칸은 빼고 `role`과 `content`만 담습니다). 이 문서를 처음 쓸 때는 방금 질문 하나만 보내 모델이 앞 대화를 몰랐는데, 원본이 PR로 고쳐 지금은 ①②와 같습니다. 약한 모델은 Together가 폐기 기록에 "2026-02-25 제거"로 올려 둔 모델이고 교체안도 적혀 있지 않습니다([Together 문서](https://docs.together.ai/docs/deprecations)). 약한 쪽으로 가는 질문은 실패할 것입니다(이 문서는 부르지 않았으므로 추정입니다). 모델 이름의 `together_ai/` 접두사와 `TOGETHERAI_API_KEY`는 litellm의 규칙입니다([litellm 문서](https://docs.litellm.ai/docs/providers/togetherai)). 의존성 `routellm[serve,eval]`은 torch를 끌어오는 무거운 묶음이라 설치하지 않았습니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -569,7 +575,7 @@ multi_agent_researcher.py:123:        os.environ["OPENAI_API_KEY"] = api_key
 ai_web_scrapper.py:21:    "headless": False,
 llm_router_app/llm_router.py:3:os.environ["OPENAI_API_KEY"] = "your_openai_api_key"
 llm_router_app/llm_router.py:4:os.environ['TOGETHERAI_API_KEY'] = "your_togetherai_api_key"
-llm_router_app/llm_router.py:42:            messages=[{"role": "user", "content": prompt}]
+llm_router_app/llm_router.py:42:            messages=[
 ```
 
 **끄기.** 가짜 서버 셋을 끄고 포트가 비었는지 봅니다.
@@ -585,7 +591,7 @@ netstat -ano | grep -E "127.0.0.1:($PORT_OLLAMA|$PORT_LMS|$PORT_NOMODEL) .*LISTE
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-독자가 질문을 쓰면 대본이 처음부터 다시 실행됩니다(Streamlit은 입력마다 파일 전체를 다시 돌립니다). 그래서 기록을 `st.session_state`에 두고 맨 위 반복문이 그 기록을 다시 그립니다(16-18행). 새 질문은 기록에 붙은 뒤 `client.chat`으로 갑니다. `ollama.Client`가 `POST /api/chat`을 보내면 서버는 줄마다 JSON인 조각(NDJSON)을 돌려주고, 클라이언트는 조각을 하나씩 반복자로 내줍니다. 대본은 이어 붙이며 `▌`를 달고 보여 주다가 끝나면 완성된 글로 바꾸고 기록에 assistant를 붙입니다. 이 흐름에서 모델이 아는 것은 요청에 실린 `messages`뿐입니다. ②는 같은 흐름에서 스트리밍이 없어 조각 단계가 통째로 빠지고, ⑤는 `messages`에 질문 하나만 싣습니다.
+독자가 질문을 쓰면 대본이 처음부터 다시 실행됩니다(Streamlit은 입력마다 파일 전체를 다시 돌립니다). 그래서 기록을 `st.session_state`에 두고 맨 위 반복문이 그 기록을 다시 그립니다(16-18행). 새 질문은 기록에 붙은 뒤 `client.chat`으로 갑니다. `ollama.Client`가 `POST /api/chat`을 보내면 서버는 줄마다 JSON인 조각(NDJSON)을 돌려주고, 클라이언트는 조각을 하나씩 반복자로 내줍니다. 대본은 이어 붙이며 `▌`를 달고 보여 주다가 끝나면 완성된 글로 바꾸고 기록에 assistant를 붙입니다. 이 흐름에서 모델이 아는 것은 요청에 실린 `messages`뿐입니다. ②는 같은 흐름에서 스트리밍이 없어 조각 단계가 통째로 빠지고, ⑤도 지금은 `messages`에 기록 전체를 싣습니다(처음 쓸 때는 질문 하나만 실었습니다).
 
 ## 실행 체크리스트
 
