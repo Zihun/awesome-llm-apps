@@ -1,14 +1,14 @@
 # Day 130 · 🔌 OpenAI Remote MCP Tool Bridge
 
-> 볼륨 9 ♾️ MCP AI Agents · 난이도 ★★☆ ⚠ 앱의 기본 모델 `gpt-4o-mini`는 모델 페이지의 기본 스냅숏 `gpt-4o-mini-2024-07-18`이 2027-01-14 종료 예정입니다(사전 준비) · 예상 소요 100분(앱은 파일 하나 269줄이지만 가짜 원격 MCP 서버와 가짜 OpenAI 서버를 직접 저장해 띄우고, 서버 쪽 기록과 앱 출력을 맞대어 보는 시간이 읽는 시간보다 큽니다) · API 비용 대략 한 건에 $0.002~0.015(⚠ 추정입니다. 이 문서는 OpenAI를 한 번도 부르지 않았습니다. 단가는 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o-mini, 2026-10-14)의 표준 요금 입력 $0.15/백만 토큰, 출력 $0.60/백만 토큰입니다. 도구를 한 번 쓰면 모델 호출이 두 번이고 입력은 도구 정의 전부와 결과(한 번에 12,000자까지)가 쌓여 수천~1만 토큰이면 $0.002 안팎, 예산 6을 다 쓰고 결과가 모두 12,000자면 입력 누계 10만 토큰 안팎으로 어림해 $0.015 안팎입니다. 기본 원격 서버 Parallel Search MCP는 키 없이 쓰는 무료 주소입니다) · 원본 앱: `mcp_ai_agents/openai_remote_mcp_bridge`
+> 볼륨 9 ♾️ MCP AI Agents · 난이도 ★★☆ ⚠ 앱의 기본 모델 `gpt-4o-mini`는 모델 페이지의 기본 스냅숏 `gpt-4o-mini-2024-07-18`이 2027-01-14 종료 예정입니다(사전 준비) · 예상 소요 100분(앱은 파일 하나 454줄이지만 가짜 원격 MCP 서버와 가짜 OpenAI 서버를 직접 저장해 띄우고, 서버 쪽 기록과 앱 출력을 맞대어 보는 시간이 읽는 시간보다 큽니다) · API 비용 대략 한 건에 $0.002~0.015(⚠ 추정입니다. 이 문서는 OpenAI를 한 번도 부르지 않았습니다. 단가는 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o-mini, 2026-10-14)의 표준 요금 입력 $0.15/백만 토큰, 출력 $0.60/백만 토큰입니다. 도구를 한 번 쓰면 모델 호출이 두 번이고 입력은 도구 정의 전부와 결과(한 번에 12,000자까지)가 쌓여 수천~1만 토큰이면 $0.002 안팎, 예산 6을 다 쓰고 결과가 모두 12,000자면 입력 누계 10만 토큰 안팎으로 어림해 $0.015 안팎입니다. 기본 원격 서버 Parallel Search MCP는 키 없이 쓰는 무료 주소입니다) · 원본 앱: `mcp_ai_agents/openai_remote_mcp_bridge`
 
 ## 오늘 만들 것
 
-볼륨 9 "♾️ MCP AI Agents"의 넷째 날입니다. Day 127~129의 원본 앱 소스를 읽어 보면 MCP 서버가 모두 내 PC에서 자식 프로세스로 뜹니다. `mcp_ai_agents/notion_mcp_agent/notion_mcp_agent.py:60-62`는 `StdioServerParameters(command="npx", …)`, `mcp_ai_agents/github_mcp_agent/github_agent.py:74-75`는 `command="docker"`, `mcp_ai_agents/browser_mcp_agent/mcp_agent.config.yaml:13-14`는 `command: "npx"`입니다(셋 다 소스로 확인했고 실행하지 않았습니다). 오늘 앱은 다릅니다. `streamable_http_client(server_url)`에 주소 하나를 주면 끝이고(`openai_remote_mcp_bridge.py:123`), 내 PC에는 아무 프로세스도 뜨지 않습니다. 에이전트 프레임워크도 없습니다. `requirements.txt`는 `openai>=1.40.0`과 `mcp>=1.28.1` 두 줄이고, 도구를 모델에게 보여 주고 부름을 받아 전달하는 반복문을 파일 하나가 직접 짭니다. 흐름은 이렇습니다. 원격 MCP 서버에 연결해 도구를 쪽(page)마다 모두 모으고, 각 도구를 OpenAI 함수 도구로 바꿔 모델에게 주고, 모델이 `tool_calls`를 내면 MCP로 전달하고, 결과를 12,000자로 자른 `tool` 메시지로 돌려줍니다. 도구 부름은 `--max-tool-calls`(기본 6)까지만 받습니다.
+볼륨 9 "♾️ MCP AI Agents"의 넷째 날입니다. Day 127~129의 원본 앱 소스를 읽어 보면 MCP 서버가 모두 내 PC에서 자식 프로세스로 뜹니다. `mcp_ai_agents/notion_mcp_agent/notion_mcp_agent.py:60-62`는 `StdioServerParameters(command="npx", …)`, `mcp_ai_agents/github_mcp_agent/github_agent.py:74-75`는 `command="docker"`, `mcp_ai_agents/browser_mcp_agent/mcp_agent.config.yaml:13-14`는 `command: "npx"`입니다(셋 다 소스로 확인했고 실행하지 않았습니다). 오늘 앱은 다릅니다. `streamable_http_client(server_url)`에 주소 하나를 주면 끝이고(`openai_remote_mcp_bridge.py:281`), 내 PC에는 아무 프로세스도 뜨지 않습니다. 에이전트 프레임워크도 없습니다. `requirements.txt`는 `openai>=1.40.0`과 `mcp>=1.28.1` 두 줄이고, 도구를 모델에게 보여 주고 부름을 받아 전달하는 반복문을 파일 하나가 직접 짭니다. 흐름은 이렇습니다. 원격 MCP 서버에 연결해 도구를 쪽(page)마다 모두 모으고, 각 도구를 OpenAI 함수 도구로 바꿔 모델에게 주고, 모델이 `tool_calls`를 내면 MCP로 전달하고, 결과를 12,000자로 자른 `tool` 메시지로 돌려줍니다. 도구 부름은 `--max-tool-calls`(기본 6)까지만 받습니다.
 
 직접 돌려 알게 된 것이 넷입니다. 첫째, 오늘 `requirements.txt`를 그대로 설치하면 `mcp` 1.30.0이 깔리고 앱이 돕니다. 원본이 PR #1214(커밋 `938be235`, 2026-10-18 병합)에서 `mcp>=1.28.1,<2`로 상한을 박았기 때문입니다. 그 전에는 `mcp` 2.3.0이 풀려, 이 앱이 세 군데가 맞지 않아 첫 연결에서 죽었습니다(Step 1, Step 3). 둘째, `--list-tools`는 OpenAI 키가 없어도 되지만 원격 서버에는 바로 붙고, 기본 주소는 실제 `https://search.parallel.ai/mcp`입니다. 그래서 이 문서의 모든 명령은 `--server-url`을 루프백 가짜 서버로 줍니다(Step 3). 셋째, 서버가 도구 하나라도 OpenAI가 받지 못하는 모양이면 그 한 개 때문에 모델 호출 전에 전체가 멈추고, `--tools`로 골라 빼야 합니다(Step 4). 넷째, 터미널의 `[truncated N characters]` 숫자는 모델이 받은 글의 숫자가 아닙니다(Step 7).
 
-이 문서는 Parallel에도 OpenAI에도 요청을 보내지 않습니다. 두 서버를 모두 이 PC의 임의 포트에 띄운 가짜로 대신하고, 가짜 서버의 도구와 답은 제가 지어낸 대본입니다. 진짜 Parallel Search MCP의 도구는 `web_search`와 `web_fetch` 둘이고 키 없이 쓸 수 있다고 Parallel 문서(https://docs.parallel.ai/integrations/mcp/search-mcp, 2026-10-14 확인)에 적혀 있지만, 그 서버에 붙어 보지는 않았으므로 도구의 인자 모양은 모릅니다. 아래는 완성된 아키텍처입니다. 일곱 칸은 한 파일 안의 함수들이고 번호는 코드가 실행되는 순서입니다. 화살표는 칸이 아니라 파일 전체에 닿습니다. 칸 사이의 호출 순서는 아래 "요청 한 건이 흐르는 과정"이 맡고, 어느 칸이 바깥과 이야기하는지는 이렇습니다. 사용자의 인자와 환경변수 셋(`OPENAI_API_KEY`·`MCP_SERVER_URL`·`OPENAI_MODEL`)은 1번이, `initialize`와 그 답은 2번이, `tools/list`와 도구 쪽은 3번이, `messages · tools`와 `tool_calls`는 5번이, `tools/call`과 `CallToolResult`는 6번이 주고받고(결과는 7번이 글로 만듭니다), `OPENAI_BASE_URL`은 5번의 SDK가 읽습니다. 터미널로 가는 출력 화살표는 `run_bridge` 안의 `print`들이라 `[connect]`(122행)는 2번, `[discover]`(131행)는 3번, `[tools]`·`[convert]`(145-146행)는 4번, `[final]`(174행)은 5번, `[openai -> mcp]`와 `[mcp -> openai]`(181-183행, 207행)는 6번에서 나갑니다(코드 위치는 아래 표). 4번 칸은 아래 표의 두 행(`select_tools`와 `mcp_tool_to_openai`)을 한 칸에 담았습니다.
+이 문서는 Parallel에도 OpenAI에도 요청을 보내지 않습니다. 두 서버를 모두 이 PC의 임의 포트에 띄운 가짜로 대신하고, 가짜 서버의 도구와 답은 제가 지어낸 대본입니다. 진짜 Parallel Search MCP의 도구는 `web_search`와 `web_fetch` 둘이고 키 없이 쓸 수 있다고 Parallel 문서(https://docs.parallel.ai/integrations/mcp/search-mcp, 2026-10-14 확인)에 적혀 있지만, 그 서버에 붙어 보지는 않았으므로 도구의 인자 모양은 모릅니다. 아래는 완성된 아키텍처입니다. 일곱 칸은 한 파일 안의 함수들이고 번호는 코드가 실행되는 순서입니다. 화살표는 칸이 아니라 파일 전체에 닿습니다. 칸 사이의 호출 순서는 아래 "요청 한 건이 흐르는 과정"이 맡고, 어느 칸이 바깥과 이야기하는지는 이렇습니다. 사용자의 인자와 환경변수 셋(`OPENAI_API_KEY`·`MCP_SERVER_URL`·`OPENAI_MODEL`)은 1번이, `initialize`와 그 답은 2번이, `tools/list`와 도구 쪽은 3번이, `messages · tools`와 `tool_calls`는 5번이, `tools/call`과 `CallToolResult`는 6번이 주고받고(결과는 7번이 글로 만듭니다), `OPENAI_BASE_URL`은 5번의 SDK가 읽습니다. 터미널로 가는 출력 화살표는 `run_bridge` 안의 `print`들이라 `[connect]`(280행)는 2번, `[discover]`(289행)는 3번, `[tools]`·`[convert]`(306-307행)는 4번, `[final]`(341행)은 5번, `[openai -> mcp]`와 `[mcp -> openai]`(348-350행, 392행)는 6번에서 나갑니다(코드 위치는 아래 표). 4번 칸은 아래 표의 두 행(`select_tools`와 `mcp_tool_to_openai`)을 한 칸에 담았습니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -29,17 +29,17 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 인자·키 확인 (`main`) | 인자 읽기, 키와 `--tools` 검사, `asyncio.run`, 실패를 한 줄로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:413-450` |
-| 상수 | 기본 주소, 모델, 예산 6, 읽기 제한 120초, 12,000자, trace 500자, 이름 정규식 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:17-23` |
+| 상수 | 기본 주소, 모델, 예산 6, 읽기 제한 120초, 12,000자, trace 500자, 도구 발견 쪽 수 상한 100, 이름 정규식 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:17-24` |
 | 연결과 초기화 (`run_bridge`) | 원격 연결을 열고 세션을 초기화. 이 함수가 연결의 주인이다 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:271-287` |
-| 도구 발견 (`list_all_tools`) | `nextCursor`가 없어질 때까지 `list_tools`를 부름 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:43-52` |
+| 도구 발견 (`list_all_tools`) | `nextCursor`가 없어질 때까지 `list_tools`를 부름. 쪽 수는 100까지, 같은 커서가 다시 오면 오류 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:44-64` |
 | 도구 고르기 (`select_tools`) | `--tools`를 검사해 부분집합을 돌려줌 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:209-220` |
 | 도구 변환 (`mcp_tool_to_openai`) | 이름과 스키마를 검사하고 OpenAI 함수 도구로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:67-91` |
-| OpenAI 호출 루프 (`run_bridge` 안) | 메시지를 쌓고 `chat.completions.create`, 예산 검사 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:147-175, 216-225` |
-| 도구 호출 분배 (`run_bridge` 안) | 예산·이름·인자 검사 뒤 `session.call_tool` | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:177-214` |
-| 결과 글 만들기 | `tool_result_text`가 글을 뽑고 `limit_text`가 자름 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:26-31, 82-96` |
+| OpenAI 호출 루프 (`run_bridge` 안) | 메시지를 쌓고 `chat.completions.create`, 예산 검사 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:308-342, 401-410` |
+| 도구 호출 분배 (`run_bridge` 안) | 예산·이름·인자·스키마 검사 뒤 `session.call_tool` (스키마 검사는 `validate_tool_arguments`, 134-206행) | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:344-399` |
+| 결과 글 만들기 | `tool_result_text`가 글을 뽑고 `limit_text`가 자름 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:27-32, 94-108` |
 | 오류 풀기 (`explain_error`) | 여러 오류가 묶인 예외를 한 문장으로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:35-41` |
 | 원격 MCP 서버 | 앱 밖. 기본 `https://search.parallel.ai/mcp`, 이 문서는 가짜 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:17` |
-| OpenAI | 앱 밖. SDK의 기본 주소, 이 문서는 `OPENAI_BASE_URL`로 가짜 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:159` |
+| OpenAI | 앱 밖. SDK의 기본 주소, 이 문서는 `OPENAI_BASE_URL`로 가짜 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:320` |
 
 앱이 밖으로 여는 연결은 둘뿐입니다. MCP 서버로 가는 HTTP(`streamable_http_client`)와 OpenAI로 가는 HTTP(`AsyncOpenAI`). `mcp` 1.30.0과 `openai` 3.31.0 소스에서 `posthog`·`sentry`·`analytics`를 grep하면 두 패키지 모두 0건이었습니다(검색어에 `segment`를 더하면 `openai`의 음성 받아쓰기 파일만 걸립니다). 에이전트 프레임워크가 없으니 Day 047의 agno 익명 사용 통계도 이 앱과 상관없습니다.
 
@@ -130,7 +130,7 @@ OPENAI_API_KEY is required when running a task.
 Bridge failed: All connection attempts failed
 ```
 
-셋째·넷째 명령의 `usage:` 줄들(터미널 폭에 따라 한 줄에서 다섯 줄)은 `...`로 줄였고 종료 코드는 2입니다. 다섯째 명령은 키가 없다고 종료 코드 1로 끝나고 `[connect]`도 찍지 않습니다. 키 검사(`:246-248`)가 연결(`:122`)보다 앞이기 때문입니다. 여섯째는 키 없이 되는 `--list-tools`가 연결을 시도해, 듣는 이가 없어 실패한 것입니다. 인자 검사와 키 검사는 네트워크에 닿기 전에 끝납니다.
+셋째·넷째 명령의 `usage:` 줄들(터미널 폭에 따라 한 줄에서 다섯 줄)은 `...`로 줄였고 종료 코드는 2입니다. 다섯째 명령은 키가 없다고 종료 코드 1로 끝나고 `[connect]`도 찍지 않습니다. 키 검사(`:431-433`)가 연결(`:280`)보다 앞이기 때문입니다. 여섯째는 키 없이 되는 `--list-tools`가 연결을 시도해, 듣는 이가 없어 실패한 것입니다. 인자 검사와 키 검사는 네트워크에 닿기 전에 끝납니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -455,20 +455,33 @@ export OPENAI_API_KEY=sk-fake
 
 도구 목록은 쪽 단위입니다.
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:43-52`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:44-64`
 
 ```python
 async def list_all_tools(session: ClientSession) -> list[Any]:
-    """Collect every page returned by MCP tool discovery."""
+    """Collect every page returned by MCP tool discovery.
+
+    Pagination is bounded and a repeated cursor is treated as an error, so a
+    misbehaving server cannot make the bridge loop forever.
+    """
     tools: list[Any] = []
     cursor = None
-    while True:
+    seen_cursors: set[str] = set()
+    for _ in range(MAX_TOOL_DISCOVERY_PAGES):
         page = await session.list_tools(cursor=cursor)
         tools.extend(page.tools)
         cursor = getattr(page, "nextCursor", None)
         if not cursor:
             return tools
+        if cursor in seen_cursors:
+            raise ValueError("MCP tool discovery repeated a cursor; aborting.")
+        seen_cursors.add(cursor)
+    raise ValueError(
+        f"MCP tool discovery exceeded {MAX_TOOL_DISCOVERY_PAGES} pages; aborting."
+    )
 ```
+
+반복은 `while True`가 아니라 `MAX_TOOL_DISCOVERY_PAGES`(100)번까지입니다. 같은 `nextCursor`가 다시 오거나 100쪽을 넘기면 `ValueError`로 멈춥니다. 원본이 이 상한과 반복 검사를 나중에 더했고, 아래 확인의 가짜 서버는 쪽이 셋이라 어느 쪽에도 걸리지 않습니다.
 
 `task`가 `None`이면(`--list-tools`) 도구 이름과 설명 첫 줄만 찍고 `return None`으로 끝납니다. 이 아래의 OpenAI 쪽 코드에는 닿지 않습니다. `print`가 `[connect]`를 연결보다 먼저 찍는 것도 눈여겨보세요.
 
@@ -491,7 +504,7 @@ cat fake_mcp.log.jsonl
 
 서버 기록에서 `ev`가 `http`인 줄을 순서대로 줄이면 이렇습니다(직접 확인). `POST initialize`, `POST notifications/initialized`, `GET`, `POST tools/list` 셋, `DELETE`. `list_tools` 줄은 `cursor`가 없음 → `"2"` → `"4"`로 이어지고 돌려준 도구는 2개, 2개, 1개이며 마지막 `next`가 `null`입니다. 쪽을 따라가는 반복문이 실제로 세 번 돈 것입니다. 모든 요청에서 `has_auth`는 `false`였습니다. 앱은 MCP 서버에 어떤 인증 헤더도 보내지 않습니다. `DELETE`는 `with` 블록이 끝날 때 세션을 닫는 요청이고, 기본값이 켜져 있기 때문입니다(`streamable_http_client`의 `terminate_on_close=True`, 서명으로 확인).
 
-실패 모양도 봅니다. 서버 경로를 틀리면 `Bridge failed: Session terminated`, 듣는 서버가 없으면 `Bridge failed: All connection attempts failed`입니다(둘 다 직접 확인, 종료 코드 1). 뒤쪽 메시지는 내부 예외가 `ExceptionGroup`(`unhandled errors in a TaskGroup (1 sub-exception)`)으로 오는 것을 `explain_error`(`:34-40`)가 풀어 쓴 결과입니다.
+실패 모양도 봅니다. 서버 경로를 틀리면 `Bridge failed: Session terminated`, 듣는 서버가 없으면 `Bridge failed: All connection attempts failed`입니다(둘 다 직접 확인, 종료 코드 1). 뒤쪽 메시지는 내부 예외가 `ExceptionGroup`(`unhandled errors in a TaskGroup (1 sub-exception)`)으로 오는 것을 `explain_error`(`:35-41`)가 풀어 쓴 결과입니다.
 
 `requirements.txt`의 `<2` 상한이 필요한 까닭도 여기서 보입니다. 상한이 생기기 전(PR #1214 전)의 `requirements.txt`만으로 깐 환경(`mcp` 2.3.0)에서 같은 파일을 돌리면 다음과 같이 죽었습니다(2026-10-14에 직접 확인, 오늘은 상한 때문에 이 판이 풀리지 않아 다시 돌리지 않았습니다).
 
@@ -500,7 +513,7 @@ cat fake_mcp.log.jsonl
 Bridge failed: not enough values to unpack (expected 3, got 2)
 ```
 
-2.3.0의 `streamable_http_client`는 읽기·쓰기 스트림 둘만 내놓습니다(`:123`은 셋을 기대). 그 한 줄을 고쳐도 `read_timeout_seconds`에 `timedelta`를 주는 `:127` 때문에 `unsupported operand type(s) for +: 'float' and 'datetime.timedelta'`로 죽고, 그것도 고치면 `ClientSession.list_tools() got an unexpected keyword argument 'cursor'`로 죽습니다(`:48`). 세 군데를 차례로 돌려 확인했습니다.
+2.3.0의 `streamable_http_client`는 읽기·쓰기 스트림 둘만 내놓습니다(`:281`은 셋을 기대). 그 한 줄을 고쳐도 `read_timeout_seconds`에 `timedelta`를 주는 `:285` 때문에 `unsupported operand type(s) for +: 'float' and 'datetime.timedelta'`로 죽고, 그것도 고치면 `ClientSession.list_tools() got an unexpected keyword argument 'cursor'`로 죽습니다(`:54`). 세 군데를 차례로 돌려 확인했습니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -557,9 +570,9 @@ def select_tools(tools: list[Any], selected_names: list[str] | None) -> list[Any
     return [by_name[name] for name in selected_names]
 ```
 
-이름은 정규식 `^[A-Za-z0-9_-]{1,64}$`를 통과해야 하고(`:23`), 입력 스키마는 최상위가 `object`여야 합니다. 둘 다 고치지 않고 `ValueError`로 멈춥니다. 호출하는 쪽은 도구 전부를 한꺼번에 변환합니다.
+이름은 정규식 `^[A-Za-z0-9_-]{1,64}$`를 통과해야 하고(`:24`), 입력 스키마는 최상위가 `object`여야 합니다. 둘 다 고치지 않고 `ValueError`로 멈춥니다. 호출하는 쪽은 도구 전부를 한꺼번에 변환합니다.
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:139-146`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:297-307`
 
 ```python
             exposed = select_tools(discovered, selected_names)
@@ -568,9 +581,14 @@ def select_tools(tools: list[Any], selected_names: list[str] | None) -> list[Any
                 raise ValueError("The MCP server did not expose any selected tools.")
 
             tool_names = {tool.name for tool in exposed}
+            tool_schemas = {
+                tool.name: (getattr(tool, "inputSchema", None) or {}) for tool in exposed
+            }
             print("[tools] " + ", ".join(sorted(tool_names)))
             print("[convert] MCP inputSchema -> OpenAI function parameters")
 ```
+
+`tool_schemas`는 노출한 도구의 이름별 `inputSchema`를 따로 쥐어 두는 사전입니다. Step 6의 인자 검사가 이것을 씁니다.
 
 네 번째 터미널에서 두 번째 가짜 MCP 서버를 환경변수 둘과 함께 띄웁니다. 이 서버는 앞의 다섯에 더해 이름에 점이 있는 `search.web`(MCP 이름 규칙에서는 되지만 OpenAI 함수 이름으로는 안 됩니다)과, 스키마 최상위가 `array`인 `list_input`을 내놓습니다. 도구가 일곱이라 한 쪽에 다 담도록 `FAKE_PAGE=10`을 줍니다. 두 서버는 로그 파일 이름이 겹치지 않게 `FAKE_MCP_LOG`도 다르게 줍니다.
 
@@ -606,7 +624,7 @@ Bridge failed: MCP tool name 'search.web' is not a valid OpenAI function name (u
 [openai -> mcp] web_search {"query": "top story"}
 ```
 
-`[tools]`는 이름을 정렬해서 찍습니다(`sorted`, `:145`). 부분집합 검사도 봅니다. 첫 서버(`$M`)에 `--tools web_search,nope`를 주면 `Bridge failed: Unknown MCP tool(s): nope`, `--tools web_search,web_search`는 `Bridge failed: --tools contains duplicate names.`입니다. 둘 다 `[connect]`와 `[discover]`를 찍은 다음에 나옵니다. 서버에 붙고 나서야 이름을 대조할 수 있기 때문이고, `--tools "web_search,"`처럼 빈 이름은 연결 전에 `--tools must be a comma-separated list of non-empty names.`와 종료 코드 1로 거절됩니다(`:249-251`, 직접 확인).
+`[tools]`는 이름을 정렬해서 찍습니다(`sorted`, `:306`). 부분집합 검사도 봅니다. 첫 서버(`$M`)에 `--tools web_search,nope`를 주면 `Bridge failed: Unknown MCP tool(s): nope`, `--tools web_search,web_search`는 `Bridge failed: --tools contains duplicate names.`입니다. 둘 다 `[connect]`와 `[discover]`를 찍은 다음에 나옵니다. 서버에 붙고 나서야 이름을 대조할 수 있기 때문이고, `--tools "web_search,"`처럼 빈 이름은 연결 전에 `--tools must be a comma-separated list of non-empty names.`와 종료 코드 1로 거절됩니다(`:434-436`, 직접 확인).
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -616,7 +634,7 @@ Bridge failed: MCP tool name 'search.web' is not a valid OpenAI function name (u
 
 **할 일.** 시스템 메시지와 첫 요청입니다.
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:147-175`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:308-342`
 
 ```python
             messages: list[dict[str, Any]] = [
@@ -631,7 +649,9 @@ Bridge failed: MCP tool name 'search.web' is not a valid OpenAI function name (u
             ]
             requested_calls = 0
 
-            async with AsyncOpenAI(api_key=api_key) as client:
+            async with AsyncOpenAI(
+                api_key=api_key, timeout=READ_TIMEOUT_SECONDS
+            ) as client:
                 while True:
                     request: dict[str, Any] = {"model": model, "messages": messages}
                     if requested_calls < max_tool_calls:
@@ -642,15 +662,19 @@ Bridge failed: MCP tool name 'search.web' is not a valid OpenAI function name (u
                         )
                     response = await client.chat.completions.create(**request)
                     message = response.choices[0].message
-                    messages.append(message.model_dump(exclude_none=True))
-                    tool_calls = message.tool_calls or []
+                    tool_calls = _unique_tool_calls(message)
+                    if tool_calls and requested_calls >= max_tool_calls:
+                        raise RuntimeError(
+                            "The model requested more tools after the tool-call budget was exhausted."
+                        )
+                    messages.append(assistant_message_for_replay(message, tool_calls))
                     if not tool_calls:
                         answer = message.content or "No final answer was returned."
                         print(f"[final] {answer}")
                         return answer
 ```
 
-`AsyncOpenAI(api_key=api_key)`에는 주소 인자가 없습니다(159행). 설치된 `openai` 3.31.0의 `AsyncOpenAI`는 `base_url`이 `None`이면 `OPENAI_BASE_URL` 환경변수를 읽습니다(`_client.py`의 1073~1074행, 소스로 확인). 그래서 변수를 건 터미널의 앱은 가짜 서버로, 변수를 지운 터미널의 앱은 `https://api.openai.com/v1`로 갑니다. 요청에는 `parallel_tool_calls=False`가 붙어, 모델에게 한 번에 도구 하나만 부르라고 청합니다. 응답 메시지는 `model_dump(exclude_none=True)`로 사전이 되어 `messages`에 그대로 쌓입니다.
+`AsyncOpenAI(api_key=api_key, timeout=READ_TIMEOUT_SECONDS)`에는 주소 인자가 없습니다(320-322행). 읽기 제한 120초는 MCP 세션뿐 아니라 OpenAI 호출에도 걸립니다. 설치된 `openai` 3.31.0의 `AsyncOpenAI`는 `base_url`이 `None`이면 `OPENAI_BASE_URL` 환경변수를 읽습니다(`_client.py`의 1073~1074행, 소스로 확인). 그래서 변수를 건 터미널의 앱은 가짜 서버로, 변수를 지운 터미널의 앱은 `https://api.openai.com/v1`로 갑니다. 요청에는 `parallel_tool_calls=False`가 붙어, 모델에게 한 번에 도구 하나만 부르라고 청합니다. 응답 메시지는 예전에는 `model_dump(exclude_none=True)`로 사전이 되어 `messages`에 그대로 쌓였지만, 원본이 이를 고쳐 지금은 `_unique_tool_calls`가 `id`가 없거나 겹치는 부름을 `[skip]`으로 걸러 낸 뒤 `assistant_message_for_replay`가 `role`·`content`·`tool_calls`(`id`·`type`·`function`)만 담은 사전을 만들어 쌓습니다(223-268행). 응답에 이미 예산이 다 쓰인 뒤의 도구 부름이 오면 `RuntimeError`로 끝납니다(334-337행).
 
 **확인.** 이 명령부터 OpenAI 쪽도 가짜 서버입니다. 앱 터미널에서 `OPENAI_BASE_URL`이 걸려 있는지 먼저 봅니다(`echo $OPENAI_BASE_URL`).
 
@@ -668,25 +692,25 @@ uv run --no-project python openai_remote_mcp_bridge.py --server-url $M "S:once W
 [final] FINAL[once] after 1 tool message(s); tools offered=True
 ```
 
-가짜 OpenAI 서버의 기록(`fake_openai.log.jsonl`)에는 요청이 두 줄이고 다음을 직접 확인했습니다. 두 요청 모두 경로가 `/v1/chat/completions`, 모델이 `gpt-4o-mini`, 본문 키가 `messages`·`model`·`parallel_tool_calls`·`tool_choice`·`tools`, `tool_choice`가 `auto`, `parallel_tool_calls`가 `false`이고, 도구 이름 다섯이 다 실려 갑니다. 첫 요청의 역할은 `system`, `user`, 둘째는 `system`, `user`, `assistant`, `tool`입니다. 모델이 돌려준 `assistant` 메시지는 키가 `role`과 `tool_calls` 둘뿐이고(`content`가 `None`이라 `exclude_none`에 빠짐), `tool` 메시지는 `content`·`role`·`tool_call_id`입니다. `User-Agent`는 `AsyncOpenAI/Python 3.31.0`, 키는 `Bearer sk-...`로 가짜 값만 들어갔습니다.
+가짜 OpenAI 서버의 기록(`fake_openai.log.jsonl`)에는 요청이 두 줄이고 다음을 직접 확인했습니다. 두 요청 모두 경로가 `/v1/chat/completions`, 모델이 `gpt-4o-mini`, 본문 키가 `messages`·`model`·`parallel_tool_calls`·`tool_choice`·`tools`, `tool_choice`가 `auto`, `parallel_tool_calls`가 `false`이고, 도구 이름 다섯이 다 실려 갑니다. 첫 요청의 역할은 `system`, `user`, 둘째는 `system`, `user`, `assistant`, `tool`입니다. 모델이 돌려준 `assistant` 메시지는 키가 `role`과 `tool_calls` 둘뿐이고(`content`가 `None`이라 `exclude_none`에 빠짐. 이 측정은 `model_dump`를 쓰던 때의 코드로 한 것이라 지금 코드는 `content`가 `""`로 더해진 `role`·`content`·`tool_calls`를 보냅니다), `tool` 메시지는 `content`·`role`·`tool_call_id`입니다. `User-Agent`는 `AsyncOpenAI/Python 3.31.0`, 키는 `Bearer sk-...`로 가짜 값만 들어갔습니다.
 
-모델 이름은 `--model`이 `OPENAI_MODEL`을 이깁니다. `OPENAI_MODEL=model-from-env`만 주면 서버 기록에 `model-from-env`, `--model model-from-flag`를 같이 주면 `model-from-flag`가 찍혔습니다(직접 확인, `:235`). 서버 주소는 `MCP_SERVER_URL`이 기본값을 대신합니다(`:234`, `--server-url` 없이 변수만 준 실행으로 확인).
+모델 이름은 `--model`이 `OPENAI_MODEL`을 이깁니다. `OPENAI_MODEL=model-from-env`만 주면 서버 기록에 `model-from-env`, `--model model-from-flag`를 같이 주면 `model-from-flag`가 찍혔습니다(직접 확인, `:420`). 서버 주소는 `MCP_SERVER_URL`이 기본값을 대신합니다(`:419`, `--server-url` 없이 변수만 준 실행으로 확인).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
-### Step 6. 도구 부름을 MCP로 넘기기 — 네 겹의 검사
+### Step 6. 도구 부름을 MCP로 넘기기 — 다섯 겹의 검사
 
 **목적.** 모델이 내놓은 `tool_calls`가 MCP 서버에 닿기 전에 무엇을 통과하는지 봅니다.
 
 **할 일.**
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:177-214`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:344-399`
 
 ```python
                     for tool_call in tool_calls:
                         requested_calls += 1
                         name = tool_call.function.name
-                        raw_arguments = tool_call.function.arguments or "{}"
+                        raw_arguments = (tool_call.function.arguments or "").strip()
                         print(
                             f"[openai -> mcp] {name} {limit_text(raw_arguments, MAX_TRACE_CHARS)}"
                         )
@@ -697,21 +721,39 @@ uv run --no-project python openai_remote_mcp_bridge.py --server-url $M "S:once W
                             result_text = f"Error: unknown MCP tool {name!r}."
                         else:
                             try:
-                                arguments = json.loads(raw_arguments)
+                                arguments = json.loads(raw_arguments) if raw_arguments else {}
                                 if not isinstance(arguments, dict):
                                     raise ValueError("tool arguments must be a JSON object")
                             except (json.JSONDecodeError, ValueError) as exc:
                                 result_text = f"Error: invalid tool arguments: {exc}"
                             else:
                                 try:
-                                    result = await session.call_tool(name, arguments)
-                                    result_text = tool_result_text(result)
-                                    if getattr(result, "isError", False) or getattr(
-                                        result, "is_error", False
-                                    ):
-                                        result_text = "MCP tool error: " + result_text
+                                    schema_error = validate_tool_arguments(
+                                        name, arguments, tool_schemas[name]
+                                    )
                                 except Exception as exc:
-                                    result_text = f"Error calling MCP tool: {explain_error(exc)}"
+                                    # A malformed provider schema must not take
+                                    # down the whole bridge; report it as a tool
+                                    # error so the model can continue.
+                                    result_text = (
+                                        "Error: could not validate tool arguments: "
+                                        f"{explain_error(exc)}"
+                                    )
+                                else:
+                                    if schema_error:
+                                        result_text = f"Error: {schema_error}"
+                                    else:
+                                        try:
+                                            result = await session.call_tool(name, arguments)
+                                            result_text = tool_result_text(result)
+                                            if getattr(result, "isError", False) or getattr(
+                                                result, "is_error", False
+                                            ):
+                                                result_text = "MCP tool error: " + result_text
+                                        except Exception as exc:
+                                            result_text = (
+                                                f"Error calling MCP tool: {explain_error(exc)}"
+                                            )
 
                         print(f"[mcp -> openai] {limit_text(result_text, MAX_TRACE_CHARS)}")
                         messages.append(
@@ -723,7 +765,7 @@ uv run --no-project python openai_remote_mcp_bridge.py --server-url $M "S:once W
                         )
 ```
 
-한 번의 부름은 순서대로 이 검사를 거칩니다. 예산을 넘었는가(`:185`), 노출한 도구 이름인가(`:187`), 인자가 JSON 객체인가(`:191-195`), 그리고 부름 자체가 예외를 내지 않는가(`:204-205`). 어느 경우든 `tool` 메시지는 하나씩 반드시 만들어 `messages`에 붙입니다(`:208-214`). 모델이 `tool_call_id`에 답을 받지 못한 채 남는 일이 없게 하려는 것입니다. 인자가 빈 문자열이면 `"{}"`로 바꿔 읽습니다(`:180`).
+한 번의 부름은 순서대로 이 검사를 거칩니다. 예산을 넘었는가(`:352`), 노출한 도구 이름인가(`:354`), 인자가 JSON 객체인가(`:358-362`), 인자가 그 도구의 `inputSchema`를 만족하는가(`:364-379`), 그리고 부름 자체가 예외를 내지 않는가(`:387-390`). 어느 경우든 `tool` 메시지는 하나씩 반드시 만들어 `messages`에 붙입니다(`:393-399`). 모델이 `tool_call_id`에 답을 받지 못한 채 남는 일이 없게 하려는 것입니다. 인자가 빈 문자열이면 `{}`로 읽습니다(`:347`, `:358`). 원본이 나중에 더한 스키마 검사 `validate_tool_arguments`(`:134-206`)는 `required`, 선언된 `type`(여러 타입의 목록 포함), `additionalProperties: false`만 봅니다. 어긋나면 `Error: tool 'x' is missing required argument(s): …`나 `Error: argument 'x' of tool 'y' must be of type …` 같은 글을 `tool` 메시지로 돌려 MCP 서버에 요청을 보내지 않고, `anyOf`·`enum`·중첩 스키마는 서버에 맡깁니다. 이 검사 자체가 예외를 내도 앱은 멈추지 않고 `Error: could not validate tool arguments: …`로 돌려줍니다. 아래 확인의 시나리오가 내는 인자는 스키마를 만족하므로 이 검사에 걸리지 않습니다(소스로 따졌고 새 코드로 다시 돌리지는 않았습니다).
 
 **확인.** 가짜 OpenAI에게 나쁜 부름을 내게 하는 시나리오들입니다.
 
@@ -784,14 +826,16 @@ def tool_result_text(result: Any) -> str:
     return limit_text("\n\n".join(parts) or "(no text result)")
 ```
 
-`structuredContent`가 있으면 그것을 JSON 글로 쓰고, 없으면 `text` 블록을 `"\n\n"`으로 잇고 나머지 블록은 `[image content omitted]` 같은 표지로 바꿉니다. 둘 다 `limit_text`가 12,000자로 자릅니다(길이는 토큰이 아니라 글자 수입니다). 그리고 터미널 trace는 이미 줄인 글을 500자로 한 번 더 줄입니다(`:207`). 예산은 아래 두 곳입니다.
+`structuredContent`가 있으면 그것을 JSON 글로 쓰고, 없으면 `text` 블록을 `"\n\n"`으로 잇고 나머지 블록은 `[image content omitted]` 같은 표지로 바꿉니다. 둘 다 `limit_text`가 12,000자로 자릅니다(길이는 토큰이 아니라 글자 수입니다). 그리고 터미널 trace는 이미 줄인 글을 500자로 한 번 더 줄입니다(`:392`). 예산은 아래 두 곳입니다.
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:157-167`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:318-330`
 
 ```python
             requested_calls = 0
 
-            async with AsyncOpenAI(api_key=api_key) as client:
+            async with AsyncOpenAI(
+                api_key=api_key, timeout=READ_TIMEOUT_SECONDS
+            ) as client:
                 while True:
                     request: dict[str, Any] = {"model": model, "messages": messages}
                     if requested_calls < max_tool_calls:
@@ -886,10 +930,10 @@ caption
 
 ## 더 해보기
 
-- `mcp` 2.x로 옮겨 봅니다(원본은 지금 `mcp`를 `<2`로 막아 두었으므로, `uv pip install "mcp>=2"`로 따로 올려야 합니다). 이 문서가 돌려 본 어긋남은 세 곳입니다. `:123`의 스트림이 둘이라는 것, `:127`의 `read_timeout_seconds`가 `timedelta`가 아니라 숫자라는 것, `:48`의 `list_tools`가 `cursor` 키워드 대신 `params=`를 받는다는 것(서명으로 확인, `types.PaginatedRequestParams(cursor=…)`를 넘기게 됩니다). 고친 파일이 `mcp` 2.3.0에서 `--list-tools`와 Step 3의 서버 기록 세 번을 그대로 내는지 보세요. 이 문서는 세 번째 고침까지 해 보지 않았습니다.
-- trace의 `[truncated …]`를 바로잡아 봅니다. `:207`의 `limit_text(result_text, MAX_TRACE_CHARS)`를 그대로 두되, 이미 12,000자로 줄었는지 알 수 있게 모델이 받은 길이를 같이 찍도록 고치고, `big` 시나리오에서 두 숫자가 맞는지 보세요.
+- `mcp` 2.x로 옮겨 봅니다(원본은 지금 `mcp`를 `<2`로 막아 두었으므로, `uv pip install "mcp>=2"`로 따로 올려야 합니다). 이 문서가 돌려 본 어긋남은 세 곳입니다. `:281`의 스트림이 둘이라는 것, `:285`의 `read_timeout_seconds`가 `timedelta`가 아니라 숫자라는 것, `:54`의 `list_tools`가 `cursor` 키워드 대신 `params=`를 받는다는 것(서명으로 확인, `types.PaginatedRequestParams(cursor=…)`를 넘기게 됩니다). 고친 파일이 `mcp` 2.3.0에서 `--list-tools`와 Step 3의 서버 기록 세 번을 그대로 내는지 보세요. 이 문서는 세 번째 고침까지 해 보지 않았습니다.
+- trace의 `[truncated …]`를 바로잡아 봅니다. `:392`의 `limit_text(result_text, MAX_TRACE_CHARS)`를 그대로 두되, 이미 12,000자로 줄었는지 알 수 있게 모델이 받은 길이를 같이 찍도록 고치고, `big` 시나리오에서 두 숫자가 맞는지 보세요.
 - `READ_TIMEOUT_SECONDS`(`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:20`, 120초)를 직접 시험해 봅니다. `fake_mcp.py`에 `asyncio.sleep`을 도는 도구를 더하고 상수를 2로 줄여 그 도구를 부르게 하면 어떤 문구로 끝나는지, `[mcp -> openai]`가 찍히는지 보세요. 이 문서는 해 보지 않았습니다.
 
 ## 다음 날 예고
 
-[Day 131 · 🌍 AI Travel Planner MCP Agent](../day131-ai-travel-planner-mcp-agent-team/README.md) — 오늘은 원격 서버 하나에 URL로 붙었지만 다음 앱은 다시 자식 프로세스입니다. 원본 앱 `app.py`(320줄)는 agno의 `MultiMCPTools`에 `npx` 명령 둘(`@openbnb/mcp-server-airbnb`, `@gongrzhe/server-travelplanner-mcp`)을 한 번에 줍니다(`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:75-79`, 소스로 확인).
+[Day 131 · 🌍 AI Travel Planner MCP Agent](../day131-ai-travel-planner-mcp-agent-team/README.md) — 오늘은 원격 서버 하나에 URL로 붙었지만 다음 앱은 다시 자식 프로세스입니다. 원본 앱 `app.py`(323줄)는 agno의 `MultiMCPTools`에 `npx` 명령 둘(`@openbnb/mcp-server-airbnb`, `@gongrzhe/server-travelplanner-mcp`)을 한 번에 줍니다(`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:75-79`, 소스로 확인).
