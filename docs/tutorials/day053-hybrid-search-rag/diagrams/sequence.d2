@@ -16,7 +16,7 @@ raglite -> raglite: DB 벡터·키워드 검색 후 RRF 병합
 raglite -> cohere: 재순위 요청 (1차)
 cohere -> raglite: 재정렬된 청크
 ui -> raglite: rag(질문) — 검색 전체 재실행
-raglite -> claude: 스트리밍 생성 요청 (claude-3-opus-20240229)
+raglite -> claude: 스트리밍 생성 요청 (llm 모델 claude-opus-4-8)
 claude -> raglite: 토큰 스트림
 raglite -> ui: 토큰 스트림
 ui -> user: 답변 표시

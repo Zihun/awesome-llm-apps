@@ -1,10 +1,10 @@
 # Day 053 · 👀 Hybrid Search RAG (Cloud)
 
-> 볼륨 5 📀 RAG · 난이도 ★★★ ⚠ · 예상 소요 100분(설치 성공 여부가 Python 버전에 따라 갈리고, 설치가 성공해도 import가 다시 깨지는 원인을 라이브러리 소스까지 따라가 확인하는 데 시간이 걸립니다) · API 비용 대략 질문 1건에 OpenAI 임베딩 호출 2회 + Cohere 재순위 호출 2회(문서를 이미 넣었다면), 문서 업로드 시에도 문장마다 임베딩 호출 — Claude 생성 호출 2종(opus·sonnet)은 모두 은퇴된 모델 ID라 과금 전에 실패합니다(대략치 — 키가 없어 실제 과금은 확인 못함) · 원본 앱: `rag_tutorials/hybrid_search_rag`
+> 볼륨 5 📀 RAG · 난이도 ★★★ ⚠ · 예상 소요 100분(설치 성공 여부가 Python 버전에 따라 갈리고, 설치가 성공해도 import가 다시 깨지는 원인을 라이브러리 소스까지 따라가 확인하는 데 시간이 걸립니다) · API 비용 대략 질문 1건에 OpenAI 임베딩 호출 2회 + Cohere 재순위 호출 2회(문서를 이미 넣었다면), 문서 업로드 시에도 문장마다 임베딩 호출 — Claude 생성 호출 2종(주 답변 `claude-opus-4-8`, 폴백 `claude-sonnet-5-5`)의 단가는 확인하지 못했습니다(대략치 — 키가 없어 실제 과금은 확인 못함) · 원본 앱: `rag_tutorials/hybrid_search_rag`
 
 ## 오늘 만들 것
 
-오늘 앱은 RAG 파이프라인의 검색 단계를 두 갈래로 쪼갭니다. `raglite`라는 라이브러리가 벡터 검색(ANN 코사인 유사도)과 키워드 검색(SQLite는 FTS5의 진짜 BM25 함수, PostgreSQL은 `tsvector`·`ts_rank`)을 같은 청크 집합에 각각 최대 100개까지 따로 돌리고, 두 순위 목록을 **Reciprocal Rank Fusion**(`k=60`, `score += 1/(k+순위)`)으로 합칩니다 — "하이브리드"는 문자 그대로 이 병합을 가리킵니다(소스로 확인, raglite 0.2.1의 `_search.py`). 합쳐진 상위 후보는 그대로 쓰이지 않고 `rerankers` 패키지를 거쳐 Cohere의 `rerank-english-v3.0` 모델에 한 번 더 보내져 재정렬되는데, 이건 raglite의 기본값이 아닙니다 — raglite 자신의 기본 재순위기는 무료 로컬 ONNX 모델(FlashRank)이고, 이 앱이 `Reranker("cohere", ...)`를 명시해 무료 로컬 재순위를 유료 API 호출로 바꿔치기한 것입니다(소스로 확인, `raglite/_config.py`). 그런데 이 재순위 호출은 질문 하나당 정확히 두 번 일어납니다 — `perform_search()`가 검색 결과의 존재 여부만 확인하려고 하이브리드 검색과 재순위화를 한 번 돌리고, 결과가 있으면 `rag()`가 같은 과정을 처음부터 다시 실행하기 때문입니다(main.py와 raglite `_rag.py`를 대조해 소스로 확인). Day 049와 달리 벡터 저장소 기본값은 `sqlite:///raglite.sqlite`라는 로컬 파일이라 서버를 띄울 필요가 없습니다(`main.py:134`) — `sqlalchemy`는 SQLite든 Postgres든 항상 쓰이고(raglite가 모든 백엔드에서 SQLAlchemy `create_engine`으로 연결합니다, 소스로 확인), `psycopg2-binary`는 앱 자체 README가 권하는 `postgresql://` 형식 URL을 쓰더라도 실제로는 쓰이지 않습니다 — raglite가 드라이버가 없는 Postgres URL을 만나면 `psycopg2` 대신 `pg8000`으로 바꿔치기하기 때문입니다(소스로 확인, `raglite/_database.py`). 문제는 서버가 아니라 설치 그 자체에 있습니다: 정확히 고정된 세 줄(`raglite==0.2.1`, `pydantic==2.10.1`, `rerankers==0.6.0`)은 오늘도 충돌 없이 풀리지만(직접 확인, 139개 패키지), `uv venv`가 기본으로 고르는 Python 3.13.3에서는 `spacy`가 끌어오는 `blis`가 Cython 컴파일 오류로 아예 설치되지 않고, Python 3.11로 바꿔 그 문제를 피해도 raglite 자신이 무조건 요구하는 `llama-cpp-python`(이 앱은 로컬 모델을 전혀 쓰지 않는데도, raglite의 기본 llm·embedder가 로컬 llama.cpp 모델이라 강제로 딸려옵니다)이 소스 빌드로 남으며, 그 둘을 모두 넘겨 설치를 성공시켜도 관문이 하나 더 있습니다 — `pydantic==2.10.1`이 litellm(raglite가 이름조차 `requirements.txt`에 없이 끌어오는 전이 의존성)의 최신 버전이 쓰는 타입 표기를 처리하지 못해 `from raglite import ...` 자체가 `PydanticSchemaGenerationError`로 깨지고(직접 확인), `pydantic`을 올려 그것을 넘겨도 이번에는 numpy 2.x와 `thinc`(spaCy의 하위 의존성)의 사전 빌드 wheel이 ABI 단에서 부딪혀 `ValueError: numpy.dtype size changed`로 깨집니다(직접 확인) — `numpy<2`로 고정해야 네 번째 관문까지 넘습니다. 그렇게 넘긴 `import`는 그 자체로 네트워크를 탑니다: raglite의 기본 재순위기(FlashRank, 두 모델 약 195MB)를 처음 한 번 내려받고, litellm이 비용표를 매번 GitHub에서 가져오려 시도합니다(직접 확인, 아래 Step 1). 공급자는 셋 — OpenAI(임베딩), Cohere(재순위), Anthropic(Claude, 생성) — 인데, 코드에 박힌 두 Claude 모델 ID `claude-3-opus-20240229`(주 답변)와 `claude-3-sonnet-20240229`(폴백 답변)는 각각 2026-01-05·2025-07-21에 이미 은퇴되어, 앞의 관문을 모두 통과해도 마지막 생성 단계에서 다시 막힙니다. 세 관문을 모두 넘기면 PDF를 올리고 질문할 때 하이브리드 검색이 찾은 문맥으로 Claude가 답하고, 문맥이 하나도 없으면 Claude를 문맥 없이 바로 불러 대신 답하는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
+오늘 앱은 RAG 파이프라인의 검색 단계를 두 갈래로 쪼갭니다. `raglite`라는 라이브러리가 벡터 검색(ANN 코사인 유사도)과 키워드 검색(SQLite는 FTS5의 진짜 BM25 함수, PostgreSQL은 `tsvector`·`ts_rank`)을 같은 청크 집합에 각각 최대 100개까지 따로 돌리고, 두 순위 목록을 **Reciprocal Rank Fusion**(`k=60`, `score += 1/(k+순위)`)으로 합칩니다 — "하이브리드"는 문자 그대로 이 병합을 가리킵니다(소스로 확인, raglite 0.2.1의 `_search.py`). 합쳐진 상위 후보는 그대로 쓰이지 않고 `rerankers` 패키지를 거쳐 Cohere의 `rerank-english-v3.0` 모델에 한 번 더 보내져 재정렬되는데, 이건 raglite의 기본값이 아닙니다 — raglite 자신의 기본 재순위기는 무료 로컬 ONNX 모델(FlashRank)이고, 이 앱이 `Reranker("cohere", ...)`를 명시해 무료 로컬 재순위를 유료 API 호출로 바꿔치기한 것입니다(소스로 확인, `raglite/_config.py`). 그런데 이 재순위 호출은 질문 하나당 정확히 두 번 일어납니다 — `perform_search()`가 검색 결과의 존재 여부만 확인하려고 하이브리드 검색과 재순위화를 한 번 돌리고, 결과가 있으면 `rag()`가 같은 과정을 처음부터 다시 실행하기 때문입니다(main.py와 raglite `_rag.py`를 대조해 소스로 확인). Day 049와 달리 벡터 저장소 기본값은 `sqlite:///raglite.sqlite`라는 로컬 파일이라 서버를 띄울 필요가 없습니다(`main.py:134`) — `sqlalchemy`는 SQLite든 Postgres든 항상 쓰이고(raglite가 모든 백엔드에서 SQLAlchemy `create_engine`으로 연결합니다, 소스로 확인), `psycopg2-binary`는 앱 자체 README가 권하는 `postgresql://` 형식 URL을 쓰더라도 실제로는 쓰이지 않습니다 — raglite가 드라이버가 없는 Postgres URL을 만나면 `psycopg2` 대신 `pg8000`으로 바꿔치기하기 때문입니다(소스로 확인, `raglite/_database.py`). 문제는 서버가 아니라 설치 그 자체에 있습니다: 정확히 고정된 세 줄(`raglite==0.2.1`, `pydantic==2.10.1`, `rerankers==0.6.0`)은 오늘도 충돌 없이 풀리지만(직접 확인, 139개 패키지), `uv venv`가 기본으로 고르는 Python 3.13.3에서는 `spacy`가 끌어오는 `blis`가 Cython 컴파일 오류로 아예 설치되지 않고, Python 3.11로 바꿔 그 문제를 피해도 raglite 자신이 무조건 요구하는 `llama-cpp-python`(이 앱은 로컬 모델을 전혀 쓰지 않는데도, raglite의 기본 llm·embedder가 로컬 llama.cpp 모델이라 강제로 딸려옵니다)이 소스 빌드로 남으며, 그 둘을 모두 넘겨 설치를 성공시켜도 관문이 하나 더 있습니다 — `pydantic==2.10.1`이 litellm(raglite가 이름조차 `requirements.txt`에 없이 끌어오는 전이 의존성)의 최신 버전이 쓰는 타입 표기를 처리하지 못해 `from raglite import ...` 자체가 `PydanticSchemaGenerationError`로 깨지고(직접 확인), `pydantic`을 올려 그것을 넘겨도 이번에는 numpy 2.x와 `thinc`(spaCy의 하위 의존성)의 사전 빌드 wheel이 ABI 단에서 부딪혀 `ValueError: numpy.dtype size changed`로 깨집니다(직접 확인) — `numpy<2`로 고정해야 네 번째 관문까지 넘습니다. 그렇게 넘긴 `import`는 그 자체로 네트워크를 탑니다: raglite의 기본 재순위기(FlashRank, 두 모델 약 195MB)를 처음 한 번 내려받고, litellm이 비용표를 매번 GitHub에서 가져오려 시도합니다(직접 확인, 아래 Step 1). 공급자는 셋 — OpenAI(임베딩), Cohere(재순위), Anthropic(Claude, 생성) — 인데, 처음 이 튜토리얼을 쓸 때 코드에 박힌 두 Claude 모델 ID `claude-3-opus-20240229`(주 답변)와 `claude-3-sonnet-20240229`(폴백 답변)는 각각 2026-01-05·2025-07-21에 이미 은퇴되어, 앞의 관문을 모두 통과해도 마지막 생성 단계에서 다시 막혔습니다. 원본이 PR #1268에서 이 둘을 `claude-opus-4-8`과 `claude-sonnet-5-5`로 바꿨습니다. 세 관문을 모두 넘기면 PDF를 올리고 질문할 때 하이브리드 검색이 찾은 문맥으로 Claude가 답하고, 문맥이 하나도 없으면 Claude를 문맥 없이 바로 불러 대신 답하는 화면을 로컬에서 띄우게 됩니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -13,7 +13,7 @@
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
 | OpenAI API 키 | 문서·질의 임베딩(`text-embedding-3-large`) 호출 인증 | https://platform.openai.com/api-keys |
-| Anthropic API 키 | 주 답변(`claude-3-opus-20240229`)과 폴백 답변(`claude-3-sonnet-20240229`) 생성 호출 인증 — 둘 다 이미 은퇴된 모델 ID(Step 2·6 참고) | https://console.anthropic.com/settings/keys |
+| Anthropic API 키 | 주 답변(`claude-opus-4-8`)과 폴백 답변(`claude-sonnet-5-5`) 생성 호출 인증 — 처음에는 은퇴된 `claude-3-*` ID였고 PR #1268이 바꿈(Step 2·6 참고) | https://console.anthropic.com/settings/keys |
 | Cohere API 키 | 재순위화(`rerank-english-v3.0`) 호출 인증 | https://dashboard.cohere.com/api-keys |
 | spaCy 언어 모델 (`xx_sent_ud_sm`) | 문서를 문장으로 나누는 다국어 분리기. PDF를 하나라도 올리려면 반드시 필요하고, pip로 따로 설치해야 한다(4.1MiB, Step 1에서 직접 받아 확인) | `uv pip install "https://github.com/explosion/spacy-models/releases/download/xx_sent_ud_sm-3.7.0/xx_sent_ud_sm-3.7.0-py3-none-any.whl"` |
 | PostgreSQL (선택) | `db_url`을 Neon 등 Postgres 연결 문자열로 바꾸면 사용된다 — 기본값은 로컬 SQLite 파일이라 필수는 아니다(Day 049와의 차이) | https://neon.tech (이 문서는 띄우지 않음) |
@@ -31,7 +31,7 @@
 | raglite.sqlite (기본) | 청크 본문·임베딩·FTS5 인덱스·ANN 인덱스를 담는 로컬 파일 DB (Postgres로 대체 가능) | `rag_tutorials/hybrid_search_rag/main.py:134` |
 | OpenAI 임베딩 API | 질의·문장·청크 텍스트를 벡터로 변환 | 코드 없음 (외부 서비스) |
 | Cohere Rerank API | 후보 청크를 질의 관련도로 재정렬 | 코드 없음 (외부 서비스) |
-| Anthropic Claude API | 주 답변(opus)과 폴백 답변(sonnet) 생성 — 둘 다 은퇴된 모델 ID | `rag_tutorials/hybrid_search_rag/main.py:48`, `rag_tutorials/hybrid_search_rag/main.py:110` |
+| Anthropic Claude API | 주 답변(opus)과 폴백 답변(sonnet) 생성 — `claude-opus-4-8`, `claude-sonnet-5-5` | `rag_tutorials/hybrid_search_rag/main.py:49`, `rag_tutorials/hybrid_search_rag/main.py:111` |
 
 ## 단계별 진행
 
@@ -175,7 +175,7 @@ RAGLITE IMPORT OK
 
 **할 일.**
 
-`rag_tutorials/hybrid_search_rag/main.py:41-54`
+`rag_tutorials/hybrid_search_rag/main.py:42-55`
 
 ```python
     try:
@@ -185,7 +185,7 @@ RAGLITE IMPORT OK
         
         return RAGLiteConfig(
             db_url=db_url,
-            llm="claude-3-opus-20240229",
+            llm="claude-opus-4-8",
             embedder="text-embedding-3-large",
             embedder_normalize=True,
             chunk_max_size=2000,
@@ -198,7 +198,7 @@ RAGLITE IMPORT OK
 
 | 필드 | 이 앱의 값 | raglite 기본값 |
 |---|---|---|
-| `llm` | `claude-3-opus-20240229` | 로컬 llama.cpp GGUF (Llama-3.1-8B 또는 3.2-3B) |
+| `llm` | `claude-opus-4-8` | 로컬 llama.cpp GGUF (Llama-3.1-8B 또는 3.2-3B) |
 | `embedder` | `text-embedding-3-large` | 로컬 llama.cpp GGUF (`bge-m3-gguf`) |
 | `chunk_max_size` | 2000 | 1440 |
 | `embedder_sentence_window_size` | 2 | 3 |
@@ -218,7 +218,7 @@ from raglite import RAGLiteConfig
 from rerankers import Reranker
 cfg = RAGLiteConfig(
     db_url='sqlite:///raglite.sqlite',
-    llm='claude-3-opus-20240229',
+    llm='claude-opus-4-8',
     embedder='text-embedding-3-large',
     embedder_normalize=True,
     chunk_max_size=2000,
@@ -238,10 +238,12 @@ print('reranker model:', cfg.reranker.model)
 Auto-updated model_name to rerank-english-v3.0 for API provider cohere
 Loading APIRanker model rerank-english-v3.0 (this message can be suppressed by setting verbose=0)
 db_url: sqlite:///raglite.sqlite
-llm: claude-3-opus-20240229
+llm: claude-opus-4-8
 chunk_max_size: 2000
 reranker model: rerank-english-v3.0
 ```
+
+이 출력은 `llm`이 `claude-3-opus-20240229`일 때 직접 확인한 것이고, `llm:` 줄만 지금 코드의 값으로 바꿔 적었습니다(넣은 값을 그대로 찍는 줄이라 코드에서 따라 나오지만 다시 실행해 보지는 않았습니다).
 
 ### Step 3. Streamlit 사이드바와 세션 상태
 
@@ -328,7 +330,7 @@ file_uploader present: 1
 
 `insert_document`는 다섯 단계를 순서대로 밟습니다(소스로 확인, `raglite/_insert.py`): ① PDF를 Markdown으로 변환 ② spaCy의 `xx_sent_ud_sm`으로 문장 분리 ③ 문장을 64개씩 묶어 OpenAI에 임베딩 요청(`embedder_sentence_window_size=2`이므로 문장마다 직전 문장 하나를 이어붙인 "문장창" 단위로 임베딩) ④ 문장을 `chunk_max_size=2000`자 이내 청크로 재구성 ⑤ 청크·임베딩을 DB에 저장. 그런데 ⑤ 직전에 숨은 임베딩 호출이 하나 더 있습니다 — 이 앱의 임베더가 OpenAI(API 기반)라서 문장 단위 임베딩과 별도로 청크 전체 텍스트도 다시 한번 임베딩하고, 최종 벡터는 둘을 황금비(0.382 : 0.618)로 섞은 값입니다(소스로 확인, `raglite/_insert.py`의 `_create_chunk_records`). SQLite를 쓰면 저장 뒤 `pynndescent`로 ANN 인덱스를 다시 구성하고, PostgreSQL이면 이 단계 대신 `CREATE EXTENSION IF NOT EXISTS vector;`와 GIN 인덱스를 자동으로 만듭니다(소스로 확인, `raglite/_database.py`).
 
-`rag_tutorials/hybrid_search_rag/main.py:153-169`
+`rag_tutorials/hybrid_search_rag/main.py:153-166`
 
 ```python
     if st.session_state.my_config:
@@ -338,17 +340,16 @@ file_uploader present: 1
             success = False
             for uploaded_file in uploaded_files:
                 with st.spinner(f"Processing {uploaded_file.name}..."):
-                    temp_path = f"temp_{uploaded_file.name}"
-                    with open(temp_path, "wb") as f:
-                        f.write(uploaded_file.getvalue())
-                    
-                    if process_document(temp_path):
+                    if process_uploaded_document(
+                        uploaded_file, st.session_state.my_config, st.session_state, process_document
+                    ):
                         st.success(f"Successfully processed: {uploaded_file.name}")
                         success = True
                     else:
                         st.error(f"Failed to process: {uploaded_file.name}")
-                    os.remove(temp_path)
 ```
+
+예전에는 이 자리에서 업로드마다 `temp_<파일명>`을 현재 디렉터리에 쓰고 `process_document`를 부른 뒤 `os.remove`로 지웠습니다. 원본이 PR #1526에서 이 흐름을 새 파일 `upload_cache.py`의 `process_uploaded_document`로 옮겼습니다(소스로 확인). Streamlit은 채팅 질문을 입력할 때마다 스크립트 전체를 다시 실행하고 `st.file_uploader`는 같은 파일을 계속 돌려주므로, 예전 코드는 질문마다 이미 적재한 PDF를 다시 `insert_document`에 넣었습니다. 지금은 `(파일명, 내용의 SHA-256)` 쌍이 `session_state["processed_uploads"]`에 있으면 적재를 건너뛰고 곧바로 `True`를 돌려줍니다. 저장된 설정(`my_config`)이 바뀌면 이 집합을 비우고, 적재가 실패하면 쌍을 기록하지 않아 다시 시도할 수 있으며, 임시 파일은 `tempfile.TemporaryDirectory` 안에 만들어 항상 지워집니다.
 
 **그림.**
 
@@ -434,13 +435,13 @@ c 0.032
 
 (`a`는 첫 목록 0번·둘째 목록 1번이라 `1/(60+0) + 1/(60+1) = 0.03306`, `c`는 첫 목록 2번·둘째 목록엔 없어 벌점으로 목록 길이 3을 받아 `1/(60+2) + 1/(60+3) = 0.032`입니다. `a`·`b`, `c`·`d`는 각각 동점이라 그 안의 순서는 파이썬 딕셔너리·집합의 내부 순서에 따라 달라질 수 있습니다 — 실행마다 `a`·`b`의 순서나 `c`·`d`의 순서가 바뀔 수 있다는 뜻이며, 값 자체는 바뀌지 않습니다.)
 
-### Step 6. 재순위화와 폴백·생성 — 중복 호출과 은퇴된 모델 둘
+### Step 6. 재순위화와 폴백·생성 — 중복 호출과 모델 ID 둘
 
-**목적.** `rerank_chunks`가 Cohere에 실제로 무엇을 보내는지, 결과가 없을 때의 `handle_fallback`이 `rag()`와 어떻게 다른 모델을 부르는지, 그리고 두 모델 ID가 모두 은퇴되었다는 사실을 확인한다.
+**목적.** `rerank_chunks`가 Cohere에 실제로 무엇을 보내는지, 결과가 없을 때의 `handle_fallback`이 `rag()`와 어떻게 다른 모델을 부르는지, 그리고 처음 쓸 때 두 모델 ID가 모두 은퇴되어 있었다는 사실과 원본이 이를 어떻게 바꿨는지 확인한다.
 
 **할 일.**
 
-`rag_tutorials/hybrid_search_rag/main.py:102-120`
+`rag_tutorials/hybrid_search_rag/main.py:103-120`
 
 ```python
 def handle_fallback(query: str) -> str:
@@ -451,11 +452,10 @@ def handle_fallback(query: str) -> str:
         is not related to any specific document, use your general knowledge to answer."""
         
         message = client.messages.create(
-            model="claude-3-sonnet-20240229",
+            model="claude-sonnet-5-5",
             max_tokens=1024,
             system=system_prompt,
             messages=[{"role": "user", "content": query}],
-            temperature=0.7
         )
         return message.content[0].text
     except Exception as e:
@@ -485,7 +485,7 @@ def handle_fallback(query: str) -> str:
                                            config=st.session_state.my_config)
 ```
 
-`perform_search`가 돌려주는 `reranked_chunks`는 `if not reranked_chunks:` 판단에만 쓰이고 버려집니다 — 실제 문맥은 `rag(...)`가 내부에서 `hybrid_search`와 `rerank_chunks`를 처음부터 다시 실행해 만듭니다(소스로 확인, `raglite/_rag.py`의 `_contexts`). 즉 검색 결과가 있는 질문 하나마다 OpenAI 임베딩 호출과 Cohere 재순위 호출이 각각 두 번씩 나갑니다. `rag()`는 `config.llm`(`claude-3-opus-20240229`)로 litellm을 거쳐 스트리밍 생성하고, 결과가 없을 때만 타는 `handle_fallback`은 `anthropic` SDK로 직접 별도 모델(`claude-3-sonnet-20240229`)을 부릅니다 — 문맥 없이, 원래 질문 그대로. Anthropic이 공개한 모델 카탈로그 기준으로 `claude-3-opus-20240229`는 2026-01-05에, `claude-3-sonnet-20240229`는 2025-07-21에 이미 은퇴되었습니다 — 오늘(2026-09-23) 유효한 세 키를 모두 넣어도 두 경로 다 생성 단계에서 실패합니다.
+`perform_search`가 돌려주는 `reranked_chunks`는 `if not reranked_chunks:` 판단에만 쓰이고 버려집니다 — 실제 문맥은 `rag(...)`가 내부에서 `hybrid_search`와 `rerank_chunks`를 처음부터 다시 실행해 만듭니다(소스로 확인, `raglite/_rag.py`의 `_contexts`). 즉 검색 결과가 있는 질문 하나마다 OpenAI 임베딩 호출과 Cohere 재순위 호출이 각각 두 번씩 나갑니다. `rag()`는 `config.llm`(`claude-opus-4-8`)로 litellm을 거쳐 스트리밍 생성하고, 결과가 없을 때만 타는 `handle_fallback`은 `anthropic` SDK로 직접 별도 모델(`claude-sonnet-5-5`)을 부릅니다 — 문맥 없이, 원래 질문 그대로. 처음 이 튜토리얼을 쓸 때의 두 ID는 `claude-3-opus-20240229`와 `claude-3-sonnet-20240229`였고, Anthropic이 공개한 모델 카탈로그 기준으로 각각 2026-01-05와 2025-07-21에 이미 은퇴되어 유효한 세 키를 모두 넣어도 두 경로 다 생성 단계에서 실패했습니다. 원본이 PR #1268에서 두 ID를 바꿨고, 같은 PR이 폴백 호출의 `temperature=0.7` 인자도 없앴습니다(소스로 확인). 새 ID가 이 호출 형태와 맞는지는 키가 없어 실행해 보지 못했습니다.
 
 **그림.**
 
@@ -505,7 +505,7 @@ curl -s -X POST https://api.cohere.ai/v1/rerank \
 {"id":"...","message":"Incorrect API key provided: ************-key. You can find your API key at https://dashboard.cohere.com/api-keys."}
 ```
 
-OpenAI 임베딩 엔드포인트도 같은 방식으로 도달 가능함을 확인했습니다(직접 확인, `https://api.openai.com/v1/embeddings`에 가짜 키로 `invalid_api_key` 오류). Anthropic 쪽은 가짜 키로는 모델 검증 이전에 인증에서 먼저 막혀(직접 확인, `authentication_error`) 은퇴 여부를 이 방식으로는 재현하지 못했습니다 — 은퇴 사실은 Anthropic 자신의 모델 카탈로그를 근거로 적은 것입니다.
+OpenAI 임베딩 엔드포인트도 같은 방식으로 도달 가능함을 확인했습니다(직접 확인, `https://api.openai.com/v1/embeddings`에 가짜 키로 `invalid_api_key` 오류). Anthropic 쪽은 가짜 키로는 모델 검증 이전에 인증에서 먼저 막혀(직접 확인, `authentication_error`) 옛 `claude-3-*` ID의 은퇴 여부를 이 방식으로는 재현하지 못했습니다 — 은퇴 사실은 Anthropic 자신의 모델 카탈로그를 근거로 적은 것입니다.
 
 ### Step 7. 실행 — 어디까지 가는가
 
@@ -520,7 +520,7 @@ if __name__ == "__main__":
     main()
 ```
 
-정리하면: `py_compile`은 항상 통과(관문과 무관) → import는 Python 3.11 + CPU wheel 인덱스 + `pydantic` 업그레이드 + `numpy<2`까지 마쳐야 통과(Step 1) → `streamlit run`은 그 상태에서 화면을 띄우고 가짜 키로도 "Save Configuration"까지 성공(Step 2·3, 생성자가 키를 검증하지 않으므로) → PDF 업로드는 spaCy 모델이 있어야 하고 OpenAI 임베딩을 실제로 호출하므로 유효한 키가 필요(Step 4) → 질문은 OpenAI·Cohere 호출까지는 유효한 키로 성공할 수 있지만(Step 5·6) → 마지막 Claude 생성 호출은 opus·sonnet 둘 다 은퇴된 모델이라 키가 아무리 유효해도 실패합니다(Step 6).
+정리하면: `py_compile`은 항상 통과(관문과 무관) → import는 Python 3.11 + CPU wheel 인덱스 + `pydantic` 업그레이드 + `numpy<2`까지 마쳐야 통과(Step 1) → `streamlit run`은 그 상태에서 화면을 띄우고 가짜 키로도 "Save Configuration"까지 성공(Step 2·3, 생성자가 키를 검증하지 않으므로) → PDF 업로드는 spaCy 모델이 있어야 하고 OpenAI 임베딩을 실제로 호출하므로 유효한 키가 필요(Step 4) → 질문은 OpenAI·Cohere 호출까지는 유효한 키로 성공할 수 있지만(Step 5·6) → 마지막 Claude 생성 호출은 처음 쓸 때 opus·sonnet 둘 다 은퇴된 모델이라 키가 아무리 유효해도 실패했습니다(Step 6). 지금은 PR #1268이 두 ID를 바꿨지만 새 ID로 실제 호출이 성공하는지는 키가 없어 확인하지 못했습니다.
 
 **그림.**
 
@@ -546,7 +546,7 @@ uv run --no-project streamlit run main.py --server.headless true --server.addres
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-사용자가 질문을 입력하면 Streamlit UI는 먼저 `perform_search`로 결과 존재 여부만 확인합니다 — 질의를 OpenAI로 임베딩하고, DB에서 벡터 검색(ANN)과 키워드 검색(BM25)을 각각 돌려 RRF(k=60)로 병합한 뒤, Cohere로 한 번 재순위화합니다. 결과가 있으면 UI는 `rag()`를 다시 호출하는데, 이 함수는 방금 한 검색·재순위화 전체를 처음부터 다시 실행합니다(Step 6에서 소스로 확인) — 그림에서 두 번째 `rag(질문)` 호출 다음에 임베딩·검색·재순위 메시지를 다시 그리지 않은 것은 지면을 아끼기 위해서이지 실제로 생략되어서가 아닙니다. 마지막에 raglite는 문맥을 시스템 프롬프트에 끼워 Claude(`claude-3-opus-20240229`)에 스트리밍 생성을 요청합니다. 결과가 하나도 없을 때는 이 그림과 다른 경로를 탑니다 — `rag()` 대신 `handle_fallback`이 문맥 없이 별도 모델(`claude-3-sonnet-20240229`)을 직접 부릅니다(Step 6). 이 시퀀스는 raglite의 각 함수를 소스로 읽고 main.py의 호출 순서와 대조해 구성한 것이며, 두 Claude 모델이 모두 은퇴되어 마지막 두 메시지(스트리밍 생성 요청·토큰 스트림)는 유효한 키로도 재현하지 못했습니다.
+사용자가 질문을 입력하면 Streamlit UI는 먼저 `perform_search`로 결과 존재 여부만 확인합니다 — 질의를 OpenAI로 임베딩하고, DB에서 벡터 검색(ANN)과 키워드 검색(BM25)을 각각 돌려 RRF(k=60)로 병합한 뒤, Cohere로 한 번 재순위화합니다. 결과가 있으면 UI는 `rag()`를 다시 호출하는데, 이 함수는 방금 한 검색·재순위화 전체를 처음부터 다시 실행합니다(Step 6에서 소스로 확인) — 그림에서 두 번째 `rag(질문)` 호출 다음에 임베딩·검색·재순위 메시지를 다시 그리지 않은 것은 지면을 아끼기 위해서이지 실제로 생략되어서가 아닙니다. 마지막에 raglite는 문맥을 시스템 프롬프트에 끼워 Claude(`claude-opus-4-8`)에 스트리밍 생성을 요청합니다. 결과가 하나도 없을 때는 이 그림과 다른 경로를 탑니다 — `rag()` 대신 `handle_fallback`이 문맥 없이 별도 모델(`claude-sonnet-5-5`)을 직접 부릅니다(Step 6). 이 시퀀스는 raglite의 각 함수를 소스로 읽고 main.py의 호출 순서와 대조해 구성한 것이며, 마지막 두 메시지(스트리밍 생성 요청·토큰 스트림)는 키가 없어 재현하지 못했습니다(처음 쓸 때는 두 Claude 모델이 모두 은퇴되어 유효한 키로도 재현할 수 없었습니다).
 
 ## 실행 체크리스트
 
@@ -562,7 +562,7 @@ uv run --no-project streamlit run main.py --server.headless true --server.addres
 - [ ] `hybrid_search`가 벡터 검색(ANN)과 키워드 검색(BM25)을 각각 최대 100개까지 뽑아 RRF(k=60)로 병합한다는 것을 소스와 손 계산으로 확인했다
 - [ ] 재순위화가 raglite의 기본값(무료 로컬 FlashRank)이 아니라 이 앱이 명시적으로 고른 Cohere 유료 API 호출이라는 것을 이해했다
 - [ ] 질문 1건이 검색·재순위화 파이프라인을 두 번(존재 확인용 1회 + 실제 생성용 1회) 실행한다는 것을 소스로 확인했다
-- [ ] `claude-3-opus-20240229`(주 답변)와 `claude-3-sonnet-20240229`(폴백 답변) 둘 다 이미 은퇴된 모델 ID라는 것을 확인했다
+- [ ] 처음 쓸 때의 `claude-3-opus-20240229`(주 답변)와 `claude-3-sonnet-20240229`(폴백 답변)가 둘 다 은퇴된 모델 ID였고, 지금은 `claude-opus-4-8`·`claude-sonnet-5-5`로 바뀌었다는 것을 코드로 확인했다
 
 ## 문제 해결
 
@@ -573,7 +573,7 @@ uv run --no-project streamlit run main.py --server.headless true --server.addres
 | 설치가 성공해도 `from raglite import RAGLiteConfig`가 `pydantic.errors.PydanticSchemaGenerationError`로 실패 | `pydantic==2.10.1`(정확한 고정)이 전이 의존성 `litellm`의 최신 버전(1.102.0)이 쓰는 `typing_extensions.ReadOnly[...]` 애노테이션의 스키마를 생성하지 못함(직접 확인) | `uv pip install -U pydantic`으로 `pydantic`을 최신(2.13.5 등)으로 올리기 |
 | `pydantic`을 올려도 이번엔 `ValueError: numpy.dtype size changed, may indicate binary incompatibility`로 실패 | `spacy`가 끌어오는 `thinc`의 사전 빌드 wheel이 numpy 1.x ABI로 컴파일돼 있는데, 오늘 풀리는 `numpy`는 2.x라 런타임에 서로 맞지 않음(직접 확인) | `uv pip install "numpy<2"`로 고정하기 — 이후 `from raglite import ...`가 `RAGLITE IMPORT OK`까지 통과한다(직접 확인, 약 7초) |
 | `insert_document(...)`가 `ImportError: Please install xx_sent_ud_sm ...`으로 실패 | raglite의 문장 분리 함수가 spaCy 모델 `xx_sent_ud_sm`을 무조건 요구하는데 별도로 설치하지 않음(직접 확인) | `uv pip install "https://github.com/explosion/spacy-models/releases/download/xx_sent_ud_sm-3.7.0/xx_sent_ud_sm-3.7.0-py3-none-any.whl"` |
-| 유효한 세 키를 모두 넣고 질문해도 마지막 생성 단계에서 오류로 멈춤 | `claude-3-opus-20240229`·`claude-3-sonnet-20240229` 둘 다 Anthropic이 이미 은퇴시킨 모델 ID(각각 2026-01-05·2025-07-21) | 리포 코드는 고치지 않는 것이 방침 — 재현하려면 두 모델 ID를 현재 서비스 중인 ID로 바꿔야 함 |
+| (PR #1268 이전 코드에서) 유효한 세 키를 모두 넣고 질문해도 마지막 생성 단계에서 오류로 멈춤 | `claude-3-opus-20240229`·`claude-3-sonnet-20240229` 둘 다 Anthropic이 이미 은퇴시킨 모델 ID(각각 2026-01-05·2025-07-21) | 원본이 PR #1268에서 두 ID를 `claude-opus-4-8`·`claude-sonnet-5-5`로 바꿔 지금 코드에는 해당하지 않는다(새 ID로 실제 호출은 키가 없어 확인하지 못했다) |
 
 ## 더 해보기
 
