@@ -6,7 +6,7 @@
 
 발표 연습을 찍은 mp4 한 개를 올리면 얼굴 표정, 목소리, 말 내용을 따로 분석해 점수와 조언을 보여 주는 발표 코치입니다. 프로세스가 둘입니다. Streamlit 화면(`frontend/`)이 영상을 임시 폴더에 저장하고 FastAPI 백엔드(`backend/`, 포트 8000)에 그 파일의 **경로**를 보냅니다. 백엔드는 agno `Team` 하나가 리더가 되어 멤버 에이전트 넷을 차례로 부립니다. 멤버 둘은 도구를 갖습니다. 얼굴 도구는 OpenCV로 프레임을 읽고 Mediapipe로 얼굴을 찾고 DeepFace로 감정을 맞히며, 음성 도구는 moviepy로 오디오를 뽑고 faster-whisper로 받아 적고 librosa로 속도·음높이·음량을 잽니다. 나머지 둘은 도구 없이 글만 쓰는 내용 분석과 채점 에이전트입니다. 다섯 모두 같은 Together 모델을 부르고, 결과는 JSON 7칸이 되어 화면으로 돌아옵니다.
 
-직접 돌려 보고 알게 된 특이점이 여섯입니다. 첫째, 이 앱은 오늘 그대로는 import조차 되지 않습니다. 버전 없는 `agno`가 3.1.2로 풀리면 `show_tool_calls`·`RunResponse`가 없고, `mediapipe`가 1.1.0이나 0.10.35로 풀리면 도구가 부르는 `mp.solutions`가 없습니다(Step 1·2). 둘째, 모델 `meta-llama/Llama-3.3-70B-Instruct-Turbo-Free`는 Together의 공식 폐기 목록에 제거일 2025-11-13으로 올라 있어 실제 호출이 성공하리라고 보장할 수 없습니다(Step 4). 셋째, 음성 도구는 처음 부를 때 Hugging Face에서 484MB짜리 Whisper 모델을, 얼굴 도구는 처음 얼굴을 만났을 때 약 6MB의 DeepFace 가중치를 받습니다. 이 문서는 어느 쪽도 받지 않으며 오프라인 변수로 막은 채 실패하는 길을 봅니다(Step 2·3). 넷째, Whisper를 못 불러도 앱은 멈추지 않고 "Model failed to load…" 문장을 전사문 삼아 말 속도를 계산하고 그 위에 LLM 분석을 쌓습니다(Step 3). 다섯째, 업로드한 영상 사본은 임시 폴더에 남고(Step 6), 오디오가 없는 영상을 음성 도구에 주면 빈 `.mp3`가 남습니다(Step 3). 여섯째, 리더 `Team`이 프로세스에 하나뿐이고 `main.py`가 세션 ID 없이 실행하므로, 백엔드를 다시 띄우지 않고 두 번째 영상을 분석하면 앞 영상의 멤버 응답(전사문 포함)이 다음 분석의 모든 멤버 요청에 섞여 들어갑니다(Step 5).
+직접 돌려 보고 알게 된 특이점이 여섯입니다. 첫째, 이 앱은 오늘 그대로는 import조차 되지 않습니다. 버전 없는 `agno`가 3.1.2로 풀리면 `show_tool_calls`·`RunResponse`가 없고, `mediapipe`가 1.1.0이나 0.10.35로 풀리면 도구가 부르는 `mp.solutions`가 없습니다(Step 1·2). 둘째, 모델 `meta-llama/Llama-3.3-70B-Instruct-Turbo-Free`는 Together의 공식 폐기 목록에 제거일 2025-11-13으로 올라 있어 실제 호출이 성공하리라고 보장할 수 없습니다(Step 4). 셋째, 음성 도구는 처음 부를 때 Hugging Face에서 484MB짜리 Whisper 모델을, 얼굴 도구는 처음 얼굴을 만났을 때 약 6MB의 DeepFace 가중치를 받습니다. 이 문서는 어느 쪽도 받지 않으며 오프라인 변수로 막은 채 실패하는 길을 봅니다(Step 2·3). 넷째, 원본이 PR #1453에서 고치기 전에는 Whisper를 못 불러도 앱이 멈추지 않고 "Model failed to load…" 문장을 전사문 삼아 말 속도를 계산하고 그 위에 LLM 분석을 쌓았습니다(Step 3). 지금은 전사 실패가 예외로 올라옵니다. 다섯째, 업로드한 영상 사본은 임시 폴더에 남고(Step 6), 고치기 전에는 오디오가 없는 영상을 음성 도구에 주면 빈 `.mp3`가 남았습니다(Step 3). 지금은 "The video has no audio track." 예외가 나고 임시 `.mp3`는 임시 폴더째 지워집니다. 여섯째, 리더 `Team`이 프로세스에 하나뿐이고 `main.py`가 세션 ID 없이 실행하므로, 백엔드를 다시 띄우지 않고 두 번째 영상을 분석하면 앞 영상의 멤버 응답(전사문 포함)이 다음 분석의 모든 멤버 요청에 섞여 들어갑니다(Step 5).
 
 키가 없어도 Step 1~7이 모두 됩니다. 도구는 가짜 영상으로 직접 부르고, Together는 내 PC의 가짜 서버가 대신하며, 화면은 `AppTest`로 확인합니다. 이 문서를 만들며 앱 코드가 Together·Hugging Face·GitHub·agno로 보낸 요청은 한 건도 없습니다(값을 확인하려고 그 회사들의 문서 페이지는 읽었습니다). 그래서 문서에 나오는 점수와 조언은 가짜 서버의 고정 문장이고 어떤 평가의 근거도 아닙니다. 얼굴이 있는 영상으로 DeepFace가 감정을 맞히는 부분, 실제 Whisper 전사, 실제 Together 응답은 확인하지 못했습니다. 아래는 완성된 아키텍처입니다.
 
@@ -45,10 +45,10 @@ $env:PYTHONIOENCODING = "utf-8"
 | 리더 (`coordinator_agent`) | agno `Team`(`mode="coordinate"`)으로 멤버 넷을 부리고 JSON 7칸(`CoordinatorResponse`)을 만든다 | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/coordinator_agent.py:11-64` |
 | 멤버 넷 | 얼굴·음성(도구 있음), 내용·채점(도구 없음) | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/facial_expression_agent.py:11-41`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/voice_analysis_agent.py:12-36`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/content_analysis_agent.py:9-37`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/feedback_agent.py:9-52` |
 | 얼굴 도구 | 프레임을 모두 읽되 5개마다 하나만 분석해, 얼굴이 있으면 DeepFace 감정과 눈 뜸 정도를 센다 | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/facial_expression_tool.py:16-117` |
-| 음성 도구 | 영상에서 오디오를 뽑아 전사하고 속도·음높이 변화·음량 일관성을 잰다 | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:13-135` |
+| 음성 도구 | 영상에서 오디오를 뽑아 전사하고 속도·음높이 변화·음량 일관성을 잰다 | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:13-109` |
 | 임시 폴더의 영상 사본 | 홈 화면이 저장하고 두 도구가 읽는다. `Upload Video`를 누를 때만 지워진다 | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/frontend/Home.py:66-81` |
 | Together AI API | 다섯 에이전트가 같은 모델 ID로 `chat/completions`를 부른다 | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/coordinator_agent.py:25` |
-| Hugging Face Hub·GitHub 릴리스 | 음성 도구의 Whisper 모델, 얼굴 도구의 DeepFace 가중치를 처음 부를 때 받는다 | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:33`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/facial_expression_tool.py:75` |
+| Hugging Face Hub·GitHub 릴리스 | 음성 도구의 Whisper 모델, 얼굴 도구의 DeepFace 가중치를 처음 부를 때 받는다 | `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:31`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/facial_expression_tool.py:75` |
 | Agno 통계 API | 에이전트·팀 실행이 끝날 때마다 익명 메타데이터를 보내려 한다 | 코드 없음 (agno 내부) |
 
 위 그림은 에이전트 다섯과 도구 둘을 한 묶음으로 그렸습니다. 묶음 안의 호출을 하나하나 잇자 세로가 1,000px를 넘었기 때문입니다. 그 호출과 두 모델 내려받기가 누구에게서 나가는지는 아래 그림에 있습니다. 리더가 멤버에게 일을 넘기고 응답을 받으며, 얼굴·음성 에이전트만 자기 도구를 부르고, 영상 사본은 두 도구가 읽고, 모델 내려받기는 도구에서 나갑니다.
@@ -59,7 +59,7 @@ $env:PYTHONIOENCODING = "utf-8"
 
 ![프런트엔드 안의 관계](diagrams/extra-front.svg)
 
-임시 파일은 두 종류입니다. 영상 사본은 얼굴·음성 도구가 읽고, 음성 도구는 오디오를 임시 `.mp3`로 뽑아 쓰고 읽고 (정상 경로에서만) 지웁니다.
+임시 파일은 두 종류입니다. 영상 사본은 얼굴·음성 도구가 읽고, 음성 도구는 오디오를 임시 폴더의 `.mp3`로 뽑아 쓰고 읽고, `TemporaryDirectory`가 예외가 나도 폴더째 지웁니다(원본이 고치기 전에는 정상 경로에서만 지웠습니다).
 
 ![임시 파일 둘](diagrams/extra-temp.svg)
 
@@ -301,68 +301,58 @@ uv run --no-project python check_tools.py ../media
 
 **목적.** 음성 도구가 영상에서 오디오를 뽑는 길, Whisper 모델을 받는 시점, 임시 파일을 지우는 규칙을 확인합니다.
 
-**할 일.** 확장자가 `.mp4`면 오디오를 임시 `.mp3`로 뽑고, 아니면 받은 경로를 그대로 씁니다.
+**할 일.** 확장자가 `.mp4`면 임시 폴더에 `speech.mp3`로 오디오를 뽑고, 아니면 받은 경로를 그대로 씁니다. 원본이 PR #1453에서 이 부분을 고쳤고, 아래는 고친 뒤의 코드입니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:93-105`
+`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:77-83`
 
 ```python
-    # Determine file extension
     _, ext = os.path.splitext(file_path)
-    ext = ext.lower()
-
-    # If the file is a video, extract audio
-    if ext in ['.mp4']:
-        with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as temp_audio_file:
-            audio_path = extract_audio_from_video(file_path, temp_audio_file.name)
-    else:
-        audio_path = file_path
-
-    # Transcribe audio
-    transcription = transcribe_audio(audio_path)
+    if ext.lower() == '.mp4':
+        with tempfile.TemporaryDirectory() as audio_dir:
+            audio_path = os.path.join(audio_dir, 'speech.mp3')
+            extract_audio_from_video(file_path, audio_path)
+            return analyze_audio(audio_path)
+    return analyze_audio(file_path)
 ```
 
-`NamedTemporaryFile(..., delete=False)`는 파일을 만들어 두고 지우지 않습니다. 이 파일은 126~128행의 `os.remove(audio_path)`가 지우는데, 그 앞 어디선가 예외가 나면 거기에 이르지 못합니다. 전사는 이 함수가 부릅니다.
+`TemporaryDirectory()`는 `with` 블록이 끝나면 예외가 나도 폴더째 지웁니다. 고치기 전에는 `NamedTemporaryFile(..., delete=False)`로 파일을 만들어 두고 맨 끝의 `os.remove(audio_path)`가 지웠는데, 그 앞 어디선가 예외가 나면 거기에 이르지 못해 임시 `.mp3`가 남았습니다. 전사는 `analyze_audio`가 부릅니다(`voice_analysis_tool.py:86-93`, 길이가 0 이하이거나 유한하지 않으면 `ValueError`를 던진 뒤 전사하고 말 속도를 셉니다).
 
-`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:31-37`
+`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:30-31`
 
 ```python
 def load_whisper_model():
-    try:
-        model = WhisperModel("small", device="cpu", compute_type="int8")
-        return model
-    except Exception as e:
-        print(f"Error loading Whisper model: {e}")
-        return None
+    return WhisperModel("small", device="cpu", compute_type="int8")
 ```
 
-`WhisperModel("small", ...)`은 Hugging Face Hub의 `Systran/faster-whisper-small`을 받습니다(소스로 확인: faster-whisper 1.2.1의 모델 표). 그 저장소의 `model.bin`은 484MB이고 전체가 486MB입니다(Hugging Face 파일 목록의 표시값). 캐시는 `~/.cache/huggingface/hub`이며 `HF_HOME`으로 옮깁니다. 이 문서는 `HF_HUB_OFFLINE=1`로 받기를 막습니다. 받지 못하면 `except`가 오류를 찍고 `None`을 돌려주고, `transcribe_audio`는 그 `None`을 보고 오류 문장을 **전사문으로** 돌려줍니다.
+`WhisperModel("small", ...)`은 Hugging Face Hub의 `Systran/faster-whisper-small`을 받습니다(소스로 확인: faster-whisper 1.2.1의 모델 표). 그 저장소의 `model.bin`은 484MB이고 전체가 486MB입니다(Hugging Face 파일 목록의 표시값). 캐시는 `~/.cache/huggingface/hub`이며 `HF_HOME`으로 옮깁니다. 이 문서는 `HF_HUB_OFFLINE=1`로 받기를 막습니다. 고치기 전에는 받지 못하면 `except`가 오류를 찍고 `None`을 돌려주고, `transcribe_audio`는 그 `None`을 보고 오류 문장을 **전사문으로** 돌려줬습니다. 지금은 `try`가 없어 `WhisperModel`이 던진 예외가 그대로 올라옵니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:46-51`
+`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:40-45`
 
 ```python
     if not audio_file or not os.path.exists(audio_file):
-        return "No audio file exists at the specified path."
+        raise FileNotFoundError("No audio file exists at the specified path.")
 
     model = load_whisper_model()
-    if not model:
-        return "Model failed to load. Please check system resources or model path."
+    segments, _ = model.transcribe(audio_file)
+    return " ".join(segment.text for segment in segments).strip()
 ```
 
-뒤의 코드는 이 문장을 진짜 전사문처럼 단어로 쪼개 속도를 셉니다. 아래 확인에서 이 일이 일어납니다. 끝으로 임시 파일을 지우는 곳입니다.
+파일이 없으면 이제 문장을 돌려주지 않고 `FileNotFoundError`를 던지고, 아무 말도 인식하지 못하면 빈 문자열을 돌려줍니다(그러면 말 속도는 0이 됩니다). 고치기 전에는 뒤의 코드가 오류 문장을 진짜 전사문처럼 단어로 쪼개 속도를 셌습니다. 오디오가 없는 영상은 이렇게 걸러집니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:126-128`
+`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:24-27`
 
 ```python
-    # Clean up temporary audio file if created
-    if ext in ['.mp4']:
-        os.remove(audio_path)
+    with VideoFileClip(video_path) as video_clip:
+        if video_clip.audio is None:
+            raise ValueError("The video has no audio track.")
+        video_clip.audio.write_audiofile(output_audio_path)
 ```
 
-앱 전체에서 파일을 지우는 줄은 이 한 줄과 홈 화면의 `os.remove`(Step 6) 둘뿐입니다(`grep`으로 직접 확인). 이 줄이 지우는 것은 `.mp4`일 때 만든 임시 `.mp3`이고 사용자의 영상이 아닙니다.
+고치기 전에는 앱 전체에서 파일을 지우는 줄이 도구의 `os.remove(audio_path)` 한 줄과 홈 화면의 `os.remove`(Step 6) 둘뿐이었습니다(`grep`으로 직접 확인). 지금 도구 쪽 `os.remove`는 없고 `TemporaryDirectory`가 임시 `.mp3`를 폴더째 지웁니다. 지우는 것은 임시 `.mp3`이고 사용자의 영상이 아닙니다(홈 화면 쪽은 다시 확인하지 않았습니다).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
-**확인.** Step 2의 같은 명령을 다시 보되 이번에는 나머지 줄을 봅니다. 출력은 직접 확인한 것입니다. 경로와 임시 파일 이름은 매번 다르고, moviepy의 `chunk:` 진행 줄과 트레이스백은 뺐습니다. 이 출력은 Whisper small이 Hugging Face 캐시에 아직 없을 때의 것입니다. 전에 받아 둔 캐시가 있으면 오프라인 변수를 걸어도 캐시로 로드되어 진짜 전사가 돌고 출력이 달라질 텐데, 이 PC에서는 캐시를 스크래치로 돌려 그 경우를 만들어 보지 않았습니다.
+**확인.** Step 2의 같은 명령을 다시 보되 이번에는 나머지 줄을 봅니다. 아래 두 출력은 원본이 PR #1453에서 고치기 전의 코드로 직접 확인한 것이고, 지금 코드의 출력이 아닙니다. 지금 코드는 `tone.mp4`에서 `WhisperModel`이 던진 예외가 `예외:` 없이 스크립트를 멈추게 할 것이고(`check_tools.py`는 이 호출을 `try` 없이 부릅니다), `silent.mp4`에서는 `ValueError: The video has no audio track.`가 나고 새로 남는 `.mp3`가 없을 것입니다. 코드를 읽어 안 것이고 다시 돌려 보지는 못했습니다. 경로와 임시 파일 이름은 매번 다르고, moviepy의 `chunk:` 진행 줄과 트레이스백은 뺐습니다. 이 출력은 Whisper small이 Hugging Face 캐시에 아직 없을 때의 것입니다. 전에 받아 둔 캐시가 있으면 오프라인 변수를 걸어도 캐시로 로드되어 진짜 전사가 돌고 출력이 달라질 텐데, 이 PC에서는 캐시를 스크래치로 돌려 그 경우를 만들어 보지 않았습니다.
 
 ```text
 == 음성 도구, tone.mp4
@@ -372,7 +362,7 @@ Error loading Whisper model: Cannot find an appropriate cached snapshot folder f
 새로 남은 .mp3: []
 ```
 
-전사문 자리에 오류 문장이 들어갔고, 그 열한 단어를 3초로 나눠 말 속도가 `220.0`이 되었습니다. 임시 `.mp3`는 정상 경로에서는 지워졌습니다. 이어지는 둘째 확인은 오디오 트랙이 없는 `silent.mp4`입니다.
+옛 코드에서는 전사문 자리에 오류 문장이 들어갔고, 그 열한 단어를 3초로 나눠 말 속도가 `220.0`이 되었습니다. 임시 `.mp3`는 정상 경로에서는 지워졌습니다. 이어지는 둘째 확인은 오디오 트랙이 없는 `silent.mp4`입니다.
 
 ```text
 == 음성 도구, silent.mp4 (오디오 트랙 없음)
@@ -381,7 +371,7 @@ ERROR    Error in tool 'analyze_voice_attributes': AttributeError("'NoneType' ob
 새로 남은 .mp3: [('tmpuol5qggu.mp3', 0)]
 ```
 
-임시 파일을 만든 직후 `extract_audio_from_video`가 `audio_clip = None`에서 죽어서 0바이트 `.mp3`가 임시 폴더에 남았습니다. 원본 영상 둘은 그대로입니다. agno의 `@tool` 래퍼는 위 `ERROR` 줄과 트레이스백을 찍고 예외를 다시 던집니다. 그래서 `check_tools.py`가 직접 부를 때는 `예외:` 줄이 나옵니다. 에이전트 실행 안에서는 `FunctionCall.execute`가 이를 잡아 `WARNING Could not run function analyze_voice_attributes(file_path=...)`를 찍고 실패로 처리합니다. Step 5의 백엔드로 `silent.mp4`를 분석시키면 그렇게 되어, 실행은 끝까지 가고 `voice_analysis_response`가 문자열 `None`이 됩니다(직접 확인, 임시 폴더에 빈 `.mp3`도 남음). 이 누수를 막는 법은 더 해보기에 있습니다.
+옛 코드에서는 임시 파일을 만든 직후 `extract_audio_from_video`가 `audio_clip = None`에서 죽어서 0바이트 `.mp3`가 임시 폴더에 남았습니다. 원본 영상 둘은 그대로입니다. agno의 `@tool` 래퍼는 위 `ERROR` 줄과 트레이스백을 찍고 예외를 다시 던집니다. 그래서 `check_tools.py`가 직접 부를 때는 `예외:` 줄이 나옵니다. 에이전트 실행 안에서는 `FunctionCall.execute`가 이를 잡아 `WARNING Could not run function analyze_voice_attributes(file_path=...)`를 찍고 실패로 처리합니다. Step 5의 백엔드로 `silent.mp4`를 분석시키면 그렇게 되어, 실행은 끝까지 가고 `voice_analysis_response`가 문자열 `None`이 됩니다(옛 코드로 직접 확인, 임시 폴더에 빈 `.mp3`도 남음). 이 누수는 원본이 `TemporaryDirectory`로 고쳤습니다.
 
 ### Step 4. 에이전트 다섯과 Together 모델
 
@@ -660,7 +650,7 @@ weaknesses => ['Few pauses']
 suggestions => ['Slow down a little']
 ```
 
-앞 둘은 진짜 도구가 만든 값이고 뒤 다섯은 가짜 서버의 고정 문장입니다. 가짜 서버가 받은 요청은 `fake.log`에 쌓입니다. 이 로그를 요청마다 한 줄로 줄이는 스크립트를 `backend/`에 둡니다.
+앞 둘은 진짜 도구가 만든 값이고 뒤 다섯은 가짜 서버의 고정 문장입니다. 다만 둘째 줄의 "Model failed to load…" 전사문은 원본이 PR #1453에서 고치기 전 음성 도구의 값입니다. 지금 도구는 오프라인에서 Whisper를 못 받으면 예외를 던지므로 이 줄과 아래 요청 목록(`voice_analysis_response`가 들어간 요청)은 지금 코드로는 다시 보지 못했습니다. 가짜 서버가 받은 요청은 `fake.log`에 쌓입니다. 이 로그를 요청마다 한 줄로 줄이는 스크립트를 `backend/`에 둡니다.
 
 ```python
 # fake.log를 요청마다 한 줄로 요약한다. 사용: python summarize_log.py fake.log
@@ -928,7 +918,7 @@ else:
 
 ![4단계: 음성 도구](diagrams/extra-voice-tool.svg)
 
-도구는 오디오를 임시 `.mp3`로 뽑고, Whisper 모델을 부르는데 캐시에 없으면 Hugging Face에서 받으려 하며(이 문서는 오프라인으로 막아 실패했습니다), 오디오를 `librosa`로 읽고, 임시 파일을 지우고 JSON을 돌려줍니다. 그 결과가 곧 응답입니다. 다섯째 장은 내용 멤버입니다.
+도구는 오디오를 임시 `.mp3`로 뽑고, 오디오를 `librosa`로 읽고, Whisper 모델을 부르는데 캐시에 없으면 Hugging Face에서 받으려 하며(이 문서는 오프라인으로 막아 실패했습니다. 옛 코드는 그래도 JSON을 돌려줬고 지금 코드는 예외를 던집니다), 임시 폴더를 지우고 JSON을 돌려줍니다. 그 결과가 곧 응답입니다. 다섯째 장은 내용 멤버입니다.
 
 ![5단계: 내용 분석](diagrams/extra-content.svg)
 
@@ -951,8 +941,8 @@ else:
 - [ ] Python 3.12 가상환경에 `requirements.txt`와 `agno<2`, `mediapipe==0.10.21`을 설치했고 `agno` 1.8.4와 `mediapipe` 0.10.21이 보인다
 - [ ] 버전 없는 설치가 `show_tool_calls`·`RunResponse`·`mp.solutions`에서 막히는 까닭을 읽었다
 - [ ] 얼굴이 없는 회색 영상에서 얼굴 도구가 빈 `emotion_timeline`을 돌려주고 `DeepFace.analyze`는 불리지 않는 것을 봤다
-- [ ] `HF_HUB_OFFLINE=1`에서 Whisper 로드가 실패하고 오류 문장이 전사문이 되어 말 속도 `220.0`이 나오는 것을 봤다
-- [ ] 오디오 없는 `silent.mp4`가 빈 `.mp3`를 남기는 것을 봤다
+- [ ] (옛 코드) `HF_HUB_OFFLINE=1`에서 Whisper 로드가 실패하고 오류 문장이 전사문이 되어 말 속도 `220.0`이 나오는 것을 봤다. 지금 코드는 예외를 던진다
+- [ ] (옛 코드) 오디오 없는 `silent.mp4`가 빈 `.mp3`를 남기는 것을 봤다. 지금 코드는 `ValueError`를 던지고 `.mp3`를 남기지 않는다
 - [ ] 에이전트 다섯의 모델 ID와 도구, 리더의 `coordinate`·`CoordinatorResponse`를 확인했다
 - [ ] Together의 폐기 표에서 `-Free` 모델의 제거일 2025-11-13을 읽었다
 - [ ] 가짜 서버로 `POST /analyze`를 끝까지 돌려 요청 9건과 JSON 7칸을 봤고, 멤버 요청의 앞 멤버 응답 항목이 0·1·2·3으로 느는 것을 봤다
@@ -969,9 +959,9 @@ else:
 | 얼굴·음성 멤버 파일, 리더 파일, `main.py` import에서 `ImportError: cannot import name 'RunResponse' from 'agno.agent'` | 같은 원인. 3.x에는 이 이름이 없고 이 파일들이 첫 줄에서 가져온다(직접 확인) | 같음 |
 | 도구 로그에 `AttributeError: module 'mediapipe' has no attribute 'solutions'` | `mediapipe` 1.1.0·0.10.35에는 `solutions`가 없다(직접 확인: 3.13 환경). 코드는 `mp.solutions.face_mesh`를 부른다(`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/facial_expression_tool.py:37`) | Python 3.12에서 `mediapipe==0.10.21`(직접 확인: `solutions`가 있고 `FaceMesh`가 만들어짐) |
 | `mediapipe==0.10.21`을 3.13에서 설치하려 하자 `with the following Python ABI tags: cp39, cp310, cp311, cp312` | 그 버전의 휠이 3.12까지다(직접 확인) | 파이썬을 3.12로 |
-| 도구가 `Model failed to load. Please check system resources or model path.`를 전사문으로 돌려줌 | Whisper 모델을 받지 못했다. 오프라인이거나 받는 중 실패했고, 앱은 이 문장을 전사문으로 쓴다(직접 확인) | 네트워크를 열고 `HF_HUB_OFFLINE`을 걸지 않은 채 처음 한 번 484MB를 받는다. 이 문서는 받지 않았다 |
+| (PR #1453 이전 원본에서) 도구가 `Model failed to load. Please check system resources or model path.`를 전사문으로 돌려줌. 지금 원본은 같은 상황에서 예외를 던진다 | Whisper 모델을 받지 못했다. 오프라인이거나 받는 중 실패했고, 옛 앱은 이 문장을 전사문으로 썼다(직접 확인) | 네트워크를 열고 `HF_HUB_OFFLINE`을 걸지 않은 채 처음 한 번 484MB를 받는다. 이 문서는 받지 않았다 |
 | `ERROR OPENAI_API_KEY not set. Please set the OPENAI_API_KEY environment variable.` | `TOGETHER_API_KEY`가 비어 agno가 `OPENAI_API_KEY`로 폴백했다(소스로 확인, 가짜 키로 직접 확인) | `TOGETHER_API_KEY`를 건다. `OPENAI_API_KEY`가 있으면 그 키가 Together 주소로 나간다 |
-| 오디오 없는 mp4에서 `AttributeError: 'NoneType' object has no attribute 'write_audiofile'`, 임시 폴더에 0바이트 `.mp3` | 임시 파일을 먼저 만들고 추출이 죽어 `os.remove`에 닿지 못한다(직접 확인). 에이전트 실행 안에서는 `WARNING Could not run function analyze_voice_attributes(file_path=...)`가 찍히고 그 멤버의 응답이 `None`이 된다(직접 확인) | 더 해보기 |
+| (PR #1453 이전 원본에서) 오디오 없는 mp4에서 `AttributeError: 'NoneType' object has no attribute 'write_audiofile'`, 임시 폴더에 0바이트 `.mp3`. 지금 원본은 `ValueError: The video has no audio track.`를 던지고 임시 `.mp3`가 남지 않는다 | 옛 코드는 임시 파일을 먼저 만들고 추출이 죽어 `os.remove`에 닿지 못했다(직접 확인). 에이전트 실행 안에서는 `WARNING Could not run function analyze_voice_attributes(file_path=...)`가 찍히고 그 멤버의 응답이 `None`이 된다(옛 코드로 직접 확인. 지금 코드로는 다시 보지 못함) | 최신 원본을 받는다 |
 | 같은 백엔드로 두 번째 영상을 분석하자 요청이 커지고 멤버 요청에 앞 분석의 `Member:` 항목이 들어 있음 | 리더 `Team`이 모듈에 하나뿐이고 `main.py`가 `session_id` 없이 `run`을 불러 한 세션이 계속 쓰인다(직접 확인: 항목 0~3 다음 4~7) | 분석마다 새 `session_id`(더 해보기, 직접 확인) 또는 백엔드를 다시 띄운다 |
 | 화면이 `FileNotFoundError: [Errno 2] No such file or directory: 'style.css'` | `frontend/`가 아닌 곳에서 돌렸다(직접 확인) | `frontend/`에서 `streamlit run Home.py` |
 | 피드백 화면을 먼저 열자 `st.session_state has no attribute "feedback_response"` | 키가 홈 화면에서만 만들어진다(직접 확인) | 홈을 먼저 연다. 더 해보기 |
@@ -983,7 +973,7 @@ else:
 ## 더 해보기
 
 - 모델을 유료 모델로 바꿔 보세요. 복사본에서 다섯 파일(`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/coordinator_agent.py:25`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/facial_expression_agent.py:13`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/voice_analysis_agent.py:14`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/content_analysis_agent.py:12`, `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/feedback_agent.py:12`)의 ID에서 `-Free`를 지우고 `TOGETHER_API_KEY`를 걸어 실제 키로 한 번 돌립니다. 문서의 가격 어림($0.03 이하)이 맞는지 Together의 사용량 화면과 견주세요. 이 문서는 키가 없어 하지 못했습니다.
-- 음성 도구가 임시 `.mp3`를 흘리지 않게 해 보세요. 복사본에서 `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:99-100`의 두 줄을 "`with`로 이름만 받아 두고 닫은 뒤 `try`에서 추출하고, `except`에서 `os.remove` 후 `raise`"로 바꾸면, `silent.mp4`를 부른 뒤 임시 폴더에 새 `.mp3`가 생기지 않았습니다(복사본에서 직접 확인. 열린 채로는 Windows가 지우지 못해 `with` 밖에서 지웁니다).
+- 원본이 음성 도구의 임시 `.mp3` 누수를 `TemporaryDirectory`(`advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/agents/tools/voice_analysis_tool.py:77-83`)로 고쳤습니다. 원본이 같은 PR에 넣은 오프라인 테스트(`backend/test_voice_analysis.py`, 앱 README의 "Offline Voice Analysis Tests")를 읽고, Whisper를 대신하는 가짜로 `silent.mp4`·무음 입력의 처리를 이 문서의 `check_tools.py`와 견주어 보세요. 이 문서는 그 테스트를 돌려 보지 못했습니다.
 - 분석마다 새 세션을 쓰게 해 보세요. 복사본의 `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/backend/main.py:39`를 `coordinator_agent.run(prompt, session_id=str(uuid.uuid4()))`로 바꾸고 `import uuid`를 더하면, 같은 백엔드로 두 번 분석해도 멤버 요청의 앞 멤버 응답 항목이 두 번 다 0, 1, 2, 3이었습니다(복사본으로 `summarize_log.py`까지 직접 확인).
 - 피드백 화면이 홈보다 먼저 열려도 죽지 않게 해 보세요. 복사본의 `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/frontend/pages/1 - Feedback.py:9`와 `advanced_ai_agents/multi_agent_apps/ai_speech_trainer_agent/frontend/pages/1 - Feedback.py:43`의 `st.session_state.feedback_response`·`.response`를 `st.session_state.get(...)`로 바꾸면 첫 화면에서 예외 없이 `No feedback available!` 경고가 떴습니다(복사본에서 `AppTest`로 직접 확인).
 
