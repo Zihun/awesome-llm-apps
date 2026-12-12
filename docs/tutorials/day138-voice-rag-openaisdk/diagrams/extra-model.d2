@@ -6,9 +6,9 @@ embed: "임베딩 모델\n(fastembed, 로컬)" { class: ext }
 hf: "Hugging Face Hub" { class: ext }
 qdrant: "Qdrant" { class: store }
 
-ui -> embed: "TextEmbedding() (87행)"
+ui -> embed: "TextEmbedding() (86행)"
 embed -> hf: "model_info로 저장소 버전 묻기 (매번)"
 hf -> embed: "모델 파일 (받은 적 없을 때만)"
-ui -> embed: "embed([\"test\"]) (88행)"
-embed -> ui: "차원 384 (89행)"
-ui -> qdrant: "create_collection(size=384, COSINE) (91-98행)"
+ui -> embed: "embed([\"test\"]) (87행)"
+embed -> ui: "차원 384 (88행)"
+ui -> qdrant: "create_collection(size=384, COSINE) (90-97행)"

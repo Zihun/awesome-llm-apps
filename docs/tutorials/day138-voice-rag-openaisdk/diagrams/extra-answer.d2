@@ -6,8 +6,8 @@ ui: "화면\n(process_query)" { class: ours }
 runner: "Runner\n(agents SDK)" { class: ours }
 chat: "OpenAI\nResponses (gpt-4o)" { class: ext }
 
-ui -> runner: "Runner.run(processor_agent, context) (238행)"
+ui -> runner: "Runner.run(processor_agent, context) (242행)"
 runner -> chat: "POST /v1/responses (gpt-4o)"
 chat -> runner: "답 글"
-runner -> ui: "final_output = text_response (239행)"
-ui -> user: "st.write 답 길이 (240행)"
+runner -> ui: "final_output = text_response (243행)"
+ui -> user: "st.write 답 길이 (244행)"

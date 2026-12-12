@@ -7,9 +7,9 @@ pdf: "PDF 읽기 · 자르기\n(process_pdf)" { class: ours }
 store: "임베딩 저장\n(setup_qdrant ·\nstore_embeddings)" { class: ours }
 tmp: "임시 파일\n(tmp*.pdf)" { class: file }
 
-ui -> state: "client · 모델 ·\n파일 목록\n(324-338행)"
-ui -> pdf: "process_pdf(file)\n(328행)"
+ui -> state: "client · 모델 ·\n파일 목록\n(308-322행)"
+ui -> pdf: "process_pdf(file)\n(312행)"
 pdf -> ui: "조각 목록"
-pdf -> tmp: "PDF 바이트\n(108-109행)"
+pdf -> tmp: "PDF 바이트\n(107-108행)"
 tmp -> pdf: "쪽 글\n(PyPDFLoader)"
-ui -> store: "setup_qdrant ·\nstore_embeddings\n(323·330행)"
+ui -> store: "setup_qdrant ·\nstore_embeddings\n(307·314행)"

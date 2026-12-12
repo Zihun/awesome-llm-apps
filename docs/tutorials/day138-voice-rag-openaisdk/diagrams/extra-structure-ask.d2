@@ -6,8 +6,8 @@ query: "질문 처리\n(process_query)" { class: ours }
 embed: "임베딩 모델\n(fastembed, 로컬)" { class: ext }
 qdrant: "Qdrant" { class: store }
 
-ui -> query: "process_query (358행)"
-query -> embed: "질문 글 (195행)"
+ui -> query: "process_query (342행)"
+query -> embed: "질문 글 (199행)"
 embed -> query: "벡터"
-query -> qdrant: "query_points (198행)"
+query -> qdrant: "query_points (202행)"
 qdrant -> query: "점 3개"

@@ -7,11 +7,11 @@ ui: "화면\n(main)" { class: ours }
 embed: "임베딩 모델\n(fastembed, 로컬)" { class: ext }
 qdrant: "Qdrant" { class: store }
 
-ui -> splitter: "split_documents (chunk 1000 · 겹침 200) (121-125행)"
+ui -> splitter: "split_documents (chunk 1000 · 겹침 200) (120-124행)"
 splitter -> ui: "청크 목록"
-ui -> embed: "embed([청크 글]) 청크마다 한 번 (138행)"
+ui -> embed: "embed([청크 글]) 64개씩 한 번 (139행)"
 embed -> ui: "384차원 벡터"
-ui -> qdrant: "upsert ×N (139-151행)"
-ui -> ui: "목록에 추가 (336행)"
-ui -> user: "✅ Added PDF (337행)"
-ui -> user: "📚 목록 (343-346행)"
+ui -> qdrant: "upsert ×N (142-155행)"
+ui -> ui: "목록에 추가 (320행)"
+ui -> user: "✅ Added PDF (321행)"
+ui -> user: "📚 목록 (327-330행)"

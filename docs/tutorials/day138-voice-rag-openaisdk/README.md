@@ -1,20 +1,20 @@
 # Day 138 · 🔊 Voice RAG Agent (OpenAI SDK)
 
-> 볼륨 11 🗣️ Voice AI Agents · 난이도 ★★☆ ⚠ 처리·음성 지시 에이전트의 `gpt-4o`와 음성 모델 `gpt-4o-mini-tts`가 모두 OpenAI 폐기 문서에 올라 있고(음성 모델은 2027-01-06 종료 예정이며 권장 대체는 이름만 바꿔 쓸 수 있는 모델이 아닌 것으로 보입니다), `requirements.txt`는 설치는 되지만 `pypdf`와 `sounddevice`가 빠져 있어 그대로는 PDF를 읽지도 소리를 내지도 못합니다(사전 준비, Step 1, Step 7) · 예상 소요 170분(앱은 한 파일 401줄이지만 가짜 서버와 소리 없는 복사본을 직접 저장해 만들고, 확인 스크립트를 돌려 서버 쪽 기록과 앱의 동작을 맞대어 보고, 그림 스물여덟 장을 훑는 데 드는 시간이 본문을 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다. 실제 OpenAI·Qdrant는 한 번도 부르지 않았습니다). 진짜 키로 돌리면 질문 하나에 gpt-4o 두 번과 음성 합성 두 번이 나가고, 어림으로 gpt-4o 쪽이 $0.01 아래입니다(⚠ 추정, Step 6). 음성 값은 어림하지 못했습니다 · 원본 앱: `voice_ai_agents/voice_rag_openaisdk`
+> 볼륨 11 🗣️ Voice AI Agents · 난이도 ★★☆ ⚠ 처리·음성 지시 에이전트의 `gpt-4o`와 음성 모델 `gpt-4o-mini-tts`가 모두 OpenAI 폐기 문서에 올라 있고(음성 모델은 2027-01-06 종료 예정이며 권장 대체는 이름만 바꿔 쓸 수 있는 모델이 아닌 것으로 보입니다), `requirements.txt`는 설치는 되지만 `pypdf`가 빠져 있어 그대로는 PDF를 읽지 못합니다(원본이 이후 `LocalAudioPlayer`를 걷어내 `sounddevice`는 더 필요하지 않습니다. 사전 준비, Step 1) · Step 2~7의 옛 측정(스피커 재생, mp3 임시 파일, 청크마다 임베딩)은 그 이전 코드로 얻은 것이라 그 자리마다 표시했습니다 · 예상 소요 170분(앱은 한 파일 382줄이지만 가짜 서버와 소리 없는 복사본을 직접 저장해 만들고, 확인 스크립트를 돌려 서버 쪽 기록과 앱의 동작을 맞대어 보고, 그림 스물여덟 장을 훑는 데 드는 시간이 본문을 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(가짜 서버만 부릅니다. 실제 OpenAI·Qdrant는 한 번도 부르지 않았습니다). 진짜 키로 돌리면 질문 하나에 gpt-4o 두 번과 음성 합성 한 번이 나가고(이 문서를 쓸 때는 음성 합성이 두 번이었습니다), 어림으로 gpt-4o 쪽이 $0.01 아래입니다(⚠ 추정, Step 6). 음성 값은 어림하지 못했습니다 · 원본 앱: `voice_ai_agents/voice_rag_openaisdk`
 
 ## 오늘 만들 것
 
-PDF를 올려 두고 질문하면 글 답과 함께 읽어 주는 목소리가 나오는 Streamlit 앱입니다. PDF를 `PyPDFLoader`로 읽어 1,000자 조각으로 자르고, `fastembed`로 벡터를 만들어 Qdrant에 넣습니다. 질문하면 가장 가까운 세 조각을 `gpt-4o` 에이전트에 주어 글 답을 받고, 그 글을 둘째 에이전트에 넘긴 뒤 `gpt-4o-mini-tts`로 음성을 만들어 스피커에 틀고 mp3로도 내려받게 합니다. 볼륨 11 "🗣️ Voice AI Agents"의 둘째 날입니다.
+PDF를 올려 두고 질문하면 글 답과 함께 읽어 주는 목소리가 나오는 Streamlit 앱입니다. PDF를 `PyPDFLoader`로 읽어 1,000자 조각으로 자르고, `fastembed`로 벡터를 만들어 Qdrant에 넣습니다. 질문하면 가장 가까운 세 조각을 `gpt-4o` 에이전트에 주어 글 답을 받고, 그 글을 둘째 에이전트에 넘긴 뒤 `gpt-4o-mini-tts`로 mp3 음성을 한 번 만들어 브라우저에서 재생하고 내려받게도 합니다. 볼륨 11 "🗣️ Voice AI Agents"의 둘째 날입니다.
 
-어제 [Day 137](../day137-customer-support-voice-agent/README.md)이 같은 부품을 이미 가르쳤습니다. 임베딩 모델과 Qdrant는 Day 137 Step 3, 처리·TTS 에이전트 둘과 "TTS 에이전트의 글이 `instructions`로 들어간다"는 것은 Step 6, 재실행·트레이스·앱을 띄우는 법은 Step 7이 다룹니다. 오늘 문서는 그 내용을 되풀이하지 않고 가리키며, 다른 부분만 다룹니다. 문서가 크롤링한 사이트가 아니라 업로드한 PDF라는 것, 같은 답에서 음성을 두 번 만든다는 것(`LocalAudioPlayer`로 스피커에 한 번, mp3로 한 번. Day 137 소스에는 `LocalAudioPlayer`가 없습니다), 그리고 requirements가 버전을 모두 고정해 판이 다르다는 것(`fastembed` 0.7.3, `openai-agents` 0.4.2, `streamlit` 1.51.0)입니다. Agents SDK의 트레이싱은 Day 033이, 음성 입력과 `VoicePipeline`은 Day 034가 다뤘습니다. 오늘 앱은 `agents`에서 `Agent`와 `Runner`만 가져오고(18행) 질문은 글 상자로 받습니다(349행).
+어제 [Day 137](../day137-customer-support-voice-agent/README.md)이 같은 부품을 이미 가르쳤습니다. 임베딩 모델과 Qdrant는 Day 137 Step 3, 처리·TTS 에이전트 둘과 "TTS 에이전트의 글이 `instructions`로 들어간다"는 것은 Step 6, 재실행·트레이스·앱을 띄우는 법은 Step 7이 다룹니다. 오늘 문서는 그 내용을 되풀이하지 않고 가리키며, 다른 부분만 다룹니다. 문서가 크롤링한 사이트가 아니라 업로드한 PDF라는 것, 조각을 64개씩 묶어 임베딩하고 올린다는 것, 음성을 mp3 한 번으로 만들어 재생과 내려받기에 함께 쓴다는 것(이 문서를 쓸 때의 코드는 `LocalAudioPlayer`로 스피커에 한 번, mp3로 한 번 만들었습니다. 원본이 PR로 고쳤고, Day 137 소스에도 `LocalAudioPlayer`는 없습니다), 그리고 requirements가 버전을 모두 고정해 판이 다르다는 것(`fastembed` 0.7.3, `openai-agents` 0.4.2, `streamlit` 1.51.0)입니다. Agents SDK의 트레이싱은 Day 033이, 음성 입력과 `VoicePipeline`은 Day 034가 다뤘습니다. 오늘 앱은 `agents`에서 `Agent`와 `Runner`만 가져오고(17행) 질문은 글 상자로 받습니다(333행).
 
-이 문서는 OpenAI·Qdrant·모델 내려받기·스피커 어느 것도 쓰지 않았습니다. OpenAI 자리에는 `127.0.0.1`의 가짜 서버를, Qdrant 자리에는 메모리 모드(`QdrantClient(":memory:")`)를, `fastembed` 자리에는 내려받지 않는 가짜 임베딩을, 스피커 자리에는 소리를 내지 않는 대역을 두었습니다. 이 대역은 앱 파일을 복사해 네 곳만 바꾼 복사본(`rag_voice_scratch.py`)에 들어갑니다(Step 2). 그래서 이 문서는 실제 모델이 무슨 답을 하는지, 목소리가 어떻게 들리는지, 진짜 Qdrant Cloud에 어떻게 붙는지 보여 주지 못합니다. 가짜 서버의 답과 가짜 임베딩의 검색 순서는 제가 정한 것입니다. 확인 스크립트는 모두 첫머리에서 `guard.py`를 불러, 이 셸이 가짜 서버로 향하지 않거나 트레이싱이 켜져 있으면 아무것도 하기 전에 멈춥니다(Step 2).
+이 문서는 OpenAI·Qdrant·모델 내려받기·스피커 어느 것도 쓰지 않았습니다. OpenAI 자리에는 `127.0.0.1`의 가짜 서버를, Qdrant 자리에는 메모리 모드(`QdrantClient(":memory:")`)를, `fastembed` 자리에는 내려받지 않는 가짜 임베딩을, 스피커 자리에는 소리를 내지 않는 대역을 두었습니다(지금 코드는 스피커를 쓰지 않아 이 대역은 쓰이지 않습니다). 이 대역은 앱 파일을 복사해 곳곳만 바꾼 복사본(`rag_voice_scratch.py`)에 들어갑니다(Step 2). 그래서 이 문서는 실제 모델이 무슨 답을 하는지, 목소리가 어떻게 들리는지, 진짜 Qdrant Cloud에 어떻게 붙는지 보여 주지 못합니다. 가짜 서버의 답과 가짜 임베딩의 검색 순서는 제가 정한 것입니다. 확인 스크립트는 모두 첫머리에서 `guard.py`를 불러, 이 셸이 가짜 서버로 향하지 않거나 트레이싱이 켜져 있으면 아무것도 하기 전에 멈춥니다(Step 2).
 
 ![완성 아키텍처](diagrams/overview.svg)
 
 그림에서 앱 코드(`rag_voice.py`)는 한 묶음이고 그 묶음에 달린 화살표는 묶음 전체의 것입니다. 묶음 안에서 어느 함수가 무엇을 부르는지는 보조 구조 그림 다섯이 화살표로 보여 줍니다. 앞의 둘은 Step 4(PDF)와 Step 5(임베딩), 나머지 셋은 Step 6~7(질문·에이전트·소리)에 있습니다. 이 PC 안의 `fastembed`는 로컬에서 도는 모델이라 구름으로 그렸습니다. 다만 그 모델 파일은 처음에 Hugging Face에서 받고 그 뒤에도 매번 저장소 버전을 묻습니다. 개요에 Hugging Face를 더해 그려 보니 1,238×987(너비 상한 1,200 초과)이거나 1,160×1,030(높이 상한 1,000 초과)이어서 한 장에 담지 못했고, 그 노드와 화살표 둘은 Step 5의 구조 그림(`extra-structure-embed`)과 PDF 올리기 시퀀스에 있습니다.
 
-직접 돌려 알게 된 것이 여덟입니다. 첫째, `requirements.txt`는 오늘 그대로 설치됩니다(Python 3.13에서 123개 패키지, 충돌 없음). 그러나 `pypdf`와 `sounddevice`가 목록에 없어 PDF 읽기와 소리 재생이 모두 첫 시도에서 실패합니다(Step 1). 둘째, README가 말하는 `.env`의 값은 환경에는 들어오지만 상자를 채우지 않고, 사이드바의 OpenAI 키가 비어 있으면 앱이 환경의 키를 빈 문자열로 덮습니다(Step 3). 셋째, 8,192바이트보다 작은 PDF는 "빈 파일"이라며 실패하고, 올린 PDF마다 임시 파일이 지워지지 않고 남습니다(Step 4). 넷째, 청크마다 임베딩 호출 한 번과 Qdrant 쓰기 한 번이 따로 나가고, 점마다 조각 원문과 이 PC의 임시 파일 경로가 Qdrant로 올라갑니다(Step 5). 다섯째, 질문 하나에 gpt-4o 두 번이 나가고, `OPENAI_AGENTS_DISABLE_TRACING`을 켜지 않으면 트레이스가 `api.openai.com`으로 나가려 합니다. 0.4.2에서 트레이스에 실리는 것은 에이전트 이름과 응답 아이디뿐이었습니다(Step 6). 여섯째, 같은 답에 음성 합성 요청이 두 번 나가고 `sounddevice`가 없으면 한 번은 요금만 나간 채 실패하며 글 답도 화면에 나오지 않습니다(Step 7). 일곱째, 질문 상자에 글이 남아 있는 한 목소리를 바꾸거나 내려받기 버튼을 누를 때마다 같은 네 번의 호출이 되풀이됩니다(Step 7). 여덟째, 목소리 선택칸은 두 번 바꾸면 둘째 변경이 무시됩니다(Step 7).
+직접 돌려 알게 된 것이 여덟입니다. 첫째, `requirements.txt`는 오늘 그대로 설치됩니다(Python 3.13에서 123개 패키지, 충돌 없음). 그러나 `pypdf`가 목록에 없어 PDF 읽기가 첫 시도에서 실패합니다. 이 문서를 쓸 때는 `sounddevice`도 없어 소리 재생까지 실패했는데, 원본이 이후 `LocalAudioPlayer`를 걷어냈습니다(Step 1). 둘째, README가 말하는 `.env`의 값은 환경에는 들어오지만 상자를 채우지 않고, 사이드바의 OpenAI 키가 비어 있으면 앱이 환경의 키를 빈 문자열로 덮습니다(Step 3). 셋째, 8,192바이트보다 작은 PDF는 "빈 파일"이라며 실패하고, 올린 PDF마다 임시 파일이 지워지지 않고 남습니다(Step 4). 넷째, 이 문서를 쓸 때는 청크마다 임베딩 호출 한 번과 Qdrant 쓰기 한 번이 따로 나갔고(원본이 이후 64개씩 묶었습니다), 점마다 조각 원문과 이 PC의 임시 파일 경로가 Qdrant로 올라갑니다(Step 5). 다섯째, 질문 하나에 gpt-4o 두 번이 나가고, `OPENAI_AGENTS_DISABLE_TRACING`을 켜지 않으면 트레이스가 `api.openai.com`으로 나가려 합니다. 0.4.2에서 트레이스에 실리는 것은 에이전트 이름과 응답 아이디뿐이었습니다(Step 6). 여섯째, 이 문서를 쓸 때는 같은 답에 음성 합성 요청이 두 번 나가고 `sounddevice`가 없으면 한 번은 요금만 나간 채 실패하며 글 답도 화면에 나오지 않았습니다(원본이 이후 mp3 한 번으로 줄였습니다. Step 7). 일곱째, 질문 상자에 글이 남아 있는 한 목소리를 바꾸거나 내려받기 버튼을 누를 때마다 같은 호출(옛 코드는 넷, 지금은 셋)이 되풀이됩니다(Step 7). 여덟째, 목소리 선택칸은 두 번 바꾸면 둘째 변경이 무시됩니다(Step 7).
 
 ## 사전 준비
 
@@ -24,7 +24,7 @@ PDF를 올려 두고 질문하면 글 답과 함께 읽어 주는 목소리가 �
 | Python | 이 문서는 3.13.3으로 확인했다. 앱 README는 버전을 적지 않는다. 3.14로 만들면 설치가 실패한다(Step 1) | 공통 사전 준비와 같음 |
 | OpenAI API 키 | 진짜로 쓸 때만. 이 문서는 가짜 값 `sk-fake-sidebar`와 가짜 서버로 확인한다 | https://platform.openai.com/api-keys |
 | Qdrant Cloud 주소와 키 | 진짜로 쓸 때만. 이 문서는 메모리 모드로 대신한다 | https://cloud.qdrant.io/ |
-| 스피커와 `sounddevice` | 진짜 소리를 낼 때만. 이 문서는 소리를 내지 않는다 | Step 7 |
+| 스피커와 `sounddevice` | 이 문서를 쓸 때의 코드가 PC 스피커로 틀 때만 필요했다. 지금 코드는 브라우저(`st.audio`)로 재생해 필요하지 않다 | Step 7 |
 | 터미널 둘 | 가짜 서버를 띄우는 터미널(A)과 나머지를 돌리는 터미널(B). 둘 다 `voice-rag-work` 폴더에서 연다 | 별도 설치 없음 |
 
 명령은 Git Bash 기준입니다. 한국어 Windows에서 파이썬 출력이 cp949로 깨지지 않도록 아래 `envfake.sh`가 `PYTHONIOENCODING=utf-8`을 함께 겁니다.
@@ -34,7 +34,7 @@ PDF를 올려 두고 질문하면 글 답과 함께 읽어 주는 목소리가 �
 | 앱의 모델 | 문서의 판정 |
 |---|---|
 | `gpt-4o` (`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:170`, `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:182`) | ⚠ 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o)가 GPT-4o를 Deprecated로 표시하고, 별칭 `gpt-4o`의 기본 스냅숏은 `gpt-4o-2024-08-06`으로 읽힌다. 폐기 문서는 `gpt-4o-2024-08-06`·`gpt-4o-2024-11-20`을 2026-10-14에 공지해 **2027-01-14 종료**(권장 대체 `gpt-6-luna`)로 올렸다. 폐기 문서에 별칭 `gpt-4o` 항목은 없고, 종료 뒤 별칭이 어떻게 되는지는 두 문서 어디에도 없다 |
-| `gpt-4o-mini-tts` (`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:254`, `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:256`) | ⚠ 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o-mini-tts)가 Deprecated로 표시하고 별칭의 기본 스냅숏은 `gpt-4o-mini-tts-2025-12-15`다. 폐기 문서의 2026-10-01 항목이 `gpt-4o-mini-tts-2025-03-20`과 `gpt-4o-mini-tts-2025-12-15`를 **2027-01-06 종료**(권장 대체 `gpt-realtime-2.1-mini`)로 올렸다. 이 문서를 쓴 2026-10-15 기준 83일 남았다. 별칭 항목은 역시 없다. 권장 대체는 이름만 바꿔 쓸 수 있는 모델이 아닌 것으로 보인다. 폐기 문서가 "Realtime API guide"로 옮기라고 하고, 대체 모델의 페이지는 지원 엔드포인트 표에서 `v1/realtime`만 Supported이고 `v1/audio/speech`는 Not supported로 적는다(페이지 변환 도구로 읽었다). 이 앱의 `audio.speech.create`를 그 모델로 보내 보지는 않았다 |
+| `gpt-4o-mini-tts` (`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:255`, `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:256`) | ⚠ 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o-mini-tts)가 Deprecated로 표시하고 별칭의 기본 스냅숏은 `gpt-4o-mini-tts-2025-12-15`다. 폐기 문서의 2026-10-01 항목이 `gpt-4o-mini-tts-2025-03-20`과 `gpt-4o-mini-tts-2025-12-15`를 **2027-01-06 종료**(권장 대체 `gpt-realtime-2.1-mini`)로 올렸다. 이 문서를 쓴 2026-10-15 기준 83일 남았다. 별칭 항목은 역시 없다. 권장 대체는 이름만 바꿔 쓸 수 있는 모델이 아닌 것으로 보인다. 폐기 문서가 "Realtime API guide"로 옮기라고 하고, 대체 모델의 페이지는 지원 엔드포인트 표에서 `v1/realtime`만 Supported이고 `v1/audio/speech`는 Not supported로 적는다(페이지 변환 도구로 읽었다). 이 앱의 `audio.speech.create`를 그 모델로 보내 보지는 않았다 |
 
 이 문서의 따라 하기는 가짜 서버만 부르므로 영향이 없습니다. 진짜 키로 쓰는 독자를 위한 교체 행을 문제 해결 표에 두었습니다.
 
@@ -45,13 +45,13 @@ PDF를 올려 두고 질문하면 글 답과 함께 읽어 주는 목소리가 �
 | 세션 기본값과 사이드바 (`init_session_state`, `setup_sidebar`) | 입력 상자 셋(Qdrant 주소·키, OpenAI 키)과 목소리 열한 개 선택 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:24-74` |
 | Qdrant와 임베딩 준비 (`setup_qdrant`) | 자격 검사, `QdrantClient`, `TextEmbedding()`, 컬렉션 만들기 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:76-102` |
 | PDF 읽기·자르기 (`process_pdf`) | 임시 파일에 쓰고 `PyPDFLoader`로 읽어 1,000자(겹침 200) 조각으로 자름 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:104-127` |
-| 임베딩 저장 (`store_embeddings`) | 조각마다 벡터를 만들어 Qdrant에 점 하나씩 씀 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:130-151` |
+| 임베딩 저장 (`store_embeddings`) | 조각 64개씩 묶어 벡터를 만들고 Qdrant에 한 번에 씀(벡터 수가 조각 수와 다르면 `ValueError`) | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:129-155` |
 | 에이전트 만들기 (`setup_agents`) | 키를 환경에 넣고 `gpt-4o` 에이전트 둘을 만듦 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:157-185` |
-| 질문 처리 (`process_query`) | 검색, 컨텍스트, 에이전트 둘, 스피커 재생, mp3 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:183-297` |
-| 화면 (`main`) | 업로드, 질문 상자, 결과·음성·내려받기 표시 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:299-401` |
-| 외부와 장치 | OpenAI(Responses·음성 합성·트레이스), Qdrant, Hugging Face, 스피커. 이 문서는 모두 대역 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:10-18` |
+| 질문 처리 (`process_query`) | 검색, 컨텍스트, 에이전트 둘, mp3 음성 한 번(`audio_bytes`) | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:187-281` |
+| 화면 (`main`) | 업로드, 질문 상자, 결과·음성(`st.audio`)·내려받기 표시 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:283-382` |
+| 외부와 장치 | OpenAI(Responses·음성 합성·트레이스), Qdrant, Hugging Face. 이 문서는 모두 대역 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:10-17` |
 
-모델 요청이 가는 곳은 OpenAI뿐이고, 대화 기록을 저장하는 곳은 없습니다. 화면의 `session_state`에 올린 파일 이름 목록이 쌓입니다(336행).
+모델 요청이 가는 곳은 OpenAI뿐이고, 대화 기록을 저장하는 곳은 없습니다. 화면의 `session_state`에 올린 파일 이름 목록이 쌓입니다(320행).
 
 ## 단계별 진행
 
@@ -91,7 +91,7 @@ uv run --no-project python -c "from importlib.metadata import version as v; prin
 openai-agents 0.4.2 | openai 2.7.1 | streamlit 1.51.0 | qdrant-client 1.15.1 | fastembed 0.7.3 | langchain-community 0.4.1 | langchain-text-splitters 1.0.0
 ```
 
-그런데 코드가 실제로 쓰는 것이 다 들어 있는지는 따로 봐야 합니다. PDF 읽기(`PyPDFLoader`)는 `pypdf`를, 스피커 재생(`LocalAudioPlayer`)은 `sounddevice`를 쓰지만 목록에는 둘 다 없습니다. 반대로 `langchain`과 `langchain-openai`는 목록에 있어도 코드가 가져오지 않습니다(소스로 확인, 아래 `grep`의 가져오기 줄에 둘이 없습니다).
+그런데 코드가 실제로 쓰는 것이 다 들어 있는지는 따로 봐야 합니다. PDF 읽기(`PyPDFLoader`)는 `pypdf`를 쓰지만 목록에 없습니다. 이 문서를 쓸 때의 코드는 스피커 재생(`LocalAudioPlayer`)이 `sounddevice`도 필요로 했는데 그것도 없었고, 원본이 이후 `LocalAudioPlayer`를 걷어내 지금은 필요하지 않습니다(아래 둘째 줄의 `sounddevice: False`는 그 시절 확인의 흔적입니다). 목록에는 원본이 이후 `python-dotenv`를 한 줄 더했습니다(`load_dotenv()`가 쓰는 패키지). 반대로 `langchain`과 `langchain-openai`는 목록에 있어도 코드가 가져오지 않습니다(소스로 확인, 아래 `grep`의 가져오기 줄에 둘이 없습니다).
 
 ```bash
 grep -nE "^(from|import) (langchain|openai|agents|fastembed)" rag_voice.py
@@ -106,9 +106,10 @@ uv run --no-project python -c "from langchain_community.document_loaders import 
 14:from langchain_community.document_loaders import PyPDFLoader
 15:from fastembed import TextEmbedding
 16:from openai import AsyncOpenAI
-17:from openai.helpers import LocalAudioPlayer
-18:from agents import Agent, Runner
+17:from agents import Agent, Runner
 ```
+
+(이 출력은 이 문서를 쓸 때 17행에 `from openai.helpers import LocalAudioPlayer`가 있던 옛 코드의 것입니다. 지금 코드에서는 그 줄이 없어 `agents` 줄이 17행이 됩니다. 코드에서 따진 값이며 다시 돌리지는 않았습니다.)
 
 ```text
 {'pypdf': False, 'sounddevice': False, 'numpy': True, 'dotenv': True}
@@ -118,7 +119,7 @@ uv run --no-project python -c "from langchain_community.document_loaders import 
 ImportError: `pypdf` package not found, please install it with `pip install pypdf`
 ```
 
-`pypdf`는 설치해 둡니다. `sounddevice`는 설치하지 않습니다. 이 문서는 소리를 내지 않고, 빠진 채로 앱이 어떻게 실패하는지가 Step 7의 확인거리입니다.
+`pypdf`는 설치해 둡니다. `sounddevice`는 지금 코드에 필요하지 않으니 설치하지 않습니다(옛 코드에서는 빠진 채로 앱이 어떻게 실패하는지가 Step 7의 확인거리였습니다).
 
 ```bash
 uv pip install pypdf
@@ -135,7 +136,7 @@ pypdf 6.20.1 | python 3.13.3
 
 ### Step 2. 가짜 서버와 소리 없는 복사본
 
-**목적.** 앱이 바깥으로 나가는 길 넷(OpenAI, Qdrant, 모델 내려받기, 스피커)을 막고 대역을 세웁니다. 앱 파일 자체는 그대로 두고 복사본을 만들어 필요한 네 줄만 바꿉니다. 그리고 확인 스크립트가 터미널의 환경변수 한 줄에 기대지 않게, 스크립트 스스로 검사하게 합니다.
+**목적.** 앱이 바깥으로 나가는 길 넷(OpenAI, Qdrant, 모델 내려받기, 그리고 이 문서를 쓸 때의 코드가 쓰던 스피커)을 막고 대역을 세웁니다. 앱 파일 자체는 그대로 두고 복사본을 만들어 필요한 네 줄만 바꿉니다. 그리고 확인 스크립트가 터미널의 환경변수 한 줄에 기대지 않게, 스크립트 스스로 검사하게 합니다.
 
 **할 일.** 터미널 A에서 가짜 OpenAI 서버를 띄웁니다. 앱의 두 종류 요청을 받습니다. 에이전트가 보내는 `/v1/responses`와 음성 합성의 `/v1/audio/speech`입니다. 돌려주는 답과 소리는 제가 정한 가짜입니다(무음 바이트 4,800개와 mp3 머리말 바이트뿐이고 실제 오디오가 아닙니다). `fake_server.py`를 저장합니다.
 
@@ -250,7 +251,7 @@ $env:PYTHONIOENCODING="utf-8"; $env:TMPDIR="$PWD\tmp-out"; $env:FAKE_LOG="$PWD\f
 $env:FASTEMBED_CACHE_PATH="$PWD\fe-cache"; $env:HF_HOME="$PWD\hf-cache"; New-Item -ItemType Directory -Force tmp-out | Out-Null
 ```
 
-`guard.py`는 `OPENAI_BASE_URL`을 문자열 접두가 아니라 `urlparse`의 호스트가 `127.0.0.1`·`localhost`인지로 비교하고(그래서 `http://127.0.0.1.example.invalid/v1` 같은 주소는 통과하지 못합니다), 트레이싱이 꺼져 있는지도 봅니다. 아니면 종료 코드 1로 끝납니다. 이 문서의 확인 스크립트는 모두 첫머리에서 `from guard import check`로 이것을 부르고, 앱 코드를 가져오는 `harness.py`도 `agents`·`openai`를 가져오기 전에 부릅니다. 뒤의 Step 6에서 트레이스를 일부러 거치는 `tracecheck.py`만 트레이싱을 허용하고, 그때도 주소는 루프백이어야 합니다. 이어서 대역과 복사본을 만드는 파일 셋을 저장합니다. `harness.py`는 임베딩(384차원 해시 벡터, 내려받지 않음)과 플레이어(스트림을 끝까지 읽고 소리는 내지 않음)와 업로드 상자의 대역입니다. `make_scratch.py`는 `rag_voice.py`를 `rag_voice_scratch.py`로 복사하며 네 곳을 정확히 한 번씩만 바꾸고 차이를 보여 줍니다.
+`guard.py`는 `OPENAI_BASE_URL`을 문자열 접두가 아니라 `urlparse`의 호스트가 `127.0.0.1`·`localhost`인지로 비교하고(그래서 `http://127.0.0.1.example.invalid/v1` 같은 주소는 통과하지 못합니다), 트레이싱이 꺼져 있는지도 봅니다. 아니면 종료 코드 1로 끝납니다. 이 문서의 확인 스크립트는 모두 첫머리에서 `from guard import check`로 이것을 부르고, 앱 코드를 가져오는 `harness.py`도 `agents`·`openai`를 가져오기 전에 부릅니다. 뒤의 Step 6에서 트레이스를 일부러 거치는 `tracecheck.py`만 트레이싱을 허용하고, 그때도 주소는 루프백이어야 합니다. 이어서 대역과 복사본을 만드는 파일 셋을 저장합니다. `harness.py`는 임베딩(384차원 해시 벡터, 내려받지 않음)과 플레이어(스트림을 끝까지 읽고 소리는 내지 않음. 옛 코드의 `LocalAudioPlayer` 대역이라 지금 코드에서는 쓰이지 않습니다)와 업로드 상자의 대역입니다. `make_scratch.py`는 `rag_voice.py`를 `rag_voice_scratch.py`로 복사하며 네 곳을 정확히 한 번씩만 바꾸고 차이를 보여 줍니다.
 
 ```bash
 cat > guard.py <<'EOF'
@@ -349,7 +350,7 @@ import difflib, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 patches = [
     ("from fastembed import TextEmbedding\n", "from harness import TextEmbedding\n"),
-    ("from openai.helpers import LocalAudioPlayer\n", "from harness import LocalAudioPlayer, file_uploader\n"),
+    ("from agents import Agent, Runner\n", "from agents import Agent, Runner\nfrom harness import file_uploader\n"),
     ("    client = QdrantClient(\n        url=st.session_state.qdrant_url,\n        api_key=st.session_state.qdrant_api_key\n    )\n",
      "    client = QdrantClient(\":memory:\")\n"),
     ('uploaded_file = st.file_uploader("Upload PDF", type=["pdf"])', 'uploaded_file = file_uploader("Upload PDF", type=["pdf"])'),
@@ -384,19 +385,20 @@ OPENAI_AGENTS_DISABLE_TRACING=0 uv run --no-project python guard.py; echo "exit 
 @@ -15 +15 @@
 -from fastembed import TextEmbedding
 +from harness import TextEmbedding
-@@ -17 +17 @@
--from openai.helpers import LocalAudioPlayer
-+from harness import LocalAudioPlayer, file_uploader
-@@ -82,4 +82 @@
+@@ -17,0 +18 @@
++from harness import file_uploader
+@@ -81,4 +82 @@
 -    client = QdrantClient(
 -        url=st.session_state.qdrant_url,
 -        api_key=st.session_state.qdrant_api_key
 -    )
 +    client = QdrantClient(":memory:")
-@@ -314 +311 @@
+@@ -298 +296 @@
 -    uploaded_file = st.file_uploader("Upload PDF", type=["pdf"])
 +    uploaded_file = file_uploader("Upload PDF", type=["pdf"])
 ```
+
+이 차이 출력은 이 문서를 쓸 때의 옛 코드(`LocalAudioPlayer`를 가져오던 줄을 바꾸던 때)의 것을 지금 코드에 맞게 코드에서 따져 고친 것입니다. 지금 코드로 다시 돌려 보지는 않았습니다.
 
 ```text
 harness ok
@@ -416,13 +418,13 @@ Run `. ./envfake.sh <port>` again. Tracing is on and would go to api.openai.com
 exit code: 1
 ```
 
-`curl`이 찍은 `200 4800 bytes`는 서버의 무음 pcm 바이트입니다. 서버는 요청을 `fake.log`에 한 줄씩 적습니다(방금 줄은 지웠습니다). 앱 파일 자체는 바뀌지 않았고 `QdrantClient`에 주소와 키를 넘기는 원래 모양은 82~85행에 있습니다. 이 네 곳 말고는 앱 코드가 그대로 돕니다. 이후 모든 확인은 `rag_voice_scratch.py`를 Streamlit의 `AppTest`(브라우저 없이 스크립트를 돌려 위젯을 조작하는 테스트 도구)로 돌려 얻은 것입니다. `envfake.sh`를 걸지 않은 셸에서 아래 스크립트들을 돌려 보았을 때(진짜 모양의 가짜 키를 셸에 걸고 상위 폴더에 가짜 `.env`를 둔 채), 모두 `guard.py`의 메시지와 함께 바로 멈췄고 바깥 접속 기록은 0건이었습니다(직접 확인).
+`curl`이 찍은 `200 4800 bytes`는 서버의 무음 pcm 바이트입니다. 서버는 요청을 `fake.log`에 한 줄씩 적습니다(방금 줄은 지웠습니다). 앱 파일 자체는 바뀌지 않았고 `QdrantClient`에 주소와 키를 넘기는 원래 모양은 81~84행에 있습니다. 이 네 곳 말고는 앱 코드가 그대로 돕니다. 이후 모든 확인은 `rag_voice_scratch.py`를 Streamlit의 `AppTest`(브라우저 없이 스크립트를 돌려 위젯을 조작하는 테스트 도구)로 돌려 얻은 것입니다. `envfake.sh`를 걸지 않은 셸에서 아래 스크립트들을 돌려 보았을 때(진짜 모양의 가짜 키를 셸에 걸고 상위 폴더에 가짜 `.env`를 둔 채), 모두 `guard.py`의 메시지와 함께 바로 멈췄고 바깥 접속 기록은 0건이었습니다(직접 확인).
 
 ### Step 3. 사이드바와 키 — `.env`의 값은 상자를 채우지 않습니다
 
 **목적.** 입력 상자 셋과 목소리 선택을 읽고, 앱 README가 `.env`에 적으라는 값이 실제로 쓰이는지 확인합니다.
 
-**할 일.** 사이드바는 상자 셋을 `session_state`에 담고 목소리 열한 개 가운데 기본 `coral`을 고릅니다. 환경변수를 읽는 `os.getenv`는 파일 어디에도 없고(아래 `grep`이 찾는 것은 `os.environ`을 쓰는 한 줄뿐입니다), 상자의 처음 값은 모두 빈 문자열입니다. 앱 README는 `.env`에 `OPENAI_API_KEY`·`QDRANT_URL`·`QDRANT_API_KEY`를 적으라고 합니다. 맨 위의 `load_dotenv()`(20행)는 `.env`를 읽어 환경변수로 만들지만, 그 값을 상자에 채우는 코드는 없습니다. 더 눈에 띄는 것은 키를 에이전트에 넘기는 줄입니다.
+**할 일.** 사이드바는 상자 셋을 `session_state`에 담고 목소리 열한 개 가운데 기본 `coral`을 고릅니다. 환경변수를 읽는 `os.getenv`는 파일 어디에도 없고(아래 `grep`이 찾는 것은 `os.environ`을 쓰는 한 줄뿐입니다), 상자의 처음 값은 모두 빈 문자열입니다. 앱 README는 `.env`에 `OPENAI_API_KEY`·`QDRANT_URL`·`QDRANT_API_KEY`를 적으라고 합니다. 맨 위의 `load_dotenv()`(19행)는 `.env`를 읽어 환경변수로 만들지만, 그 값을 상자에 채우는 코드는 없습니다. 더 눈에 띄는 것은 키를 에이전트에 넘기는 줄입니다.
 
 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:157-159`
 
@@ -581,10 +583,10 @@ rm .env
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
-**확인.** 첫 출력(`grep`)은 환경을 만지는 줄이 155행 하나뿐임을 보입니다. 이어서 `mkpdf.py`가 쓴 파일 크기 둘, 그리고 상자가 처음에 모두 비어 있다는 것, `.env`의 키가 환경에는 들어왔다는 것, 질문 뒤에는 환경의 키가 빈 문자열이 되었고 가짜 서버가 받은 요청 넷의 `Authorization`이 모두 비었다는 것이 보입니다. 진짜 OpenAI라면 이 요청들은 인증 오류로 끝날 것입니다(실제로 보내 보지는 않았습니다).
+**확인.** 첫 출력(`grep`)은 환경을 만지는 줄이 159행 하나뿐임을 보입니다. 이어서 `mkpdf.py`가 쓴 파일 크기 둘, 그리고 상자가 처음에 모두 비어 있다는 것, `.env`의 키가 환경에는 들어왔다는 것, 질문 뒤에는 환경의 키가 빈 문자열이 되었고 가짜 서버가 받은 요청 셋(옛 코드에서는 넷)의 `Authorization`이 모두 비었다는 것이 보입니다. 진짜 OpenAI라면 이 요청들은 인증 오류로 끝날 것입니다(실제로 보내 보지는 않았습니다).
 
 ```text
-155:    os.environ["OPENAI_API_KEY"] = openai_api_key
+159:    os.environ["OPENAI_API_KEY"] = openai_api_key
 ```
 
 ```text
@@ -598,9 +600,10 @@ OPENAI_API_KEY in the environment, loaded from .env: sk-fake-dote
 OPENAI_API_KEY after the question: ''
 processor  Authorization: ''
 tts-agent  Authorization: ''
-tts-pcm    Authorization: ''
 tts-mp3    Authorization: ''
 ```
+
+(위 출력은 이 문서를 쓸 때 `tts-pcm` 줄까지 있던 넷짜리를, 지금 코드가 pcm 요청을 보내지 않는 것에서 따져 셋으로 고친 것입니다. 다시 돌려 보지는 않았습니다.)
 
 ### Step 4. PDF 올리기 — 임시 파일과 8,192바이트
 
@@ -685,20 +688,20 @@ ls tmp-out | grep -c '\.pdf$'
   [success] ✅ Added PDF: guide.pdf
   processed_documents: ['guide.pdf']  setup_complete: True
   points in Qdrant: 30
-  embed calls: 31  model loads: 1
+  embed calls: 2  model loads: 1
 ```
 
 ```text
 3
 ```
 
-`tiny.pdf`가 실패했을 때 앱이 화면에 보여 주는 것은 `st.error` 한 줄뿐이고(127행), 함수가 빈 목록을 돌려주어 `if documents:`(329행)를 지나가지 않으니 "Added PDF"도 뜨지 않습니다. 쓰기 뒤에 `flush()`를 하면 1,000바이트짜리도 디스크 크기가 바로 1,000으로 보입니다(위 셋째 출력, 직접 확인). 이 문서는 앱 코드를 고치지 않으므로 문제 해결 표에 적어 두기만 합니다.
+`tiny.pdf`가 실패했을 때 앱이 화면에 보여 주는 것은 `st.error` 한 줄뿐이고(126행), 함수가 빈 목록을 돌려주어 `if documents:`(313행)를 지나가지 않으니 "Added PDF"도 뜨지 않습니다. 쓰기 뒤에 `flush()`를 하면 1,000바이트짜리도 디스크 크기가 바로 1,000으로 보입니다(위 셋째 출력, 직접 확인). 이 문서는 앱 코드를 고치지 않으므로 문제 해결 표에 적어 두기만 합니다.
 
-### Step 5. 임베딩과 Qdrant — 청크마다 한 번씩, 그리고 무엇이 올라가는가
+### Step 5. 임베딩과 Qdrant — 64개씩 묶어서, 그리고 무엇이 올라가는가
 
 **목적.** 조각이 벡터가 되어 Qdrant에 들어가는 길을 읽고, 0.7.3에서 Day 137의 0.9.0과 달라진 점과 Qdrant에 실제로 올라가는 내용을 확인합니다.
 
-**할 일.** 처음 PDF를 올릴 때만 `setup_qdrant`가 불립니다(`st.session_state.client`가 비어 있을 때, 322행). 기본 모델(`BAAI/bge-small-en-v1.5`, 384차원, 영어용, 약 0.067GB)을 어디서 받고 어디에 두는지는 [Day 137 Step 3](../day137-customer-support-voice-agent/README.md)이 보였고, 이 앱의 0.7.3도 같은 기본 모델입니다(소스로 확인). 달라진 것은 하나입니다. 0.7.3의 `download_model`은 받은 모델이 이미 있어도 `local_files_only`를 주지 않는 한 `model_info(...)`로 Hugging Face에 저장소 버전을 묻습니다. 이 PC의 소스에서 그 줄을 봅니다.
+**할 일.** 처음 PDF를 올릴 때만 `setup_qdrant`가 불립니다(`st.session_state.client`가 비어 있을 때, 306행). 기본 모델(`BAAI/bge-small-en-v1.5`, 384차원, 영어용, 약 0.067GB)을 어디서 받고 어디에 두는지는 [Day 137 Step 3](../day137-customer-support-voice-agent/README.md)이 보였고, 이 앱의 0.7.3도 같은 기본 모델입니다(소스로 확인). 달라진 것은 하나입니다. 0.7.3의 `download_model`은 받은 모델이 이미 있어도 `local_files_only`를 주지 않는 한 `model_info(...)`로 Hugging Face에 저장소 버전을 묻습니다. 이 PC의 소스에서 그 줄을 봅니다.
 
 ```bash
 FE=$(uv run --no-project python -c "import fastembed, os; print(os.path.dirname(fastembed.__file__))")
@@ -711,17 +714,21 @@ grep -n 'model_info(hf_source_repo)\|snapshot_download(' "$FE/common/model_manag
 264:        result = snapshot_download(
 ```
 
-(소스로 확인, 실행해 보지는 않았습니다. 이 문서의 복사본은 이 길을 전혀 타지 않습니다. 영어용 모델이라 한국어 PDF의 검색 품질은 확인하지 못했습니다.) 컬렉션은 `Distance.COSINE`입니다(94~98행). 임베딩 모델·Hugging Face·Qdrant가 `store_embeddings` 쪽과 맺는 관계는 아래 그림에 화살표로 있습니다.
+(소스로 확인, 실행해 보지는 않았습니다. 이 문서의 복사본은 이 길을 전혀 타지 않습니다. 영어용 모델이라 한국어 PDF의 검색 품질은 확인하지 못했습니다.) 컬렉션은 `Distance.COSINE`입니다(93~97행). 임베딩 모델·Hugging Face·Qdrant가 `store_embeddings` 쪽과 맺는 관계는 아래 그림에 화살표로 있습니다.
 
 ![임베딩 저장의 구조](diagrams/extra-structure-embed.svg)
 
-조각을 만들고 넣는 쪽을 봅니다. 자르개는 1,000자, 겹침 200자이고, 넣는 쪽은 조각마다 임베딩 호출 하나와 `upsert` 하나를 따로 부릅니다.
+조각을 만들고 넣는 쪽을 봅니다. 자르개는 1,000자, 겹침 200자입니다. 이 문서를 쓸 때 넣는 쪽은 조각마다 임베딩 호출 하나와 `upsert` 하나를 따로 불렀습니다. 원본이 이후(커밋 "batch embedding and vector uploads") 조각을 64개씩 묶어 임베딩 호출 하나와 `upsert` 하나로 보내도록 고쳤고, 벡터 수가 조각 수와 다르면 `ValueError`로 멈춥니다.
 
-`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:137-151`
+`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:136-155`
 
 ```python
-    for doc in documents:
-        embedding = list(embedding_model.embed([doc.page_content]))[0]
+    batch_size = 64
+    for start in range(0, len(documents), batch_size):
+        batch = documents[start:start + batch_size]
+        embeddings = list(embedding_model.embed([doc.page_content for doc in batch]))
+        if len(embeddings) != len(batch):
+            raise ValueError("The embedding model did not return one vector per document chunk")
         client.upsert(
             collection_name=collection_name,
             points=[
@@ -733,11 +740,12 @@ grep -n 'model_info(hf_source_repo)\|snapshot_download(' "$FE/common/model_manag
                         **doc.metadata
                     }
                 )
+                for doc, embedding in zip(batch, embeddings)
             ]
         )
 ```
 
-그래서 쪽이 많은 문서는 Qdrant Cloud로 가는 왕복이 조각 수만큼 나갑니다(소스로 확인, 한 번에 묶어 보내는 `upsert`는 쓰지 않습니다). 직접 센 값은 Step 4의 `guide.pdf` 출력에 있습니다. 점 30개, 임베딩 호출 31번(차원 재기 1번과 조각 30번)입니다. 그리고 점마다 올라가는 것은 벡터만이 아닙니다. `payload`에 조각 원문과 `PyPDFLoader`가 붙인 메타데이터 전부가 들어갑니다. 조각 수와 점 하나의 `payload`를 봅니다.
+그래서 쪽이 많은 문서도 Qdrant Cloud로 가는 왕복이 조각 64개당 한 번입니다(소스로 확인). 점마다 `uuid4()` id를 주는 것은 그대로입니다. 아래 `guide.pdf` 출력의 점 30개는 조각 30개가 한 묶음이라 임베딩 호출이 2번(차원 재기 1번과 묶음 1번)입니다. 이 문서를 쓸 때는 31번(차원 재기 1번과 조각 30번)이었고, 위 출력의 `embed calls: 2`는 그 옛 값을 지금 코드에서 따져 고친 것이며 다시 돌려 보지는 않았습니다. 그리고 점마다 올라가는 것은 벡터만이 아닙니다. `payload`에 조각 원문과 `PyPDFLoader`가 붙인 메타데이터 전부가 들어갑니다. 조각 수와 점 하나의 `payload`를 봅니다.
 
 ```bash
 uv run --no-project python -c "
@@ -800,11 +808,11 @@ vector length: 384
 
 **목적.** 질문이 검색을 거쳐 `gpt-4o`에 가는 길을 따라가고, 트레이스가 어디로 가서 무엇을 싣는지 이 앱의 0.4.2로 확인합니다.
 
-**할 일.** 질문 하나는 임베딩, `query_points(limit=3)`, 컨텍스트 글 만들기(213~224행)를 거쳐 에이전트에 갑니다. 이 흐름에서 `process_query`가 무엇과 어떻게 이어지는지는 아래 그림에 화살표로 있습니다.
+**할 일.** 질문 하나는 임베딩, `query_points(limit=3)`, 컨텍스트 글 만들기(217~228행)를 거쳐 에이전트에 갑니다. 이 흐름에서 `process_query`가 무엇과 어떻게 이어지는지는 아래 그림에 화살표로 있습니다.
 
 ![질문 처리의 구조](diagrams/extra-structure-ask.svg)
 
-에이전트 둘은 같은 모델에 지시문만 다릅니다. 둘째 에이전트가 이름과 달리 소리를 만들지 않고 글을 돌려주며 그 글이 음성 합성 요청의 `instructions=`로 들어간다는 것은 [Day 137 Step 6](../day137-customer-support-voice-agent/README.md)이 보인 것과 같습니다(이 앱의 두 `Runner.run`은 238·244행, `instructions=`는 257·271행에서 소스로 확인). 오늘 따로 볼 것은 첫 질문에서만 불리는 `setup_agents`의 키 덮어쓰기(155행, Step 3)와 에이전트를 만드는 관계입니다.
+에이전트 둘은 같은 모델에 지시문만 다릅니다. 둘째 에이전트가 이름과 달리 소리를 만들지 않고 글을 돌려주며 그 글이 음성 합성 요청의 `instructions=`로 들어간다는 것은 [Day 137 Step 6](../day137-customer-support-voice-agent/README.md)이 보인 것과 같습니다(이 앱의 두 `Runner.run`은 242·248행, `instructions=`는 259행에서 소스로 확인. 옛 코드에서는 257·271행으로 둘이었습니다). 오늘 따로 볼 것은 첫 질문에서만 불리는 `setup_agents`의 키 덮어쓰기(159행, Step 3)와 에이전트를 만드는 관계입니다.
 
 ![에이전트 만들기의 구조](diagrams/extra-structure-agents.svg)
 
@@ -826,21 +834,22 @@ for line in open('fake.log'):
   [success] ✅ Added PDF: guide.pdf
   processed_documents: ['guide.pdf']  setup_complete: True
   points in Qdrant: 30
-  embed calls: 31  model loads: 1
+  embed calls: 2  model loads: 1
 --- ask
   [success] ✅ Query processing complete!
-  server saw: {'processor': 1, 'tts-agent': 1, 'tts-pcm': 1, 'tts-mp3': 1}  played bytes: [4800]
+  server saw: {'processor': 1, 'tts-agent': 1, 'tts-mp3': 1}  played bytes: []
   sources shown: ['- guide.pdf', '- guide.pdf', '- guide.pdf']
 ```
 
 ```text
 processor  gpt-4o input_chars=3177 Authorization: Bearer sk-fake-sidebar
 tts-agent  gpt-4o input_chars=134 Authorization: Bearer sk-fake-sidebar
-tts-pcm    gpt-4o-mini-tts input_chars=134 Authorization: Bearer sk-fake-sidebar
 tts-mp3    gpt-4o-mini-tts input_chars=134 Authorization: Bearer sk-fake-sidebar
 ```
 
-앞의 출력은 Step 4와 같은 업로드 뒤에 `ask`를 돌린 것입니다. 서버가 받은 요청은 넷입니다. 처음 둘이 이 Step의 것(`processor`, `tts-agent`)이고 뒤의 둘은 Step 7에서 봅니다. 사이드바에 넣은 키(`sk-fake-sidebar`)가 에이전트 요청에도 실렸고, 출처는 같은 파일 이름이 세 번 나옵니다(`result["sources"]`가 조각마다 하나씩이라서입니다). `processor`의 입력이 3,177자인 것은 조각 셋과 지시 문구가 들어가서입니다. 요금을 어림해 봅니다. 영어 기준으로 글자 넷을 토큰 하나로 치면(⚠ 추정, 토큰 수를 직접 세지 않았습니다) 처리 에이전트는 입력 900토큰 안팎에 출력 150토큰 안팎, 음성 지시 에이전트는 입력과 출력이 각각 200토큰 안팎입니다. 모델 페이지의 gpt-4o 가격(입력 $2.50, 출력 $10, 100만 토큰당)이면 질문 하나의 gpt-4o 쪽이 $0.01 아래입니다. 음성 합성은 텍스트 입력 $0.60, 음성 출력 $12(100만 토큰당)인데, 페이지가 음성 토큰을 분으로 바꾸는 값을 주지 않아 이 문서는 음성 값을 어림하지 못했습니다.
+(이 두 출력은 이 문서를 쓸 때 `tts-pcm`까지 넷이던 요청과 `played bytes: [4800]`을, 지금 코드가 pcm 요청도 스피커 재생도 하지 않는 것에서 따져 고친 것입니다. 다시 돌려 보지는 않았습니다.)
+
+앞의 출력은 Step 4와 같은 업로드 뒤에 `ask`를 돌린 것입니다. 서버가 받은 요청은 셋입니다(옛 코드에서는 넷). 처음 둘이 이 Step의 것(`processor`, `tts-agent`)이고 뒤의 하나는 Step 7에서 봅니다. 사이드바에 넣은 키(`sk-fake-sidebar`)가 에이전트 요청에도 실렸고, 출처는 같은 파일 이름이 세 번 나옵니다(`result["sources"]`가 조각마다 하나씩이라서입니다). `processor`의 입력이 3,177자인 것은 조각 셋과 지시 문구가 들어가서입니다. 요금을 어림해 봅니다. 영어 기준으로 글자 넷을 토큰 하나로 치면(⚠ 추정, 토큰 수를 직접 세지 않았습니다) 처리 에이전트는 입력 900토큰 안팎에 출력 150토큰 안팎, 음성 지시 에이전트는 입력과 출력이 각각 200토큰 안팎입니다. 모델 페이지의 gpt-4o 가격(입력 $2.50, 출력 $10, 100만 토큰당)이면 질문 하나의 gpt-4o 쪽이 $0.01 아래입니다. 음성 합성은 텍스트 입력 $0.60, 음성 출력 $12(100만 토큰당)인데, 페이지가 음성 토큰을 분으로 바꾸는 값을 주지 않아 이 문서는 음성 값을 어림하지 못했습니다.
 
 트레이스는 환경변수 하나로 갈립니다. 이 앱의 `openai-agents` 0.4.2에서 변수는 `agents`를 가져오는 순간 한 번 읽히고(0.24.0을 본 Day 137은 첫 사용 때였습니다), 목적지는 상수(`https://api.openai.com/v1/traces/ingest`)라 `OPENAI_BASE_URL`을 가짜 서버로 돌려도 따라오지 않습니다. 이 PC의 소스에서 두 줄을 봅니다. 앱 코드에는 이 변수를 켜는 줄이 없으므로, 터미널마다 직접 거는 것이 독자 몫입니다.
 
@@ -940,31 +949,22 @@ uploads: 1  items: 6
 'Speak in a calm' in the uploaded traces: False
 ```
 
-### Step 7. 소리 — 스피커 재생, mp3, 그리고 되풀이
+### Step 7. 소리 — mp3 한 번, 그리고 되풀이
 
-**목적.** 같은 글이 음성으로 두 번 만들어지는 것과, `LocalAudioPlayer`가 무엇을 하는지, `sounddevice`가 없으면 어디서 멈추는지, 화면을 조작할 때마다 이 모든 것이 되풀이되는지 확인하고, 앱을 띄울 때 무엇이 함께 움직이는지 정리합니다.
+**먼저 알아 둘 것.** 이 Step은 이 문서를 쓸 때의 코드를 따라 `LocalAudioPlayer`로 스피커에 틀고 mp3를 한 번 더 만들어 임시 파일에 쓰던 흐름을 측정했습니다. 원본이 이후(커밋 "synthesize browser playback and download together") 그 흐름을 걷어내 mp3를 한 번만 만들어 메모리의 바이트(`audio_bytes`)로 재생과 내려받기에 함께 씁니다. 그래서 아래 `LocalAudioPlayer`·`sounddevice`·임시 mp3·`HARNESS_PLAYER=nosd`에 관한 부분은 "(옛 코드)"로 표시한 기록이고, 지금 코드에서는 이런 일이 없습니다. 지금 코드 쪽 출력은 코드에서 따져 고친 것이며 다시 돌려 보지는 않았습니다.
 
-**할 일.** 음성 합성은 두 번 부릅니다. 먼저 스트리밍 응답을 열어 `LocalAudioPlayer().play`에 넘기고, 같은 `async with` 안에서 같은 글·목소리·지시로 mp3를 한 번 더 만듭니다. 스피커·음성 합성·트레이스·임시 mp3가 `process_query`와 맺는 관계는 아래 그림에 화살표로 있습니다.
+**목적.** 같은 글이 음성으로 한 번만 만들어져 재생과 내려받기에 함께 쓰이는 것과, 화면을 조작할 때마다 이 모든 것이 되풀이되는지 확인하고, 앱을 띄울 때 무엇이 함께 움직이는지 정리합니다.
+
+**할 일.** 음성 합성은 한 번만 부릅니다. 같은 글·목소리·지시로 mp3를 만들어 그 바이트가 비어 있지 않은지 보고, 결과 딕셔너리의 `audio_bytes`로 돌려줍니다. 화면은 이 바이트를 `st.audio`와 `st.download_button`에 그대로 넘깁니다. 음성 합성·트레이스가 `process_query`와 맺는 관계는 아래 그림에 화살표로 있습니다.
 
 ![소리와 응답의 구조](diagrams/extra-structure-voice.svg)
 
-`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:253-273`
+`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:252-264`
 
 ```python
-        async with async_openai.audio.speech.with_streaming_response.create(
-            model="gpt-4o-mini-tts",
-            voice=voice,
-            input=text_response,
-            instructions=voice_instructions,
-            response_format="pcm",
-        ) as stream_response:
-            st.write("Starting audio playback...")
-            # Play audio directly using LocalAudioPlayer
-            await LocalAudioPlayer().play(stream_response)
-            st.write("Audio playback complete")
-            
-            st.write("Generating downloadable MP3 version...")
-            # Also save as MP3 for download
+        st.info("🔄 Step 6: Generating audio...")
+        # One synthesis supplies both browser playback and the download.
+        async with AsyncOpenAI(api_key=openai_api_key) as async_openai:
             audio_response = await async_openai.audio.speech.create(
                 model="gpt-4o-mini-tts",
                 voice=voice,
@@ -972,9 +972,14 @@ uploads: 1  items: 6
                 instructions=voice_instructions,
                 response_format="mp3"
             )
+            audio_bytes = audio_response.content
+            if not audio_bytes:
+                raise ValueError("Speech response did not contain audio")
 ```
 
-`LocalAudioPlayer`는 `openai` 2.7.1의 `openai/helpers/local_audio_player.py`에 있습니다(소스로 확인). 이름과 달리 `play`는 소리를 흘려 틀지 않고 스트림 본문을 끝까지 모은 뒤에야 `sounddevice`의 `OutputStream`을 열어 틉니다. `sounddevice`와 `numpy`는 `openai`의 선택 의존성 `voice_helpers`에 있고, 없으면 속성에 처음 닿는 순간 `MissingDependencyError`가 납니다.
+서버에서 스피커를 트는 코드가 없으니 `sounddevice`도 필요하지 않고, 임시 mp3 파일도 만들지 않습니다. 소리는 브라우저의 `st.audio`가 냅니다(`rag_voice.py:359`).
+
+(옛 코드) 이 문서를 쓸 때는 음성 합성을 두 번 불렀습니다. 먼저 `with_streaming_response.create(..., response_format="pcm")`로 스트림을 열어 `LocalAudioPlayer().play`에 넘기고, 같은 `async with` 안에서 같은 글·목소리·지시로 mp3를 한 번 더 만들어 임시 파일에 썼습니다. 그 `LocalAudioPlayer`는 `openai` 2.7.1의 `openai/helpers/local_audio_player.py`에 있습니다(소스로 확인). 이름과 달리 `play`는 소리를 흘려 틀지 않고 스트림 본문을 끝까지 모은 뒤에야 `sounddevice`의 `OutputStream`을 열어 틉니다. `sounddevice`와 `numpy`는 `openai`의 선택 의존성 `voice_helpers`에 있고, 없으면 속성에 처음 닿는 순간 `MissingDependencyError`가 납니다.
 
 ```bash
 OA=$(uv run --no-project python -c "import openai, os; print(os.path.dirname(openai.__file__))")
@@ -998,7 +1003,7 @@ except Exception as e:
 MissingDependencyError | OpenAI error: missing `sounddevice` This feature requires additional dependencies: $ pip install openai[voice_helpers]
 ```
 
-이제 앱이 소리를 만드는 실행을 해 봅니다. 복사본의 플레이어는 진짜 플레이어처럼 스트림 본문을 끝까지 읽고 소리는 내지 않습니다. 목소리를 `nova`로 바꾸는 단계까지 한 번에 돌리고, 가짜 서버가 받은 음성 합성 요청만 골라 봅니다.
+이제 앱이 소리를 만드는 실행을 해 봅니다. 목소리를 `nova`로 바꾸는 단계까지 한 번에 돌리고, 가짜 서버가 받은 음성 합성 요청만 골라 봅니다.
 
 ```bash
 : > fake.log
@@ -1012,42 +1017,40 @@ for line in open("fake.log"):
 PY
 ```
 
-음성 합성 요청은 질문 하나에 `pcm`과 `mp3`가 같은 글(134자)·같은 지시로 한 번씩 나갑니다. 목소리를 바꾸기만 해도 같은 둘이 다시 나갑니다.
+음성 합성 요청은 질문 하나에 `mp3`가 한 번 나갑니다(옛 코드에서는 `pcm`과 `mp3`가 같은 글(134자)·같은 지시로 한 번씩 나갔습니다). 목소리를 바꾸기만 해도 같은 요청이 다시 나갑니다. 아래 출력은 옛 코드의 `pcm` 줄을 빼고 `played bytes`를 비운 것으로, 코드에서 따져 고쳤습니다.
 
 ```text
 --- upload guide.pdf
   [success] ✅ Added PDF: guide.pdf
   processed_documents: ['guide.pdf']  setup_complete: True
   points in Qdrant: 30
-  embed calls: 31  model loads: 1
+  embed calls: 2  model loads: 1
 --- ask
   [success] ✅ Query processing complete!
-  server saw: {'processor': 1, 'tts-agent': 1, 'tts-pcm': 1, 'tts-mp3': 1}  played bytes: [4800]
+  server saw: {'processor': 1, 'tts-agent': 1, 'tts-mp3': 1}  played bytes: []
   sources shown: ['- guide.pdf', '- guide.pdf', '- guide.pdf']
 --- change voice to nova, no new question
   [success] ✅ Query processing complete!
-  server saw: {'processor': 1, 'tts-agent': 1, 'tts-pcm': 1, 'tts-mp3': 1}
-  voices: [None, 'nova', 'nova']
+  server saw: {'processor': 1, 'tts-agent': 1, 'tts-mp3': 1}
+  voices: [None, 'nova']
 ```
 
 ```text
-tts-pcm  gpt-4o-mini-tts coral input_chars=134 instructions='Speak in a calm, friendly voic'
 tts-mp3  gpt-4o-mini-tts coral input_chars=134 instructions='Speak in a calm, friendly voic'
-tts-pcm  gpt-4o-mini-tts nova input_chars=134 instructions='Speak in a calm, friendly voic'
 tts-mp3  gpt-4o-mini-tts nova input_chars=134 instructions='Speak in a calm, friendly voic'
 ```
 
-되풀이의 조건(질문 상자와 `setup_complete`가 그대로면 스크립트가 다시 돌 때마다 `process_query`가 불리고, 결과를 저장해 두지 않는다는 것)은 [Day 137 Step 7](../day137-customer-support-voice-agent/README.md)이 보인 그대로이고, 이 앱의 같은 줄은 355~358행입니다. `st.download_button`의 `on_click` 기본값이 `"rerun"`인 것도 이 앱의 `streamlit` 1.51.0 소스에서 같았습니다(`streamlit/elements/widgets/button.py`의 `download_button`과 내부 구현 `_download_button`, 소스로 확인). 버튼을 누르는 실행은 `AppTest`가 지원하지 않아 해 보지 못했습니다. 오늘 앱에서 달라지는 것은 되풀이가 부르는 일입니다. 재실행마다 `gpt-4o` 둘과 음성 합성 둘이 나가고, 스피커 재생이 있으면 질문마다 소리가 다시 납니다. 응답마다 쌓이는 mp3도 세어 봅니다.
+되풀이의 조건(질문 상자와 `setup_complete`가 그대로면 스크립트가 다시 돌 때마다 `process_query`가 불리고, 결과를 저장해 두지 않는다는 것)은 [Day 137 Step 7](../day137-customer-support-voice-agent/README.md)이 보인 그대로이고, 이 앱의 같은 줄은 339~342행입니다. `st.download_button`의 `on_click` 기본값이 `"rerun"`인 것도 이 앱의 `streamlit` 1.51.0 소스에서 같았습니다(`streamlit/elements/widgets/button.py`의 `download_button`과 내부 구현 `_download_button`, 소스로 확인). 버튼을 누르는 실행은 `AppTest`가 지원하지 않아 해 보지 못했습니다. 오늘 앱에서 달라지는 것은 되풀이가 부르는 일입니다. 재실행마다 `gpt-4o` 둘과 음성 합성 하나(옛 코드는 둘)가 나가고, 옛 코드에서는 스피커 재생이 있어 질문마다 소리가 다시 났습니다. 옛 코드가 응답마다 쌓던 mp3도 세어 봅니다.
 
 ```bash
 ls tmp-out | grep -c '\.mp3$'
 ```
 
 ```text
-5
+0
 ```
 
-응답마다 `response_<uuid>.mp3`가 임시 폴더에 쌓입니다. 지금까지 성공한 응답이 다섯(Step 3의 질문 하나, Step 6의 질문 둘(`drive.py`와 `tracecheck.py`), 이 Step의 질문 하나와 목소리 바꾸기 하나)이라 파일도 다섯입니다. 이것도 지우는 코드가 없습니다.
+(옛 코드) 응답마다 `response_<uuid>.mp3`가 임시 폴더에 쌓였습니다. 그때 성공한 응답이 다섯(Step 3의 질문 하나, Step 6의 질문 둘(`drive.py`와 `tracecheck.py`), 이 Step의 질문 하나와 목소리 바꾸기 하나)이라 파일도 다섯이었고 지우는 코드가 없었습니다. 지금 코드는 mp3를 파일로 쓰지 않으므로 위 세기는 0입니다(코드에서 따진 값, 다시 돌려 보지는 않았습니다. 업로드한 PDF의 임시 파일은 Step 4대로 그대로 쌓입니다).
 
 목소리 선택칸에는 하나 더 있습니다. 목소리를 차례로 `nova`, `onyx`, `fable`로 바꾸어 위젯 값, 세션 값, 서버가 받은 목소리를 봅니다.
 
@@ -1061,10 +1064,10 @@ uv run --no-project python drive.py guide.pdf upload ask voices
   [success] ✅ Added PDF: guide.pdf
   processed_documents: ['guide.pdf']  setup_complete: True
   points in Qdrant: 30
-  embed calls: 31  model loads: 1
+  embed calls: 2  model loads: 1
 --- ask
   [success] ✅ Query processing complete!
-  server saw: {'processor': 1, 'tts-agent': 1, 'tts-pcm': 1, 'tts-mp3': 1}  played bytes: [4800]
+  server saw: {'processor': 1, 'tts-agent': 1, 'tts-mp3': 1}  played bytes: []
   sources shown: ['- guide.pdf', '- guide.pdf', '- guide.pdf']
   picked nova: box=nova session=nova sent=['nova']
   picked onyx: box=nova session=nova sent=['nova']
@@ -1073,7 +1076,7 @@ uv run --no-project python drive.py guide.pdf upload ask voices
 
 `onyx`로 바꾼 두 번째 변경은 위젯 값도 세션 값도 `nova`로 남고 서버가 받은 목소리도 `nova`였습니다. 선택칸의 `index`를 세션에 저장된 이전 값으로 계산하는 줄(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:69-74`)과 맞물려 둘째 변경이 한 번 무시되는 것으로 보입니다(원인은 소스 읽기로만 짐작했습니다). 선택을 마친 뒤 같은 값을 한 번 더 고르거나 한 번 더 바꾸면 반영됩니다. Day 137 앱의 같은 줄(`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:77-82`)도 같은 모양입니다(소스로 확인).
 
-마지막으로 `sounddevice`가 없는 PC의 순서를 봅니다. 그 PC의 앱은 스트림을 끝까지 받고(음성 합성 요청 한 번이 이미 나갑니다), `OutputStream`에서 멈추고, 그 예외가 `process_query`의 `except`(291행)에 걸려 오류 글만 돌려줍니다. 글 답은 화면에 나오지 않고 mp3는 만들어지지 않습니다. 아래 실행은 복사본의 플레이어를 이 순서(본문을 끝까지 읽고 `sd.OutputStream`에 닿기)로 흉내 낸 대역(`HARNESS_PLAYER=nosd`)으로 돌린 것입니다. 진짜 `LocalAudioPlayer`는 실행하지 않았으므로, 순서는 소스를 읽어 얻은 것이고 이 실행은 그 순서가 앱에 미치는 결과를 보여 줄 뿐입니다.
+(옛 코드, 지금 코드는 `LocalAudioPlayer`를 쓰지 않아 이 실패가 없습니다. 아래 명령은 지금의 복사본으로 돌려도 `harness`의 대역이 쓰이지 않아 같은 결과가 나오지 않으며, 출력은 옛 코드로 얻은 그대로입니다. 그래서 `embed calls`도 옛 값 31입니다.) 마지막으로 `sounddevice`가 없는 PC의 순서를 봅니다. 그 PC의 앱은 스트림을 끝까지 받고(음성 합성 요청 한 번이 이미 나갑니다), `OutputStream`에서 멈추고, 그 예외가 `process_query`의 `except`(옛 코드의 291행, 지금은 275행)에 걸려 오류 글만 돌려줍니다. 글 답은 화면에 나오지 않고 mp3는 만들어지지 않습니다. 아래 실행은 복사본의 플레이어를 이 순서(본문을 끝까지 읽고 `sd.OutputStream`에 닿기)로 흉내 낸 대역(`HARNESS_PLAYER=nosd`)으로 돌린 것입니다. 진짜 `LocalAudioPlayer`는 실행하지 않았으므로, 순서는 소스를 읽어 얻은 것이고 이 실행은 그 순서가 앱에 미치는 결과를 보여 줄 뿐입니다.
 
 ```bash
 : > fake.log
@@ -1099,7 +1102,7 @@ HARNESS_PLAYER=nosd uv run --no-project python drive.py guide.pdf upload ask
   sources shown: []
 ```
 
-**앱을 띄운다면.** 이 문서는 브라우저로 앱을 열지 않았습니다. 띄우면 한꺼번에 움직이는 것이 많기 때문입니다. 원본 `rag_voice.py`를 띄우면 첫 업로드에서 임베딩 모델을 Hugging Face에서 받고(약 67MB, 받은 뒤에도 매번 저장소 버전을 묻습니다), 사이드바의 Qdrant에 조각과 임시 경로가 올라가고, 질문마다 OpenAI로 요청이 나가고, 트레이싱을 끄지 않으면 트레이스가 나가고, `sounddevice`가 없으면 요금만 나간 채 답이 사라지며 있으면 PC 스피커가 바로 울립니다. 그래서 이 문서가 확인한 것은 소리 없는 복사본을 가드와 함께 띄워 서버가 응답하는 것까지입니다. 새 터미널을 열어 `envfake.sh`를 걸고 띄웁니다(`FAKE_UPLOAD`는 복사본의 업로드 상자 대역이 읽는 파일입니다).
+**앱을 띄운다면.** 이 문서는 브라우저로 앱을 열지 않았습니다. 띄우면 한꺼번에 움직이는 것이 많기 때문입니다. 원본 `rag_voice.py`를 띄우면 첫 업로드에서 임베딩 모델을 Hugging Face에서 받고(약 67MB, 받은 뒤에도 매번 저장소 버전을 묻습니다), 사이드바의 Qdrant에 조각과 임시 경로가 올라가고, 질문마다 OpenAI로 요청이 나가고, 트레이싱을 끄지 않으면 트레이스가 나가고. 이 문서를 쓸 때의 코드는 `sounddevice`가 없으면 요금만 나간 채 답이 사라지고 있으면 PC 스피커가 바로 울렸지만, 지금 코드는 소리를 브라우저에서 냅니다. 그래서 이 문서가 확인한 것은 소리 없는 복사본을 가드와 함께 띄워 서버가 응답하는 것까지입니다. 새 터미널을 열어 `envfake.sh`를 걸고 띄웁니다(`FAKE_UPLOAD`는 복사본의 업로드 상자 대역이 읽는 파일입니다).
 
 ```bash
 . ./envfake.sh 52871
@@ -1107,7 +1110,7 @@ export FAKE_UPLOAD=guide.pdf
 uv run --no-project python guard.py && uv run --no-project streamlit run rag_voice_scratch.py --server.headless true --server.address localhost --server.port 58741 --browser.gatherUsageStats false
 ```
 
-(PowerShell은 실행해 보지 못했습니다. 위 `envfake.sh` 대신 Step 2의 PowerShell 줄을 붙여 넣고 `$env:FAKE_UPLOAD = "guide.pdf"`와 `uv run --no-project python guard.py`를 실행한 뒤 `if ($LASTEXITCODE -eq 0) { uv run --no-project streamlit run rag_voice_scratch.py --server.headless true --server.address localhost --server.port 58741 --browser.gatherUsageStats false }`로 띄웁니다.) 띄운 뒤 다른 터미널에서 `curl -s http://localhost:58741/_stcore/health`가 `ok`를 답했고(직접 확인), 브라우저로 열어 보지는 않았습니다. `envfake.sh`를 빠뜨린 터미널이면 `guard.py`가 멈추므로 서버가 뜨지 않습니다. 원본 `rag_voice.py`를 그대로 띄우는 명령은 이 문서가 권하지 않으므로 적지 않습니다. 진짜 OpenAI와 진짜 Qdrant로 쓰고 싶다면 앱 README의 안내를 따르되, 위에 적은 움직임을 받아들이고 앱을 띄우는 터미널마다 `OPENAI_AGENTS_DISABLE_TRACING=1`을 직접 거는 것이 독자 몫입니다. 진짜 소리를 내려면 `uv pip install "openai[voice_helpers]"`가 필요합니다(이 명령은 실행해 보지 못했습니다).
+(PowerShell은 실행해 보지 못했습니다. 위 `envfake.sh` 대신 Step 2의 PowerShell 줄을 붙여 넣고 `$env:FAKE_UPLOAD = "guide.pdf"`와 `uv run --no-project python guard.py`를 실행한 뒤 `if ($LASTEXITCODE -eq 0) { uv run --no-project streamlit run rag_voice_scratch.py --server.headless true --server.address localhost --server.port 58741 --browser.gatherUsageStats false }`로 띄웁니다.) 띄운 뒤 다른 터미널에서 `curl -s http://localhost:58741/_stcore/health`가 `ok`를 답했고(직접 확인), 브라우저로 열어 보지는 않았습니다. `envfake.sh`를 빠뜨린 터미널이면 `guard.py`가 멈추므로 서버가 뜨지 않습니다. 원본 `rag_voice.py`를 그대로 띄우는 명령은 이 문서가 권하지 않으므로 적지 않습니다. 진짜 OpenAI와 진짜 Qdrant로 쓰고 싶다면 앱 README의 안내를 따르되, 위에 적은 움직임을 받아들이고 앱을 띄우는 터미널마다 `OPENAI_AGENTS_DISABLE_TRACING=1`을 직접 거는 것이 독자 몫입니다. 소리는 브라우저가 냅니다(옛 코드에서 스피커로 틀려면 `uv pip install "openai[voice_helpers]"`가 필요했습니다).
 
 ```text
 ok
@@ -1129,7 +1132,7 @@ PDF를 올리면 먼저 처음 한 번만 도는 준비가 있습니다. 화면�
 
 ![PDF 올리기 — 읽기](diagrams/extra-read.svg)
 
-그다음 자르개가 조각으로 나누고, 조각마다 임베딩과 `upsert`가 한 번씩 나가며, 끝나면 화면에 "Added PDF"와 처리한 문서 목록이 뜹니다.
+그다음 자르개가 조각으로 나누고, 조각 64개씩 묶어 임베딩과 `upsert`가 한 번씩 나가며, 끝나면 화면에 "Added PDF"와 처리한 문서 목록이 뜹니다.
 
 ![PDF 올리기 — 자르고 저장](diagrams/extra-store.svg)
 
@@ -1153,23 +1156,23 @@ PDF를 올리면 먼저 처음 한 번만 도는 준비가 있습니다. 화면�
 
 ![음성 지시 에이전트](diagrams/extra-instructions.svg)
 
-여섯째 그림은 스트림 열기입니다. 클라이언트를 만들고 `create(pcm)`으로 스트림을 엽니다.
+여섯째 그림은 음성 합성 요청입니다. 클라이언트를 만들고 `create(mp3)`를 한 번 부릅니다. (이 문서를 쓸 때의 코드에서는 `create(pcm)`으로 스트림을 열었던 자리입니다.)
 
-![스트림 열기](diagrams/extra-stream.svg)
+![음성 합성 요청](diagrams/extra-stream.svg)
 
-일곱째 그림은 재생입니다. `LocalAudioPlayer`가 본문을 끝까지 읽은 뒤 스피커로 틉니다.
+일곱째 그림은 받은 바이트의 확인입니다. 응답의 `content`를 `audio_bytes`로 받고 비어 있으면 `ValueError`를 냅니다. (옛 코드에서는 `LocalAudioPlayer`가 본문을 끝까지 읽어 스피커로 트는 자리였습니다.)
 
-![스피커 재생](diagrams/extra-sound.svg)
+![바이트 확인](diagrams/extra-sound.svg)
 
-여덟째 그림은 mp3입니다. 같은 입력으로 mp3를 한 번 더 만들어 임시 파일로 씁니다.
+여덟째 그림은 완료 문구와 결과 반환입니다. `audio_bytes`가 결과 딕셔너리에 담겨 돌아갑니다. (옛 코드에서는 mp3를 한 번 더 만들어 임시 파일로 쓰던 자리입니다.)
 
-![mp3 만들기](diagrams/extra-mp3.svg)
+![완료와 반환](diagrams/extra-mp3.svg)
 
-아홉째 그림은 결과를 돌려주는 부분입니다. 저장 경로와 완료 문구를 화면에 쓰고, 결과를 반환하며 상태를 닫습니다.
+아홉째 그림은 화면 쪽의 시작입니다. 상태를 닫고 글 답을 씁니다.
 
 ![결과](diagrams/extra-result.svg)
 
-열째 그림은 화면에 나오는 것입니다. 글 답, `st.audio`, mp3를 다시 읽어 만드는 내려받기 버튼, 출처 목록입니다.
+열째 그림은 화면에 나오는 것입니다. 목소리 제목, `st.audio`, 같은 바이트를 그대로 넘기는 내려받기 버튼, 출처 목록입니다.
 
 ![화면](diagrams/extra-screen.svg)
 
@@ -1184,11 +1187,11 @@ PDF를 올리면 먼저 처음 한 번만 도는 준비가 있습니다. 화면�
 - [ ] `make_scratch.py`의 차이가 정확히 네 곳(임베딩, 플레이어·업로더 가져오기, Qdrant 생성, 업로드 상자)이다
 - [ ] 사이드바 상자가 처음에 모두 비어 있고, `.env`의 키는 환경에만 들어왔으며 OpenAI 상자를 비운 질문은 `Authorization`이 빈 요청이 되었다
 - [ ] 8,191바이트까지는 디스크에 0바이트, 8,192바이트부터 내려간다는 것과, `tiny.pdf`가 `Cannot read an empty file`로 실패하고 임시 PDF가 1, 2, 3으로 쌓이는 것을 봤다
-- [ ] `guide.pdf`가 점 30개, 임베딩 호출 31번으로 올라갔고 점 하나의 `source`가 임시 폴더의 파일 경로이다
-- [ ] 질문 한 번에 서버가 `processor`·`tts-agent`·`tts-pcm`·`tts-mp3` 넷을 받았고, 사이드바 키가 `Authorization`에 실렸다
+- [ ] `guide.pdf`가 점 30개, 임베딩 호출 2번(옛 코드에서는 31번)으로 올라갔고 점 하나의 `source`가 임시 폴더의 파일 경로이다
+- [ ] 질문 한 번에 서버가 `processor`·`tts-agent`·`tts-mp3` 셋을 받았고(옛 코드에서는 `tts-pcm`까지 넷), 사이드바 키가 `Authorization`에 실렸다
 - [ ] `tracecheck.py`가 항목 여섯(업로드는 1~2건)을 받았고 문서 조각·질문·답이 하나도 들어 있지 않았다
-- [ ] 목소리를 `nova`로 바꾸기만 해도 요청 넷이 다시 나갔고, 둘째 변경(`onyx`)은 무시되었다
-- [ ] `HARNESS_PLAYER=nosd`로는 `mp3` 없이 셋만 나가고 오류 글만 보였다
+- [ ] 목소리를 `nova`로 바꾸기만 해도 요청이 다시 나갔고(옛 코드는 넷, 지금은 셋), 둘째 변경(`onyx`)은 무시되었다
+- [ ] (옛 코드) `HARNESS_PLAYER=nosd`로는 `mp3` 없이 셋만 나가고 오류 글만 보였다. 지금 코드에는 해당이 없다
 - [ ] 복사본을 `guard.py`와 함께 띄우고 `/_stcore/health`가 `ok`를 답했다. 원본은 띄우지 않았다
 
 ## 문제 해결
@@ -1197,7 +1200,7 @@ PDF를 올리면 먼저 처음 한 번만 도는 준비가 있습니다. 화면�
 |---|---|---|
 | `uv venv`를 Python 3.14로 만들어 설치하면 `Failed to build pyarrow==21.0.0`으로 끝난다 | `streamlit==1.51.0`이 `pyarrow<22`를 요구해 3.14용 휠이 없는 판을 끌어와 소스 빌드를 시도합니다(직접 확인, `uv 0.7.2`) | `uv venv --python 3.13`으로 만듭니다 |
 | PDF를 올렸더니 "PDF processing error"와 함께 pypdf 패키지를 찾을 수 없다는 메시지가 뜬다 | `requirements.txt`에 `pypdf`가 없습니다(직접 확인) | `uv pip install pypdf` |
-| 질문하면 "Error during query processing"과 함께 OpenAI error: missing sounddevice가 뜬다 | `requirements.txt`에 `sounddevice`가 없고 `LocalAudioPlayer`가 필요로 합니다. 이때 음성 요청 한 번은 이미 나갔습니다(소스로 확인, 복사본의 대역으로 같은 순서를 돌려 봄) | 메시지가 권하는 `uv pip install "openai[voice_helpers]"`(이 문서는 소리를 내지 않아 실행해 보지 못했습니다). 설치하면 질문마다 PC 스피커가 울립니다 |
+| (옛 코드) 질문하면 "Error during query processing"과 함께 OpenAI error: missing sounddevice가 뜬다 | 이 문서를 쓸 때는 `requirements.txt`에 `sounddevice`가 없고 `LocalAudioPlayer`가 필요로 했습니다. 이때 음성 요청 한 번은 이미 나갔습니다(소스로 확인, 복사본의 대역으로 같은 순서를 돌려 봄). 원본이 이후 `LocalAudioPlayer`를 걷어내 지금 코드에는 이 오류가 없습니다 | 옛 복사본이라면 새 `rag_voice.py`로 바꿉니다. 그대로 두려면 메시지가 권하는 `uv pip install "openai[voice_helpers]"`(이 문서는 소리를 내지 않아 실행해 보지 못했습니다)이고, 설치하면 질문마다 PC 스피커가 울립니다 |
 | `Error processing document: Qdrant credentials not provided` | 사이드바의 Qdrant 주소·키 상자가 비어 있습니다. `.env`의 값은 환경에는 들어오지만 상자를 채우지 않습니다(직접 확인) | 두 상자를 화면에서 채웁니다. 주소 상자는 비밀번호 칸(`type="password"`)이라 입력이 가려집니다 |
 | 작은 PDF만 "PDF processing error: Cannot read an empty file" | 쓴 바이트가 버퍼에 남은 채 읽습니다(3.13에서 8,192바이트 미만, 3.14에서는 131,072바이트 미만, 직접 확인). `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:108`에 `flush()`가 없습니다 | 버퍼보다 큰 PDF를 올립니다. 앱 코드를 고친다면 쓴 뒤 `tmp_file.flush()`를 넣는 것으로 1,000바이트짜리가 바로 디스크에 보였습니다(직접 확인) |
 | OpenAI 상자를 비우고 질문하면 요청이 키 없이 나간다(진짜 OpenAI라면 인증 오류로 끝날 것으로 보이나 보내 보지는 않았습니다) | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:159`가 환경의 키를 상자의 빈 값으로 덮습니다(직접 확인, 가짜 서버가 받은 `Authorization`이 비었음) | 사이드바에 키를 넣습니다. `.env`만으로는 안 됩니다 |
@@ -1206,16 +1209,16 @@ PDF를 올리면 먼저 처음 한 번만 도는 준비가 있습니다. 화면�
 | `OPENAI_AGENTS_DISABLE_TRACING`을 안 걸었더니 트레이스가 바깥으로 나가려 함 | 목적지가 `api.openai.com`으로 고정되어 `OPENAI_BASE_URL`을 따르지 않습니다(소스와 프록시 기록으로 확인). 0.4.2에서 실리는 것은 에이전트 이름과 응답 아이디뿐이었습니다(직접 확인) | 앱을 띄우는 터미널마다 `OPENAI_AGENTS_DISABLE_TRACING=1` |
 | 바깥이 막힌 환경에서 `[non-fatal] Tracing: request failed` 줄이 찍히고 재시도한다 | 트레이스 업로드가 연결 오류로 실패하면 재시도하는 것으로 소스(`agents/tracing/processors.py`)에서 읽었고, 막힌 환경에서 이 줄이 나오는 것은 기록용 프록시 아래에서 확인했습니다 | 변수를 거는 것이 근본 해결입니다 |
 | 가짜 키로 인터넷에 붙은 채 `Tracing client error 401`이 한 번 찍힌다 | 틀린 키로 업로드가 거절되면 4xx는 재시도하지 않고 한 줄만 남기는 것으로 소스에서 읽었습니다(실행해 보지는 않았습니다) | 변수를 거는 것이 근본 해결입니다 |
-| 임시 폴더에 `tmp*.pdf`와 `response_*.mp3`가 계속 쌓임 | 지우는 코드가 없습니다(`grep`으로 확인). 올린 PDF 바이트와 음성이 그대로 남습니다 | 직접 지웁니다. 이 문서는 `TMPDIR`을 작업 폴더 안으로 옮겨 그 폴더에만 쌓였습니다 |
+| 임시 폴더에 `tmp*.pdf`(옛 코드에서는 `response_*.mp3`도)가 계속 쌓임 | 지우는 코드가 없습니다(`grep`으로 확인). 올린 PDF 바이트가 그대로 남습니다. 원본이 이후 mp3를 파일로 쓰지 않아 `response_*.mp3`는 더 쌓이지 않습니다 | 직접 지웁니다. 이 문서는 `TMPDIR`을 작업 폴더 안으로 옮겨 그 폴더에만 쌓였습니다 |
 | Qdrant 컬렉션에 이 PC의 임시 경로가 들어 있다 | 점마다 `payload`에 `source`(임시 파일 경로)와 PDF 메타데이터가 들어갑니다(직접 확인) | 앱 코드를 고칠 때 `doc.metadata`에서 `source`를 빼고 올립니다 |
-| 모델 종료 뒤 요청이 실패하면 | `gpt-4o`와 `gpt-4o-mini-tts`가 폐기 문서에 올라 있습니다(사전 준비) | `gpt-4o`는 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:170`과 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:182`의 `model="gpt-4o"`를 폐기 문서가 권하는 모델로 바꿉니다. 음성은 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:254`와 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:256`의 `gpt-4o-mini-tts`를 바꾸는 것만으로는 안 되는 것으로 보입니다. 권장 대체가 Realtime API용 모델이라 `audio.speech.create` 호출을 Realtime 방식으로 옮겨야 할 수 있습니다(보내 보지 않았습니다) |
+| 모델 종료 뒤 요청이 실패하면 | `gpt-4o`와 `gpt-4o-mini-tts`가 폐기 문서에 올라 있습니다(사전 준비) | `gpt-4o`는 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:170`과 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:182`의 `model="gpt-4o"`를 폐기 문서가 권하는 모델로 바꿉니다. 음성은 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:255`와 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:256`의 `gpt-4o-mini-tts`를 바꾸는 것만으로는 안 되는 것으로 보입니다. 권장 대체가 Realtime API용 모델이라 `audio.speech.create` 호출을 Realtime 방식으로 옮겨야 할 수 있습니다(보내 보지 않았습니다) |
 
 ## 더 해보기
 
 - 쪽마다 한 조각이 된 `guide.pdf` 대신, 문단이 긴 PDF를 만들어 `RecursiveCharacterTextSplitter`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:120-124`)의 겹침이 실제로 쓰이는 조각을 세어 보세요. `drive.py`가 찍는 점 수와 Step 5의 조각 세기 스크립트가 찍는 조각 수가 같은지 맞춰 봅니다.
-- 조각마다 따로 부르는 임베딩과 `upsert`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:137-151`)를 한 번의 `embed`와 한 번의 `upsert`로 묶으면, `drive.py`가 찍는 `embed calls`가 31에서 어떻게 줄어드는지 복사본에서 확인해 보세요. 이때 `payload`에서 임시 경로(`source`)를 빼면 `payload.py`의 출력이 어떻게 바뀌는지도 봅니다.
-- 질문 결과를 `session_state`에 저장해 목소리만 바꿀 때는 `process_query`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:339-342`)를 건너뛰게 고치고, 가짜 서버가 받는 요청 수가 4에서 0이 되는지 `drive.py ... ask voice`로 봅니다. 내려받기 버튼(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:379-384`)에는 `on_click="ignore"`를 줘 보세요.
+- 복사본에서 `batch_size`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:136`)를 1로 바꾸면 `drive.py`가 찍는 `embed calls`가 2에서 31로 늘어나는지(조각 30개라 차원 재기 1번 더하기 30번) 확인해 보세요. 이때 `payload`에서 임시 경로(`source`)를 빼면 `payload.py`의 출력이 어떻게 바뀌는지도 봅니다.
+- 질문 결과를 `session_state`에 저장해 목소리만 바꿀 때는 `process_query`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:339-342`)를 건너뛰게 고치고, 가짜 서버가 받는 요청 수가 3에서 0이 되는지 `drive.py ... ask voice`로 봅니다. 내려받기 버튼(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:360-365`)에는 `on_click="ignore"`를 줘 보세요.
 
 ## 다음 날 예고
 
-[Day 139 · 🗣️ AI Audio Tour Agent](../day139-ai-audio-tour-agent/README.md) — 볼륨 11의 셋째 날입니다. 원본 앱 `voice_ai_agents/ai_audio_tour_agent`는 Streamlit 화면(`ai_audio_tour_agent.py`, 편집기에서 128줄) 하나에 에이전트 파일(`agent.py` 306줄)·관리자(`manager.py` 215줄)·출력 도우미(`printer.py` 46줄)가 붙은 구조이고, 오늘처럼 버전을 모두 고정한 `requirements.txt`(`openai==1.68.2`, `openai-agents==0.0.6` 등)를 씁니다. 에이전트는 `WebSearchTool()`과 `tool_choice="required"`를 쓰는 `gpt-4o-mini` 넷(28·58·87·116행), `gpt-4o-mini` 오케스트레이터(200행), `gpt-4o` 계획 에이전트(304행)이고, 음성은 `gpt-4o-mini-tts`의 `nova` 목소리로 만들어 스크립트 옆에 `speech_tour.mp3` 파일을 씁니다(`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:12-22`). 오늘의 스피커 재생과 달리 소리를 파일로만 받는 앱입니다(소스로 확인).
+[Day 139 · 🗣️ AI Audio Tour Agent](../day139-ai-audio-tour-agent/README.md) — 볼륨 11의 셋째 날입니다. 원본 앱 `voice_ai_agents/ai_audio_tour_agent`는 Streamlit 화면(`ai_audio_tour_agent.py` 123줄) 하나에 에이전트 파일(`agent.py` 306줄)·관리자(`manager.py` 225줄)·출력 도우미(`printer.py` 46줄)가 붙은 구조이고, 오늘처럼 버전을 모두 고정한 `requirements.txt`(`openai==1.68.2`, `openai-agents==0.0.6` 등)를 씁니다. 에이전트는 `WebSearchTool()`과 `tool_choice="required"`를 쓰는 `gpt-4o-mini` 넷(28·58·87·116행), `gpt-4o-mini` 오케스트레이터(200행), `gpt-4o` 계획 에이전트(304행)이고, 음성은 `gpt-4o-mini-tts`의 `nova` 목소리로 만들어 mp3 바이트(`response.content`)를 돌려주고 화면의 `st.audio`와 내려받기 버튼이 그대로 씁니다(`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:7-19`). 오늘 앱과 같은 모양으로 소리를 파일이 아니라 바이트로 받는 앱입니다(소스로 확인).

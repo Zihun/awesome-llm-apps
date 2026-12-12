@@ -5,8 +5,7 @@ user: 사용자 { class: person }
 ui: "화면\n(process_query)" { class: ours }
 tts: "OpenAI\n음성 합성" { class: ext }
 
-ui -> user: "st.info Step 6 (248행)"
-ui -> ui: "AsyncOpenAI(api_key) (250행)"
-ui -> tts: "create(pcm) (253행)"
-tts -> ui: "스트림 열림"
-ui -> user: "st.write Starting audio playback (260행)"
+ui -> user: "st.info Step 6 (252행)"
+ui -> ui: "AsyncOpenAI(api_key) (254행)"
+ui -> tts: "create(mp3) 한 번 (255-261행)"
+tts -> ui: "mp3 바이트"

@@ -6,14 +6,10 @@ query: "질문 처리\n(process_query)" { class: ours }
 chat: "Responses API\n(gpt-4o)" { class: ext }
 traces: "트레이스\n(traces/ingest)" { class: ext }
 tts: "음성 합성\n(gpt-4o-mini-tts)" { class: ext }
-speaker: "스피커\n(LocalAudioPlayer)" { class: ext }
-tmp: "임시 파일\n(response_*.mp3)" { class: file }
 
-tmp -> ui: "mp3 읽기\n(375-378행)"
-tts -> query: "pcm 스트림 · mp3"
-query -> tts: "speech.create ×2\n(253·267행)"
+query -> ui: "audio_bytes 반환\n(267-273행)"
+tts -> query: "mp3 바이트"
+query -> tts: "speech.create ×1\n(255행)"
 chat -> query: "final_output ×2"
-query -> tmp: "mp3 바이트\n(275-279행)"
 query -> traces: "run 기록\n(끄지 않으면)"
-query -> speaker: "pcm 재생\n(262행)"
-query -> chat: "Runner.run ×2\n(238·244행)"
+query -> chat: "Runner.run ×2\n(242·248행)"
