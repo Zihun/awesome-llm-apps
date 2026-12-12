@@ -49,13 +49,13 @@ $env:PYTHONIOENCODING = "utf-8"
 | Prisma 스키마 | 사용자·세션(better-auth)과 `trip_plan`·`trip_plan_status`·`trip_plan_output`·`plan_tasks` | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/client/prisma/schema.prisma:1-162` |
 | FastAPI 앱 (`api/app.py`) | 시작할 때 DB 풀을 만들고, CORS를 `ALLOWED_ORIGINS`(기본 `http://localhost:3000,http://127.0.0.1:3000`)에 든 출처로만 열고, `/api/health`와 `/api/plan/trigger`를 단다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/api/app.py:13-64` |
 | 라우터 (`router/plan.py`) | 작업 행을 만들고 백그라운드 작업을 띄운 뒤 곧바로 응답한다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/router/plan.py:13-84` |
-| 계획 서비스 (`services/plan_service.py`) | 폼을 마크다운으로 바꾸고, 에이전트 여섯과 변환 에이전트를 차례로 부르고, 단계마다 상태를 쓰고, 결과를 저장한다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:30-413` |
+| 계획 서비스 (`services/plan_service.py`) | 폼을 마크다운으로 바꾸고, 에이전트 여섯과 변환 에이전트를 차례로 부르고, 단계마다 상태를 쓰고, 결과를 저장한다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:29-410` |
 | 에이전트 여섯 | 목적지·항공편·호텔·식당·일정·예산. 앞 넷과 일정은 도구가 있다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/agents/destination.py:6-67`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/agents/flight.py:6-67`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/agents/hotel.py:7-81`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/agents/food.py:5-115`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/agents/itinerary.py:11-126`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/agents/budget.py:4-39` |
 | 변환 에이전트 | 앞 다섯 글을 `TravelPlanTeamResponse` 스키마의 JSON 문자열로 바꾼다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/agents/structured_output.py:36-127` |
 | `Team` | 만들어지기만 하고 `run`되지 않는다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/agents/team.py:22-321` |
 | 모델 설정 | OpenRouter 모델 셋. 쓰이는 것은 `model` 하나 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/config/llm.py:8-12` |
 | 앱 도구 넷 | 구글 항공편 조회, Kayak 호텔·항공 URL 만들기, Firecrawl 스크랩 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/tools/google_flight.py:8-52`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/tools/kayak_hotel.py:7-56`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/tools/kayak_flight.py:7-59`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/tools/scrape.py:7-34` |
-| DB 서비스·저장소 | SQLAlchemy 비동기 엔진, 세션, 작업·상태·결과 행 읽고 쓰기 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/db_service.py:24-101`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/repository/plan_task_repository.py:11-76`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/repository/trip_plan_repository.py:11-152` |
+| DB 서비스·저장소 | SQLAlchemy 비동기 엔진, 세션, 작업·상태·결과 행 읽고 쓰기 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/db_service.py:24-106`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/repository/plan_task_repository.py:11-76`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/repository/trip_plan_repository.py:11-157` |
 | 마이그레이션 SQL | 백엔드 쪽 표 정의. Prisma 스키마와 겹친다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/migrations/create_plan_tasks_table.sql:1-34`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/migrations/create_trip_plan_tables.sql:1-50` |
 | 곁가지 스크립트 | `broswer.py`는 호텔 에이전트를 import하자마자 돌린다(브라우저를 쓰지 않는다). `travel_planning_team.py`는 import하자마자 구글 항공편을 조회한다. 둘 다 요청 경로 밖이다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/broswer.py:1-54`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/travel_planning_team.py:1-14` |
 | `Dockerfile`·`docker.sh` | 이미지 빌드·푸시 스크립트. 없는 폴더를 복사한다(Step 4) | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/Dockerfile:1-46`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/docker.sh:1-24` |
@@ -442,7 +442,7 @@ grep -rn "trip_planning_team" --include=*.py --exclude-dir=.venv .
 ./agents/team.py:22:trip_planning_team = Team(
 ./check_agents.py:3:from agents.team import trip_planning_team as team
 ./services/plan_service.py:11:from agents.team import trip_planning_team
-./services/plan_service.py:172:        # ai_response = await trip_planning_team.arun(prompt)
+./services/plan_service.py:171:        # ai_response = await trip_planning_team.arun(prompt)
 ```
 
 호출이 있었던 자리는 주석입니다(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:164-178`). 서비스는 `Team`을 쓰는 대신 에이전트를 직접 하나씩 부릅니다. 그런데도 `Team` 정의 파일은 여전히 import되므로(`plan_service.py:11`) 만들어지는 비용과 그 파일의 import 오류는 요청 경로에 남습니다. 앞 날들과 견주면, Day 079 Step 5가 `Team`의 `coordinate` 위임을, Day 109가 리더 `Team`이 멤버 넷에게 일을 넘기는 백엔드를 다뤘습니다. 오늘은 리더가 없고 순서를 서비스 함수가 정합니다.
@@ -732,7 +732,7 @@ http://evil.example      GET 200 allow-origin=None | preflight 400 'Disallowed C
 
 허용되지 않은 출처의 단순 `GET`도 서버는 200으로 답합니다. 달라지는 것은 `Access-Control-Allow-Origin` 머리글이 없다는 점이고, 그러면 브라우저가 그 페이지의 스크립트에 응답을 넘기지 않습니다. 사전 요청이 필요한 요청(`POST`에 JSON 본문 등)은 400 `Disallowed CORS origin`으로 거절됩니다. CORS는 브라우저가 지키는 약속이라 `curl`처럼 브라우저가 아닌 클라이언트는 막지 못합니다. 서버를 `0.0.0.0`에 여는 문제(위)는 CORS가 좁아져도 그대로입니다. 환경변수를 주면 기본값은 통째로 대체됩니다(두 번째 실행에서 `127.0.0.1:3000`이 막힌 것).
 
-`lifespan`이 부르는 `initialize_db_pool()`이 DB에 `SELECT 1`을 던져 보고 실패하면 예외를 그대로 올려 **서버가 뜨지 않습니다**.
+`lifespan`이 부르는 `initialize_db_pool()`이 DB에 `SELECT 1`을 던져 보고 실패하면 예외를 그대로 올려 **서버가 뜨지 않습니다**. 원본이 나중에(커밋 f5270eff) 이 함수가 만든 엔진을 지역 변수에 두었다가 `SELECT 1`이 통과한 뒤에야 모듈의 `_engine`·`_session_factory`에 넣고, 실패하면 그 엔진을 `dispose()`한 뒤 예외를 다시 올리도록 고쳤습니다(`db_service.py:46-72`). `close_db_pool()`(74-81행)도 두 전역을 먼저 비운 뒤 엔진을 닫습니다. 아래 가짜 DB 실험은 이 문서를 만들 때의 코드로 한 것이고 새 코드로는 다시 돌려 보지 못했습니다.
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/db_service.py:24-27`
 
@@ -1161,7 +1161,7 @@ async def generate_travel_plan(request: TravelPlanAgentRequest) -> str:
         )
 ```
 
-상태 행이 없으면 만들고, `processing`으로 바꾸고, 폼 값을 마크다운으로 바꿔(`travel_request_to_markdown`, 30~128행) 모든 에이전트의 프롬프트에 붙입니다. 이름은 `title()`로, 여행 스타일·분위기·속도는 설명 문장으로 풀립니다. 아래 입력은 이 문서의 요청 본문을 이 함수에 통과시킨 앞부분입니다(목적지 에이전트가 받은 프롬프트에서 가짜 서버 로그로 꺼냈습니다).
+상태 행이 없으면 만들고, `processing`으로 바꾸고, 폼 값을 마크다운으로 바꿔(`travel_request_to_markdown`, 29~127행) 모든 에이전트의 프롬프트에 붙입니다. 이름은 `title()`로, 여행 스타일·분위기·속도는 설명 문장으로 풀립니다. 아래 입력은 이 문서의 요청 본문을 이 함수에 통과시킨 앞부분입니다(목적지 에이전트가 받은 프롬프트에서 가짜 서버 로그로 꺼냈습니다).
 
 ```text
 # 🧳 Travel Plan Request
@@ -1248,7 +1248,7 @@ async def generate_travel_plan(request: TravelPlanAgentRequest) -> str:
         logger.info(f"Converted Structured Response: {json_response_output[:500]}...")
 ```
 
-예산 에이전트의 글은 `budget_response`에만 담기고 **`last_response_content`에는 이어 붙지 않습니다.** 변환(361~363행)이 받는 것은 그 변수라 예산 글은 변환 입력에 없습니다. ![Step 5까지의 구성](diagrams/step5.svg)
+예산 에이전트의 글은 `budget_response`에만 담기고 **`last_response_content`에는 이어 붙지 않습니다.** 변환(360~362행)이 받는 것은 그 변수라 예산 글은 변환 입력에 없습니다. ![Step 5까지의 구성](diagrams/step5.svg)
 
 **확인.** 에이전트 일곱을 한 번 끝까지 돌려 확인합니다. 진행을 지켜볼 스크립트와 로그 요약 스크립트입니다.
 
@@ -1331,7 +1331,7 @@ uv run --no-project python watch_db.py fake.db 60
   5.64s status=[('completed', 'Plan generated and saved')] task=[('success',)] output_rows=1
 ```
 
-작업 행이 먼저 `in_progress`가 되고(0.61초), 상태 행이 처음 보이는 것은 0.81초에 이미 `processing`·`Researching about the destination`입니다. 앞의 두 단계 이름(`Initializing travel plan generation`, `Generating plan with TripCraft AI agents`)은 0.2초 사이에 지나가 이 폴링에는 잡히지 않았습니다. 결과 행은 5.44초에 먼저 생기고 0.2초 뒤에 `completed`가 됩니다(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:387-399`의 순서). 같은 구성으로 한 번 더 돌린 실행의 가짜 서버 로그 요약입니다(`FAKE_DELAY=0.3`).
+작업 행이 먼저 `in_progress`가 되고(0.61초), 상태 행이 처음 보이는 것은 0.81초에 이미 `processing`·`Researching about the destination`입니다. 앞의 두 단계 이름(`Initializing travel plan generation`, `Generating plan with TripCraft AI agents`)은 0.2초 사이에 지나가 이 폴링에는 잡히지 않았습니다. 결과 행은 5.44초에 먼저 생기고 0.2초 뒤에 `completed`가 됩니다(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:383-396`의 순서). 이 결과 저장은 이 문서를 만들 때는 앞에서 이전 결과를 지우는 `delete_trip_plan_outputs` 호출과 따로였고, 원본이 나중에(커밋 33da826f) 직렬화가 끝난 뒤 `create_trip_plan_output(..., replace_existing=True)` 한 번으로 같은 트랜잭션에서 이전 결과를 지우고 새 결과를 넣도록 고쳤습니다. 위 `output_rows` 관찰은 이 문서를 만들 때의 코드로 잰 것이고, 지금도 0에서 1로 한 번 바뀔 것으로 읽지만 다시 돌려 보지 못했습니다. 같은 구성으로 한 번 더 돌린 실행의 가짜 서버 로그 요약입니다(`FAKE_DELAY=0.3`).
 
 ```bash
 uv run --no-project python summarize_log.py fake.jsonl
