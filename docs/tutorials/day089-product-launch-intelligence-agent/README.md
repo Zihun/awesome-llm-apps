@@ -6,7 +6,7 @@
 
 Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 열두 번째 앱이자, agno를 쓰는 여섯 번째 날입니다(078·079·081·086·087에 이어 — 그 사이 080(EvoAgentX)·083(OpenAI Agents SDK)·084(CrewAI)·085(AG2)·088(ADK)는 다른 프레임워크, 082는 프레임워크 없이 `google-genai`를 직접 씁니다, Day 086·087 README 확인). 483줄짜리 `product_launch_intelligence_agent.py`는 경쟁사 제품 출시를 분석하는 세 전문 `Agent`(Product Launch Analyst·Market Sentiment Specialist·Launch Metrics Specialist)를 하나의 `Team`으로 묶습니다. `Team`이 `mode=`를 지정하지 않으면 agno 3.0.11에서 `TeamMode.coordinate`로 정해지고 리더가 `delegate_task_to_member(member_id, task)` 도구로 멤버를 고른다는 것은 Day 079 Step 5가 이미 소스로 확인했고 Day 081도 같은 사실을 가리켰습니다(Step 4에서 되풀이하지 않습니다) — 오늘 다른 점은 멤버 셋이 각자 독립된 `OpenAIChat`·`FirecrawlTools`를 만들고, "어떤 멤버에게 시킬지"가 오직 자연어 `instructions`에만 의존한다는 것입니다. 회사명을 입력하고 세 탭(경쟁사 분석·시장 반응·출시 지표) 중 하나에서 버튼을 누르면, UI는 같은 `product_intelligence_team`에 `.run()`을 **두 번** 호출합니다 — 첫 번째는 태그가 붙은 불릿 최대 16개를 만들라는 프롬프트이고, 두 번째는 `expand_competitor_report()` 같은 헬퍼 함수가 그 불릿을 표·콜아웃이 섞인 마크다운 리포트로 다시 써 달라는 프롬프트입니다(`product_launch_intelligence_agent.py:134-199`).
 
-이 문서를 쓰며 오늘(2026-09-29) 설치한 버전은 **agno 3.0.11**, **firecrawl 4.45.0**, **streamlit 1.64.0**입니다(직접 확인). `requirements.txt` 3줄에는 `openai`가 빠져 있어 `from agno.models.openai import OpenAIChat`가 `ModuleNotFoundError`를 거쳐 agno 자신의 `ImportError`(" `openai` not installed. Please install using `pip install openai`")로 막힙니다(직접 확인, Step 1) — `openai` 3.20.0을 추가로 깔면 통과합니다. 이 관문을 넘어도 이 앱은 `requirements.txt`가 허용하는 어떤 agno 버전으로도 뜨지 않습니다 — 최저 판 agno 2.2.10에서도 같은 오류를 직접 재현했습니다(문제 해결). 세 `Agent` 모두 도구를 `FirecrawlTools(search=True, crawl=True, poll_interval=10)`으로 만드는데(`product_launch_intelligence_agent.py:60,82,105`), agno 3.0.11의 `FirecrawlTools.__init__`이 실제로 받는 매개변수는 `search=`·`crawl=`가 아니라 `enable_search=`·`enable_crawl=`입니다(agno 3.0.11 `agno/tools/firecrawl.py`, 43~57행 부근, 소스로 확인) — 앱이 쓴 이름은 `**kwargs`로 흘러 들어가 `Toolkit.__init__(name=..., tools=..., **kwargs)`에 그대로 전달되고, `Toolkit`은 이런 여분의 키워드를 받지 않으므로 `TypeError: Toolkit.__init__() got an unexpected keyword argument 'search'`가 그 자리에서 터집니다. 사이드바에 OpenAI·Firecrawl 키를 **둘 다** 채우는 순간(`if openai_key and firecrawl_key:`, 45행) 이 생성자가 곧바로 실행되므로, 실제 네트워크 요청은커녕 첫 `Agent` 하나도 완성되지 못한 채 페이지 전체가 Streamlit의 빨간 예외 화면으로 바뀝니다 — Streamlit `AppTest`로 가짜 키 문자열 두 개만 넣고 직접 재현했습니다(Step 3). 사이드바의 "Quick Actions"는 J·K·L 키로 세 분석을 실행할 수 있다고 광고하지만(앱 자체 README도 같은 주장), 코드 전체를 검색해도 키보드 이벤트를 잇는 코드는 한 줄도 없습니다(Step 6). 아래는 완성된(그러나 오늘은 세 번째 스텝에서 막히는) 아키텍처입니다.
+이 문서를 쓰며 오늘(2026-09-29) 설치한 버전은 **agno 3.0.11**, **firecrawl 4.45.0**, **streamlit 1.64.0**입니다(직접 확인). `requirements.txt` 4줄에는 `openai`가 빠져 있어 `from agno.models.openai import OpenAIChat`가 `ModuleNotFoundError`를 거쳐 agno 자신의 `ImportError`(" `openai` not installed. Please install using `pip install openai`")로 막힙니다(직접 확인, Step 1) — `openai` 3.20.0을 추가로 깔면 통과합니다. 이 관문을 넘어도 이 앱은 `requirements.txt`가 허용하는 어떤 agno 버전으로도 뜨지 않습니다 — 최저 판 agno 2.2.10에서도 같은 오류를 직접 재현했습니다(문제 해결). 세 `Agent` 모두 도구를 `FirecrawlTools(search=True, crawl=True, poll_interval=10)`으로 만드는데(`product_launch_intelligence_agent.py:60,82,105`), agno 3.0.11의 `FirecrawlTools.__init__`이 실제로 받는 매개변수는 `search=`·`crawl=`가 아니라 `enable_search=`·`enable_crawl=`입니다(agno 3.0.11 `agno/tools/firecrawl.py`, 43~57행 부근, 소스로 확인) — 앱이 쓴 이름은 `**kwargs`로 흘러 들어가 `Toolkit.__init__(name=..., tools=..., **kwargs)`에 그대로 전달되고, `Toolkit`은 이런 여분의 키워드를 받지 않으므로 `TypeError: Toolkit.__init__() got an unexpected keyword argument 'search'`가 그 자리에서 터집니다. 사이드바에 OpenAI·Firecrawl 키를 **둘 다** 채우는 순간(`if openai_key and firecrawl_key:`, 45행) 이 생성자가 곧바로 실행되므로, 실제 네트워크 요청은커녕 첫 `Agent` 하나도 완성되지 못한 채 페이지 전체가 Streamlit의 빨간 예외 화면으로 바뀝니다 — Streamlit `AppTest`로 가짜 키 문자열 두 개만 넣고 직접 재현했습니다(Step 3). 사이드바의 "Quick Actions"는 J·K·L 키로 세 분석을 실행할 수 있다고 광고하지만(앱 자체 README도 같은 주장), 코드 전체를 검색해도 키보드 이벤트를 잇는 코드는 한 줄도 없습니다(Step 6). 아래는 완성된(그러나 오늘은 세 번째 스텝에서 막히는) 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -31,7 +31,7 @@ Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 열두 번째 앱이
 | Launch Analyst / Sentiment Specialist / Metrics Specialist (Agent) | 각자 `description`·`tools=[FirecrawlTools(...)]`을 갖는 독립 `Agent` 3개(같은 모델 id를 각자 새로 생성) | `product_launch_intelligence_agent.py:47-65`, `product_launch_intelligence_agent.py:68-87`, `product_launch_intelligence_agent.py:90-110` |
 | FirecrawlTools (도구) | 세 에이전트가 각자 만드는 검색·크롤링 도구 래퍼 — 허용된 어떤 agno 버전에서도 생성자 자체가 실패 | `product_launch_intelligence_agent.py:60,82,105` |
 | 외부 API (OpenAI gpt-4o · Firecrawl) | 실제 추론과 웹 검색·크롤링을 수행하는 서드파티 서비스 | 코드 없음 (외부 서비스) |
-| 세션 상태 | 탭별 응답 3종(`competitor_response`·`sentiment_response`·`metrics_response`) 보관 | `product_launch_intelligence_agent.py:232-237`, `:288,350,412` |
+| 세션 상태 | 탭별 응답 3종(`competitor_response`·`sentiment_response`·`metrics_response`) 보관 | `product_launch_intelligence_agent.py:232-243`, `:294,356,418` |
 
 한 그림에 다 그리면 너무 길어져, 리더→멤버 위임과 멤버·도구·두 외부 API의 관계만 따로 그렸습니다.
 
@@ -41,7 +41,7 @@ Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 열두 번째 앱이
 
 ### Step 1. 환경 만들기 — `openai` 패키지 누락
 
-**목적.** 격리된 가상환경에 3줄짜리 `requirements.txt`를 설치하고, 오늘 실제로 풀리는 버전 조합에서 이 앱이 곧바로 임포트되는지 확인합니다.
+**목적.** 격리된 가상환경에 4줄짜리 `requirements.txt`를 설치하고, 오늘 실제로 풀리는 버전 조합에서 이 앱이 곧바로 임포트되는지 확인합니다.
 
 **할 일.**
 
@@ -53,13 +53,16 @@ uv pip install -r requirements.txt
 
 (pip 대안: `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`. Windows PowerShell은 활성화만 `.venv\Scripts\Activate.ps1`로 바꿉니다.) 이 저장소 루트에는 `pyproject.toml`이 있어 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-`advanced_ai_agents/multi_agent_apps/product_launch_intelligence_agent/requirements.txt:1-3`
+`advanced_ai_agents/multi_agent_apps/product_launch_intelligence_agent/requirements.txt:1-4`
 
 ```text
 streamlit
 agno>=2.2.10
 firecrawl
+python-dotenv
 ```
+
+넷째 줄 `python-dotenv`는 앱이 맨 위에서 `load_dotenv()`로 쓰는데도 빠져 있던 것을 원본이 커밋 `fca51f9c`에서 채운 줄입니다. 아래 설치 결과(agno·firecrawl·streamlit 버전)는 이 줄이 없던 때의 것입니다.
 
 이 문서를 쓰며 설치했을 때는 **agno 3.0.11**, **firecrawl 4.45.0**, **streamlit 1.64.0**이 받아졌습니다(직접 확인). `py_compile`은 통과합니다.
 
@@ -317,7 +320,7 @@ def expand_competitor_report(bullet_text: str, competitor: str) -> str:
     return resp.content if hasattr(resp, "content") else str(resp)
 ```
 
-`product_launch_intelligence_agent.py:272-292`
+`product_launch_intelligence_agent.py:278-298`
 
 ```python
             if analyze_btn:
@@ -341,7 +344,7 @@ def expand_competitor_report(bullet_text: str, competitor: str) -> str:
                             st.error(f"❌ Error: {e}")
 ```
 
-"Analyze Competitor Strategy" 버튼 하나가 같은 `product_intelligence_team`에 `.run()`을 **두 번** 부릅니다 — 첫 번째(278행)는 태그가 붙은 불릿 최대 16개를 요청하고, 두 번째는 `expand_competitor_report()`(위 발췌) 안에서 그 불릿 텍스트를 다시 팀에 보내 표·콜아웃이 섞인 마크다운 리포트로 바꿔 달라고 요청합니다. 두 호출 모두 `product_intelligence_team.run(prompt)`이지 특정 멤버를 직접 부르는 것이 아니므로, coordinate 모드의 리더가 매번 새로 라우팅을 판단합니다 — 두 번째 호출은 이미 만들어진 텍스트를 다듬는 작업이라 도구가 필요 없어, 리더가 위임 없이 직접 답할 수도 있습니다(소스상 가능한 경로일 뿐, 실제 어느 쪽인지는 키가 없어 확인하지 못했습니다). Market Sentiment 탭(`:319-354`)·Launch Metrics 탭(`:381-416`)도 프롬프트 문구만 다를 뿐 똑같이 "불릿 생성 → `expand_*_report()`로 재요청" 2단계 구조입니다. 성공하면 `st.session_state.competitor_response`(233행에서 `None`으로 초기화)에 최종 리포트가 저장되고 `st.rerun()`이 화면을 다시 그립니다.
+"Analyze Competitor Strategy" 버튼 하나가 같은 `product_intelligence_team`에 `.run()`을 **두 번** 부릅니다 — 첫 번째(284행)는 태그가 붙은 불릿 최대 16개를 요청하고, 두 번째는 `expand_competitor_report()`(위 발췌) 안에서 그 불릿 텍스트를 다시 팀에 보내 표·콜아웃이 섞인 마크다운 리포트로 바꿔 달라고 요청합니다. 두 호출 모두 `product_intelligence_team.run(prompt)`이지 특정 멤버를 직접 부르는 것이 아니므로, coordinate 모드의 리더가 매번 새로 라우팅을 판단합니다 — 두 번째 호출은 이미 만들어진 텍스트를 다듬는 작업이라 도구가 필요 없어, 리더가 위임 없이 직접 답할 수도 있습니다(소스상 가능한 경로일 뿐, 실제 어느 쪽인지는 키가 없어 확인하지 못했습니다). Market Sentiment 탭(`:325-360`)·Launch Metrics 탭(`:387-422`)도 프롬프트 문구만 다를 뿐 똑같이 "불릿 생성 → `expand_*_report()`로 재요청" 2단계 구조입니다. 성공하면 `st.session_state.competitor_response`(239행에서 `None`으로 초기화)에 최종 리포트가 저장되고 `st.rerun()`이 화면을 다시 그립니다. 이 응답 3종은 이제 분석한 회사에 묶여 있습니다 — 원본이 커밋 `998611db`에서 232~235행을 더해, 회사 이름 입력이 `st.session_state.analysis_company`와 달라지면 세 응답을 `None`으로 되돌립니다(앞 회사의 리포트가 새 회사 이름 아래 남는 일을 막습니다).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -359,7 +362,7 @@ grep -n "product_intelligence_team.run(" product_launch_intelligence_agent.py
 
 **할 일.**
 
-`product_launch_intelligence_agent.py:427-451`
+`product_launch_intelligence_agent.py:434-457`
 
 ```python
 with st.sidebar.container():
@@ -378,7 +381,7 @@ with st.sidebar.container():
     ]
 ```
 
-`product_launch_intelligence_agent.py:475-483`
+`product_launch_intelligence_agent.py:482-489`
 
 ```python
 with st.sidebar.container():
@@ -391,7 +394,7 @@ with st.sidebar.container():
         """)
 ```
 
-이 블록은 J·K·L 세 글자를 적은 마크다운 텍스트를 그릴 뿐입니다. 파일 전체를 검색해도 `keyboard`·`components.html`·`addEventListener`·`st_javascript`처럼 키보드 이벤트를 연결할 만한 코드는 한 줄도 없습니다 — 세 버튼(`competitor_btn`·`sentiment_btn`·`metrics_btn`, 261·325·387행)은 오직 마우스 클릭으로만 눌립니다. 앱 자체 README도 "press J/K/L to trigger the three analyses without touching the UI"라고 똑같이 광고하므로, 이것은 이 문서만의 오독이 아니라 앱 자체의 오류입니다.
+이 블록은 J·K·L 세 글자를 적은 마크다운 텍스트를 그릴 뿐입니다. 파일 전체를 검색해도 `keyboard`·`components.html`·`addEventListener`·`st_javascript`처럼 키보드 이벤트를 연결할 만한 코드는 한 줄도 없습니다 — 세 버튼(`competitor_btn`·`sentiment_btn`·`metrics_btn`, 267·331·393행)은 오직 마우스 클릭으로만 눌립니다. 앱 자체 README도 "press J/K/L to trigger the three analyses without touching the UI"라고 똑같이 광고하므로, 이것은 이 문서만의 오독이 아니라 앱 자체의 오류입니다.
 
 ```bash
 grep -n "keyboard\|components.html\|addEventListener\|st_javascript\|hotkey" product_launch_intelligence_agent.py
@@ -465,7 +468,7 @@ OpenAI가 태그 붙은 불릿 최대 16개를 돌려주면 Product Launch Analy
 - `product_launch_intelligence_agent.py:60,82,105`의 `FirecrawlTools(search=True, crawl=True, poll_interval=10)`을 `FirecrawlTools(enable_search=True, enable_crawl=True, poll_interval=10)`으로 고친 사본을 만들어, 실제 키로 세 탭이 각각 응답하는지 확인해보기
 - `Team(...)`에 `mode="route"`(또는 `respond_directly=True`)를 명시해 무엇이 달라지는지 비교해보기 — route도 같은 `delegate_task_to_member` 도구를 쓰지만, `stop_after_tool_call=True`로 리더의 두 번째 모델 호출(도구 결과를 통합해 다시 답하는 단계)만 생략합니다(agno 3.0.11 `agno/team/_default_tools.py`, 소스로 확인)
 - 실제 키로 두 번째 `team.run()`(리포트 변환)을 `debug_mode=True` 로그로 관찰해, 리더가 위임 없이 직접 답하는지 아니면 다시 `delegate_task_to_member`를 호출하는지 확인해보기
-- `product_launch_intelligence_agent.py:261,325,387`의 세 `st.button(...)` 호출에 오늘 설치되는 streamlit 1.64.0이 이미 제공하는 `shortcut=` 인자(예: `st.button(..., shortcut="j")`, `streamlit/elements/widgets/button.py` 소스로 확인)를 추가해, 광고만 되어 있는 J/K/L을 서드파티 없이 실제로 동작하게 만들어보기
+- `product_launch_intelligence_agent.py:267,331,393`의 세 `st.button(...)` 호출에 오늘 설치되는 streamlit 1.64.0이 이미 제공하는 `shortcut=` 인자(예: `st.button(..., shortcut="j")`, `streamlit/elements/widgets/button.py` 소스로 확인)를 추가해, 광고만 되어 있는 J/K/L을 서드파티 없이 실제로 동작하게 만들어보기
 
 ## 다음 날 예고
 
