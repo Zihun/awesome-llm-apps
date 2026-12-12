@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-Day 021은 코디네이터 하나가 `sub_agents=`와 `AgentTool` 두 가지 방법으로 세 에이전트를 부리는 법을 다뤘습니다 — 하나는 `transfer_to_agent`로 넘기고 돌아오지 않는 이관이었고, 하나는 새 `Runner`로 호출하고 돌아오는 도구 호출이었습니다. 오늘의 `9_multi_agent_patterns`는 그 두 메커니즘을 아예 쓰지 않는 세 번째 방식 — 실행 순서 자체를 파이썬 제어 구조로 못박는 **워크플로 에이전트** `SequentialAgent`·`LoopAgent`·`ParallelAgent`를 다룹니다. 세 클래스는 서로 다른 서브폴더(`9_1_sequential_agent`·`9_2_loop_agent`·`9_3_parallel_agent`)에 하나씩 있고, 각자 `agent.py`(157·222·116줄)와 독자적인 Streamlit `app.py`를 갖춘 별개의 실행 가능한 앱입니다. 셋 다 `LlmAgent`가 아니라 `BaseAgent`를 직접 상속합니다 — 그래서 Day 021이 확인한 "부모가 있으면 `transfer_to_agent`가 자동으로 붙는다"는 `AutoFlow`의 규칙이 이 세 클래스의 자식들에게는 애초에 적용되지 않는다는 것을 이 문서가 실행으로 증명합니다. 대신 순서를 정하는 것은 `SequentialAgent`의 `for`문, `LoopAgent`의 `while`+`for`문, `ParallelAgent`의 `asyncio.TaskGroup` 기반 브랜치 분기입니다. 그리고 이 세 클래스는 이미 google-adk 2.9.2 안에서 `DeprecationWarning`을 내는 폐기 예고 상태입니다(직접 확인) — 후속 API `Workflow`로 대체될 예정이지만 이 버전에서는 정상 동작하므로 리포 코드는 고치지 않고 이 사실만 짚습니다. 세 앱 각각의 소스와 레슨 자신의 README·코드 주석이 실제로 하는 말이 늘 일치하지도 않습니다 — `9_2_loop_agent`엔 `requirements.txt`가 없고, `9_3_parallel_agent`의 코드 주석과 README는 있지도 않은 `output_key` 공유를 설명합니다. 이런 어긋남을 Step마다 소스와 실행으로 직접 확인합니다.
+Day 021은 코디네이터 하나가 `sub_agents=`와 `AgentTool` 두 가지 방법으로 세 에이전트를 부리는 법을 다뤘습니다 — 하나는 `transfer_to_agent`로 넘기고 돌아오지 않는 이관이었고, 하나는 새 `Runner`로 호출하고 돌아오는 도구 호출이었습니다. 오늘의 `9_multi_agent_patterns`는 그 두 메커니즘을 아예 쓰지 않는 세 번째 방식 — 실행 순서 자체를 파이썬 제어 구조로 못박는 **워크플로 에이전트** `SequentialAgent`·`LoopAgent`·`ParallelAgent`를 다룹니다. 세 클래스는 서로 다른 서브폴더(`9_1_sequential_agent`·`9_2_loop_agent`·`9_3_parallel_agent`)에 하나씩 있고, 각자 `agent.py`(163·222·116줄)와 독자적인 Streamlit `app.py`를 갖춘 별개의 실행 가능한 앱입니다. 셋 다 `LlmAgent`가 아니라 `BaseAgent`를 직접 상속합니다 — 그래서 Day 021이 확인한 "부모가 있으면 `transfer_to_agent`가 자동으로 붙는다"는 `AutoFlow`의 규칙이 이 세 클래스의 자식들에게는 애초에 적용되지 않는다는 것을 이 문서가 실행으로 증명합니다. 대신 순서를 정하는 것은 `SequentialAgent`의 `for`문, `LoopAgent`의 `while`+`for`문, `ParallelAgent`의 `asyncio.TaskGroup` 기반 브랜치 분기입니다. 그리고 이 세 클래스는 이미 google-adk 2.9.2 안에서 `DeprecationWarning`을 내는 폐기 예고 상태입니다(직접 확인) — 후속 API `Workflow`로 대체될 예정이지만 이 버전에서는 정상 동작하므로 리포 코드는 고치지 않고 이 사실만 짚습니다. 세 앱 각각의 소스와 레슨 자신의 README·코드 주석이 실제로 하는 말이 늘 일치하지도 않습니다 — `9_2_loop_agent`엔 `requirements.txt`가 없고, `9_3_parallel_agent`의 코드 주석과 README는 있지도 않은 `output_key` 공유를 설명합니다. 이런 어긋남을 Step마다 소스와 실행으로 직접 확인합니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -82,12 +82,12 @@ Get-Content 9_1_sequential_agent\agent.py, 9_1_sequential_agent\app.py, 9_1_sequ
 ```
 
 ```
- 157 9_1_sequential_agent/agent.py
+ 163 9_1_sequential_agent/agent.py
  112 9_1_sequential_agent/app.py
  146 9_1_sequential_agent/README.md
    4 9_1_sequential_agent/requirements.txt
    2 9_1_sequential_agent/.env.example
- 421 total
+ 427 total
  222 9_2_loop_agent/agent.py
   76 9_2_loop_agent/app.py
   87 9_2_loop_agent/README.md
