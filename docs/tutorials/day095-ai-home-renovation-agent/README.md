@@ -28,7 +28,7 @@
 | 디자인 플래너 (`DesignPlanner`) | 레이아웃은 그대로 두고 표면 마감만 바꾸는 계획 | `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/agent.py:277-350` |
 | 프로젝트 코디네이터 (`ProjectCoordinator`) | 예산·일정 요약과 렌더링 생성/편집/목록 호출 | `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/agent.py:353-453` |
 | 견적·일정·목록 도구 | `estimate_renovation_cost`(방 유형·범위별 단가표)·`calculate_timeline`(범위별 고정 문자열)·`list_renovation_renderings`(세션의 버전 목록) — 키 없이도 끝까지 실행됨(직접 확인) | `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/agent.py:45-81`, `agent.py:84-107`, `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/tools.py:502-504` |
-| 렌더링 생성/편집 도구 | 프롬프트 재작성(`gemini-3-pro-preview`) 후 이미지 생성/편집(`gemini-3-pro-image-preview`), 버전 관리 후 아티팩트 저장 | `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/tools.py:123-298`, `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/tools.py:305-485` |
+| 렌더링 생성/편집 도구 | 프롬프트 재작성(`gemini-3-pro-preview`) 후 이미지 생성/편집(`gemini-3-pro-image-preview`), 버전 관리 후 아티팩트 저장 | `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/tools.py:123-303`, `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/tools.py:310-495` |
 | Pydantic 입력 모델 | 도구 하나가 인자 여러 개 대신 모델 하나(`inputs`)를 받는 방식 — ADK의 `JSON_SCHEMA_FOR_FUNC_DECL` 기능(기본 켜짐)은 이를 `parameters_json_schema`로 실을지만 정할 뿐, 꺼도 `parameters`에 같은 중첩 구조가 만들어진다(Step 6에서 확인) | `advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/tools.py:104-117` |
 | 세션 상태 + 아티팩트 저장소 | `tool_context.state`의 버전 카운터와 `tool_context.save_artifact`의 이미지 바이트 | 코드 없음 (google-adk `ToolContext` — 직접 확인) |
 
@@ -48,11 +48,11 @@
 
 ## 단계별 진행
 
-### Step 1. 환경 구성 — `requirements.txt`가 안 적어 둔 패키지로 돌아간다
+### Step 1. 환경 구성 — `requirements.txt`가 안 적어 두었던 패키지로 돌아갔다
 
-**목적.** 키 없이 이 앱이 어디까지 설치·임포트되는지 확인하고, `requirements.txt`의 실제 오류를 확인합니다.
+**목적.** 키 없이 이 앱이 어디까지 설치·임포트되는지 확인하고, `requirements.txt`의 실제 오류(원본이 커밋 `d302add4`에서 고치기 전)를 확인합니다.
 
-**할 일.** `requirements.txt`(3줄)는 `google-adk`·`google-generativeai`·`python-dotenv`만 적어 두지만, `tools.py:3-4`가 실제로 임포트하는 것은 `from google import genai`(패키지 이름 `google-genai`, 구글의 새 통합 SDK)입니다 — `google-generativeai`(옛 SDK, 임포트 이름 `google.generativeai`)는 소스 어디에도 임포트되지 않는 죽은 의존성입니다(전체 검색으로 확인). 다행히 `google-adk`가 `google-genai`를 자기 의존성으로 끌어와 설치되므로 실제로는 동작합니다(직접 확인, 아래). 앱 폴더 **안에서** 가상환경을 만듭니다.
+**할 일.** `requirements.txt`(3줄)는 원래 `google-adk`·`google-generativeai`·`python-dotenv`만 적어 두었지만, `tools.py:3-4`가 실제로 임포트하는 것은 `from google import genai`(패키지 이름 `google-genai`, 구글의 새 통합 SDK)입니다 — `google-generativeai`(옛 SDK, 임포트 이름 `google.generativeai`)는 소스 어디에도 임포트되지 않는 죽은 의존성이었습니다(전체 검색으로 확인). 원본이 커밋 `d302add4`에서 이 줄을 `google-genai>=1.39.0`으로 바꿔 지금은 실제 임포트와 선언이 맞습니다. 옛 파일로도 `google-adk`가 `google-genai`를 자기 의존성으로 끌어와 설치되므로 동작했습니다(직접 확인, 아래). 앱 폴더 **안에서** 가상환경을 만듭니다.
 
 ```bash
 cd advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent
@@ -65,14 +65,14 @@ uv run --no-project --python .venv python -c "import google.adk, google.genai; p
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
-**확인.** 오늘(2026-09-29) 설치하면 다음이 직접 확인됩니다.
+**확인.** 오늘(2026-09-29, 옛 `requirements.txt`로) 설치하면 다음이 직접 확인됩니다.
 
 ```
 google-adk 2.10.0
 google-genai 2.25.0
 ```
 
-`google-generativeai`도 0.8.6으로 함께 설치되지만(요구사항이 `>=0.8.3`) 어느 파일에서도 임포트되지 않습니다.
+옛 파일에서는 `google-generativeai`도 0.8.6으로 함께 설치되었지만(요구사항이 `>=0.8.3`) 어느 파일에서도 임포트되지 않았습니다. 지금 줄(`google-genai>=1.39.0`)로는 새로 설치해 보지 못했습니다.
 
 ```bash
 uv run --no-project --python .venv python -m py_compile agent.py tools.py __init__.py
@@ -208,7 +208,7 @@ print(calculate_timeline('moderate', 'kitchen'))
 
 **목적.** `generate_renovation_rendering`이 ADK의 모델 관리를 거치지 않고 자기만의 `genai.Client()`로 Gemini를 두 번 부른다는 것, 도구 하나가 Pydantic 모델 하나를 받는 방식이 ADK 함수 선언과 어떤 관계인지, 그리고 두 모델 다 서비스 종료라는 것을 확인합니다.
 
-**할 일.** 이 도구는 먼저 `client.models.generate_content(model="gemini-3-pro-preview", ...)`로 사용자 설명을 SLC(Subject·Lighting·Camera) 형식의 상세 프롬프트로 다시 쓰고, 그 결과를 `client.models.generate_content_stream(model="gemini-3-pro-image-preview", ...)`에 넘겨 실제 이미지를 받습니다(`tools.py:214-251`). 두 호출 다 ADK의 `LlmAgent`가 자동으로 만드는 모델 호출이 아니라 도구 함수 안에서 직접 만든 별도 `Client()`입니다. 또한 이 도구는 인자를 낱개로 받지 않고 Pydantic 모델 하나(`inputs: GenerateRenovationRenderingInput`)로 받습니다(`tools.py:123`).
+**할 일.** 이 도구는 먼저 `await client.aio.models.generate_content(model="gemini-3-pro-preview", ...)`로 사용자 설명을 SLC(Subject·Lighting·Camera) 형식의 상세 프롬프트로 다시 쓰고, 그 결과를 `async for chunk in await client.aio.models.generate_content_stream(model="gemini-3-pro-image-preview", ...)`에 넘겨 실제 이미지를 받습니다(`tools.py:215-252`). 원본이 커밋 `3321b191`에서 동기 `client.models.…` 호출을 비동기 `client.aio.models.…`로 바꿔 모델 I/O가 ADK 이벤트 루프를 막지 않게 했고, `626fe1d3`에서 스트림 청크마다 `parts[0]`만 보던 것을 `thought`가 아닌 `inline_data` 파트를 찾아 쓰도록 고쳤습니다(텍스트·사고 미리보기가 이미지보다 먼저 와도 됩니다). 도구는 끝날 때 `finally`에서 `client.aio.aclose()`와 `client.close()`로 클라이언트를 닫습니다(`c212cb94`). 두 호출 다 ADK의 `LlmAgent`가 자동으로 만드는 모델 호출이 아니라 도구 함수 안에서 직접 만든 별도 `Client()`입니다. 또한 이 도구는 인자를 낱개로 받지 않고 Pydantic 모델 하나(`inputs: GenerateRenovationRenderingInput`)로 받습니다(`tools.py:123`).
 
 ```python
 async def generate_renovation_rendering(tool_context: ToolContext, inputs: GenerateRenovationRenderingInput) -> str:
@@ -218,7 +218,7 @@ async def generate_renovation_rendering(tool_context: ToolContext, inputs: Gener
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
-**확인.** 키 없이는 두 도구 다 네트워크에 닿기 전에 멈춥니다(`tools.py:131-132`, `tools.py:312-313`).
+**확인.** 키 없이는 두 도구 다 네트워크에 닿기 전에 멈춥니다(`tools.py:131-132`, `tools.py:317-318`).
 
 ```bash
 uv run --no-project --python ai_home_renovation_agent/.venv python -c "
@@ -307,14 +307,14 @@ curl.exe -X POST http://127.0.0.1:8000/run -H "Content-Type: application/json" -
 
 ## 실행 체크리스트
 
-- [ ] `requirements.txt`가 적지 않은 `google-genai`가 `google-adk`의 의존성으로 실제 설치되고, 반대로 적어 둔 `google-generativeai`는 어디서도 임포트되지 않는다는 것을 확인했다
+- [ ] 옛 `requirements.txt`가 적지 않은 `google-genai`가 `google-adk`의 의존성으로 실제 설치되고, 반대로 적어 둔 `google-generativeai`는 어디서도 임포트되지 않는다는 것을 확인했다(지금은 `google-genai>=1.39.0`을 직접 적음)
 - [ ] `root_agent.sub_agents`에 `LlmAgent` 둘과 `SequentialAgent`(`planning_pipeline`) 하나가 섞여 있다는 것을 직접 확인했다
 - [ ] `LlmAgent.sub_agents`에 워크플로 에이전트를 직접 넣는 조합이 Day 091·092에 이어 이 앱이 세 번째라는 것을(094는 해당 없음) 그렙으로 확인했다
 - [ ] `design_planner`의 지시문이 말하는 "state"가 실제로는 `output_key` 없는 대화 기록 공유라는 것을 확인했다
 - [ ] `google_search`가 `visual_assessor`에 직접 달리지 못하고 `AgentTool(search_agent)`로 감싸지는 이유(단일 도구 제약)를 코드 주석으로 확인했다
 - [ ] `estimate_renovation_cost`·`calculate_timeline`을 키 없이 직접 호출해 반환값을 봤다
 - [ ] `generate_renovation_rendering`이 `gemini-3-pro-preview`(프롬프트 재작성)와 `gemini-3-pro-image-preview`(이미지 생성) 두 모델을 순서대로 부른다는 것을 소스로 확인했다
-- [ ] 두 모델 다 Google 공식 문서에서 서비스 종료로 확인했다(2026-03-09, 2026-06-25) — `edit_renovation_rendering`도 같은 이미지 모델(`tools.py:396`)을 쓴다
+- [ ] 두 모델 다 Google 공식 문서에서 서비스 종료로 확인했다(2026-03-09, 2026-06-25) — `edit_renovation_rendering`도 같은 이미지 모델(`tools.py:402`)을 쓴다
 - [ ] `JSON_SCHEMA_FOR_FUNC_DECL`을 꺼도 `parameters`에 같은 중첩 구조가 만들어진다는 것을 직접 실행해 확인했다(이 기능은 필수가 아니라 표현 방식만 가른다)
 - [ ] `adk web`을 이 폴더 하나만 가리켜 띄우고, 키 없이 `/run`이 어디서 멈추는지 확인했다
 
@@ -323,14 +323,14 @@ curl.exe -X POST http://127.0.0.1:8000/run -H "Content-Type: application/json" -
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | 부모 폴더(`multi_agent_apps`)에서 `uv run --no-project python -c "import ai_home_renovation_agent"`를 그냥 실행하면 `ModuleNotFoundError: No module named 'google'` | `--python`을 안 주면 `uv`가 그 폴더의 가상환경을 못 찾아 시스템 인터프리터를 쓴다(직접 확인) — Day 088·091과 같은 결함 | `--python ai_home_renovation_agent/.venv`를 붙인다 |
-| 실제 키를 넣고 `adk web`으로 렌더링까지 진행해도 이미지가 만들어지지 않고 에이전트가 오류 문장을 돌려줌(파이프라인이 멈추지는 않음) | `tools.py:215`의 `gemini-3-pro-preview`(2026-03-09 종료), `tools.py:221`과 `tools.py:396`의 `gemini-3-pro-image-preview`(2026-06-25 종료)가 이미 서비스 종료(Google 공식 문서 확인) — 두 도구 다 예외를 잡아 "An error occurred while generating/editing the rendering: …" 문자열로 돌려준다(`tools.py:296-298`, `tools.py:483-485`) | `tools.py:215`의 `gemini-3-pro-preview`를 `gemini-3.1-pro-preview`로, `tools.py:221`과 `tools.py:396`의 `gemini-3-pro-image-preview`를 `gemini-3-pro-image`로 **세 줄 다** 바꿔야 생성·편집 둘 다 끝까지 간다(오늘 설치한 google-genai 2.25.0의 모델 목록에서 새 이름을 직접 확인) |
+| 실제 키를 넣고 `adk web`으로 렌더링까지 진행해도 이미지가 만들어지지 않고 에이전트가 오류 문장을 돌려줌(파이프라인이 멈추지는 않음) | `tools.py:216`의 `gemini-3-pro-preview`(2026-03-09 종료), `tools.py:222`와 `tools.py:402`의 `gemini-3-pro-image-preview`(2026-06-25 종료)가 이미 서비스 종료(Google 공식 문서 확인) — 두 도구 다 예외를 잡아 "An error occurred while generating/editing the rendering: …" 문자열로 돌려준다(`tools.py:297-299`, `tools.py:489-491`) | `tools.py:216`의 `gemini-3-pro-preview`를 `gemini-3.1-pro-preview`로, `tools.py:222`와 `tools.py:402`의 `gemini-3-pro-image-preview`를 `gemini-3-pro-image`로 **세 줄 다** 바꿔야 생성·편집 둘 다 끝까지 간다(오늘 설치한 google-genai 2.25.0의 모델 목록에서 새 이름을 직접 확인) |
 | `design_planner`의 "Read from state" 지시문을 보고 `output_key`를 찾아도 안 보임 | 애초에 코드에 없다(전체 검색으로 확인) — 실제 정보 전달은 `SequentialAgent`가 공유하는 대화 기록 | 코드를 고치지 않고 읽는다면 지시문의 "state"를 "직전 에이전트의 텍스트 응답"으로 이해하면 된다 |
 | 참조 이미지를 저장·조회하는 도구가 소스에 있는데 실제로는 어디서도 안 불림 | `list_reference_images`가 `agent.py:19`에 임포트만 되고 어떤 `tools=[...]`에도 안 들어간 죽은 줄이다(전체 검색으로 확인) — Day 088의 `google_search` 죽은 임포트와 같은 패턴 | 실제로 쓰는 조회 도구는 `list_renovation_renderings`뿐이다 |
 | Windows PowerShell에서 `curl` 명령이 매개변수 오류를 냄 | PowerShell이 `curl`을 `Invoke-WebRequest`의 별칭으로 미리 정의해 둔다(Day 014에서 이미 확인) | `curl.exe`처럼 확장자를 붙여 호출 |
 
 ## 더 해보기
 
-- `tools.py:215`·`tools.py:221`·`tools.py:396`의 모델 이름을 각각 `gemini-3.1-pro-preview`·`gemini-3-pro-image`(두 곳)로 바꾼 사본에서 실제 `GOOGLE_API_KEY`로 렌더링을 끝까지 생성해 보고, `edit_renovation_rendering`으로 "캐비닛을 크림색으로" 같은 피드백을 줘 버전이 `_v2`로 올라가는지 확인해보기
+- `tools.py:216`·`tools.py:222`·`tools.py:402`의 모델 이름을 각각 `gemini-3.1-pro-preview`·`gemini-3-pro-image`(두 곳)로 바꾼 사본에서 실제 `GOOGLE_API_KEY`로 렌더링을 끝까지 생성해 보고, `edit_renovation_rendering`으로 "캐비닛을 크림색으로" 같은 피드백을 줘 버전이 `_v2`로 올라가는지 확인해보기
 - `design_planner`의 `agent.py:277`에 `output_key="design_summary"`를 추가해 보고, `project_coordinator`가 실제로 `session.state["design_summary"]`를 읽게 만들 수 있는지, 그리고 지시문이 원래 말하던 "state"에 가까워지는지 실험해보기
 - `visual_assessor`의 `tools=[AgentTool(search_agent), estimate_renovation_cost]`(`agent.py:273`)에서 `AgentTool(search_agent)`를 빼고 `google_search`를 직접 넣어 봐, 코드 주석이 말하는 "단일 도구 제약"이 실제로 어떤 오류로 나타나는지 확인해보기
 
