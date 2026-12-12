@@ -282,7 +282,7 @@ node -e "const { z } = require('zod'); const s = z.object({ message: z.string().
 `advanced_llm_apps/chat_with_X_tutorials/streaming_ai_chatbot/steps/ai-response.step.ts:1-18`
 
 ```typescript
-import { EventConfig, Handlers } from 'motia'
+import type { EventConfig, Handlers } from 'motia'
 import { OpenAI } from 'openai'
 import { z } from 'zod'
 // import { AzureOpenAI } from 'openai'
@@ -304,7 +304,7 @@ export const config: EventConfig = {
 
 `type: 'event'`가 Step 3의 `type: 'api'`와 다른 종류의 스텝입니다 — HTTP 경로가 아니라 `subscribes: ['chat-message']`로 이벤트 이름을 구독합니다. `emits: []`는 이 스텝이 더 이상 다른 이벤트를 발행하지 않는, 이 플로우의 끝이라는 뜻입니다.
 
-`advanced_llm_apps/chat_with_X_tutorials/streaming_ai_chatbot/steps/ai-response.step.ts:20-37`
+`advanced_llm_apps/chat_with_X_tutorials/streaming_ai_chatbot/steps/ai-response.step.ts:20-32`
 
 ```typescript
 export const handler: Handlers['AiResponse'] = async (input, context) => {
@@ -320,19 +320,19 @@ export const handler: Handlers['AiResponse'] = async (input, context) => {
   //   deployment: 'gpt-4o-mini',
   //   apiVersion: '2024-12-01-preview'
   // })
-
-  const openai = new OpenAI({ 
-    apiKey: process.env.OPENAI_API_KEY,
-    baseURL: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1'
-  })
 ```
 
 모델은 소스에 그대로 적혀 있습니다 — 뒤에 나올 실제 호출부에서 `model: 'gpt-4o-mini'`로 하드코딩돼 있고, `.env.example`도 OpenAI 키만 요구합니다(`OPENAI_API_KEY`). Azure OpenAI로 바꾸는 코드는 통째로 주석 처리돼 있어(4번째 줄, 27-32번째 줄) 그대로는 실행되지 않고, `OPENAI_BASE_URL`은 `.env.example`에 아예 없는 환경변수입니다.
 
-`advanced_llm_apps/chat_with_X_tutorials/streaming_ai_chatbot/steps/ai-response.step.ts:39-60`
+`advanced_llm_apps/chat_with_X_tutorials/streaming_ai_chatbot/steps/ai-response.step.ts:34-60`
 
 ```typescript
   try {
+    const openai = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+      baseURL: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1'
+    })
+
     await streams.conversation.set(conversationId, assistantMessageId, {
       message: '',
       from: 'assistant',
@@ -356,7 +356,7 @@ export const handler: Handlers['AiResponse'] = async (input, context) => {
     })
 ```
 
-`status`가 여기서 `'created'`(Step 3에서 만든 값)에서 `'streaming'`으로 바뀝니다. `openai.chat.completions.create({..., stream: true})`는 OpenAI Node SDK v4의 표준 스트리밍 호출이고, `for await`로 순회할 수 있는 비동기 이터러블을 돌려줍니다.
+`OpenAI` 클라이언트는 이제 `try` 안에서 만듭니다. 원본이 PR #1541에서 이 생성을 `try` 밖(핸들러 맨 앞)에서 안으로 옮겨, 클라이언트 초기화가 실패해도 아래 `catch`가 잡아 응답을 끝냅니다(소스로 확인). `status`는 여기서 `'created'`(Step 3에서 만든 값)에서 `'streaming'`으로 바뀝니다. `openai.chat.completions.create({..., stream: true})`는 OpenAI Node SDK v4의 표준 스트리밍 호출이고, `for await`로 순회할 수 있는 비동기 이터러블을 돌려줍니다.
 
 `advanced_llm_apps/chat_with_X_tutorials/streaming_ai_chatbot/steps/ai-response.step.ts:62-83`
 
