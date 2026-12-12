@@ -6,7 +6,7 @@
 
 "끝내지 못한 사이드 프로젝트가 왜 죽었는지 부검해 주고, 되살릴 하나를 골라 주는" 스킬 `project-graveyard`를 읽고, 그 스킬이 에이전트 대신 돌리게 하는 스크립트 `graveyard.py`를 합성 묘지에서 직접 돌려 봅니다. 앱이 아니라 폴더입니다. 스킬이 무엇이고 시험 단계가 어떻게 나뉘며 어떻게 설치하는지는 볼륨의 첫날 [Day 154](../day154-advisor-orchestrator-worker/README.md)가 다룹니다. [Day 155](../day155-thinking-out-loud/README.md)의 스킬은 스크립트가 없는 글 스킬이었고, [Day 156](../day156-commit-archaeologist/README.md)의 스킬은 저장소 하나의 파일 이력을 git으로 읽었습니다. 오늘 스킬은 같은 git을 쓰지만 저장소 하나가 아니라 **폴더 여러 개를 훑어** 프로젝트 수십 개를 한꺼번에 읽습니다. 그래서 이 날의 질문은 "무엇을 맞게 읽는가"보다 먼저 "어디를 훑고, 누구 것으로 세고, 무엇을 어디에 쓰는가"입니다.
 
-파일은 `SKILL.md`(229줄), `references/causes-of-death.md`(92줄), `scripts/graveyard.py`(555줄)와 사람용 `README.md`(75줄)입니다. 스크립트는 파이썬 표준 라이브러리와 git만 씁니다. 에이전트가 읽는 지시문은 스크립트 출력을 묘비 보고서로 바꾸고(census·묘비·패턴·부활 한 건), 원인이 불확실한 둘에게만 질문하고, 부활 계획 전에 "세계 점검"을 하라고 시킵니다.
+파일은 `SKILL.md`(229줄), `references/causes-of-death.md`(92줄), `scripts/graveyard.py`(565줄)와 사람용 `README.md`(75줄)입니다. 스크립트는 파이썬 표준 라이브러리와 git만 씁니다. 에이전트가 읽는 지시문은 스크립트 출력을 묘비 보고서로 바꾸고(census·묘비·패턴·부활 한 건), 원인이 불확실한 둘에게만 질문하고, 부활 계획 전에 "세계 점검"을 하라고 시킵니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -22,7 +22,7 @@
 8. 판정이 틀리는 방식을 소스에서 읽고 만들어 확인했습니다. CI 워크플로 파일 하나가 "배포 설정"이고, "add support to …"가 "재작성"이고, `AUTHORS` 파일이 "로그인 벽"이고, `latest.json`이 "테스트가 있음"입니다(Step 5).
 9. 소유 필터는 git 설정의 이메일에 달려 있습니다. 이메일이 아무 데도 없으면 아무것도 걸러지지 않아 죽은 프로젝트가 9개에서 11개로 늡니다. 실행한 폴더가 어떤 저장소 안이면 그 저장소의 로컬 이메일까지 "내 것"에 들어갑니다(Step 6).
 10. `--mark-resurrected`는 경로가 있는지 보지 않고(오타도 기록), 다음 스캔은 "마지막 커밋으로부터" 침묵한 날을 세기 때문에 부활을 기록한 직후 "다시 죽는 중"이라고 말합니다. 따옴표로 막은 `~`는 보고서를 다 찍은 뒤 상태 파일 쓰기에서 죽습니다(Step 7).
-11. `--redact`는 이름을 가리지만 셋이 남습니다. "내 것이 아님으로 건너뜀" 목록의 진짜 이름, `--json`의 `remote` 주소(진짜 프로젝트 이름과 사용자 이름), `--state`를 같이 주면 재발 감시 줄의 진짜 이름입니다. 저장소의 2b 시험은 이 틈을 보지 않습니다(Step 7, 8).
+11. 이 문서를 쓸 때의 `--redact`는 이름을 가리지만 셋이 남았습니다. "내 것이 아님으로 건너뜀" 목록의 진짜 이름, `--json`의 `remote` 주소(진짜 프로젝트 이름과 사용자 이름), `--state`를 같이 주면 재발 감시 줄의 진짜 이름입니다. 저장소의 2b 시험은 이 틈을 보지 않았습니다(Step 7, 8). 원본이 그 뒤 셋을 모두 고치고 시험도 더했습니다.
 
 ## 사전 준비
 
@@ -51,8 +51,8 @@
 | 저장소 찾기 | 뿌리를 걷기, git 없는 프로젝트 폴더 찾기 | `agent_skills/project-graveyard/scripts/graveyard.py:64-126` |
 | 저장소 읽기 | 커밋 시각·이메일·제목, 원격, 파일, 마지막 세 커밋, 태그, 설정 파일 비율 | `agent_skills/project-graveyard/scripts/graveyard.py:129-190` |
 | 부검·펄스 | 원인 후보 목록(`autopsy`), 0~100 점수(`pulse`) | `agent_skills/project-graveyard/scripts/graveyard.py:197-303` |
-| 인자·상태·소유 필터 | 플래그, 상태 파일 읽기, `--mark-resurrected`, 내 이메일 모으기, 남의 저장소 거르기 | `agent_skills/project-graveyard/scripts/graveyard.py:310-417` |
-| 보고서 출력 | 센서스, 죽은 목록, 패턴, 재발 감시, 펄스 상위 셋 | `agent_skills/project-graveyard/scripts/graveyard.py:419-519` |
+| 인자·상태·소유 필터 | 플래그, 상태 파일 읽기, `--mark-resurrected`, 내 이메일 모으기, 남의 저장소 거르기 | `agent_skills/project-graveyard/scripts/graveyard.py:310-422` |
+| 보고서 출력 | 센서스, 죽은 목록, 패턴, 재발 감시, 펄스 상위 셋 | `agent_skills/project-graveyard/scripts/graveyard.py:424-529` |
 | JSON·상태 쓰기 | `--json`, `--state` | `agent_skills/project-graveyard/scripts/graveyard.py:531-561` |
 | 시험 도구 넷 | 구조(`skill_lint.py`), 보안(`skill_scanner.py`), 트리거(`run_trigger_evals.py`), 레지스트리(`registry_lint.py`) | `agent_skills/evals/tools/` |
 | 스킬 시험 자료 | 스크립트 시험 16개, 트리거 사례 일곱, 행동 시험 넷 | `agent_skills/evals/project-graveyard/` |
@@ -385,12 +385,12 @@ grep -n "expanduser\|open(\|json.dump\|\"config\"\|DEFAULT_ROOTS\|my_emails" pro
 357:    my_emails = {e.lower() for e in filter(None, [
 358:        sh(["git", "config", "--global", "user.email"]),
 359:        sh(["git", "config", "user.email"]),
-382:        r = read_repo(p, my_emails)
-385:        if not args.include_foreign and my_emails and r["mine"] / r["commits"] < 0.2:
-522:        with open(args.json, "w") as f:
-523:            json.dump({"generated": datetime.now().isoformat(timespec="seconds"),
-549:        with open(args.state, "w") as f:
-550:            json.dump(state, f, indent=1)
+385:        r = read_repo(p, my_emails)
+388:        if not args.include_foreign and my_emails and r["mine"] / r["commits"] < 0.2:
+532:        with open(args.json, "w") as f:
+533:            json.dump({"generated": datetime.now().isoformat(timespec="seconds"),
+559:        with open(args.state, "w") as f:
+560:            json.dump(state, f, indent=1)
 ```
 
 정리하면 이렇습니다.
@@ -403,10 +403,10 @@ grep -n "expanduser\|open(\|json.dump\|\"config\"\|DEFAULT_ROOTS\|my_emails" pro
 | 360 | `--me`로 준 이메일을 합침 | 설정을 읽는 것이 아니라 집합에 더하기만 함 |
 | 337 | `--state` 파일을 읽음 | 파일이 있을 때만 |
 | 350 | `--mark-resurrected`: 상태 파일을 씀 | `--state`가 가리키는 곳. 뒤에 바로 `return 0` |
-| 522 | `--json`: 보고서를 씀 | `--json`이 가리키는 곳 |
-| 549 | `--state`: 스캔 결과와 부활 목록을 씀 | `--state`가 가리키는 곳 |
+| 532 | `--json`: 보고서를 씀 | `--json`이 가리키는 곳 |
+| 559 | `--state`: 스캔 결과와 부활 목록을 씀 | `--state`가 가리키는 곳 |
 
-쓰는 곳은 `open(..., "w")` 셋(350·522·549행)뿐이고 모두 사용자가 준 경로입니다. `--state`에는 기본 경로가 없습니다. `SKILL.md`가 권하는 `~/.project-graveyard.json`(177~178행)은 에이전트가 정하는 값입니다. `--me`는 git 설정을 읽는 플래그가 아닙니다. git 설정은 `--me`와 상관없이 **항상** 읽고, `--me`는 거기에 이메일을 더합니다. git 호출이 어떤 것인지는 Step 4에서 기록해 다시 확인합니다.
+쓰는 곳은 `open(..., "w")` 셋(350·532·559행)뿐이고 모두 사용자가 준 경로입니다. `--state`에는 기본 경로가 없습니다. `SKILL.md`가 권하는 `~/.project-graveyard.json`(177~178행)은 에이전트가 정하는 값입니다. `--me`는 git 설정을 읽는 플래그가 아닙니다. git 설정은 `--me`와 상관없이 **항상** 읽고, `--me`는 거기에 이메일을 더합니다. git 호출이 어떤 것인지는 Step 4에서 기록해 다시 확인합니다.
 
 이제 홈을 바꾼 셸에서 뿌리 없이 돌립니다. 래퍼는 일곱 곳이 모두 작업 폴더 안이라서 막지 않습니다.
 
@@ -788,7 +788,7 @@ login-wall                     pulse 37/100
    to ship:  needs deploy config, tests
 ```
 
-보고서는 네 덩이입니다. 센서스(`graveyard.py:434-457`)는 훑은 저장소 13개를 살아 있음 1·끝남 1·죽음 9·내 것 아님 2로 가르고, git이 없는 폴더 하나를 따로 셉니다. 죽은 목록("THE DEAD", 460~464행)의 "lived"는 첫 커밋부터 마지막 커밋까지의 날수이고 정렬은 **마지막 커밋이 최근인 순**입니다. 펄스 순이 아닙니다. `SKILL.md`는 묘비를 "worst-to-best pulse"로 쓰라고 하므로(`SKILL.md:93`) 순서를 바꾸는 것은 에이전트의 몫입니다. "combined lifespan"은 날수의 단순 합이라(420행에서 더하고 455행에서 찍습니다) 기간이 겹쳐도 그대로 더합니다. 패턴(467~486행)과 펄스 상위 셋(510~519행)은 출력에서 읽으면 됩니다. 펄스 상위 셋은 세 개까지만 찍고, 각각 증거·원인·"needs …"(빠진 것)를 붙입니다. 점수에는 "마지막 커밋이 180일 안"이 들어 있어(292행) 같은 묘지도 며칠 뒤에는 점수가 달라질 수 있습니다. 월 이름("silent since Sep 2025")도 오늘 날짜에 달려 있습니다. 이제 이 한 번이 무엇을 했는지 기록합니다.
+보고서는 네 덩이입니다. 센서스(`graveyard.py:439-465`)는 훑은 저장소 13개를 살아 있음 1·끝남 1·죽음 9·내 것 아님 2로 가르고, git이 없는 폴더 하나를 따로 셉니다. 죽은 목록("THE DEAD", 468~472행)의 "lived"는 첫 커밋부터 마지막 커밋까지의 날수이고 정렬은 **마지막 커밋이 최근인 순**입니다. 펄스 순이 아닙니다. `SKILL.md`는 묘비를 "worst-to-best pulse"로 쓰라고 하므로(`SKILL.md:93`) 순서를 바꾸는 것은 에이전트의 몫입니다. "combined lifespan"은 날수의 단순 합이라(425행에서 더하고 463행에서 찍습니다) 기간이 겹쳐도 그대로 더합니다. 패턴(475~494행)과 펄스 상위 셋(520~529행)은 출력에서 읽으면 됩니다. 펄스 상위 셋은 세 개까지만 찍고, 각각 증거·원인·"needs …"(빠진 것)를 붙입니다. 점수에는 "마지막 커밋이 180일 안"이 들어 있어(292행) 같은 묘지도 며칠 뒤에는 점수가 달라질 수 있습니다. 월 이름("silent since Sep 2025")도 오늘 날짜에 달려 있습니다. 이제 이 한 번이 무엇을 했는지 기록합니다.
 
 `lab159/trace.py`는 `gy.py`를 같은 프로세스 안에서 돌리면서 git 하위 프로세스를 모두 세고, 쓰기로 연 파일과 네트워크 시도를 기록합니다.
 
@@ -980,7 +980,7 @@ boiler-death    pulse   1  deploy=False tests=False  shiny_object > boilerplate_
 | `slow_fade` | **앞의 어느 것도 안 붙었을 때만**, 간격 3개 이상이고 마지막 간격이 중앙값의 3배 초과(262~269행) | `recipe-scraper`(31배) |
 | `unknown` | 아무것도 안 붙음(271~272행) | `one-night-1` |
 
-`references/causes-of-death.md`의 서술과 소스가 다른 곳이 셋 있습니다. 분류표는 `scope_explosion`을 "many top-level directories"로 적지만 소스는 최상위 폴더 수를 조건으로 보지 않고 증거 문장에만 찍습니다(`mega-mono`는 둘). `slow_fade`는 분류표에 "no wall, no killer"라고 있지만 코드의 조건은 "아무 원인도 없을 때"로 더 넓습니다. `boilerplate_wall`의 커밋 5개 조건은 분류표에 없습니다. `boiler-death`는 `shiny_object > boilerplate_wall` 두 개가 붙었고 표에는 앞의 것만 보입니다. 패턴의 `deploy_fear` 줄은 후보 전체를 보는데(484행) 사망 원인 표는 첫 번째만 보기 때문입니다.
+`references/causes-of-death.md`의 서술과 소스가 다른 곳이 셋 있습니다. 분류표는 `scope_explosion`을 "many top-level directories"로 적지만 소스는 최상위 폴더 수를 조건으로 보지 않고 증거 문장에만 찍습니다(`mega-mono`는 둘). `slow_fade`는 분류표에 "no wall, no killer"라고 있지만 코드의 조건은 "아무 원인도 없을 때"로 더 넓습니다. `boilerplate_wall`의 커밋 5개 조건은 분류표에 없습니다. `boiler-death`는 `shiny_object > boilerplate_wall` 두 개가 붙었고 표에는 앞의 것만 보입니다. 패턴의 `deploy_fear` 줄은 후보 전체를 보는데(492행) 사망 원인 표는 첫 번째만 보기 때문입니다.
 
 펄스는 항목 합입니다(`pulse`, 276~303행). README +15, 테스트 +20, 설정 비율 0.5 미만 +20, `min(15, 커밋 수 // 4)`, 원격 +10, 마지막 커밋이 180일 안 +10, 배포 설정 +10이고 100에서 자릅니다. `tab-sensei`는 15+20+20+6+10 = 71입니다. 재료가 "파일 이름에 test가 들어 있나"나 "원격 주소가 있나" 정도라서 점수는 부활할 만한가의 어림일 뿐입니다.
 
@@ -1217,17 +1217,20 @@ STRONGEST PULSE --------/\_/\-------- (most resurrectable)
 
 상태 파일에는 경로와 이름과 날짜만 있습니다. 재발 감시는 기록 직후인데도 둘 다 "It's dying again"이라고 합니다. 소스가 침묵 일수를 **마지막 커밋으로부터** 세기 때문입니다.
 
-`agent_skills/project-graveyard/scripts/graveyard.py:498-504`
+`agent_skills/project-graveyard/scripts/graveyard.py:506-513`
 
 ```python
+            name = r["name"] if args.redact else res["name"]
             silent_days = int((datetime.now().timestamp() - r["last"]) / 86400)
             if silent_days > 14:
                 lines.append("- %s: resurrected %s, silent for %d days since. It's dying again — "
-                             "decide: recommit or bury it honestly." % (res["name"], res["date"], silent_days))
+                             "decide: recommit or bury it honestly." % (name, res["date"], silent_days))
             else:
                 lines.append("- %s: resurrected %s, last commit %dd ago. Holding."
-                             % (res["name"], res["date"], silent_days))
+                             % (name, res["date"], silent_days))
 ```
+
+(첫 줄 `name = …`은 `--redact`일 때 이름을 `project-N`으로 바꾸는 줄로, 이 문서를 쓴 뒤 원본이 더했습니다. 아래 `--redact` 실험의 설명을 보세요.)
 
 부활을 기록한 날이 아니라 마지막 커밋이 기준이라, 새 커밋이 하나도 없으면 첫 스캔부터 "다시 죽는 중"입니다. 14일 문턱의 뜻은 "기록한 뒤 14일 안에 커밋하라"로 읽어야 합니다. 이제 `--redact`입니다. 방금 훑은 묘지를 가려서 JSON까지 받고, 가려졌어야 할 이름이 남았는지 셉니다. `tab-sensei`는 아직 죽은 상태입니다.
 
@@ -1262,7 +1265,7 @@ STRONGEST PULSE --------/\_/\-------- (most resurrectable)
 {'path': '.../lab159\\yard\\tab-sensei', 'remote': 'https://example.test/dana/tab-sensei.git'}
 ```
 
-본문의 "project-N" 이름은 가려졌습니다. 그런데 세 곳에서 샙니다. "skipped as not-yours" 줄은 거른 저장소의 진짜 이름(`cloned-lib`, `work-side`)을 그대로 찍습니다(`graveyard.py:439-441`). `skipped` 목록이 가리기(391~399행) 전에 만들어지기 때문입니다. `--json`의 `dead` 항목은 `remote` 키를 그대로 실어서 `https://example.test/dana/tab-sensei.git`처럼 진짜 프로젝트 이름과 사용자 이름이 남습니다(530~531행). 셋째는 `--state`를 같이 줄 때의 재발 감시입니다. 위 출력의 마지막 줄들처럼 `RELAPSE WATCH`가 상태 파일의 진짜 이름(`tab-sensei`, `recipe-scraper`)을 그대로 찍습니다(`graveyard.py:489-504`). 상태 파일은 일부러 진짜 이름을 담기 때문입니다(536~537행). `SKILL.md`는 공유용 보고서에 `--redact`를 권하고(136~137행) 부활 기록은 `--state`로 남기라고 하므로 이 둘이 같이 쓰이기 쉽습니다. `--redact` 없는 JSON의 `path`는 작업 폴더의 절대 경로이고, 실제 PC에서는 사용자 이름이 든 경로입니다. 저장소 2b 시험의 `--redact` 확인은 한 프로젝트 이름이 출력에 없는지와 킬러 이름이 가려졌는지만 보므로(`test_graveyard.py:139-140`) 이 셋은 보지 못합니다. 이제 이 상태 파일 쪽의 모서리입니다.
+위 출력은 이 문서를 쓸 때의 원본에서 받은 것이고, 본문의 "project-N" 이름은 가려졌지만 세 곳에서 샜습니다. "skipped as not-yours" 줄은 거른 저장소의 진짜 이름(`cloned-lib`, `work-side`)을 그대로 찍었습니다. `skipped` 목록이 가리기 전에 만들어지기 때문입니다. `--json`의 `dead` 항목은 `remote` 키를 그대로 실어서 `https://example.test/dana/tab-sensei.git`처럼 진짜 프로젝트 이름과 사용자 이름이 남았습니다. 셋째는 `--state`를 같이 줄 때의 재발 감시로, `RELAPSE WATCH`가 상태 파일의 진짜 이름(`tab-sensei`, `recipe-scraper`)을 그대로 찍었습니다. 원본이 이 셋을 고쳤습니다. 지금은 `--redact`일 때 "skipped as not-yours" 줄이 이름 없이 개수(`2 repo(s)`)만 찍고(`graveyard.py:444-446`), `remote`가 비어 있지 않으면 `(redacted)`로 바꾸고(`graveyard.py:403-404`), 재발 감시는 찾은 프로젝트를 `project-N`으로, 디스크에서 사라진 것을 `a resurrected project`로 찍습니다(`graveyard.py:503-506`). 상태 파일은 일부러 진짜 이름을 담는 것이 그대로입니다(`graveyard.py:546-547`). 위 출력과 달리 지금의 `RELAPSE WATCH`·`skipped` 줄은 이 문서가 새 코드로 돌려 보지 못했고(`project-N`의 번호는 첫 커밋 순서로 정해집니다), `grep` 세기도 `remote`가 가려져 달라질 것입니다. `SKILL.md`는 공유용 보고서에 `--redact`를 권하고(136~137행) 부활 기록은 `--state`로 남기라고 하므로 이 둘이 같이 쓰이기 쉽습니다. `--redact` 없는 JSON의 `path`는 작업 폴더의 절대 경로이고, 실제 PC에서는 사용자 이름이 든 경로입니다. 저장소 2b 시험은 처음에는 `--redact` 확인을 한 프로젝트 이름이 출력에 없는지와 킬러 이름이 가려졌는지만 했지만(`test_graveyard.py:147-148`) 원본이 위 틈마다 확인을 더했습니다(`test_graveyard.py:155-172`, `193-208`, `222`). 이제 이 상태 파일 쪽의 모서리입니다.
 
 ```bash
 pyrun gy.py --mark-resurrected yard/tab-sensei; echo "종료 코드 $?"
@@ -1374,6 +1377,8 @@ user	0m0.000s
 sys	0m0.046s
 ```
 
+(위 시험 출력은 확인이 16개일 때 받은 것입니다. 원본이 그 뒤 `redaction`·`state and relapse`·`json report` 묶음에 줄을 더하고 `scans with no dead repositories` 묶음을 새로 더해 지금은 소스로 세면 30개입니다. 새 판으로는 돌려 보지 못했습니다.)
+
 시험 다섯이 모두 통과했고 가드 로그(`guard.log`)는 비어 있었습니다. 시험이 무엇을 보고 무엇을 못 보는지 정리합니다. 도구 다섯과 입력의 관계는 아래 그림입니다. 3단계(`evals.json`)는 모델을 부르므로 돌리지 않아 그림에 없습니다.
 
 ![시험 도구와 입력](diagrams/extra-tests.svg)
@@ -1384,9 +1389,9 @@ sys	0m0.046s
 | 1b 보안 | `skill_scanner.py` | 설치 유인 문구, 원격 스크립트 파이프, 인증 정보 파일 읽기, 코드에 감춘 페이로드, 스크립트의 네트워크 낱말 | 패턴만 봄. 이 도구 자신이 "natural-language attacks evade pattern scanners"라고 적음 |
 | 2 트리거 | `run_trigger_evals.py` | `trigger-cases.json`의 양성 문장이 설명과 낱말이 겹치는 정도가 음성보다 1.15배 넘게 높은가 | 의미가 아니라 낱말 겹침 |
 | 레지스트리 | `registry_lint.py` | `registry.json`이 각 `SKILL.md`에서 다시 만든 것과 같은가 | 설치 명령이 실제로 동작하는지는 모름 |
-| 2b 스크립트 | `test_graveyard.py` | 임시 묘지를 만들어 분류·정리·redact·상태·JSON 확인 16개 | 아래 |
+| 2b 스크립트 | `test_graveyard.py` | 임시 묘지를 만들어 분류·정리·redact·상태·JSON 확인 16개(원본이 그 뒤 redact·죽은 저장소가 없는 스캔 확인을 더해 지금은 30개) | 아래 |
 
-2b 시험이 안 보는 것은 이 문서의 앞 Step에서 본 것들입니다. 시험은 항상 같은 이메일을 `--me`로 주고 저장소도 그 이메일 하나뿐이라서 Step 6의 "이메일이 없으면 필터가 꺼짐"과 "실행 폴더에 따라 달라짐"이 없고, 남의 저장소·회사 메일 저장소를 만들지 않으며, 깊이·`go`·숨은 폴더의 사각지대(Step 3)도 없고, `--redact` 확인은 Step 7의 두 틈을 놓칩니다. 저장소 README는 시험이 "16 checks, ~10 seconds"라고 적는데 이 PC에서는 5.9초에 16개였습니다. 시험은 임시 폴더를 만들고 끝에 지우려 하지만 읽기 전용 git 객체 때문에 `TEMP` 아래에 `graveyard-eval-…`가 남았습니다(`tmp/` 아래에서 확인했습니다. 작업 폴더째 지우면 됩니다). 이 시험을 이 PC의 진짜 임시 폴더에 남기지 않으려면 `TEMP`를 돌린 셸에서 돌려야 합니다.
+2b 시험이 안 보는 것은 이 문서의 앞 Step에서 본 것들입니다. 시험은 항상 같은 이메일을 `--me`로 주고 저장소도 그 이메일 하나뿐이라서 Step 6의 "이메일이 없으면 필터가 꺼짐"과 "실행 폴더에 따라 달라짐"이 없고, 남의 저장소·회사 메일 저장소를 만들지 않으며, 깊이·`go`·숨은 폴더의 사각지대(Step 3)도 없고, `--redact` 확인은 Step 7의 틈을 놓쳤습니다(원본이 그 뒤 틈을 고치며 확인을 더했습니다). 저장소 README는 시험이 "16 checks, ~10 seconds"라고 적었고(지금은 "30 checks") 이 PC에서는 5.9초에 16개였습니다. 시험은 임시 폴더를 만들고 끝에 지우려 하지만 읽기 전용 git 객체 때문에 `TEMP` 아래에 `graveyard-eval-…`가 남았습니다(`tmp/` 아래에서 확인했습니다. 작업 폴더째 지우면 됩니다). 이 시험을 이 PC의 진짜 임시 폴더에 남기지 않으려면 `TEMP`를 돌린 셸에서 돌려야 합니다.
 
 트리거 시험을 직접 만져 봅니다. 시험이 쓰는 두 함수로 같은 방식으로 점수를 매기는 도우미입니다.
 
@@ -1515,7 +1520,7 @@ behavior evals 4 | expectations per eval [4, 4, 4, 3]
 - [ ] 함정 저장소에서 `trap-words`가 `auth_wall > rewrite_spiral`·`tests=True`, `ci-only`가 `deploy=True`·`unknown`이다
 - [ ] 전역 이메일이 없으면 죽은 프로젝트가 11개, `--me`를 주면 10개, `side/` 안에서 돌리면 10개다
 - [ ] 부활 기록 직후 재발 감시가 "dying again", 새 커밋 뒤 `tab-sensei`가 "Holding"이다
-- [ ] `--redact`를 줘도 "skipped" 줄, JSON `remote`, `--state`를 같이 줄 때의 재발 감시 줄에 진짜 이름이 남는 것을 확인했다
+- [ ] (이 문서를 쓸 때의 원본에서) `--redact`를 줘도 "skipped" 줄, JSON `remote`, `--state`를 같이 줄 때의 재발 감시 줄에 진짜 이름이 남는 것을 확인했다. 원본이 고친 뒤에는 남지 않아야 한다
 - [ ] 훑은 저장소의 `core.fsmonitor` 표지가 직접 실행에서는 한 줄, 래퍼 실행에서는 0줄이다
 - [ ] 저장소 맨 위에서 시험 다섯이 모두 통과하고 2b 시험이 16개 확인을 보인다
 - [ ] 이 문서가 에이전트를 띄우지 않았고 `npx skills add`와 진짜 홈 쪽 설치를 실행하지 않았음을 기억한다
@@ -1534,16 +1539,16 @@ behavior evals 4 | expectations per eval [4, 4, 4, 3]
 | 보고서 끝에서 `FileNotFoundError: … '~/graveyard.json'` | 셸이 풀어 주지 않은 `~`를 `--state`에 줬습니다. 보고서는 이미 찍힌 뒤입니다(직접 확인) | 절대 경로를 주거나 따옴표 없이 씁니다 |
 | 부활을 기록한 직후인데 "It's dying again" | 침묵 일수가 마지막 커밋 기준입니다(직접 확인) | 새 커밋을 한 뒤 다시 스캔합니다 |
 | "Buried for good, or moved." | 기록한 경로가 없거나 오타입니다. `--mark-resurrected`는 경로를 검사하지 않습니다(직접 확인) | 상태 파일을 열어 잘못된 항목을 지우고 다시 기록합니다 |
-| 공유용 보고서인데 진짜 이름이 보입니다 | `--redact`가 "skipped" 줄, JSON `remote`, `--state`를 같이 줄 때의 `RELAPSE WATCH` 줄을 가리지 않습니다(직접 확인) | 공유 전에 그 줄들과 JSON을 직접 손보고, 공유용 실행에는 `--state`를 주지 않습니다 |
+| 공유용 보고서인데 진짜 이름이 보입니다 | 이 문서를 쓸 때의 `--redact`는 "skipped" 줄, JSON `remote`, `--state`를 같이 줄 때의 `RELAPSE WATCH` 줄을 가리지 않았습니다(직접 확인). 원본이 이를 고쳤습니다 | 옛 사본이면 공유 전에 그 줄들과 JSON을 직접 손보고, 공유용 실행에는 `--state`를 주지 않습니다. 새 판에서도 공유 전에 보고서를 한 번 훑어봅니다 |
 | 받아 온 저장소가 있는 폴더(`~/Downloads` 등)를 훑으려 합니다 | `git ls-files`가 훑은 저장소의 `core.fsmonitor` 명령을 실행합니다(직접 확인, Step 4) | 먼저 그 폴더의 `.git/config`를 읽어 봅니다. 이 문서의 래퍼는 `core.fsmonitor`만 환경 변수로 끕니다 |
 | 2b 시험이 끝났는데 `TEMP` 아래에 `graveyard-eval-…`가 남습니다 | 읽기 전용 git 객체를 `rmtree(ignore_errors=True)`가 지우지 못합니다(직접 확인) | `TEMP`를 작업 폴더로 돌린 셸에서 돌리고, 실습 뒤 `lab159`를 지웁니다 |
 
 ## 더 해보기
 
 - Step 3의 사각지대를 고치는 시험을 스크래치에서 써 보세요. `make_blind.py`의 `go/api-sketch`를 `SKIP_DIRS`에서 `go`를 빼는 사본 스크립트로 찾아지게 만들고, 그러면 `~/go` 같은 진짜 작업 폴더에서 어떤 저장소가 몰려 들어오는지 합성 폴더로 가늠해 보세요. 스킬의 `scripts/` 원본이 아니라 스크래치 사본을 고칩니다.
-- Step 7의 `--redact` 틈을 막는 최소 수정(거른 목록, `remote`, 재발 감시 줄)을 스크래치 사본에 넣고, `test_graveyard.py`를 본떠 그 틈을 잡는 확인 두 개를 써서 사본에서 통과시켜 보세요. 가려진 보고서에 이름이 하나도 남지 않았는지 `grep`으로 세는 확인이면 됩니다.
+- Step 7의 `--redact` 틈은 원본이 이미 막았습니다(거른 목록, `remote`, 재발 감시 줄). 고친 코드로 Step 7의 `--redact` 명령을 다시 돌려, 가려진 보고서와 JSON에 진짜 이름이 하나도 남지 않았는지 `grep`으로 세어 보세요. 남은 틈(예: `unversioned`가 상태 파일에 진짜 이름으로 남는 것은 의도입니다)이 있는지 `test_graveyard.py`의 `redaction` 확인과 견주어 찾아보세요.
 - `causes.py`로 받은 후보 목록을 써서, 펄스와 원인을 함께 본 "한 줄 요약표"를 만드는 작은 스크립트를 짜 보세요. 후보가 둘 이상인 프로젝트만 골라 이유를 보이게 하면 Step 5의 `boiler-death`와 `rewrite-loop` 같은 사례를 자동으로 찾습니다.
 
 ## 다음 날 예고
 
-[Day 160 · 👁️ First Reader](../day160-first-reader/README.md) — 같은 볼륨의 다음 스킬로, 오늘까지의 스킬 가운데 가장 큽니다. `agent_skills/first-reader`에는 `SKILL.md`(306줄), 참고 문서 넷(`references/`, 합쳐 325줄), 스크립트 일곱(`scripts/`, 합쳐 1,534줄: `feed.py` 511줄, `room.py` 411줄, `room_template.html` 286줄, `signals.py` 115줄, `skim.py` 87줄, `ask.py` 72줄, `recall.py` 52줄)이 들어 있습니다. 초안을 독자가 읽는 것처럼 한 구절씩 보여 주며 "어디서 읽기를 그만두는가"를 재는 스킬이고, `SKILL.md`의 머리말은 `feed.py`가 읽는 동안 `127.0.0.1`의 루프백 HTTP 서버를 연다고 적습니다. 오늘이 "어디를 훑고 무엇을 쓰는가"를 소스로 읽는 날이었다면, 내일은 같은 질문을 서버를 여는 스크립트에 던집니다. 서버는 루프백으로만 열고 브라우저 없이 확인합니다.
+[Day 160 · 👁️ First Reader](../day160-first-reader/README.md) — 같은 볼륨의 다음 스킬로, 오늘까지의 스킬 가운데 가장 큽니다. `agent_skills/first-reader`에는 `SKILL.md`(313줄), 참고 문서 넷(`references/`, 합쳐 325줄), 스크립트 일곱(`scripts/`, 합쳐 1,614줄: `feed.py` 511줄, `room.py` 411줄, `room_template.html` 286줄, `signals.py` 150줄, `skim.py` 132줄, `ask.py` 72줄, `recall.py` 52줄)이 들어 있습니다. 초안을 독자가 읽는 것처럼 한 구절씩 보여 주며 "어디서 읽기를 그만두는가"를 재는 스킬이고, `SKILL.md`의 머리말은 `feed.py`가 읽는 동안 `127.0.0.1`의 루프백 HTTP 서버를 연다고 적습니다. 오늘이 "어디를 훑고 무엇을 쓰는가"를 소스로 읽는 날이었다면, 내일은 같은 질문을 서버를 여는 스크립트에 던집니다. 서버는 루프백으로만 열고 브라우저 없이 확인합니다.
