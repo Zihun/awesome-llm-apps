@@ -84,14 +84,14 @@ st.title("Mixture-of-Agents LLM App")
 together_api_key = st.text_input("Enter your Together API Key:", type="password")
 ```
 
-`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:77-78`
+`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:99-100`
 
 ```python
 else:
     st.warning("Please enter your Together API key to use the app.")
 ```
 
-`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:80-85`
+`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:102-107`
 
 ```python
 # Add some information about the app
@@ -102,7 +102,7 @@ st.sidebar.write(
 )
 ```
 
-Day 1~4와 달리 이 키는 사이드바가 아니라 본문에 있는 `st.text_input`(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:10`)으로 받습니다. 이 앱의 거의 모든 로직 — 클라이언트 생성부터 결과 표시까지 — 은 `if together_api_key:` 블록(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:12`) 안에 있고, 키가 비어 있으면 `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:77-78`의 경고만 뜹니다. 사이드바(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:80-99`, 위 발췌는 그중 앞부분)는 이 흐름과 무관하게 항상 그려지는 순수한 설명용 정적 텍스트입니다.
+Day 1~4와 달리 이 키는 사이드바가 아니라 본문에 있는 `st.text_input`(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:10`)으로 받습니다. 이 앱의 거의 모든 로직 — 클라이언트 생성부터 결과 표시까지 — 은 `if together_api_key:` 블록(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:12`) 안에 있고, 키가 비어 있으면 `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:99-100`의 경고만 뜹니다. 사이드바(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:102-121`, 위 발췌는 그중 앞부분)는 이 흐름과 무관하게 항상 그려지는 순수한 설명용 정적 텍스트입니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
@@ -321,7 +321,7 @@ Error code: 401 - {'id': 'ozvKUDo-2kFHot-a39b0bd08f6cf45e', 'error': {'message':
 
 **할 일.**
 
-`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:71-75`
+`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:93-97`
 
 ```python
     if st.button("Get Answer"):
@@ -331,7 +331,7 @@ Error code: 401 - {'id': 'ozvKUDo-2kFHot-a39b0bd08f6cf45e', 'error': {'message':
             st.warning("Please enter a question.")
 ```
 
-버튼을 누르면 `asyncio.run(main())`이 전부입니다 — `try/except`가 어디에도 없습니다. `main()` 내부의 `asyncio.gather`는 `return_exceptions=True`를 주지 않았으므로(직접 확인), 4개 제안자 호출 중 하나라도 실패하면 나머지를 기다리지 않고 그 예외를 즉시 밖으로 던집니다. 그 예외는 `main()`을 거쳐 `asyncio.run(main())`까지, 그리고 그 위를 감싸는 코드가 없으므로 Streamlit의 미처리 예외 화면까지 그대로 올라갑니다. 개별 응답을 표시하는 `st.expander` 루프(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:47-49`)와 집계 스트리밍(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:51-69`)은 `results`를 무사히 받은 뒤에만 실행됩니다.
+버튼을 누르면 `asyncio.run(main())`이 전부입니다 — `try/except`가 어디에도 없습니다. `main()` 내부의 `asyncio.gather`는 `return_exceptions=True`를 주지 않았으므로(직접 확인), 4개 제안자 호출 중 하나라도 실패하면 나머지를 기다리지 않고 그 예외를 즉시 밖으로 던집니다. 그 예외는 `main()`을 거쳐 `asyncio.run(main())`까지, 그리고 그 위를 감싸는 코드가 없으므로 Streamlit의 미처리 예외 화면까지 그대로 올라갑니다. 개별 응답을 표시하는 `st.expander` 루프(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:63-65`)와 집계 스트리밍(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:51-69`)은 `results`를 무사히 받은 뒤에만 실행됩니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -396,7 +396,7 @@ EXCEPTION TEXT: Error code: 401 - {'id': 'ozvKs5Z-2kFHot-a39b0db28ac4f3ef', 'err
 ## 더 해보기
 
 - 실행 전에 https://api.together.ai/models 카탈로그에서 `reference_models`(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:18-23`)와 `aggregator_model`(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:24`)의 모델명 5개가 아직 서비스되는지 확인해보기 — Together는 종종 모델 슬러그를 폐지·교체하는데, 유효한 키가 없어 이 문서를 작성하는 시점에는 확인하지 못했다
-- 버튼 블록(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:71-75`)을 `try/except`로 감싸 API 호출이 실패해도 `st.error()`로 우아하게 알리도록 고쳐보기
+- 버튼 블록(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:93-97`)을 `try/except`로 감싸 API 호출이 실패해도 `st.error()`로 우아하게 알리도록 고쳐보기
 - `reference_models`(`starter_ai_agents/mixture_of_agents/mixture-of-agents.py:18-23`)에 다섯 번째 모델을 추가해 제안자를 5개로 늘리고, 집계 응답이 어떻게 달라지는지 비교해보기
 - 집계자에게 원래 질문도 함께 보이도록 `starter_ai_agents/mixture_of_agents/mixture-of-agents.py:57`의 `",".join(...)` 부분을 "질문: {user_prompt}\n\n답변들: ..." 형태로 바꿔, 집계 응답의 품질이 달라지는지 실험해보기
 

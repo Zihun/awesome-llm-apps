@@ -47,9 +47,9 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 머리말 | `name`·`description`·`compatibility`. 에이전트가 시작할 때 읽는 것 | `agent_skills/first-reader/SKILL.md:1-5` |
-| 사용자 계약 | "review this", "ask S …", "again", "quick read", 붙여넣기. 중간 보고는 한 줄, 결과는 쉬운 말 | `agent_skills/first-reader/SKILL.md:23-72` |
+| 사용자 계약 | "review this", "ask S …", "again", "quick read", 붙여넣기. 중간 보고는 한 줄, 결과는 쉬운 말 | `agent_skills/first-reader/SKILL.md:28-77` |
 | 단계 0~7 | 범위 정하기, 독자 정하기, 스캐너, 시간 읽기, 회상, 신뢰 장부, 자기 읽기와 보고서, 페이지 | `agent_skills/first-reader/SKILL.md:95-248` |
-| 에이전트가 맡은 일과 보호 규칙 | 서브에이전트가 없을 때, 페이지를 둘 곳, 해서는 안 되는 일 | `agent_skills/first-reader/SKILL.md:250-306` |
+| 에이전트가 맡은 일과 보호 규칙 | 서브에이전트가 없을 때, 페이지를 둘 곳, 해서는 안 되는 일 | `agent_skills/first-reader/SKILL.md:257-313` |
 | 토막 내기·피드 서버·클라이언트 | 85낱말 토막, 토큰 주소, 제한 시간, 기록, 끝나면 `state.json` | `agent_skills/first-reader/scripts/feed.py:63-511` |
 | 스캐너 화면 | 제목, 첫 문장 둘, 문단 머리 아홉 낱말, 숫자·굵은 글·링크 글자 | `agent_skills/first-reader/scripts/skim.py:40-83` |
 | 신뢰 신호 | 숫자, 고유명사류, 인정, 얼버무림, "옮겨 써도 되는 문장" 세기 | `agent_skills/first-reader/scripts/signals.py:22-110` |

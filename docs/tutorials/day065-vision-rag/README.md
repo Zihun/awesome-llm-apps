@@ -23,15 +23,15 @@
 |---|---|---|
 | 사용자 | 질문 입력, 이미지·PDF 업로드 | 코드 없음 (브라우저) |
 | 사이드바 키 입력·클라이언트 초기화 | 키 2개를 받아 Cohere·Gemini 클라이언트를 만듦. 게이트(`st.stop()`)는 없음 | `rag_tutorials/vision_rag/vision_rag.py:19-56` |
-| 샘플 이미지 로더 (`download_and_embed_sample_images`) | 고정 URL 6개를 내려받아 Cohere로 임베딩, 1시간 캐시 | `rag_tutorials/vision_rag/vision_rag.py:219-302` |
+| 샘플 이미지 로더 (`download_and_embed_sample_images`) | 고정 URL 6개를 내려받아 Cohere로 임베딩, 1시간 캐시 | `rag_tutorials/vision_rag/vision_rag.py:221-304` |
 | 업로드 처리 (`process_pdf_file`, 업로드 배선) | 이미지 업로드 또는 PDF를 페이지별 PNG로 렌더링 후 임베딩 | `rag_tutorials/vision_rag/vision_rag.py:150-217`, `rag_tutorials/vision_rag/vision_rag.py:416-480` |
 | 세션 임베딩 저장소 (`st.session_state`) | `image_paths` 리스트와 `doc_embeddings` numpy 배열, 메모리에만 존재 | `rag_tutorials/vision_rag/vision_rag.py:38-41` |
-| 이미지 파일 (`img/`·`uploaded_img/`·`pdf_pages/`) | 샘플·업로드·PDF 페이지 이미지를 로컬 디스크에 저장, `answer`가 다시 열어 읽음 | `rag_tutorials/vision_rag/vision_rag.py:358` |
-| 검색 (`search`) | 질문 임베딩과 저장된 임베딩의 내적으로 최상위 이미지 1장 선택 | `rag_tutorials/vision_rag/vision_rag.py:304-346` |
-| 답변 생성 (`answer`) | 질문과 선택된 이미지를 Gemini에 함께 전달 | `rag_tutorials/vision_rag/vision_rag.py:348-375` |
+| 이미지 파일 (`img/`·`uploaded_img/`·`pdf_pages/`) | 샘플·업로드·PDF 페이지 이미지를 로컬 디스크에 저장, `answer`가 다시 열어 읽음 | `rag_tutorials/vision_rag/vision_rag.py:360` |
+| 검색 (`search`) | 질문 임베딩과 저장된 임베딩의 내적으로 최상위 이미지 1장 선택 | `rag_tutorials/vision_rag/vision_rag.py:306-348` |
+| 답변 생성 (`answer`) | 질문과 선택된 이미지를 Gemini에 함께 전달 | `rag_tutorials/vision_rag/vision_rag.py:350-377` |
 | Cohere Embed-4 | 이미지·텍스트 공용 멀티모달 임베딩(`embed-v4.0`) | 외부 API |
 | Google Gemini 2.5 Flash | 이미지 기반 질의응답 생성 | 외부 API |
-| Substack CDN | 샘플 이미지 6장(재무 차트)의 다운로드 출처 | `rag_tutorials/vision_rag/vision_rag.py:224-231` |
+| Substack CDN | 샘플 이미지 6장(재무 차트)의 다운로드 출처 | `rag_tutorials/vision_rag/vision_rag.py:226-233` |
 
 ## 단계별 진행
 
@@ -158,7 +158,7 @@ with st.sidebar:
     st.markdown("---")
 ```
 
-`rag_tutorials/vision_rag/vision_rag.py:43-56`
+`rag_tutorials/vision_rag/vision_rag.py:45-58`
 
 ```python
 if cohere_api_key and google_api_key:
@@ -255,7 +255,7 @@ gRPC를 쓰는 옛 SDK는 파이썬 소켓 패치를 우회할 수 있다고 알
 
 **할 일.**
 
-`rag_tutorials/vision_rag/vision_rag.py:219-231`
+`rag_tutorials/vision_rag/vision_rag.py:221-233`
 
 ```python
 # Download and embed sample images
@@ -275,7 +275,7 @@ def download_and_embed_sample_images(_cohere_client) -> tuple[list[str], np.ndar
 
 이 함수는 `requests.get(url)`로 6개 URL을 실제로 내려받으므로(소스로 확인, 외부로 요청을 보내는 코드라 이 문서에서는 실행하지 않았습니다) 여기서는 실행하지 않고, 그 아래에서 실제로 쓰는 리사이즈·임베딩 함수만 직접 호출해 확인합니다.
 
-`rag_tutorials/vision_rag/vision_rag.py:82-92`
+`rag_tutorials/vision_rag/vision_rag.py:84-94`
 
 ```python
 # Resize too large images
@@ -291,7 +291,7 @@ def resize_image(pil_image: PIL.Image.Image) -> None:
         pil_image.thumbnail((new_width, new_height))
 ```
 
-`max_pixels`는 `vision_rag.py:80`에서 `1568*1568`(약 246만 화소)로 정해져 있습니다. 이어서 이미지를 Cohere에 보낼 base64로 바꾸는 `rag_tutorials/vision_rag/vision_rag.py:126-145`의 `compute_image_embedding`은 `@st.cache_data(ttl=3600, show_spinner=False)`로 캐시되는데, 매개변수 이름이 `_cohere_client`처럼 밑줄로 시작하면 Streamlit이 그 인자를 캐시 키 계산에서 제외합니다 — 그래서 같은 이미지를 다른 클라이언트 인스턴스로 다시 불러도 캐시가 재사용됩니다.
+`max_pixels`는 `vision_rag.py:80`에서 `1568*1568`(약 246만 화소)로 정해져 있습니다. 이어서 이미지를 Cohere에 보낼 base64로 바꾸는 `rag_tutorials/vision_rag/vision_rag.py:128-147`의 `compute_image_embedding`은 `@st.cache_data(ttl=3600, show_spinner=False)`로 캐시되는데, 매개변수 이름이 `_cohere_client`처럼 밑줄로 시작하면 Streamlit이 그 인자를 캐시 키 계산에서 제외합니다 — 그래서 같은 이미지를 다른 클라이언트 인스턴스로 다시 불러도 캐시가 재사용됩니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -358,7 +358,7 @@ PowerShell: `Remove-Item logo.png`
 
 **할 일.**
 
-`rag_tutorials/vision_rag/vision_rag.py:175-200`
+`rag_tutorials/vision_rag/vision_rag.py:177-202`
 
 ```python
         for i, page in enumerate(doc.pages()):
@@ -449,7 +449,7 @@ PowerShell: `Remove-Item -Recurse pdf_pages`
 
 **할 일.**
 
-`rag_tutorials/vision_rag/vision_rag.py:304-346`
+`rag_tutorials/vision_rag/vision_rag.py:306-348`
 
 ```python
 # Search function
@@ -539,7 +539,7 @@ img/b.png
 
 **할 일.**
 
-`rag_tutorials/vision_rag/vision_rag.py:348-375`
+`rag_tutorials/vision_rag/vision_rag.py:350-377`
 
 ```python
 # Answer function
@@ -599,7 +599,7 @@ Answering prerequisites not met (Image file at does/not/exist.png missing or inv
 
 **할 일.**
 
-`rag_tutorials/vision_rag/vision_rag.py:512-513`
+`rag_tutorials/vision_rag/vision_rag.py:521-522`
 
 ```python
 run_button = st.button("Run Vision RAG", key="main_run_button", 
@@ -608,7 +608,7 @@ run_button = st.button("Run Vision RAG", key="main_run_button",
 
 버튼은 키 2개, 질문 텍스트, 이미지 목록, 임베딩 배열까지 다섯 조건이 모두 참이어야 눌립니다. 실행 결과를 다루는 부분은 다음과 같습니다.
 
-`rag_tutorials/vision_rag/vision_rag.py:530-538`
+`rag_tutorials/vision_rag/vision_rag.py:539-547`
 
 ```python
                 if top_image_path:
@@ -695,8 +695,8 @@ HTTP_STATUS:200
 
 ## 더 해보기
 
-- `search`(`rag_tutorials/vision_rag/vision_rag.py:335`)에서 두 벡터를 각각 `np.linalg.norm`으로 나눠 정규화한 뒤 내적을 계산해보고, 순위가 실제로 달라지는 질문이 있는지 확인해보기
-- `rag_tutorials/vision_rag/vision_rag.py:533`의 `"pdf_pages/"`를 `os.sep`을 쓰도록 바꾸고, 실제 PDF 업로드에서 "Source: sample.pdf, page_1" 캡션이 뜨는지 직접 실행해 비교해보기
+- `search`(`rag_tutorials/vision_rag/vision_rag.py:337`)에서 두 벡터를 각각 `np.linalg.norm`으로 나눠 정규화한 뒤 내적을 계산해보고, 순위가 실제로 달라지는 질문이 있는지 확인해보기
+- `rag_tutorials/vision_rag/vision_rag.py:542`의 `"pdf_pages/"`를 `os.sep`을 쓰도록 바꾸고, 실제 PDF 업로드에서 "Source: sample.pdf, page_1" 캡션이 뜨는지 직접 실행해 비교해보기
 - `search`에 유사도 임계값을 추가해, 저장된 이미지 중 어느 것과도 관련 없는 질문에는 "관련 이미지 없음"을 돌려주도록 바꿔보기
 
 ## 다음 날 예고

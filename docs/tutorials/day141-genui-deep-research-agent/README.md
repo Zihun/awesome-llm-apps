@@ -351,7 +351,7 @@ FAKE_BASE=http://127.0.0.1:58317 ../latest-venv/Scripts/python.exe -B show_tools
 
 검색은 Tavily의 `search`에 `include_raw_content=False`로 한 번 부릅니다. 결과는 `url`·`title`·`content` 셋으로 줄이고 본문을 3,000자로 자릅니다(44~55행). 예외는 `[{"error": ...}]`로 삼키고(60~62행) 에이전트에게 그대로 돌려주므로, 키가 틀려도 서버는 오류 없이 돌고 요약 글이 이상해질 뿐입니다. 안쪽 에이전트는 이렇게 만들고 돌립니다.
 
-`generative_ui_agents/ai-deep-research-agent/agent/tools.py:146-154`
+`generative_ui_agents/ai-deep-research-agent/agent/tools.py:167-175`
 
 ```python
         research_agent = create_deep_agent(
@@ -367,7 +367,7 @@ FAKE_BASE=http://127.0.0.1:58317 ../latest-venv/Scripts/python.exe -B show_tools
 
 안쪽 에이전트에는 `middleware`도 `checkpointer`도 주지 않았습니다. 그래도 `create_deep_agent`가 같은 도구 묶음을 주므로 이 에이전트도 가상 파일 도구 여섯과 `task`·`write_todos`를 갖습니다. 가짜 서버가 받은 요청의 도구 수는 아홉이고 그 가운데 검색 도구는 `internet_search_tracked`입니다. 화면에 줄 출처를 모으려고 앱이 감싼 함수의 이름이 곧 모델에게 보이는 도구 이름입니다. 그리고 `invoke`로 돌기 때문에 모델 요청이 스트리밍이 아닙니다(Step 5의 `stream=False`). 이 에이전트를 스레드 풀 안에서 돌리는 까닭은 주석이 설명합니다.
 
-`generative_ui_agents/ai-deep-research-agent/agent/tools.py:172-176`
+`generative_ui_agents/ai-deep-research-agent/agent/tools.py:202-206`
 
 ```python
     # Run in thread pool to isolate from parent async context
@@ -1212,4 +1212,4 @@ uv run python -c "import importlib.metadata as m; print(m.version('deepagents'),
 
 ## 다음 날 예고
 
-[Day 142 · 🪙 AI Financial Coach Agent](../day142-genui-financial-coach-agent/README.md) — 같은 볼륨의 다음 앱입니다. 원본 `generative_ui_agents/ai-financial-coach-agent`는 LangGraph 대신 Google ADK와 `ag-ui-adk` 위의 파이썬 에이전트(`agent/main.py` 507줄)와 Next.js 화면(`src/components/`의 카드 다섯 파일)으로 나뉩니다. 앱 README는 코치가 채팅 한 턴을 알맞은 도구로 보내고(재무 프로필 갱신, 예산·저축·부채 단계 하나 또는 전부), 도구가 돌 때마다 채팅에 상태 알약이 흐르고 보고서 탭에 카드가 나타난다고 소개합니다. 모델 `gemini-3.5-flash`는 같은 파일의 170·193·216·462행에 있고, `generative_ui_agents/ai-financial-coach-agent/agent/main.py:507`은 오늘처럼 `host="0.0.0.0"`으로 서버를 엽니다. 금융 조언을 다루는 앱이라 앱과 문서가 실제 조언이 아니라고 밝히는지도 살펴봅니다.
+[Day 142 · 🪙 AI Financial Coach Agent](../day142-genui-financial-coach-agent/README.md) — 같은 볼륨의 다음 앱입니다. 원본 `generative_ui_agents/ai-financial-coach-agent`는 LangGraph 대신 Google ADK와 `ag-ui-adk` 위의 파이썬 에이전트(`agent/main.py` 507줄)와 Next.js 화면(`src/components/`의 카드 다섯 파일)으로 나뉩니다. 앱 README는 코치가 채팅 한 턴을 알맞은 도구로 보내고(재무 프로필 갱신, 예산·저축·부채 단계 하나 또는 전부), 도구가 돌 때마다 채팅에 상태 알약이 흐르고 보고서 탭에 카드가 나타난다고 소개합니다. 모델 `gemini-3.5-flash`는 같은 파일의 170·193·216·462행에 있고, `generative_ui_agents/ai-financial-coach-agent/agent/main.py:514`은 오늘처럼 `host="0.0.0.0"`으로 서버를 엽니다. 금융 조언을 다루는 앱이라 앱과 문서가 실제 조언이 아니라고 밝히는지도 살펴봅니다.

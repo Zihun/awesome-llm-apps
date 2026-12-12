@@ -389,7 +389,7 @@ exists right after the with-block exits: True
 
 **할 일.**
 
-`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:389-403`
+`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:395-409`
 
 ```python
             if not st.session_state.force_web_search and st.session_state.vector_store:
@@ -409,7 +409,7 @@ exists right after the with-block exits: True
                     st.info("🔄 No relevant documents found in database, falling back to web search...")
 ```
 
-`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:405-420`
+`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:411-426`
 
 ```python
             # Step 3: Use web search if:
@@ -462,7 +462,7 @@ exception: []
 
 **할 일.**
 
-`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:490-503`
+`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:496-509`
 
 ```python
                 response = rag_agent.run(full_prompt)
@@ -535,7 +535,7 @@ if st.session_state.rag_enabled:
             st.warning("⚠️ Please configure Qdrant API Key and URL in the sidebar to enable document processing.")
 ```
 
-`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:521-522`
+`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:527-528`
 
 ```python
 else:
@@ -602,7 +602,7 @@ warnings: ['You can directly talk to qwen and gemma models locally! Toggle the R
 ## 더 해보기
 
 - `response.reasoning_content`(Step 6 참고)를 화면에 다시 붙여, agno가 떼어낸 Qwen3의 실제 추론 과정을 확인해보기
-- `check_document_relevance()`(`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:289-299`)를 인라인 검색(`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:391-398`) 대신 실제로 호출하도록 바꿔, 동작이 지금과 같은지 확인해보기
+- `check_document_relevance()`(`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:289-299`)를 인라인 검색(`rag_tutorials/qwen_local_rag/qwen_local_rag_agent.py:397-404`) 대신 실제로 호출하도록 바꿔, 동작이 지금과 같은지 확인해보기
 - Qdrant Docker를 실제로 띄우고 PDF를 업로드해, `similarity_threshold`를 낮췄을 때 검색 결과 수가 어떻게 달라지는지 확인해보기
 
 ## 다음 날 예고

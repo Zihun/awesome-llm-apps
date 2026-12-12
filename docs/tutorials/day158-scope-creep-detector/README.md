@@ -49,7 +49,7 @@
 | 시험 도구 넷 | 구조·보안·트리거·레지스트리 검사(모델 없음). 도구별 입력은 Step 3의 `extra-tests` 그림 | `agent_skills/evals/tools/` |
 | 스크립트 시험(2b) | 임시 저장소에 섞인 diff를 만들어 15개 확인 | `agent_skills/evals/scope-creep-detector/test_scope_creep.py:1-306` |
 | 시험 자료 | `trigger-cases.json`(42줄), `evals.json`(36줄, 3단계) | `agent_skills/evals/scope-creep-detector/` |
-| 레지스트리 | 이름·설명·설치 명령·시험 폴더 | `agent_skills/registry.json:65-77` |
+| 레지스트리 | 이름·설명·설치 명령·시험 폴더 | `agent_skills/registry.json:82-94` |
 | 코딩 에이전트 | 스킬을 불러 읽고 스크립트를 실행하는 쪽 | 코드 없음 (외부. 이 문서는 띄우지 않음) |
 | 이 문서의 합성 저장소 | 한 가지 고침에 군더더기를 섞은 연습용 저장소 | 코드 없음 (Step 5의 `make_lab.py`로 직접 만듦) |
 

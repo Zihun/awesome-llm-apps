@@ -26,11 +26,11 @@ RAG 파이프라인에서 오늘 앱이 다르게 채우는 자리는 "검색"�
 |---|---|---|
 | 사용자 | 사이드바에 모델 경로·DB URL 입력, PDF 업로드, 질문 입력 | 코드 없음 (브라우저) |
 | Streamlit UI (local_main.py) | 설정 화면, 문서 업로드, 채팅 루프 조립 | `rag_tutorials/local_hybrid_search_rag/local_main.py:124-257` |
-| RAGLiteConfig | DB URL·LLM·임베더·리랭커·청크 크기를 한데 묶은 설정 객체 | `rag_tutorials/local_hybrid_search_rag/local_main.py:41-48` |
-| 문서 삽입 (insert_document) | PDF→마크다운→문장 분리→임베딩→의미 기반 청킹→DB 저장 | `rag_tutorials/local_hybrid_search_rag/local_main.py:67` |
-| 하이브리드 검색 (hybrid_search) | 키워드 검색과 벡터 검색을 각각 수행해 RRF로 융합 | `rag_tutorials/local_hybrid_search_rag/local_main.py:87` |
-| 재순위화 (rerank_chunks · FlashRank) | 융합된 후보를 로컬 크로스인코더로 재정렬 | `rag_tutorials/local_hybrid_search_rag/local_main.py:91` |
-| 답변 생성 (rag) | 컨텍스트를 시스템 프롬프트에 넣어 로컬 LLM으로 스트리밍 생성 | `rag_tutorials/local_hybrid_search_rag/local_main.py:229-236` |
+| RAGLiteConfig | DB URL·LLM·임베더·리랭커·청크 크기를 한데 묶은 설정 객체 | `rag_tutorials/local_hybrid_search_rag/local_main.py:42-49` |
+| 문서 삽입 (insert_document) | PDF→마크다운→문장 분리→임베딩→의미 기반 청킹→DB 저장 | `rag_tutorials/local_hybrid_search_rag/local_main.py:68` |
+| 하이브리드 검색 (hybrid_search) | 키워드 검색과 벡터 검색을 각각 수행해 RRF로 융합 | `rag_tutorials/local_hybrid_search_rag/local_main.py:88` |
+| 재순위화 (rerank_chunks · FlashRank) | 융합된 후보를 로컬 크로스인코더로 재정렬 | `rag_tutorials/local_hybrid_search_rag/local_main.py:92` |
+| 답변 생성 (rag) | 컨텍스트를 시스템 프롬프트에 넣어 로컬 LLM으로 스트리밍 생성 | `rag_tutorials/local_hybrid_search_rag/local_main.py:226-233` |
 | 로컬 LLM·임베더 (llama-cpp-python) | GGUF 모델을 이 컴퓨터에서 직접 실행 | 코드 없음(라이브러리 내부, `RAGLiteConfig`가 문자열로 지정) |
 | 데이터베이스 (SQLite 기본값 / PostgreSQL) | 청크·벡터·전문색인 저장, 하이브리드 검색의 두 절반이 모두 여기서 실행됨 | 코드 없음(raglite 내부, `db_url`로 지정) |
 
@@ -266,7 +266,7 @@ compiled
 
 **할 일.**
 
-`rag_tutorials/local_hybrid_search_rag/local_main.py:41-48`
+`rag_tutorials/local_hybrid_search_rag/local_main.py:42-49`
 
 ```python
         return RAGLiteConfig(
@@ -369,7 +369,7 @@ embedder: llama-cpp-python/lm-kit/bge-m3-gguf/bge-m3-Q4_K_M.gguf@1024
 
 **할 일.**
 
-`rag_tutorials/local_hybrid_search_rag/local_main.py:64-68`
+`rag_tutorials/local_hybrid_search_rag/local_main.py:65-69`
 
 ```python
     try:
@@ -407,7 +407,7 @@ pypdf version import ok: ...\site-packages\pypdf\_reader.py
 
 **할 일.**
 
-`rag_tutorials/local_hybrid_search_rag/local_main.py:86-94`
+`rag_tutorials/local_hybrid_search_rag/local_main.py:87-95`
 
 ```python
     try:
@@ -464,7 +464,7 @@ D 0.032
 
 **할 일.**
 
-`initialize_config`의 `reranker=Reranker("ms-marco-MiniLM-L-12-v2", model_type="flashrank")`(`rag_tutorials/local_hybrid_search_rag/local_main.py:47`)는 `rerankers` 패키지가 `flashrank.Ranker`를 감싼 것입니다. raglite의 `rerank_chunks`(소스로 확인, `_search.py`)는 `config.reranker`가 튜플이 아니라 이렇게 단일 객체면 언어 감지 없이 그대로 씁니다 — raglite 자신의 기본값은 언어별로 다른 모델을 쓰는 튜플(영어는 이 모델, 그 외 언어는 `ms-marco-MultiBERT-L-12`)인데, 이 앱은 언어와 무관하게 항상 이 영어 모델 하나만 씁니다. `rerankers`·`flashrank` 자체는 `llama-cpp-python`이나 `torch`를 요구하지 않습니다 — 실제로 이 둘만 따로 설치하면 30개 패키지가 91초 만에 받아지고, 무거운 것은 `onnxruntime`(ONNX 실행기)뿐입니다(직접 확인).
+`initialize_config`의 `reranker=Reranker("ms-marco-MiniLM-L-12-v2", model_type="flashrank")`(`rag_tutorials/local_hybrid_search_rag/local_main.py:48`)는 `rerankers` 패키지가 `flashrank.Ranker`를 감싼 것입니다. raglite의 `rerank_chunks`(소스로 확인, `_search.py`)는 `config.reranker`가 튜플이 아니라 이렇게 단일 객체면 언어 감지 없이 그대로 씁니다 — raglite 자신의 기본값은 언어별로 다른 모델을 쓰는 튜플(영어는 이 모델, 그 외 언어는 `ms-marco-MultiBERT-L-12`)인데, 이 앱은 언어와 무관하게 항상 이 영어 모델 하나만 씁니다. `rerankers`·`flashrank` 자체는 `llama-cpp-python`이나 `torch`를 요구하지 않습니다 — 실제로 이 둘만 따로 설치하면 30개 패키지가 91초 만에 받아지고, 무거운 것은 `onnxruntime`(ONNX 실행기)뿐입니다(직접 확인).
 
 ```bash
 uv venv --python 3.13
@@ -520,7 +520,7 @@ top: Paris is the capital of France, known for the Eiff | score: 0.9998
         )
 ```
 
-`rag_tutorials/local_hybrid_search_rag/local_main.py:229-236`
+`rag_tutorials/local_hybrid_search_rag/local_main.py:226-233`
 
 ```python
                         response_stream = rag(
@@ -595,7 +595,7 @@ def main():
             st.session_state[state_var] = [] if state_var == 'chat_history' else False if state_var == 'documents_loaded' else None
 ```
 
-`rag_tutorials/local_hybrid_search_rag/local_main.py:212-222`
+`rag_tutorials/local_hybrid_search_rag/local_main.py:209-219`
 
 ```python
                 try:
@@ -611,7 +611,7 @@ def main():
                     else:
 ```
 
-이 앱의 파일 맨 위 import(`rag_tutorials/local_hybrid_search_rag/local_main.py:4`)가 `from raglite import ...`이므로, Step 1의 네 관문을 넘기지 못한 환경에서는 `streamlit run local_main.py`가 사이드바나 제목이 뜨기도 전에 스크립트 실행 자체가 맨 처음 줄에서 실패합니다 — Streamlit은 이런 경우에도 정적 셸(HTTP 200)은 응답하지만, 그 안에는 이 예외가 표시됩니다. 네 관문을 넘긴 환경에서는 이 import가 성공하므로 화면이 정상적으로 뜹니다(아래 확인). 그리고 213행의 `perform_search` 호출을 보면, 이 함수가 돌려주는 `reranked_chunks`는 "있는지 없는지"만 검사될 뿐(214행) 정상 경로(else 블록, Step 6에서 본 229-236행)에서 그대로 재사용되지 않습니다 — `rag(..., search=hybrid_search, ...)`가 `_contexts()` 내부에서 **다시** `hybrid_search`를 호출합니다(이번엔 `num_results=max_contexts+extra_contexts`인 20개 후보로, `perform_search`의 10개와 다른 크기입니다). 즉 검색 결과가 있는 매 질문마다 `hybrid_search`(키워드+벡터+RRF 전부)가 서로 다른 후보 수로 **두 번** 실행됩니다 — 한 번은 폴백 여부를 결정하기 위해, 한 번은 실제 답변 컨텍스트를 만들기 위해서입니다.
+이 앱의 파일 맨 위 import(`rag_tutorials/local_hybrid_search_rag/local_main.py:5`)가 `from raglite import ...`이므로, Step 1의 네 관문을 넘기지 못한 환경에서는 `streamlit run local_main.py`가 사이드바나 제목이 뜨기도 전에 스크립트 실행 자체가 맨 처음 줄에서 실패합니다 — Streamlit은 이런 경우에도 정적 셸(HTTP 200)은 응답하지만, 그 안에는 이 예외가 표시됩니다. 네 관문을 넘긴 환경에서는 이 import가 성공하므로 화면이 정상적으로 뜹니다(아래 확인). 그리고 213행의 `perform_search` 호출을 보면, 이 함수가 돌려주는 `reranked_chunks`는 "있는지 없는지"만 검사될 뿐(214행) 정상 경로(else 블록, Step 6에서 본 229-236행)에서 그대로 재사용되지 않습니다 — `rag(..., search=hybrid_search, ...)`가 `_contexts()` 내부에서 **다시** `hybrid_search`를 호출합니다(이번엔 `num_results=max_contexts+extra_contexts`인 20개 후보로, `perform_search`의 10개와 다른 크기입니다). 즉 검색 결과가 있는 매 질문마다 `hybrid_search`(키워드+벡터+RRF 전부)가 서로 다른 후보 수로 **두 번** 실행됩니다 — 한 번은 폴백 여부를 결정하기 위해, 한 번은 실제 답변 컨텍스트를 만들기 위해서입니다.
 
 **그림.**
 
@@ -682,8 +682,8 @@ compiled
 ## 더 해보기
 
 - Step 1의 네 관문(Python 3.11/3.12 + CPU wheel 인덱스 + `pydantic` 업그레이드 + `numpy<2`)을 넘긴 환경에서 `RAGLiteConfig(db_url="sqlite:///test.db", ...)`를 실제로 만들고 `insert_document`를 작은 GGUF 임베더(가장 작은 양자화본을 골라)로 직접 실행해, 정말 서버 없이 로컬 파일이 생기는지 끝까지 확인해보기
-- `initialize_config`(`rag_tutorials/local_hybrid_search_rag/local_main.py:41-48`)의 `reranker=` 자리를 raglite 기본값처럼 언어별 튜플(`(("en", ...), ("other", ...))`)로 바꿔, 영어가 아닌 문서에서 재순위화 결과가 달라지는지 비교해보기
-- `perform_search`(`rag_tutorials/local_hybrid_search_rag/local_main.py:86-94`)가 돌려주는 `reranked_chunks`를 버리지 않고 `rag()`의 `search=`에 직접 넘기도록 고쳐, 질문당 `hybrid_search`가 한 번만 실행되도록 만들어보기
+- `initialize_config`(`rag_tutorials/local_hybrid_search_rag/local_main.py:42-49`)의 `reranker=` 자리를 raglite 기본값처럼 언어별 튜플(`(("en", ...), ("other", ...))`)로 바꿔, 영어가 아닌 문서에서 재순위화 결과가 달라지는지 비교해보기
+- `perform_search`(`rag_tutorials/local_hybrid_search_rag/local_main.py:87-95`)가 돌려주는 `reranked_chunks`를 버리지 않고 `rag()`의 `search=`에 직접 넘기도록 고쳐, 질문당 `hybrid_search`가 한 번만 실행되도록 만들어보기
 
 ## 다음 날 예고
 

@@ -39,7 +39,7 @@
 | 업로더·버튼 | 이력서와 공고를 PDF·TXT로 받고, 둘 다 있을 때만 분석한다 | `advanced_llm_apps/resume_job_matcher/app.py:36-44, 83-84` |
 | 프롬프트 | 이력서·공고를 끼워 넣고 점수·강점·고칠 점을 시키는 `f"""` | `advanced_llm_apps/resume_job_matcher/app.py:47-62` |
 | 모델 호출 | Ollama `/api/generate`에 `stream: False`로 POST하고 `response`를 꺼낸다 | `advanced_llm_apps/resume_job_matcher/app.py:64-71` |
-| 결과·내려받기 | 마크다운으로 보이고, 세션에 두었다가 `.md`로 내려받게 한다 | `advanced_llm_apps/resume_job_matcher/app.py:73-93` |
+| 결과·내려받기 | 마크다운으로 보이고, 세션에 두었다가 `.md`로 내려받게 한다 | `advanced_llm_apps/resume_job_matcher/app.py:77-97` |
 | 사이드바 안내 | Ollama 설치와 실행 순서(영어) | `advanced_llm_apps/resume_job_matcher/app.py:9-18` |
 | 이 문서의 가드·가짜 서버·시험 대본 | 루프백 가드, 가짜 Ollama, `AppTest` 대본 | 코드 없음(Step 1~4, 6에서 직접 만듦) |
 

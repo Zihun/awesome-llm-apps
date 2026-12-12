@@ -288,7 +288,7 @@ for p in ('/workspace/../etc/passwd', '/workspace-evil/x', '/homework/x'):
 
 **할 일.** `RateLimitPolicy`는 최근 1분의 호출 시각 리스트를 들고, 이미 `max_actions_per_minute`개면 `DENY`, 아니면 지금 시각을 **적어 두고** `None`으로 통과시킵니다. 스스로 ALLOW를 내지 않고 막기만 합니다.
 
-`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:198-213`
+`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:212-227`
 
 ```python
     def evaluate(self, action: Action) -> Optional[PolicyResult]:
@@ -311,7 +311,7 @@ for p in ('/workspace/../etc/passwd', '/workspace-evil/x', '/homework/x'):
 
 `ApprovalRequiredPolicy`는 호출 이름이 목록에 있으면 `REQUIRE_APPROVAL`을 냅니다.
 
-`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:223-230`
+`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:237-244`
 
 ```python
     def evaluate(self, action: Action) -> Optional[PolicyResult]:
@@ -360,7 +360,7 @@ read_file None
 
 **할 일.** `PolicyEngine.from_yaml`은 YAML **문자열**을 `yaml.safe_load`로 읽고(`ai_agent_governance.py:303`) `filesystem`, `network`, `execution` 절에서 규칙을 만들어 `rules`에 이 순서로 더합니다(`ai_agent_governance.py:308-327`). YAML에 적은 순서가 아니라 코드의 순서입니다. 핵심은 `evaluate`입니다.
 
-`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:244-272`
+`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:258-286`
 
 ```python
     def evaluate(self, action: Action) -> PolicyResult:
@@ -503,7 +503,7 @@ allow default
 
 **할 일.** `governed_tool(policy_engine, require_interactive_approval=True)`(`ai_agent_governance.py:350`)는 데코레이터 공장입니다. 감싼 함수가 불릴 때마다 `Action`을 만들어 엔진에 묻고, DENY면 `PolicyViolation`을 던지고, REQUIRE_APPROVAL이면 `get_human_approval`(`ai_agent_governance.py:341-347`)이 `input()`으로 받은 답이 `y`(대소문자 무관)일 때만 통과시킵니다(Enter만 쳐도 거부, 소스로 확인). 표준입력이 닫혀 있어 `input()`이 `EOFError`를 내면(서버·cron·컨테이너) 예외를 잡아 "No human available to approve"로 거부하고, 어느 쪽이든 승인 결과(`human_approval`)를 감사 로그에 한 항목 더합니다. 통과하면 `✅ ALLOWED`를 찍고 원래 함수를 부릅니다.
 
-`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:358-399`
+`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:372-413`
 
 ```python
     def decorator(func: Callable) -> Callable:
@@ -699,7 +699,7 @@ note.txt exists: True
 
 **할 일.** `create_governed_tools`(`ai_agent_governance.py:406`)는 도구 다섯 개를 `@governed_tool(policy_engine)`로 감싸 이름에서 함수로 가는 딕셔너리로 돌려줍니다. 진짜 파일을 건드리는 것은 `read_file`·`write_file`·`delete_file`뿐이고 `web_request`와 `execute_shell`은 문자열만 돌려주는 흉내라 네트워크도 셸도 쓰지 않습니다(소스로 확인, 함수 설명에 `simulated`).
 
-`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:409-436`
+`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:423-450`
 
 ```python
     @governed_tool(policy_engine)
@@ -734,7 +734,7 @@ note.txt exists: True
 
 `main()`(`ai_agent_governance.py:532-627`)은 YAML로 엔진을 만들고(`ai_agent_governance.py:562`), 시험 케이스 다섯 건을 이름으로 꺼낸 도구에 `**kwargs`로 넘기고(`ai_agent_governance.py:592`), 감사표를 찍고, 키가 있으면 `GovernedAgent` 데모를 잇습니다.
 
-`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:575-590`
+`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:647-662`
 
 ```python
     test_cases = [
@@ -871,7 +871,7 @@ Z:\app\ai_agent_governance.py:199: DeprecationWarning: datetime.datetime.utcnow(
 
 **할 일.** `GovernedAgent.__init__`(`ai_agent_governance.py:454-457`)은 같은 엔진으로 거버넌스 도구를 만들고 `OpenAI()`를 만듭니다. 키가 없으면 여기서 예외입니다. `run`(`ai_agent_governance.py:459-497`)은 도구 다섯 개를 글로 설명한 시스템 프롬프트(440자)와 사용자 요청을 `OPENAI_MODEL` 환경변수가 가리키는 모델(없으면 `gpt-4`, `ai_agent_governance.py:478`)에 `max_tokens=500`으로 보내고(이 호출은 `try`로 감싸져 있습니다, 아래 "모델 호출 오류"), 응답에 `TOOL:`이 있으면 그 뒤 첫 줄을 `_execute_tool_call`에 넘깁니다. 함수 호출(`tools`) 기능은 쓰지 않고 답 문자열을 직접 해석합니다.
 
-`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:499-517`
+`advanced_ai_agents/single_agent_apps/ai_agent_governance/ai_agent_governance.py:571-589`
 
 ```python
     def _execute_tool_call(self, tool_call: str) -> str:

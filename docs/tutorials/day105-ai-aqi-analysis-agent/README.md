@@ -18,8 +18,8 @@
 |---|---|---|
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | Python | 이 저장소의 기준은 3.11~3.13이다. 이 문서는 3.13.3으로 확인했다 | 공통 사전 준비와 같음 |
-| OpenAI API 키 | `gpt-4o` 호출 인증. 화면 사이드바의 비밀번호 칸에 붙여넣는다(환경변수가 아님, `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:184-189`). 키 없이 따라 하려면 Step 6의 가짜 서버를 쓴다 | https://platform.openai.com/api-keys |
-| Firecrawl API 키 | `extract` 호출 인증. 같은 사이드바의 비밀번호 칸(`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:178-183`) | https://www.firecrawl.dev/app/api-keys (앱 README의 안내) |
+| OpenAI API 키 | `gpt-4o` 호출 인증. 화면 사이드바의 비밀번호 칸에 붙여넣는다(환경변수가 아님, `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:175-180`). 키 없이 따라 하려면 Step 6의 가짜 서버를 쓴다 | https://platform.openai.com/api-keys |
+| Firecrawl API 키 | `extract` 호출 인증. 같은 사이드바의 비밀번호 칸(`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:169-174`) | https://www.firecrawl.dev/app/api-keys (앱 README의 안내) |
 | 인터넷 연결 | PyPI 설치. 앱을 실제로 쓸 때는 Firecrawl API, OpenAI API, agno 사용 통계 서버(`os-api.agno.com`)에 접속하고 Firecrawl 서버가 `aqi.in`을 읽는다. 브라우저가 화면을 열 때 Streamlit의 사용 통계도 나간다(Day 054가 소스로 확인했고, 서버가 시작하며 찍는 안내문대로 `--browser.gatherUsageStats false`로 끈다) | 별도 설치 없음 |
 
 이 문서의 확인 스크립트는 프롬프트의 `µ`(마이크로 기호) 같은 글자를 출력합니다. 한국어 Windows에서 출력을 파이프나 파일로 받으면 기본 인코딩(`cp949`)이 이 글자를 못 써서 죽으니(직접 확인, 문제 해결 둘째 행) 셸을 먼저 이렇게 맞춰 두세요.
@@ -37,15 +37,15 @@ $env:PYTHONIOENCODING = "utf-8"
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 브라우저에서 키 둘, 도시·주·나라, 지병, 활동을 적고 버튼을 누른다 | 코드 없음 (브라우저) |
-| Streamlit 화면 (`main`·`render_sidebar`·`render_main_content`) | 사이드바의 키 두 칸, 본문의 입력 다섯 칸, 필수 칸·키 검사, 버튼, 결과와 다운로드 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:163-226`, `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:228-263` |
-| 세션 상태 (`st.session_state.api_keys`) | 두 키를 보관한다. 둘 다 채워졌을 때만 저장된다 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:156-161`, `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:191-198` |
+| Streamlit 화면 (`main`·`render_sidebar`·`render_main_content`) | 사이드바의 키 두 칸, 본문의 입력 다섯 칸, 필수 칸·키 검사, 버튼, 결과와 다운로드 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:154-217`, `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:219-254` |
+| 세션 상태 (`st.session_state.api_keys`) | 두 키를 보관한다. 둘 다 채워졌을 때만 저장된다 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:147-152`, `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:182-189` |
 | 분석 함수 (`analyze_conditions`) | 객체 둘을 만들고 수집 → 추천 순으로 부른다 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:141-154` |
 | 측정값 수집 (`AQIAnalyzer`) | URL을 만들고 Firecrawl `extract`를 부르고 응답을 검증하며, 실패하면 0 값을 돌려준다 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:33-96` |
 | 데이터 모양 (`ExtractSchema`·`AQIResponse`·`UserInput`) | Firecrawl에 요구하는 일곱 칸 스키마, 응답 검증 모양, 입력 묶음 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:10-31` |
-| 건강 추천 에이전트 (`HealthRecommendationAgent`) | 도구도 지시문도 없는 agno `Agent` 하나와 프롬프트 만들기 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:98-139` |
+| 건강 추천 에이전트 (`HealthRecommendationAgent`) | 도구도 지시문도 없는 agno `Agent` 하나와 프롬프트 만들기 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:89-130` |
 | Firecrawl API | `POST /v1/extract`와 상태 폴링. SDK는 `firecrawl-py` 1.9.0 | 코드 없음 (외부 서비스) |
 | aqi.in 대시보드 | Firecrawl 서버가 읽는 페이지. 앱은 주소 문자열만 만든다 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:38-47` |
-| OpenAI API (`gpt-4o`) | 추천 문장을 만든다 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:102-106` |
+| OpenAI API (`gpt-4o`) | 추천 문장을 만든다 | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:93-97` |
 | Agno 통계 API | 성공한 `run` 뒤에 agno가 익명 메타데이터를 보내려 한다 | 코드 없음 (agno 내부) |
 | gradio 파일 | 클래스의 복사본(수집 메서드만 다름)에 `gr.Blocks` 화면과 `launch(share=True)`를 얹은 두 번째 UI | `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_gradio.py:1-273` |
 
@@ -391,7 +391,7 @@ print(a.fetch_aqi_data('Mumbai', 'Maharashtra', 'India'))
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:98-107`
+`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:89-98`
 
 ```python
 class HealthRecommendationAgent:
@@ -408,7 +408,7 @@ class HealthRecommendationAgent:
 
 `Agent`에는 모델 하나뿐이고 `tools`·`instructions`·`role`이 없습니다. "Health Recommendation Agent"라는 이름표도 에이전트가 아니라 `OpenAIChat`의 `name`에 붙어서 `agent.name`은 `None`입니다(직접 확인). 앱 README는 이 앱을 "AQI Analyzer"와 "Health Recommendation Agent"의 멀티 에이전트라고 소개하지만(`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/README.md:11-13`) 두 파일에서 `= Agent(`는 한 곳씩입니다(직접 확인). 수집 쪽의 추출은 Firecrawl 서버가 하고(공식 문서가 `/extract`를 "LLM-powered extraction"이라고 설명합니다. 2026-10-05 확인) 이 앱의 코드에는 모델이 하나뿐입니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:109-116`
+`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:100-107`
 
 ```python
     def get_recommendations(
@@ -423,7 +423,7 @@ class HealthRecommendationAgent:
 
 `run`에 프롬프트 문자열 하나를 줄 뿐이라 모델에는 `user` 메시지 하나가 갑니다(Step 6에서 요청 본문으로 확인). 프롬프트는 이 함수가 만듭니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:118-139`
+`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:109-130`
 
 ```python
     def _create_prompt(self, aqi_data: Dict[str, float], user_input: UserInput) -> str:
@@ -547,7 +547,7 @@ KeyError 'co'
 
 **할 일.** 키는 환경변수가 아니라 사이드바의 비밀번호 칸 둘에서 받습니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:173-198`
+`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:164-189`
 
 ```python
 def render_sidebar():
@@ -578,9 +578,9 @@ def render_sidebar():
             st.success("✅ API keys updated!")
 ```
 
-키는 둘 다 채워졌고 하나라도 바뀌었을 때만 `st.session_state.api_keys`에 저장됩니다. 한 칸만 채우면 저장되지 않습니다(아래에서 확인). 본문의 입력은 City·State·Country(기본값 "India")와 Medical Conditions·Planned Activity 두 `text_area`이고 `UserInput`으로 묶여 나옵니다(`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:200-226`). 버튼 이후는 `main`입니다.
+키는 둘 다 채워졌고 하나라도 바뀌었을 때만 `st.session_state.api_keys`에 저장됩니다. 한 칸만 채우면 저장되지 않습니다(아래에서 확인). 본문의 입력은 City·State·Country(기본값 "India")와 Medical Conditions·Planned Activity 두 `text_area`이고 `UserInput`으로 묶여 나옵니다(`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:191-217`). 버튼 이후는 `main`입니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:228-263`
+`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:219-254`
 
 ```python
 def main():
@@ -920,7 +920,7 @@ POST /v1/chat/completions | Bearer sk-ok | model: gpt-4o | keys: ['messages', 'm
 
 **할 일.** 먼저 파일의 맨 끝입니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_gradio.py:271-273`
+`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_gradio.py:262-264`
 
 ```python
 if __name__ == "__main__":
@@ -934,7 +934,7 @@ if __name__ == "__main__":
 
 화면 쪽은 Streamlit과 다르게 짜여 있습니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_gradio.py:238-256`
+`advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_gradio.py:229-247`
 
 ```python
         # Output Areas
@@ -1101,7 +1101,7 @@ Streamlit과 같은 일이 gradio에서도 일어납니다. 실패한 측정은 
 ## 더 해보기
 
 - 측정 실패가 추천으로 이어지지 않게 해 보세요. 복사본에서 `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:87-96`의 `except` 본문을 `raise` 한 줄로 바꾸고 `check_flow.py`가 복사본을 열게 하면, 틀린 Firecrawl 키에서 `Agent.run` 호출이 0번이고 화면에는 `Error: ('Unexpected error during extract: Status code 401. …', 500)` 한 줄만 남습니다(복사본에서 가짜 서버로 직접 확인).
-- 결과가 입력을 고쳐도 남게 해 보세요. 복사본의 `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:254-263` 앞에서 `result`를 `st.session_state['result']`에 저장하고 다시 읽으면, 도시 칸을 고쳐도 추천이 남고 `Agent.run`은 늘지 않습니다(복사본에서 직접 확인).
+- 결과가 입력을 고쳐도 남게 해 보세요. 복사본의 `advanced_ai_agents/multi_agent_apps/ai_aqi_analysis_agent/ai_aqi_analysis_agent_streamlit.py:245-254` 앞에서 `result`를 `st.session_state['result']`에 저장하고 다시 읽으면, 도시 칸을 고쳐도 추천이 남고 `Agent.run`은 늘지 않습니다(복사본에서 직접 확인).
 - gradio 파일을 공개 터널 없이 띄워 보세요. `create_demo().launch()`만 부르면 `share`가 `None`이라 로컬 주소에서만 열려야 하지만 `GRADIO_SHARE`가 `true`면 켜지니 먼저 확인하세요. 터널이 없어도 기본 설정에서는 사용 통계가 나가므로 `GRADIO_ANALYTICS_ENABLED=False`도 함께 거세요(bash `export GRADIO_ANALYTICS_ENABLED=False`, PowerShell `$env:GRADIO_ANALYTICS_ENABLED = "False"`). 소스로 확인한 것이고 이 문서는 gradio 파일을 띄워 보지 않았으며 이 방법도 실행해 보지 못했습니다.
 
 ## 다음 날 예고

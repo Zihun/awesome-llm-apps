@@ -40,7 +40,7 @@ PowerShell 줄은 실행해 보지 못했습니다.
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 브라우저에서 키 둘, 주제, 분야를 적고 버튼 셋을 차례로 누른다 | 코드 없음 (브라우저) |
-| Streamlit 화면 | 사이드바 키 칸 둘, 본문 입력 둘, 버튼 셋, 결과 표시, 키가 없을 때의 안내 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:14-50`, `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:164-273` |
+| Streamlit 화면 | 사이드바 키 칸 둘, 본문 입력 둘, 버튼 셋, 결과 표시, 키가 없을 때의 안내 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:14-50`, `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:166-275` |
 | 세션 상태 (`st.session_state`) | 질문 목록, 답 목록, 보고서 본문, 완료 표시를 화면이 다시 그려져도 들고 있다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:52-60` |
 | 모델·도구 준비 (`initialize_agents`) | `Together` 모델 객체와 Composio 도구 목록을 만든다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:65-78` |
 | 질문 생성 Agent | 지시문만 있고 도구가 없는 `Agent`. 질문 5개를 번호 목록으로 달라고 한다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:80-115` |
@@ -54,7 +54,7 @@ PowerShell 줄은 실행해 보지 못했습니다.
 
 ![모델·도구 준비 단계](diagrams/extra-prepare.svg)
 
-둘째는 세션 상태에 값을 쓰는 곳입니다. 질문 목록은 질문 생성 쪽(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:114-114`)이, 보고서 본문과 완료 표시는 보고서 작성 쪽(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:160-161`)이, 답 목록은 화면(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:217-217`)이 쓰고, 화면은 맨 위(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:52-60`)에서 네 값의 초기값도 씁니다.
+둘째는 세션 상태에 값을 쓰는 곳입니다. 질문 목록은 질문 생성 쪽(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:114-114`)이, 보고서 본문과 완료 표시는 보고서 작성 쪽(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:162-163`)이, 답 목록은 화면(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:219-219`)이 쓰고, 화면은 맨 위(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:52-60`)에서 네 값의 초기값도 씁니다.
 
 ![세션 상태에 쓰는 곳](diagrams/extra-state.svg)
 
@@ -190,7 +190,7 @@ if 'research_complete' not in st.session_state:
     st.session_state.research_complete = False
 ```
 
-`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:164-167`
+`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:166-169`
 
 ```python
 # Main application flow
@@ -199,7 +199,7 @@ if together_api_key and composio_api_key:
     llm, composio_tools = initialize_agents(together_api_key, composio_api_key)
 ```
 
-`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:255-257`
+`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:257-259`
 
 ```python
 else:
@@ -273,7 +273,7 @@ GET /api/v2/actions             apps=GOOGLEDOCS,COMPOSIO_SEARCH,PERPLEXITYAI
 GET /api/v1/connectedAccounts   pageSize=99999999
 ```
 
-앞의 넷은 디스크 캐시를 채우는 요청입니다. 캐시가 비었거나 오래됐을 때만 나가서, 같은 캐시로 새 프로세스를 돌리면 `client_info`만 나가고 앱·액션·트리거 목록은 나가지 않았습니다. 다섯째(`showActiveOnly=true`)는 생성자의 연결 계정 확인이고, 뒤의 둘이 `get_tools`가 부른 스키마 요청과 연결 확인입니다. 여섯째 줄 `apps=`의 앱 순서는 실행마다 바뀌었습니다. 그런데 `initialize_agents`는 두 키가 있을 때 화면이 다시 그려질 때마다 불립니다(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:165-167`). 가짜 서버에서 버튼을 누르거나 칸을 채워 화면을 다시 그릴 때마다 생성자의 연결 확인과 뒤의 둘, 모두 셋이 다시 나갔습니다(직접 확인). 실제 서비스의 요청 수와 응답 시간은 확인하지 못했습니다.
+앞의 넷은 디스크 캐시를 채우는 요청입니다. 캐시가 비었거나 오래됐을 때만 나가서, 같은 캐시로 새 프로세스를 돌리면 `client_info`만 나가고 앱·액션·트리거 목록은 나가지 않았습니다. 다섯째(`showActiveOnly=true`)는 생성자의 연결 계정 확인이고, 뒤의 둘이 `get_tools`가 부른 스키마 요청과 연결 확인입니다. 여섯째 줄 `apps=`의 앱 순서는 실행마다 바뀌었습니다. 그런데 `initialize_agents`는 두 키가 있을 때 화면이 다시 그려질 때마다 불립니다(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:167-169`). 가짜 서버에서 버튼을 누르거나 칸을 채워 화면을 다시 그릴 때마다 생성자의 연결 확인과 뒤의 둘, 모두 셋이 다시 나갔습니다(직접 확인). 실제 서비스의 요청 수와 응답 시간은 확인하지 못했습니다.
 
 import만으로 나가는 요청도 있습니다. `composio` 0.7.x는 import할 때 `https://backend.composio.dev/api/v1/cli/sentry-dns`에 접속하려 하고(`user_data.json`에 DSN이 저장되기 전까지는 `{}`가 이미 있어도 프로세스가 끝날 때마다 다시 시도합니다. `COMPOSIO_DISABLE_SENTRY=true`를 걸어도 같았습니다), 버전 확인으로 `pypi.org`에도 접속하려 합니다(소스로 확인하고, 프록시 자리에 세운 기록용 서버에서 두 호스트로의 접속 시도를 직접 확인했습니다. 막혀서 응답은 받지 못했습니다). 홈에는 `~/.composio/`가 생깁니다. 이 문서의 스크래치 홈에서는 import만 하면 `user_data.json`(내용 `{}`) 하나가, 가짜 서버로 `ComposioToolSet`을 만들면 앱·액션·태그·트리거 캐시 파일 86개가 생겼습니다(실제 카탈로그는 훨씬 클 텐데 크기는 보지 못했습니다). 그래서 `COMPOSIO_CACHE_DIR`로 위치를 돌립니다.
 
@@ -398,7 +398,7 @@ def research_question(llm, composio_tools, topic, domain, question):
     return research_result.content
 ```
 
-`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:189-217`
+`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:191-219`
 
 ```python
     # Research section - only show if we have questions
@@ -541,7 +541,7 @@ def compile_report(llm, composio_tools, topic, domain, question_answers):
         return compile_result.content
 ```
 
-`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:222-233`
+`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:224-235`
 
 ```python
     if st.session_state.question_answers and st.button("Compile Final Report", key="compile_report"):
@@ -560,7 +560,7 @@ def compile_report(llm, composio_tools, topic, domain, question_answers):
 
 `compile_report_task.run()`도 입력이 없어 같은 `TypeError`로 끝납니다. 다만 원본에서는 "Start Research"가 먼저 `TypeError`로 끝나 답 목록이 비므로 "Compile Final Report" 버튼이 222행의 조건 때문에 그려지지 않습니다(`AppTest`로 직접 확인). 조사만 고치면 보고서 단계에서 같은 오류가 납니다. 또 `tools=[composio_tools]`도 같은 이중 목록입니다. 눈여겨볼 곳은 표시입니다. 컴파일이 끝나면 `st.success`로 "Your report has been compiled and a Google Doc has been created."를 보이는데, 이 문구는 Google Docs 도구가 실제로 불렸는지도 모델의 답에 문서 정보가 있는지도 보지 않습니다. `run`이 끝나기만 하면 나옵니다. 게다가 같은 버튼 클릭 한 번에 아래 블록이 한 번 더 같은 "Final Report"와 같은 문구를 그립니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:244-253`
+`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:246-255`
 
 ```python
     # Display final report if available

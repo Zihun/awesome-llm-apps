@@ -26,9 +26,9 @@
 | `KnowledgeGraphManager` | Neo4j 드라이버를 감싸 엔티티·관계 저장, 다중 홉 검색, 통계·초기화를 수행 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:75-166` |
 | 엔티티 추출(`extract_entities_with_llm`) | Ollama에 문서를 보내 엔티티·관계를 JSON으로 추출 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:173-240` |
 | 다중 홉 검색·인용 생성(`generate_answer_with_citations`) | 그래프 검색 → 컨텍스트 구성 → Ollama로 인용 포함 답변 생성 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:247-354` |
-| 문서 추가 탭(`main`, tab1) | 문서 선택·입력, 추출 실행, 결과 표시 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:394-449` |
-| 질문 응답 탭(`main`, tab2) | 질문 입력, 답변·추론 과정·인용 표시 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:451-490` |
-| 그래프 통계 탭(`main`, tab3) | 노드·관계 수 조회, 그래프 초기화 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:492-520` |
+| 문서 추가 탭(`main`, tab1) | 문서 선택·입력, 추출 실행, 결과 표시 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:405-460` |
+| 질문 응답 탭(`main`, tab2) | 질문 입력, 답변·추론 과정·인용 표시 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:462-501` |
+| 그래프 통계 탭(`main`, tab3) | 노드·관계 수 조회, 그래프 초기화 | `rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:503-531` |
 | Neo4j 그래프 DB | 엔티티·관계 저장, Cypher 질의 처리 | 코드 없음 (외부 서비스, 로컬) |
 | Ollama(`llama3.2`) | 엔티티 추출·답변 생성에 쓰이는 로컬 LLM | 코드 없음 (외부 런타임, 로컬) |
 
@@ -374,7 +374,7 @@ relationships: []
 
 **할 일.**
 
-`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:145-166`
+`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:150-171`
 
 ```python
     def semantic_search(self, query: str) -> List[Dict]:
@@ -433,7 +433,7 @@ for q in ['Who developed GraphRAG and what organization are they from?', 'GraphR
 '마이크로소프트 리서치가 만든 기술은?' -> (['마이크로소프트 리서치가 만든 기술은?'], [])
 ```
 
-영어 질문은 "and"·"are"·"they" 같은 불용어까지 전부 검색어가 되어 사실상 아무 필터도 아니고, `GraphRAG`처럼 라틴 문자 엔티티명이 하나라도 섞인 한국어 질문은 그 토큰만 남아 실제로 매치됩니다 — 위 확인의 `GraphRAG을 만든 사람은?`이 그 예로, `terms`는 `['GraphRAG']`가 되고 이 값으로 Step 3의 엔티티 셋에 `WHERE ... CONTAINS`를 순수 파이썬으로 흉내 내 돌리면 `GraphRAG`·`Darren Edge` 두 엔티티가 매치됩니다(직접 확인). 매치가 사실상 항상 실패하는 경우는 라틴 문자·숫자 3자 이상이 하나도 없는 **순수** 한국어 질문뿐입니다 — 그때는 `terms`가 빈 리스트가 되어 `or [query]`가 질문 문장 전체를 토큰으로 쓰고, 그 문장 전체가 영어로 된 엔티티 이름·설명에 그대로 포함돼 있을 리 없기 때문입니다(이 경우의 0건 자체는 Neo4j 없이 추정 — 정규식 동작만 직접 확인). `find_related_entities`(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:127-143`)는 `hops` 값을 Cypher의 가변 길이 경로(`[*1..{hops}]`)에 f-string으로 직접 넣습니다 — 이 값은 호출부(아래)가 항상 `2`로 고정해 넘기므로 사용자 입력은 아닙니다. f-string을 쓴 이유가 "Neo4j가 가변 길이 경로의 홉 수를 바인드 파라미터로 받지 않기 때문"이라는 것은 이 저장소 밖의 일반적인 Cypher 지식이라, 이 문서에서 소스로 확인한 사실은 아닙니다.
+영어 질문은 "and"·"are"·"they" 같은 불용어까지 전부 검색어가 되어 사실상 아무 필터도 아니고, `GraphRAG`처럼 라틴 문자 엔티티명이 하나라도 섞인 한국어 질문은 그 토큰만 남아 실제로 매치됩니다 — 위 확인의 `GraphRAG을 만든 사람은?`이 그 예로, `terms`는 `['GraphRAG']`가 되고 이 값으로 Step 3의 엔티티 셋에 `WHERE ... CONTAINS`를 순수 파이썬으로 흉내 내 돌리면 `GraphRAG`·`Darren Edge` 두 엔티티가 매치됩니다(직접 확인). 매치가 사실상 항상 실패하는 경우는 라틴 문자·숫자 3자 이상이 하나도 없는 **순수** 한국어 질문뿐입니다 — 그때는 `terms`가 빈 리스트가 되어 `or [query]`가 질문 문장 전체를 토큰으로 쓰고, 그 문장 전체가 영어로 된 엔티티 이름·설명에 그대로 포함돼 있을 리 없기 때문입니다(이 경우의 0건 자체는 Neo4j 없이 추정 — 정규식 동작만 직접 확인). `find_related_entities`(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:132-148`)는 `hops` 값을 Cypher의 가변 길이 경로(`[*1..{hops}]`)에 f-string으로 직접 넣습니다 — 이 값은 호출부(아래)가 항상 `2`로 고정해 넘기므로 사용자 입력은 아닙니다. f-string을 쓴 이유가 "Neo4j가 가변 길이 경로의 홉 수를 바인드 파라미터로 받지 않기 때문"이라는 것은 이 저장소 밖의 일반적인 Cypher 지식이라, 이 문서에서 소스로 확인한 사실은 아닙니다.
 
 이어서 `generate_answer_with_citations` 전체를 봅니다.
 
@@ -593,7 +593,7 @@ citations: 0
 
 **할 일.**
 
-`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:420-449`
+`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:431-460`
 
 ```python
         if st.button("🔨 Extract & Add to Knowledge Graph"):
@@ -664,7 +664,7 @@ error: []
 
 **할 일.**
 
-`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:451-490`
+`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:462-501`
 
 ```python
     with tab2:
@@ -739,7 +739,7 @@ Step 2에서 본 것과 같은 `ServiceUnavailable` 메시지가 이번에는 �
 
 **할 일.**
 
-`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:492-520`
+`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:503-531`
 
 ```python
     with tab3:
@@ -865,8 +865,8 @@ Collecting usage statistics. To deactivate, set browser.gatherUsageStats to fals
 ## 더 해보기
 
 - `add_relationship`(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:109-125`)의 `MATCH`를 이름 대신 `id` 기반으로 바꿔보고, 같은 엔티티가 여러 문서에 걸쳐 있을 때 관계가 더 안정적으로 저장되는지 실험해보기
-- `semantic_search`(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:149`)의 정규식을 한글도 포함하도록(`[A-Za-z0-9가-힣]{2,}` 등) 바꿔보고, 한국어 질문의 검색 결과가 달라지는지 확인해보기 — 단 샘플 문서 자체가 영어라, 한국어 문서를 새로 넣어야 정규식을 고친 효과가 드러남
-- `extract_entities_with_llm`의 `except` 블록(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:238-240`)이 `st.warning`만 띄우는 대신 예외를 다시 던지도록 바꿔, tab1(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:447-449`)의 `except Exception`이 대신 진짜 오류 배너를 띄우게 되는지 확인해보기
+- `semantic_search`(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:154`)의 정규식을 한글도 포함하도록(`[A-Za-z0-9가-힣]{2,}` 등) 바꿔보고, 한국어 질문의 검색 결과가 달라지는지 확인해보기 — 단 샘플 문서 자체가 영어라, 한국어 문서를 새로 넣어야 정규식을 고친 효과가 드러남
+- `extract_entities_with_llm`의 `except` 블록(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:243-245`)이 `st.warning`만 띄우는 대신 예외를 다시 던지도록 바꿔, tab1(`rag_tutorials/knowledge_graph_rag_citations/knowledge_graph_rag.py:458-460`)의 `except Exception`이 대신 진짜 오류 배너를 띄우게 되는지 확인해보기
 
 ## 다음 날 예고
 

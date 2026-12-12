@@ -28,16 +28,16 @@
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 인자·키 확인 (`main`) | 인자 읽기, 키와 `--tools` 검사, `asyncio.run`, 실패를 한 줄로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:228-265` |
+| 인자·키 확인 (`main`) | 인자 읽기, 키와 `--tools` 검사, `asyncio.run`, 실패를 한 줄로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:413-450` |
 | 상수 | 기본 주소, 모델, 예산 6, 읽기 제한 120초, 12,000자, trace 500자, 이름 정규식 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:17-23` |
-| 연결과 초기화 (`run_bridge`) | 원격 연결을 열고 세션을 초기화. 이 함수가 연결의 주인이다 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:113-129` |
+| 연결과 초기화 (`run_bridge`) | 원격 연결을 열고 세션을 초기화. 이 함수가 연결의 주인이다 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:271-287` |
 | 도구 발견 (`list_all_tools`) | `nextCursor`가 없어질 때까지 `list_tools`를 부름 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:43-52` |
-| 도구 고르기 (`select_tools`) | `--tools`를 검사해 부분집합을 돌려줌 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:99-110` |
-| 도구 변환 (`mcp_tool_to_openai`) | 이름과 스키마를 검사하고 OpenAI 함수 도구로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:55-79` |
+| 도구 고르기 (`select_tools`) | `--tools`를 검사해 부분집합을 돌려줌 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:209-220` |
+| 도구 변환 (`mcp_tool_to_openai`) | 이름과 스키마를 검사하고 OpenAI 함수 도구로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:67-91` |
 | OpenAI 호출 루프 (`run_bridge` 안) | 메시지를 쌓고 `chat.completions.create`, 예산 검사 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:147-175, 216-225` |
 | 도구 호출 분배 (`run_bridge` 안) | 예산·이름·인자 검사 뒤 `session.call_tool` | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:177-214` |
 | 결과 글 만들기 | `tool_result_text`가 글을 뽑고 `limit_text`가 자름 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:26-31, 82-96` |
-| 오류 풀기 (`explain_error`) | 여러 오류가 묶인 예외를 한 문장으로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:34-40` |
+| 오류 풀기 (`explain_error`) | 여러 오류가 묶인 예외를 한 문장으로 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:35-41` |
 | 원격 MCP 서버 | 앱 밖. 기본 `https://search.parallel.ai/mcp`, 이 문서는 가짜 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:17` |
 | OpenAI | 앱 밖. SDK의 기본 주소, 이 문서는 `OPENAI_BASE_URL`로 가짜 | `mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:159` |
 
@@ -432,7 +432,7 @@ export OPENAI_API_KEY=sk-fake
 
 **할 일.** `run_bridge`는 연결과 세션을 `async with` 둘로 엽니다.
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:122-137`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:280-295`
 
 ```python
     print(f"[connect] {server_url}")
@@ -510,7 +510,7 @@ Bridge failed: not enough values to unpack (expected 3, got 2)
 
 **할 일.** 변환 함수와 고르기 함수입니다.
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:55-79`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:67-91`
 
 ```python
 def mcp_tool_to_openai(tool: Any) -> dict[str, Any]:
@@ -540,7 +540,7 @@ def mcp_tool_to_openai(tool: Any) -> dict[str, Any]:
     }
 ```
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:99-110`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:209-220`
 
 ```python
 def select_tools(tools: list[Any], selected_names: list[str] | None) -> list[Any]:
@@ -753,7 +753,7 @@ Error: unknown MCP tool 'web_search'.
 
 **할 일.** 먼저 결과 글입니다.
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:26-31`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:27-32`
 
 ```python
 def limit_text(text: str, max_chars: int = MAX_TOOL_RESULT_CHARS) -> str:
@@ -764,7 +764,7 @@ def limit_text(text: str, max_chars: int = MAX_TOOL_RESULT_CHARS) -> str:
     return f"{text[:max_chars]}\n[truncated {omitted} characters]"
 ```
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:82-96`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:94-108`
 
 ```python
 def tool_result_text(result: Any) -> str:
@@ -802,7 +802,7 @@ def tool_result_text(result: Any) -> str:
                         )
 ```
 
-`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:216-225`
+`mcp_ai_agents/openai_remote_mcp_bridge/openai_remote_mcp_bridge.py:401-410`
 
 ```python
                     if requested_calls >= max_tool_calls:
@@ -892,4 +892,4 @@ caption
 
 ## 다음 날 예고
 
-[Day 131 · 🌍 AI Travel Planner MCP Agent](../day131-ai-travel-planner-mcp-agent-team/README.md) — 오늘은 원격 서버 하나에 URL로 붙었지만 다음 앱은 다시 자식 프로세스입니다. 원본 앱 `app.py`(320줄)는 agno의 `MultiMCPTools`에 `npx` 명령 둘(`@openbnb/mcp-server-airbnb`, `@gongrzhe/server-travelplanner-mcp`)을 한 번에 줍니다(`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:72-76`, 소스로 확인).
+[Day 131 · 🌍 AI Travel Planner MCP Agent](../day131-ai-travel-planner-mcp-agent-team/README.md) — 오늘은 원격 서버 하나에 URL로 붙었지만 다음 앱은 다시 자식 프로세스입니다. 원본 앱 `app.py`(320줄)는 agno의 `MultiMCPTools`에 `npx` 명령 둘(`@openbnb/mcp-server-airbnb`, `@gongrzhe/server-travelplanner-mcp`)을 한 번에 줍니다(`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:75-79`, 소스로 확인).

@@ -22,11 +22,11 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 블로그 URL 입력, 질문 입력 | 코드 없음 (브라우저) |
-| Streamlit UI (`set_sidebar`/`main`) | 사이드바 자격증명 폼, URL·질문 입력창, 결과 표시 | `rag_tutorials/ai_blog_search/app.py:39-55`, `rag_tutorials/ai_blog_search/app.py:320-382` |
-| 컴포넌트 초기화 (`initialize_components`) | 임베딩 모델·Qdrant 클라이언트 생성, 컬렉션 확인/생성, 벡터 저장소 연결 | `rag_tutorials/ai_blog_search/app.py:57-97` |
-| 문서 적재 (`add_documents_to_qdrant`) | 블로그 URL → 청크 분할(토큰 기준) → 임베딩 → Qdrant 저장 | `rag_tutorials/ai_blog_search/app.py:306-318` |
-| LangGraph 워크플로 (`get_graph`) | `agent`·`retrieve`·`rewrite`·`generate` 노드와 조건부 엣지로 이뤄진 상태 그래프 | `rag_tutorials/ai_blog_search/app.py:251-294` |
-| Qdrant 컬렉션 (`qdrant_db`) | 청크 벡터(768차원, 코사인 거리) 저장 | `rag_tutorials/ai_blog_search/app.py:80-84` |
+| Streamlit UI (`set_sidebar`/`main`) | 사이드바 자격증명 폼, URL·질문 입력창, 결과 표시 | `rag_tutorials/ai_blog_search/app.py:38-54`, `rag_tutorials/ai_blog_search/app.py:331-393` |
+| 컴포넌트 초기화 (`initialize_components`) | 임베딩 모델·Qdrant 클라이언트 생성, 컬렉션 확인/생성, 벡터 저장소 연결 | `rag_tutorials/ai_blog_search/app.py:56-96` |
+| 문서 적재 (`add_documents_to_qdrant`) | 블로그 URL → 청크 분할(토큰 기준) → 임베딩 → Qdrant 저장 | `rag_tutorials/ai_blog_search/app.py:317-329` |
+| LangGraph 워크플로 (`get_graph`) | `agent`·`retrieve`·`rewrite`·`generate` 노드와 조건부 엣지로 이뤄진 상태 그래프 | `rag_tutorials/ai_blog_search/app.py:252-295` |
+| Qdrant 컬렉션 (`qdrant_db`) | 청크 벡터(768차원, 코사인 거리) 저장 | `rag_tutorials/ai_blog_search/app.py:79-83` |
 | Google Gemini API | 임베딩(`embedding-001`)·채팅(`gemini-2.0-flash`) 생성 | 코드 없음 (외부 서비스) |
 | LangChain Hub | RAG 프롬프트(`rlm/rag-prompt`) 실시간 다운로드 | `rag_tutorials/ai_blog_search/app.py:235` |
 
@@ -165,7 +165,7 @@ import app OK
 
 **할 일.**
 
-`rag_tutorials/ai_blog_search/app.py:39-55`
+`rag_tutorials/ai_blog_search/app.py:38-54`
 
 ```python
 def set_sidebar():
@@ -222,7 +222,7 @@ warning messages: ['Please configure your API keys in the sidebar first']
 
 **할 일.**
 
-`rag_tutorials/ai_blog_search/app.py:57-97`
+`rag_tutorials/ai_blog_search/app.py:56-96`
 
 ```python
 def initialize_components():
@@ -396,7 +396,7 @@ main text_input count: 0
 
 **할 일.**
 
-`rag_tutorials/ai_blog_search/app.py:336-342`
+`rag_tutorials/ai_blog_search/app.py:347-353`
 
 ```python
     retriever = db.as_retriever(search_type="similarity", search_kwargs={"k": 5})
@@ -443,7 +443,7 @@ tool description: Search blog posts.
 
 **할 일.**
 
-`rag_tutorials/ai_blog_search/app.py:251-294`
+`rag_tutorials/ai_blog_search/app.py:252-295`
 
 ```python
 def get_graph(retriever_tool):
@@ -641,7 +641,7 @@ def generate_message(graph, inputs):
 
 **할 일.**
 
-`rag_tutorials/ai_blog_search/app.py:306-318`
+`rag_tutorials/ai_blog_search/app.py:317-329`
 
 ```python
 def add_documents_to_qdrant(url, db):
@@ -661,7 +661,7 @@ def add_documents_to_qdrant(url, db):
 
 `from_tiktoken_encoder(chunk_size=100, chunk_overlap=50)`는 `model_name`을 넘기지 않으므로 기본 인코딩 `"gpt2"`를 쓰고, 청크 경계를 **글자 수가 아니라 GPT-2 BPE 토큰 수**로 잽니다(소스로 확인, `langchain-text-splitters==0.3.11`의 `from_tiktoken_encoder` — `model_name`이 없으면 `tiktoken.get_encoding(encoding_name)`을 부르고 `encoding_name` 기본값이 `"gpt2"`). 청크당 100토큰은 Day 057의 1000**글자**·겹침 200글자보다 훨씬 잘게 자르는 값입니다. 아이디는 내용이나 URL과 무관한 `uuid4()`(313행)라서, 같은 URL을 두 번 등록하면 이전 청크는 그대로 둔 채 새 청크가 추가로 쌓입니다 — 중복 제거가 없습니다(소스로 확인).
 
-`rag_tutorials/ai_blog_search/app.py:344-357`
+`rag_tutorials/ai_blog_search/app.py:355-368`
 
 ```python
     # URL input section
@@ -682,7 +682,7 @@ def add_documents_to_qdrant(url, db):
 
 `WebBaseLoader(url).load()`는 사용자가 붙여넣은 임의의 URL로 실제 GET 요청을 보내므로, 이 문서는 이 함수를 실제 URL로 실행해 보지 않았습니다(외부로 요청을 보내는 코드는 소스로만 확인). 파일 마지막 두 줄은 배선이 끝났다는 표시입니다.
 
-`rag_tutorials/ai_blog_search/app.py:379-380`
+`rag_tutorials/ai_blog_search/app.py:390-391`
 
 ```python
     st.markdown("---")
@@ -748,7 +748,7 @@ grep -n "def from_tiktoken_encoder" -A 20 "$(uv run --no-project python -c 'impo
 ## 더 해보기
 
 - `uv pip install -r requirements.txt streamlit "langchain<1.0"`로 환경을 고치고(모델 이름은 이미 종료된 `embedding-001`·`gemini-2.0-flash` 대신 현재 지원되는 것으로 바꿔야 실제로 응답을 받을 수 있습니다 — 리포 코드는 그대로 둔 채 자신의 사본에서), 실제 Gemini·Qdrant 키로 블로그 URL을 등록해 블로그 내용과 관련된 질문과 무관한 질문을 각각 던져 `generate` 경로와 `agent -> END` 경로가 실제로 어떻게 갈리는지 관찰해보기
-- `db.as_retriever(...)`(`rag_tutorials/ai_blog_search/app.py:336`)의 `k` 값을 바꿔, `grade_documents`의 관련성 판정과 최종 답변 품질이 어떻게 달라지는지 실험해보기
+- `db.as_retriever(...)`(`rag_tutorials/ai_blog_search/app.py:347`)의 `k` 값을 바꿔, `grade_documents`의 관련성 판정과 최종 답변 품질이 어떻게 달라지는지 실험해보기
 - `generate_message`(`rag_tutorials/ai_blog_search/app.py:296-304`)가 `"generate"` 키만 보는 대신 그래프의 마지막 메시지를 항상 반환하도록 자신의 사본에서 고쳐, 도구를 호출하지 않은 질문에도 답이 표시되는지 확인해보기(리포 코드 자체는 고치지 않음)
 
 ## 다음 날 예고

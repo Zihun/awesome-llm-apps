@@ -22,12 +22,12 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 헬퍼 함수 3개 (`get_text`·`parse_tasks`·`wait_for_completion`) | 응답 텍스트 추출·계획 파싱·background 폴링 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:6-18` |
-| 세션 상태 초기화 | `plan_id`·`research_id`·`synthesis_text` 등 7개 키를 세션에 준비 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:24-25` |
-| 사이드바 (키 입력·Reset·설명) | API 키 게이트, 상태 초기화, 4단계 흐름 설명 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:27-40` |
-| Phase 1 — 계획 생성 | 목표 문자열을 Gemini 3 Flash + `google_search` 도구로 번호 매긴 태스크로 분해 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:44-49` |
-| Phase 2 — 태스크 선택·딥리서치 | 선택된 태스크를 `previous_interaction_id`로 이어 Deep Research 에이전트에 background 실행·폴링 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:52-67` |
-| Phase 3a — 종합 리포트 | 리서치 결과를 `previous_interaction_id`로 이어 Gemini 3 Pro가 임원 보고서로 합성 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:71-76` |
-| Phase 3b — 인포그래픽·렌더 | 표준 `generate_content`로 Gemini 3 Pro Image가 TL;DR 이미지 생성, 화면 렌더·다운로드 버튼 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:78-101` |
+| 세션 상태 초기화 | `plan_id`·`research_id`·`synthesis_text` 등 7개 키를 세션에 준비 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:39-40` |
+| 사이드바 (키 입력·Reset·설명) | API 키 게이트, 상태 초기화, 4단계 흐름 설명 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:42-55` |
+| Phase 1 — 계획 생성 | 목표 문자열을 Gemini 3 Flash + `google_search` 도구로 번호 매긴 태스크로 분해 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:59-64` |
+| Phase 2 — 태스크 선택·딥리서치 | 선택된 태스크를 `previous_interaction_id`로 이어 Deep Research 에이전트에 background 실행·폴링 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:67-82` |
+| Phase 3a — 종합 리포트 | 리서치 결과를 `previous_interaction_id`로 이어 Gemini 3 Pro가 임원 보고서로 합성 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:86-91` |
+| Phase 3b — 인포그래픽·렌더 | 표준 `generate_content`로 Gemini 3 Pro Image가 TL;DR 이미지 생성, 화면 렌더·다운로드 버튼 | `advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:93-116` |
 | Gemini 3 Flash / Deep Research 에이전트 / Gemini 3 Pro (외부) | Interactions API 엔드포인트로 계획·리서치·종합을 담당 | 코드 없음(외부 서비스) |
 | Gemini 3 Pro Image (외부) | 표준 `generate_content` 엔드포인트로 인포그래픽 이미지를 생성 | 코드 없음(외부 서비스) |
 
@@ -132,7 +132,7 @@ print(len(parse_tasks(sample)), '개 태스크')
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:20-40`
+`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:35-55`
 
 ```python
 # Setup
@@ -184,7 +184,7 @@ URL: http://localhost:61417
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:42-49`
+`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:57-64`
 
 ```python
 # Phase 1: Plan
@@ -244,7 +244,7 @@ steps에서 계산된 output_text: 'hello world'
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:51-67`
+`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:66-82`
 
 ```python
 # Phase 2: Select & Research  
@@ -293,7 +293,7 @@ grep -n "deep-research\|antigravity" .venv/Lib/site-packages/google/genai/_gaos/
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:69-76`
+`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:84-91`
 
 ```python
 # Phase 3: Synthesis + Infographic
@@ -332,7 +332,7 @@ grep -n '"gemini-3.1-pro-preview"' .venv/Lib/site-packages/google/genai/_gaos/ty
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:78-101`
+`advanced_ai_agents/single_agent_apps/research_agent_gemini_interaction_api/research_planner_executor_agent.py:93-116`
 
 ```python
         with st.spinner("Creating TL;DR infographic..."):

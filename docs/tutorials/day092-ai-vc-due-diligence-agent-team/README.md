@@ -31,7 +31,7 @@ Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨에서 google-adk를 쓰
 | 파이프라인 (`due_diligence_pipeline`, `SequentialAgent`) | 서브 에이전트 7개를 선언 순서대로 끝까지 실행(Day 022 확인 그대로) | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/agent.py:329-341` |
 | 파이프라인 서브 에이전트 7개 | 리서치→시장분석→재무모델링→리스크평가→투자메모→리포트생성→인포그래픽생성, `output_key`로 상태를 이어받음 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/agent.py:23-322` |
 | 재무 차트 도구 (`generate_financial_chart`) | matplotlib로 Bear/Base/Bull 차트를 로컬에서 그리고 `save_artifact` — 키 없이도 끝까지 동작 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:20-118` |
-| ADK 우회 도구 (`generate_html_report`, `generate_infographic`) | ADK 모델 흐름을 쓰지 않고 함수 안에서 직접 `Client()`를 만들어 Gemini를 호출 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:121-203`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:206-280` |
+| ADK 우회 도구 (`generate_html_report`, `generate_infographic`) | ADK 모델 흐름을 쓰지 않고 함수 안에서 직접 `Client()`를 만들어 Gemini를 호출 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:127-209`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:212-286` |
 | Google 검색 (`google_search`, ADK 내장 도구) | 1·2단계 에이전트가 기업·시장 정보를 실제로 검색(Day 088의 죽은 임포트와 달리 여기선 실사용) | 코드 없음 (google-adk 내장) |
 | Gemini API | 8개 에이전트의 추론 + 우회 도구 2개의 직접 호출까지 두 경로로 도달하는 동일 서비스 | 코드 없음 (외부 서비스) |
 | ADK 아티팩트 저장소 | `--no_use_local_storage`로 띄우면 인메모리 아티팩트 서비스가 쓰인다(직접 확인, Step 5) | 코드 없음 (google-adk 런타임) |
@@ -361,7 +361,7 @@ OUTPUTS_DIR.mkdir(exist_ok=True)
 
 반면 `generate_html_report`·`generate_infographic`은 ADK가 관리하는 모델 호출을 쓰지 않고 함수 안에서 직접 `Client()`를 만듭니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:160-165`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_vc_due_diligence_agent_team/tools.py:166-171`
 
 ```python
     try:

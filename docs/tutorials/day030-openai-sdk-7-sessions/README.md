@@ -628,7 +628,7 @@ final item count: 2
 
 - `ai_agent_framework_crash_course/openai_sdk_crash_course/7_sessions/7_2_memory_operations/agent.py:145`의 `get_items(limit=3)`을 Step 4의 방식대로 `Runner` 없이 직접 호출해, 문서가 말하는 "최신 N개를 시간순으로" 동작이 실제로 그런지 확인해보기
 - `agents/memory/` 아래에 `SQLiteSession`과 별도로 `OpenAIConversationsSession`·`OpenAIResponsesCompactionSession` 같은 클래스가 더 있다(소스로 확인, openai-agents 0.22.3) — 무엇이 다른지, Step 7에서 본 "실패 시 중복 저장" 문제를 이 중 하나가 다르게 처리하는지 공식 문서나 소스로 비교해보기
-- `ai_agent_framework_crash_course/openai_sdk_crash_course/7_sessions/streamlit_sessions_app.py:226`의 `item['content'][:100]`처럼 문자열로 가정한 슬라이싱이, 실제 `Runner.run()` 응답이 세션에 남기는 항목(Responses API의 메시지 아이템은 `content`가 문자열이 아니라 파츠 목록일 수 있음)에서도 안전한지 실제 키로 확인해보기
+- `ai_agent_framework_crash_course/openai_sdk_crash_course/7_sessions/streamlit_sessions_app.py:224`의 `item['content'][:100]`처럼 문자열로 가정한 슬라이싱이, 실제 `Runner.run()` 응답이 세션에 남기는 항목(Responses API의 메시지 아이템은 `content`가 문자열이 아니라 파츠 목록일 수 있음)에서도 안전한지 실제 키로 확인해보기
 
 ## 다음 날 예고
 

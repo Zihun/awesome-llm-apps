@@ -21,11 +21,11 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 사이드바에 API 키·URL 입력, 질문 입력 | 코드 없음 (브라우저) |
-| Streamlit UI | API 키·URL 입력 사이드바, 질문 입력과 답변 표시 | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:31-56`, `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:149-182` |
-| 지식 소스 URL (기본 1개) | `add_content`가 적재를 시도하는 대상 — MCP·A2A 비교 블로그 글 | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:62` |
-| 지식 베이스 (load_knowledge) | LanceDB·임베더를 묶어 검색 인터페이스 제공, 프로세스당 한 번만 생성 | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:66-80` |
-| 임베딩 모델 (text-embedding-3-small, OpenAI) | 청크·질의 텍스트를 1536차원 벡터로 변환(기본값 — 코드에 모델 id·차원 명시 없음) | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:75-77` |
-| LanceDB (agentic_rag_docs) | 벡터·원문을 저장하는 로컬 파일 기반 저장소(`uri="tmp/lancedb"`) | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:71-74` |
+| Streamlit UI | API 키·URL 입력 사이드바, 질문 입력과 답변 표시 | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:72-97`, `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:172-205` |
+| 지식 소스 URL (기본 1개) | `add_content`가 적재를 시도하는 대상 — MCP·A2A 비교 블로그 글 | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:103` |
+| 지식 베이스 (load_knowledge) | LanceDB·임베더를 묶어 검색 인터페이스 제공, 프로세스당 한 번만 생성 | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:107-121` |
+| 임베딩 모델 (text-embedding-3-small, OpenAI) | 청크·질의 텍스트를 1536차원 벡터로 변환(기본값 — 코드에 모델 id·차원 명시 없음) | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:116-118` |
+| LanceDB (agentic_rag_docs) | 벡터·원문을 저장하는 로컬 파일 기반 저장소(`uri="tmp/lancedb"`) | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:112-115` |
 | GPT-5 에이전트 (load_agent) | 검색 도구 등록, 최종 답변 생성 | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:82-100` |
 | 채팅 모델 (gpt-5, OpenAI) | 최종 답변 생성 | `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:87-90` |
 
@@ -91,7 +91,7 @@ ALL IMPORTS OK
 
 **할 일.**
 
-`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:36-41`
+`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:77-82`
 
 ```python
     openai_key = st.text_input(
@@ -102,7 +102,7 @@ ALL IMPORTS OK
     )
 ```
 
-`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:44-56`
+`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:85-97`
 
 ```python
     st.subheader("🌐 Add Knowledge Sources")
@@ -159,7 +159,7 @@ exception count: 0
 
 **할 일.**
 
-`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:66-80`
+`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:107-121`
 
 ```python
     # Initialize knowledge base (cached to avoid reloading)
@@ -313,7 +313,7 @@ has insert: True
 
 **할 일.**
 
-`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:157-182`
+`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:180-205`
 
 ```python
     # Run button
@@ -400,16 +400,16 @@ with key -> message: 'Knowledge' object has no attribute 'add_content'
 |---|---|---|
 | API 키를 넣는 순간 `AttributeError: 'Knowledge' object has no attribute 'add_content'`로 화면이 멈춤(질문 입력창이 보이지 않음) | agno 3.0.11에서 `Knowledge.add_content`가 `insert`로 이름이 바뀜(Day 047·050과 같은 원인, `url=` 인자는 그대로) | 리포 코드는 고치지 않는 것이 이 시리즈 방침 — 직접 재현하려면 108·126행의 `add_content(...)`를 `insert(...)`로 바꿔 호출 |
 | 사이드바에서 새 URL을 추가해도 절대 반영되지 않음 | 126행도 같은 `add_content` 호출이라 같은 이유로 실패하지만, 105~109행 루프가 매 재실행마다 먼저 막아 126행 자체에 도달하지 않음 | 위와 동일하게 `insert`로 바꿔야 하며, 105~109행 루프도 함께 고쳐야 실행이 그 지점까지 간다 |
-| 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:69`)가 `UrlKnowledge`라는 클래스를 언급 | 실제 코드(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:5`)는 `Knowledge`를 쓰고, `UrlKnowledge`는 이 파일 어디에도 없음(앱 자체 README 오류) | 코드 기준으로 `Knowledge`가 맞다 |
+| 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:73`)가 `UrlKnowledge`라는 클래스를 언급 | 실제 코드(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:6`)는 `Knowledge`를 쓰고, `UrlKnowledge`는 이 파일 어디에도 없음(앱 자체 README 오류) | 코드 기준으로 `Knowledge`가 맞다 |
 | 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:72`)가 모델을 "GPT-5-nano"라 부름 | 실제 코드(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:88`)는 `id="gpt-5"`(앱 자체 README 오류) | 코드 기준으로 `gpt-5`가 맞다 |
-| 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:96`)가 기본 지식을 "Agno documentation"이라 함 | 실제 기본 URL(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:62`)은 MCP·A2A를 비교하는 theunwindai 블로그 글이지 Agno 문서가 아님(앱 자체 README 오류) | 코드(62행)가 맞다 |
-| 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:60-62`)의 추천 질문이 코드 버튼과 다름("What is Agno?" 등) | 실제 버튼(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:140-147`)은 "What is MCP?"·"MCP vs A2A"·"Agent Communication"(앱 자체 README 오류) | 코드(140~147행)가 맞다 |
+| 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:103`)가 기본 지식을 "Agno documentation"이라 함 | 실제 기본 URL(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:103`)은 MCP·A2A를 비교하는 theunwindai 블로그 글이지 Agno 문서가 아님(앱 자체 README 오류) | 코드(62행)가 맞다 |
+| 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:64-66`)의 추천 질문이 코드 버튼과 다름("What is Agno?" 등) | 실제 버튼(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:163-170`)은 "What is MCP?"·"MCP vs A2A"·"Agent Communication"(앱 자체 README 오류) | 코드(140~147행)가 맞다 |
 
 ## 더 해보기
 
 - `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:105-109`와 `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:126`의 `add_content(...)`를 `insert(...)`로 바꾸고, 실제 OpenAI 키로 기본 URL 하나가 정말 적재되는지, 이후 질문에 검색 도구가 호출되는지 실험해보기(과금 발생 유의)
 - `OpenAIChat(id="gpt-5", ...)`(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:87-90`)에 `reasoning_effort="low"`나 `verbosity="low"`를 추가해보고(agno 소스로 값 범위 확인 필요), 응답 속도·길이가 어떻게 달라지는지 비교해보기
-- `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:62`의 기본 URL을 다른 페이지로 바꾸고, `insert`로 고친 뒤 실제로 몇 개의 청크로 쪼개지는지 확인해보기
+- `rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:103`의 기본 URL을 다른 페이지로 바꾸고, `insert`로 고친 뒤 실제로 몇 개의 청크로 쪼개지는지 확인해보기
 
 ## 다음 날 예고
 

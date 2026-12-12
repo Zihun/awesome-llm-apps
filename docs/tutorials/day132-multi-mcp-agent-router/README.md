@@ -33,15 +33,15 @@ Streamlit 화면에 질문을 치면 에이전트 넷(코드 리뷰어·보안 �
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 에이전트 정의 (`Agent`, `AGENTS`) | 이름·시스템 프롬프트·MCP 서버 목록을 가진 에이전트 넷 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:28-118` |
-| 라우터 (`classify_query`) | 질문 속 낱말로 에이전트 id를 고름 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:121-138` |
-| 도구 변환 (`mcp_tool_to_anthropic`) | MCP 도구를 Anthropic 도구 모양으로 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:141-147` |
+| 에이전트 정의 (`Agent`, `AGENTS`) | 이름·시스템 프롬프트·MCP 서버 목록을 가진 에이전트 넷 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:30-120` |
+| 라우터 (`classify_query`) | 질문 속 낱말로 에이전트 id를 고름 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:123-140` |
+| 도구 변환 (`mcp_tool_to_anthropic`) | MCP 도구를 Anthropic 도구 모양으로 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:143-149` |
 | 서버 연결 (`connect_mcp_servers`) | 서버마다 자식 프로세스를 띄우고 도구를 모음 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:150-183` |
 | 도구 루프 (`run_agent_async`) | 모델 호출, 도구 호출, 결과 되돌리기를 반복하고 서버를 닫음 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:186-263` |
-| 동기 감싸개 (`run_agent`) | 새 이벤트 루프를 만들어 위 함수를 돌림 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:266-272` |
-| 화면 (`main`) | 키 입력, 모드 선택, 채팅, 에이전트별 기록 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:275-367` |
+| 동기 감싸개 (`run_agent`) | 새 이벤트 루프를 만들어 위 함수를 돌림 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:277-283` |
+| 화면 (`main`) | 키 입력, 모드 선택, 채팅, 에이전트별 기록 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:286-378` |
 | MCP 서버 셋 | 앱 밖. `npx`가 띄우는 `server-github`·`server-filesystem`·`server-fetch`. 이 문서는 가짜 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:55-56, 76-77, 94-95, 115` |
-| Anthropic | 앱 밖. SDK의 기본 주소, 이 문서는 `ANTHROPIC_BASE_URL`로 가짜 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:349` |
+| Anthropic | 앱 밖. SDK의 기본 주소, 이 문서는 `ANTHROPIC_BASE_URL`로 가짜 | `mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:360` |
 
 앱이 밖으로 여는 길은 둘입니다. 자식 프로세스로 뜬 MCP 서버(그 서버가 다시 GitHub·웹으로 나갑니다)와 Anthropic으로 가는 HTTP입니다. `anthropic` 1.13.0과 `mcp` 1.30.0 소스에서 `posthog`·`sentry`·`segment`·`mixpanel`·`amplitude`를 grep하면 둘 다 아무것도 안 나옵니다. 에이전트 프레임워크가 없으니 agno의 익명 통계(Day 047)도 이 앱과 상관없습니다. 브라우저로 화면을 열면 Streamlit의 사용 통계가 나가므로 아래 명령은 `--browser.gatherUsageStats false`를 붙입니다(Day 063이 같은 사실을 확인했습니다).
 
@@ -332,7 +332,7 @@ uv run --no-project streamlit run agent_forge_fake.py --server.headless true --s
 
 **할 일.** 에이전트는 이름·설명·시스템 프롬프트·아이콘·서버 목록을 가진 데이터 클래스입니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:28-35`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:30-37`
 
 ```python
 @dataclass
@@ -347,7 +347,7 @@ class Agent:
 
 네 에이전트의 서버 목록은 각 정의의 `mcp_servers`에 있습니다. 가장 짧은 BIM 엔지니어를 봅니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:98-117`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:100-119`
 
 ```python
     "bim_engineer": Agent(
@@ -398,7 +398,7 @@ bim_engineer ['filesystem']
 
 **할 일.** 함수는 질문을 소문자로 바꾸고 세 목록을 차례로 찾습니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:121-138`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:123-140`
 
 ```python
 def classify_query(query: str) -> str:
@@ -423,7 +423,7 @@ def classify_query(query: str) -> str:
 
 규칙은 셋입니다. 목록은 `in`으로 부분 문자열을 찾습니다. 순서는 보안, 코드, BIM이고 처음 맞은 것이 이깁니다. 아무것도 안 맞으면 리서처입니다. 화면의 모드가 Manual이면 이 함수는 아예 안 불리고 선택 상자의 값이 그대로 쓰입니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:303-311`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:314-322`
 
 ```python
     col1, col2 = st.columns([3, 1])
@@ -437,7 +437,7 @@ def classify_query(query: str) -> str:
             )
 ```
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:330-336`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:341-347`
 
 ```python
         # Route to agent
@@ -485,7 +485,7 @@ for q in ["Please review my code", "What is the latest news on AI?", "Who is the
 
 **할 일.** 도구 변환은 이름·설명·스키마를 Anthropic 모양으로 옮깁니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:141-147`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:143-149`
 
 ```python
 def mcp_tool_to_anthropic(tool) -> dict:
@@ -838,7 +838,7 @@ uv run --no-project python block_test.py
 
 **할 일.** 사이드바는 키를 받아 환경변수에 심습니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:283-286`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:294-297`
 
 ```python
         api_key = st.text_input("Anthropic API Key", type="password",
@@ -849,7 +849,7 @@ uv run --no-project python block_test.py
 
 `os.environ`은 이 Streamlit 서버 프로세스 전체가 공유합니다. 그래서 마지막으로 입력된 키가 이후 어느 세션이 띄우는 서버에도 실립니다(두 세션으로는 돌려 보지 않았고 소스로 읽은 것입니다). 질문이 오면 키가 없을 때 멈추고, 있으면 에이전트를 고르고 안내를 찍은 뒤 `run_agent`를 부릅니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:325-336`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:336-347`
 
 ```python
     if prompt := st.chat_input("Ask anything..."):
@@ -866,7 +866,7 @@ uv run --no-project python block_test.py
         agent = AGENTS[agent_id]
 ```
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:344-354`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:355-365`
 
 ```python
         with st.chat_message("assistant", avatar=agent.icon):
@@ -884,7 +884,7 @@ uv run --no-project python block_test.py
 
 기록은 에이전트별 목록에 질문과 답의 글만 넣습니다.
 
-`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:358-366`
+`mcp_ai_agents/multi_mcp_agent_router/agent_forge.py:369-377`
 
 ```python
         # Update history

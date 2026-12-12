@@ -26,7 +26,7 @@
 | 소스·Q&A UI (`App.tsx`) | 텍스트/URL/파일 탭으로 소스 등록, 질문 전송, 답변·인용·트레이스 렌더링 | `rag_tutorials/multimodal_agentic_rag/frontend/src/App.tsx:430-467` |
 | 3D 임베딩 뷰 (`VectorSpace`) | three.js로 소스·질의 포인트를 PCA 3D 공간에 그리고 hover로 하이라이트 | `rag_tutorials/multimodal_agentic_rag/frontend/src/App.tsx:187-398` |
 | FastAPI 서버 (`server.py`) | 라우팅, CORS, URL SSRF 가드, ADK 실행 오케스트레이션 | `rag_tutorials/multimodal_agentic_rag/backend/server.py:36-51` |
-| `MultimodalRagStore` (`rag_store.py`) | 청크·임베딩·코사인 검색·PCA 투영을 관리하는 인메모리 저장소 | `rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:118-132` |
+| `MultimodalRagStore` (`rag_store.py`) | 청크·임베딩·코사인 검색·PCA 투영을 관리하는 인메모리 저장소 | `rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:119-133` |
 | Google ADK 에이전트 (`agent.py`) | 검색 결과를 근거로 답을 생성하는 코디네이터, 도구 2개 보유 | `rag_tutorials/multimodal_agentic_rag/backend/agentic_rag_agent/agent.py:17-40` |
 | Gemini API | 임베딩(`gemini-embedding-2`)과 생성(`gemini-3-flash-preview`) | 코드 없음 (외부 서비스) |
 
@@ -137,7 +137,7 @@ SETUP_ERROR: GOOGLE_API_KEY is required for Gemini Embedding 2 and the ADK answe
 
 **할 일.** 텍스트는 170단어씩, 35단어를 겹치며 잘립니다 — 단 전체가 170단어 이하면 겹침 없이 통째로 청크 1개가 됩니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:73-86`
+`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:74-87`
 
 ```python
 def _chunk_text(text: str) -> list[str]:
@@ -160,7 +160,7 @@ def _chunk_text(text: str) -> list[str]:
 
 파일(이미지·오디오·비디오·PDF)은 텍스트와 다른 경로를 탑니다 — 18MB를 넘거나 비디오·오디오면 Gemini File API로 업로드해 처리 상태를 폴링하고, 그 외(작은 이미지·PDF)는 먼저 인라인 임베딩을 시도합니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:189-211`
+`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:191-213`
 
 ```python
     def _embed_file(self, data: bytes, mime_type: str, title: str, notes: str) -> tuple[list[float], str]:
@@ -216,7 +216,7 @@ REOPEN FAILED: PermissionError [Errno 13] Permission denied: 'C:\\Users\\...\\Te
 
 파일 소스는 미디어 자체의 임베딩과 "제목 + 메모" 텍스트 임베딩을 0.68:0.32로 섞어 하나의 벡터로 만듭니다 — 메모를 비워 두면 "제목 (MIME 타입) embedded natively..." 같은 자동 문구가 대신 섞입니다. 그래서 이미지·오디오·비디오 인용 카드에 보이는 미리보기 텍스트는 Gemini가 자동으로 만든 설명이 아니라 사용자가 직접 적은 메모(또는 그 자동 문구) 그대로입니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:89-96`
+`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:90-97`
 
 ```python
 def _blend_vectors(primary: list[float], secondary: list[float], secondary_weight: float = 0.32) -> list[float]:
@@ -231,7 +231,7 @@ def _blend_vectors(primary: list[float], secondary: list[float], secondary_weigh
 
 검색은 질의를 임베딩한 뒤 모든 청크와 코사인 유사도를 계산하고, 소스마다 **가장 점수가 높은 청크 하나만** 남겨 상위 `top_k`개를 돌려줍니다 — 한 소스에 청크가 여러 개여도 인용 패널에는 소스당 한 장만 뜨는 이유입니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:401-419`
+`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:407-425`
 
 ```python
             for chunk in self.chunks:
@@ -370,7 +370,7 @@ sources=1 chunks=0
 
 **할 일.**
 
-`rag_tutorials/multimodal_agentic_rag/backend/server.py:39-51`
+`rag_tutorials/multimodal_agentic_rag/backend/server.py:40-52`
 
 ```python
 app = FastAPI(title="Multimodal Agentic RAG ADK")
@@ -392,7 +392,7 @@ app.add_middleware(
 
 URL로 소스를 추가할 때는 요청을 보내기 전에 호스트를 검사합니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/server.py:79-98`
+`rag_tutorials/multimodal_agentic_rag/backend/server.py:80-99`
 
 ```python
 def _validate_fetch_url(url: str) -> None:
@@ -421,7 +421,7 @@ def _validate_fetch_url(url: str) -> None:
 
 나머지 라우트는 전부 `RAG_STORE`를 스레드풀에서 부르는 얇은 래퍼입니다.
 
-`rag_tutorials/multimodal_agentic_rag/backend/server.py:139-146`
+`rag_tutorials/multimodal_agentic_rag/backend/server.py:146-153`
 
 ```python
 @app.get("/health")
@@ -680,7 +680,7 @@ export default defineConfig({
           </section>
 ```
 
-소제목은 "Google ADK tool path"지만, 프런트엔드는 그저 `rag_tutorials/multimodal_agentic_rag/backend/server.py:220-236`이 매번 만드는 고정된 3줄 배열(`space_inspector`·`retrieval_tool`·`answer_synthesizer`, 상태는 항상 `"complete"`)을 그대로 나열할 뿐입니다 — ADK 런너가 실제로 어떤 이벤트를 냈는지는 `_event_text`가 텍스트만 뽑고 버립니다(Step 4). 에이전트가 도구를 정말 몇 번 불렀는지, 혹은 아예 안 불렀는지는 이 패널만 봐서는 알 수 없습니다.
+소제목은 "Google ADK tool path"지만, 프런트엔드는 그저 `rag_tutorials/multimodal_agentic_rag/backend/server.py:227-243`이 매번 만드는 고정된 3줄 배열(`space_inspector`·`retrieval_tool`·`answer_synthesizer`, 상태는 항상 `"complete"`)을 그대로 나열할 뿐입니다 — ADK 런너가 실제로 어떤 이벤트를 냈는지는 `_event_text`가 텍스트만 뽑고 버립니다(Step 4). 에이전트가 도구를 정말 몇 번 불렀는지, 혹은 아예 안 불렀는지는 이 패널만 봐서는 알 수 없습니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -812,8 +812,8 @@ npm run dev -- --port 5177
 
 - `_run_adk_agent`의 `event` 루프(`rag_tutorials/multimodal_agentic_rag/backend/server.py:128-132`)에서 `event.get_function_calls()`를 모아 실제 도구 호출 로그를 `/ask` 응답에 실어보고, 지금의 고정 3줄 트레이스와 비교해보기
 - `add_text_source`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:297-328`)를 `add_file_source`처럼 임베딩을 전부 끝낸 뒤에만 `self.sources.append`하도록 고쳐, 임베딩 실패 시 고아 소스가 더 이상 남지 않는지 확인해보기
-- `_embed_file`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:189-211`)의 인라인 실패 폴백 조건에 `image/`를 추가해, 큰 이미지도 File API로 자동 전환되는지 실험해보기
-- `_embed_uploaded_file`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:149-187`)의 `NamedTemporaryFile(suffix=suffix, delete=True)`를 `delete=False`로 바꾸고 업로드가 끝난 뒤 `finally`에서 `os.unlink`로 직접 지우도록 고쳐, Windows에서도 File API 경로(오디오·비디오 업로드)가 실제로 동작하는지 확인해보기
+- `_embed_file`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:191-213`)의 인라인 실패 폴백 조건에 `image/`를 추가해, 큰 이미지도 File API로 자동 전환되는지 실험해보기
+- `_embed_uploaded_file`(`rag_tutorials/multimodal_agentic_rag/backend/rag_store.py:151-189`)의 `NamedTemporaryFile(suffix=suffix, delete=True)`를 `delete=False`로 바꾸고 업로드가 끝난 뒤 `finally`에서 `os.unlink`로 직접 지우도록 고쳐, Windows에서도 File API 경로(오디오·비디오 업로드)가 실제로 동작하는지 확인해보기
 
 ## 다음 날 예고
 

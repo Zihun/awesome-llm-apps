@@ -23,15 +23,15 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | .env / 환경변수 | `OPENAI_API_KEY`·`ANTHROPIC_API_KEY` 로드 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:10-12` |
-| 스크립트 (`ai_Self-Evolving_agent.py`의 `main()`) | 아래 컴포넌트를 순서대로 호출하고 결과를 다음 단계로 전달, 코드 블록이 1개면 결과 파일도 직접 저장 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:14`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:54-61` |
-| 워크플로 생성 (WorkFlowGenerator) | 목표 텍스트를 분해해 에이전트 워크플로우 그래프를 자동 생성 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:4`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:24-25` |
-| 에이전트 준비 (AgentManager) | 그래프 노드마다 실제 에이전트 인스턴스를 등록 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:5`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:34-35` |
-| 워크플로 실행 (WorkFlow) | 등록된 에이전트를 실행해 코드를 생성 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:4`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:37-38` |
+| 스크립트 (`ai_Self-Evolving_agent.py`의 `main()`) | 아래 컴포넌트를 순서대로 호출하고 결과를 다음 단계로 전달, 코드 블록이 1개면 결과 파일도 직접 저장 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:18`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:58-65` |
+| 워크플로 생성 (WorkFlowGenerator) | 목표 텍스트를 분해해 에이전트 워크플로우 그래프를 자동 생성 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:4`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:28-29` |
+| 에이전트 준비 (AgentManager) | 그래프 노드마다 실제 에이전트 인스턴스를 등록 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:5`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:38-39` |
+| 워크플로 실행 (WorkFlow) | 등록된 에이전트를 실행해 코드를 생성 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:4`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:41-42` |
 | 코드 검증 (CodeVerification) | Claude로 생성된 코드를 검증·수정(41행의 스냅샷은 폐기됨 — 위 참고) | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:7`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:41-51` |
-| 코드 추출 (CodeExtraction) | 코드 문자열이 여러 파일이면 분리해 저장 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:6`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:63-70` |
+| 코드 추출 (CodeExtraction) | 코드 문자열이 여러 파일이면 분리해 저장 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:6`, `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:67-74` |
 | OpenAI gpt-4o-mini (외부) | 워크플로우 생성·실행 양쪽의 실제 추론 담당 | 코드 없음 (외부 서비스) |
 | Anthropic Claude (외부, LiteLLM 경유) | 코드 검증·수정 담당 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:41` |
-| 결과 코드 파일 | 코드 블록 1개면 스크립트가 직접 `index.html`로 저장 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:54-61` |
+| 결과 코드 파일 | 코드 블록 1개면 스크립트가 직접 `index.html`로 저장 | `advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:58-65` |
 
 ## 단계별 진행
 
@@ -198,7 +198,7 @@ config OK, key value: None
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:21-28`
+`advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:25-32`
 
 ```python
     goal = "Generate html code for the Tetris game that can be played in the browser."
@@ -238,7 +238,7 @@ grep -n "class WorkFlowGenerator" -A 5 .venv/Lib/site-packages/evoagentx/workflo
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:34-38`
+`advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:38-42`
 
 ```python
     agent_manager = AgentManager()
@@ -325,7 +325,7 @@ grep -n "def execute" -A 10 .venv/Lib/site-packages/evoagentx/actions/code_verif
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:53-61`
+`advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:57-65`
 
 ```python
     # extract the code 
@@ -361,7 +361,7 @@ grep -n "extract_code_blocks" .venv/Lib/site-packages/evoagentx/core/module_util
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:63-83`
+`advanced_ai_agents/multi_agent_apps/ai_self_evolving_agent/ai_Self-Evolving_agent.py:67-87`
 
 ```python
     code_extractor = CodeExtraction()

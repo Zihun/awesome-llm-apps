@@ -33,7 +33,7 @@ Day 088(AI Consultant Agent)·091(AI Sales Intelligence Agent Team)·092(AI VC D
 | 세션 저장소 (`InMemorySessionService`) | 세션 생성·조회·삭제를 담당(프로세스 메모리, 종료 시 사라짐) | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:101` |
 | CSV 파싱·검증 (`parse_csv_transactions`, `validate_csv_format`) | 업로드된 거래 내역을 표준 형식으로 변환. 순수 pandas라 키 없이도 동작 | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:516-580` |
 | 키별 기본값 대체 (`_create_default_results`) | 성공 경로에서도 state 키가 비었거나 JSON 파싱에 실패하면 그 키만 규칙 기반 값으로 조용히 대체(252-254행) | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:293-355` |
-| Streamlit UI (`main`) | 입력 폼·분석 버튼·결과 탭·plotly 시각화 | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:612-965` |
+| Streamlit UI (`main`) | 입력 폼·분석 버튼·결과 탭·plotly 시각화 | `advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:601-954` |
 | Gemini API (`gemini-2.5-flash`) | 세 에이전트의 실제 추론 수행 | 코드 없음 (외부 서비스) |
 
 완성 아키텍처는 `analyze_finances`·`Runner`를 하나로 뭉뚱그려 "세션 생성·조회·삭제·state_delta"라고만 적었습니다 — 실제로는 이 둘이 세션 저장소에 닿는 경로가 다르고, `Runner`가 코디네이터를 구동하는 관계도 `coordinator` 상자 안에 숨어 있습니다. `analyze_finances`는 `create_session`·`get_session`·`delete_session`을 직접 부르고, `Runner.run_async`는 시작할 때 자기 몫의 `get_session`을 한 번 더 부른 뒤(google-adk 0.1.0 `runners.py:175`) 사용자 메시지(`financial_data` JSON)를 `append_event`로 세션에 넣고(`runners.py:186-192`가 부르는 `runners.py:244`), 코디네이터를 `run_async`로 구동하며(`runners.py:196-197`), 코디네이터가 내보내는 이벤트마다 다시 `append_event`로 `state_delta`를 반영합니다(`runners.py:199`). 이 네 관계를 화살표로 그리면 다음과 같습니다.
@@ -397,7 +397,7 @@ Day 088·091·092가 키 없이 멈추던 지점(`google.genai`의 `Client()` �
 
 **할 일.** 사이드바가 내려주는 샘플 CSV는 코드에 그대로 박혀 있습니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:637-640`
+`advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:626-629`
 
 ```python
         sample_csv = """Date,Category,Amount
@@ -478,7 +478,7 @@ print(json.dumps(system._create_default_results(data)['budget_analysis']))
 
 **할 일.** 키 확인 자체는 사이드바보다 먼저가 아니라 **사이드바를 다 그린 뒤** 메인 영역에서 일어납니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:649-651`
+`advanced_ai_agents/multi_agent_apps/ai_financial_coach_agent/ai_financial_coach_agent.py:638-640`
 
 ```python
     if not GEMINI_API_KEY:

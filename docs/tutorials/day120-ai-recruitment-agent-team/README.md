@@ -18,9 +18,9 @@ PDF 이력서를 올리고 지원자 이메일을 적은 뒤 `Analyze Resume`을
 |---|---|---|
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 | Python | 이 문서는 3.13.3으로 확인했다. 저장소 기준은 3.11~3.13 | 공통 사전 준비와 같음 |
-| OpenAI API 키 | `gpt-4o` 호출. 화면 사이드바의 비밀번호 칸에 넣는다(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:327`). 이 문서는 가짜 키로 진행한다 | https://platform.openai.com/api-keys |
-| Gmail 앱 비밀번호 | 메일 발송. 사이드바의 `Sender Email`과 `Email App Password`(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:336-337`). 앱 README는 새 Gmail 계정에 2단계 인증과 앱 비밀번호를 쓰라고 안내한다. 이 문서는 가짜 값으로 진행한다 | https://support.google.com/accounts/answer/185833 |
-| Zoom Server-to-Server OAuth 앱 | 회의 만들기. 사이드바의 Account ID·Client ID·Client Secret 셋(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:331-333`). 앱 README가 필요한 권한(scope)을 적는다. 이 문서는 가짜 값으로 진행한다. 원본 그대로는 Zoom 요청이 가지 않는다(Step 6). 그래도 일곱 칸 문을 열려면 아무 값이나 넣어야 한다 | https://marketplace.zoom.us |
+| OpenAI API 키 | `gpt-4o` 호출. 화면 사이드바의 비밀번호 칸에 넣는다(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:320`). 이 문서는 가짜 키로 진행한다 | https://platform.openai.com/api-keys |
+| Gmail 앱 비밀번호 | 메일 발송. 사이드바의 `Sender Email`과 `Email App Password`(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:329-330`). 앱 README는 새 Gmail 계정에 2단계 인증과 앱 비밀번호를 쓰라고 안내한다. 이 문서는 가짜 값으로 진행한다 | https://support.google.com/accounts/answer/185833 |
+| Zoom Server-to-Server OAuth 앱 | 회의 만들기. 사이드바의 Account ID·Client ID·Client Secret 셋(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:324-326`). 앱 README가 필요한 권한(scope)을 적는다. 이 문서는 가짜 값으로 진행한다. 원본 그대로는 Zoom 요청이 가지 않는다(Step 6). 그래도 일곱 칸 문을 열려면 아무 값이나 넣어야 한다 | https://marketplace.zoom.us |
 | 인터넷 연결 | PyPI 설치. 앱을 실제로 쓸 때는 OpenAI, `smtp.gmail.com`, agno 사용 통계 서버(`os-api.agno.com`)에 접속한다(`zoom.us`·`api.zoom.us`는 원본 그대로는 접속하지 않는다. Step 6). 브라우저로 열면 Streamlit 사용 통계도 나간다(Day 054가 확인했고 `--browser.gatherUsageStats false`로 끈다) | 별도 설치 없음 |
 
 앱이 쓰는 모델 ID `gpt-4o`는 별칭이고, OpenAI 폐기 문서(https://developers.openai.com/api/docs/deprecations, 2026-10-09 확인)에서 별칭은 폐기 목록에 없으며 날짜가 붙은 `gpt-4o-2024-05-13`만 2026-10-23 종료로 올라 있습니다. 그래서 ⚠ 표시는 하지 않았습니다.
@@ -40,17 +40,17 @@ $env:PYTHONIOENCODING = "utf-8"
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 키 일곱 칸·직무·PDF·지원자 이메일 입력, 버튼 클릭 | 코드 없음 (브라우저) |
-| Streamlit 화면 | 사이드바 일곱 칸과 그것이 다 차야 열리는 문, 직무 선택, 업로드, 버튼 둘, 결과 문구 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:318-359`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:361-519` |
-| 세션 상태 | 키·이메일·이력서 글·판정 결과를 담는 열두 칸 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:90-99` |
-| 직무 요건 (`ROLE_REQUIREMENTS`) | 직무 셋의 필요 기술 문자열. 분석 프롬프트에 그대로 들어간다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:58-87` |
-| PDF 읽기 (`extract_text_from_pdf`) | `pypdf`로 페이지 글을 이어 붙인다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:178-187` |
-| 이력서 분석 에이전트 (`create_resume_analyzer`·`analyze_resume`) | `gpt-4o`에 JSON 판정을 요구하고 `json.loads`로 읽는다. 도구 없음 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:102-122`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:190-232` |
-| 메일 에이전트 (`create_email_agent`) | `EmailTools` 하나를 쥐고, 받는 사람 주소는 만들 때 박힌다. 탈락·선발·확인 메일 셋이 모두 이 에이전트다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:124-147`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:235-268` |
-| 일정 에이전트 (`create_scheduler_agent`·`schedule_interview`) | Zoom 도구를 쥐고 내일 11시(IST) 면접 60분을 지시받는다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:150-175`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:271-315` |
+| Streamlit 화면 | 사이드바 일곱 칸과 그것이 다 차야 열리는 문, 직무 선택, 업로드, 버튼 둘, 결과 문구 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:311-352`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:354-512` |
+| 세션 상태 | 키·이메일·이력서 글·판정 결과를 담는 열두 칸 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:91-100` |
+| 직무 요건 (`ROLE_REQUIREMENTS`) | 직무 셋의 필요 기술 문자열. 분석 프롬프트에 그대로 들어간다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:59-88` |
+| PDF 읽기 (`extract_text_from_pdf`) | `pypdf`로 페이지 글을 이어 붙인다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:179-188` |
+| 이력서 분석 에이전트 (`create_resume_analyzer`·`analyze_resume`) | `gpt-4o`에 JSON 판정을 요구하고 `json.loads`로 읽는다. 도구 없음 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:103-123`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:190-232` |
+| 메일 에이전트 (`create_email_agent`) | `EmailTools` 하나를 쥐고, 받는 사람 주소는 만들 때 박힌다. 탈락·선발·확인 메일 셋이 모두 이 에이전트다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:125-148`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:228-261` |
+| 일정 에이전트 (`create_scheduler_agent`·`schedule_interview`) | Zoom 도구를 쥐고 내일 11시(IST) 면접 60분을 지시받는다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:151-176`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:264-308` |
 | Zoom 도구 (`CustomZoomTool`) | 옛 `phi`의 `ZoomTool`을 상속해 토큰 요청만 덮어쓴다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:21-54` |
-| OpenAI API (`gpt-4o`) | 세 에이전트의 모델 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:110`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:127`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:160` |
+| OpenAI API (`gpt-4o`) | 세 에이전트의 모델 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:111`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:128`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:161` |
 | Gmail SMTP | `EmailTools.email_user`가 `smtp.gmail.com:465`로 로그인해 보낸다 | 코드 없음 (agno 3.1.2의 `agno/tools/email.py`, 소스로 확인) |
-| Zoom 토큰 서버·Zoom API | 토큰은 24행의 주소, 회의는 `phi`의 `schedule_meeting`이 `api.zoom.us`에 만든다. 원본 그대로는 도구가 모델에게 가지 않아 두 서버 모두 불리지 않는다(Step 6) | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:24`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:36` |
+| Zoom 토큰 서버·Zoom API | 토큰은 24행의 주소, 회의는 `phi`의 `schedule_meeting`이 `api.zoom.us`에 만든다. 원본 그대로는 도구가 모델에게 가지 않아 두 서버 모두 불리지 않는다(Step 6) | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:25`, `advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:37` |
 | Agno 사용 통계 API | 성공한 `run`마다 익명 메타데이터를 보내려 한다(Day 047 Step 5와 같은 통계). `AGNO_TELEMETRY=false`면 보내지 않는다 | 코드 없음 (agno 3.1.2의 `agno/agent/_run.py` 673행의 `log_agent_telemetry`와 `agno/agent/_telemetry.py`, 소스로 확인) |
 
 첫 그림은 한 파일 안의 부품을 한 묶음에 두고 묶음 안의 호출은 뺐습니다. 화살표는 라벨에 적은 데이터가 가는 방향입니다. 부품끼리의 호출은 아래 그림에 화살표로 그렸습니다. 모든 호출이 화면에서 시작하고, 일정 에이전트가 Zoom 도구를 쥐는 화살표(`tools=[zoom_tools]`)가 이 앱에서 가장 중요한 화살표입니다. 그 뒤에 이어지는 Zoom 쪽 화살표 둘은 원본에서는 일어나지 않습니다(agno가 그 도구를 버리기 때문입니다. Step 6).
@@ -158,7 +158,7 @@ uv run --no-project python import_check.py
 
 **할 일.** 사이드바는 322~350행에서 OpenAI 키, Zoom 셋, 발신 이메일·앱 비밀번호·회사 이름, 모두 일곱 칸을 만들고, 값이 있을 때만 세션 상태에 저장합니다. 문은 이 부분입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:347-359`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:340-352`
 
 ```python
         required_configs = {'OpenAI API Key': st.session_state.openai_api_key, 'Zoom Account ID': st.session_state.zoom_account_id,
@@ -231,7 +231,7 @@ uv run --no-project python gate_check.py
 
 **할 일.** 메일 에이전트는 받는 사람을 만들 때 `EmailTools`에 박습니다. 모델이 `email_user(subject, body)`로 부르면 주소는 앱이 정한 값으로 나갑니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:130-135`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:131-136`
 
 ```python
         tools=[EmailTools(
@@ -244,7 +244,7 @@ uv run --no-project python gate_check.py
 
 일정 에이전트는 `CustomZoomTool`을 만들어 `tools=`에 넘깁니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:150-163`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:151-164`
 
 ```python
 def create_scheduler_agent() -> Agent:
@@ -627,7 +627,7 @@ POST : []
 
 분석 요청은 `gpt-4o`에 한 번, 도구 없이 갔고 SMTP와 Zoom 호출은 0건입니다. 요청의 마지막 메시지(1,546자)가 이 프롬프트입니다. 직무 요건과 이력서 글을 함께 넣고 JSON 모양과 평가 기준을 지시하며, 끝에 "마크다운이나 백틱 없이 JSON 객체만 돌려 달라"고 요구합니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:196-217`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:197-218`
 
 ```python
         response: RunOutput = analyzer.run(
@@ -716,7 +716,7 @@ MODEL_LOG=model.jsonl FAKE_RESUME=resumes/strfalse.pdf CAND=candidate.d@example.
 
 **할 일.** 탈락이면 같은 `email_agent`로 탈락 메일을 지시합니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:430-451`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:423-444`
 
 ```python
                     if is_selected:
@@ -816,7 +816,7 @@ POST : []
 
 **할 일.** 합격 경로는 453~512행입니다. 메일 에이전트와 일정 에이전트를 새로 만들고(463·467행에서 에이전트 전체를 `print`합니다), 선발 메일, 일정, 확인 메일 순서입니다. 일정은 오늘로부터 하루 뒤 11시(IST)를 만들어 지시문에 넣습니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:276-296`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:269-289`
 
 ```python
         # Get current time in IST
@@ -844,7 +844,7 @@ POST : []
 
 일정 에이전트의 응답 객체 `meeting_response`는 그대로 확인 메일 지시문에 f-string으로 들어갑니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:298-309`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:291-302`
 
 ```python
         email_agent.run(
@@ -903,7 +903,7 @@ api_key='sk-fake-test'
 
 Zoom 도구 자체는 고장이 아닙니다. `CustomZoomTool`이 토큰을 어떻게 받는지 봅니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:28-49`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:29-50`
 
 ```python
     def get_access_token(self) -> str:
@@ -1118,9 +1118,9 @@ Zoom 두 서버(`zoom.us`, `api.zoom.us`)는 위 그림 어디에도 없습니�
 
 ## 더 해보기
 
-- 확인 메일 지시문(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:301`)의 `{meeting_response}`를 `{meeting_response.content}`로 바꾼 복사본으로 `ACTIONS=analyze,proceed`를 돌려, 마지막 모델 요청의 글자 수가 어떻게 달라지는지 보세요.
+- 확인 메일 지시문(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:294`)의 `{meeting_response}`를 `{meeting_response.content}`로 바꾼 복사본으로 `ACTIONS=analyze,proceed`를 돌려, 마지막 모델 요청의 글자 수가 어떻게 달라지는지 보세요.
 - 판정 읽는 부분(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:224-228`)에 코드 울타리(백틱 세 개)를 걷어 내는 줄과 `selected`가 `bool`인지 보는 검사를 더하고, `fenced.pdf`와 `strfalse.pdf`의 결과가 어떻게 바뀌는지 보세요.
-- 탈락·합격 판정 뒤 메일을 보내기 전에 사람이 확인하는 버튼을 하나 더하는 변경을 설계해 보세요. 어느 줄(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:439-451`)에 끼워야 `send_rejection_email`이 불리기 전에 멈출까요?
+- 탈락·합격 판정 뒤 메일을 보내기 전에 사람이 확인하는 버튼을 하나 더하는 변경을 설계해 보세요. 어느 줄(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_recruitment_agent_team/ai_recruitment_agent_team.py:432-444`)에 끼워야 `send_rejection_email`이 불리기 전에 멈출까요?
 
 ## 다음 날 예고
 

@@ -21,12 +21,12 @@
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| Streamlit UI | 제목·API 키 2개 입력, 사이드바 사용자명·LLM 선택, 질문 입력과 두 버튼 처리 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:7-11`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:29-30`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:47`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:49`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:86` |
-| Mem0 공유 메모리 매니저 (Memory) | `search()`로 사용자별 과거 기억 조회, `add()`로 답변 저장, `get_all()`로 전체 나열 — 두 LLM 선택 모두 같은 인스턴스를 공유 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:27`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:51`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:82`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:87` |
-| Qdrant (로컬) | Mem0가 기억 벡터를 저장하는 벡터 저장소, `localhost:6333`으로 하드코딩 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:18-23` |
+| Streamlit UI | 제목·API 키 2개 입력, 사이드바 사용자명·LLM 선택, 질문 입력과 두 버튼 처리 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:9-13`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:39-40`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:61`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:63`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:100` |
+| Mem0 공유 메모리 매니저 (Memory) | `search()`로 사용자별 과거 기억 조회, `add()`로 답변 저장, `get_all()`로 전체 나열 — 두 LLM 선택 모두 같은 인스턴스를 공유 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:37`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:65`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:96`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:101` |
+| Qdrant (로컬) | Mem0가 기억 벡터를 저장하는 벡터 저장소, `localhost:6333`으로 하드코딩 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:28-33` |
 | Mem0 기본 임베더 (OpenAI, text-embedding-3-small) | search()/add()가 텍스트를 벡터로 바꿀 때 내부적으로 호출(소스로 확인) — `OPENAI_API_KEY` 환경 변수가 없으면 여기서 즉시 실패 | mem0ai 0.1.29 패키지 내부 `mem0/embeddings/openai.py` 14-19행(저장소 밖) |
-| OpenAI GPT-4o | "OpenAI GPT-4o" 선택 시 채팅 완성 모델 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:33`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:61-70` |
-| Claude 3.5 Sonnet (Anthropic, litellm) | "Claude Sonnet 3.5" 선택 시 litellm을 통한 채팅 완성 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:71-79` |
+| OpenAI GPT-4o | "OpenAI GPT-4o" 선택 시 채팅 완성 모델 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:43`, `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:75-84` |
+| Claude 3.5 Sonnet (Anthropic, litellm) | "Claude Sonnet 3.5" 선택 시 litellm을 통한 채팅 완성 | `advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:85-93` |
 
 ## 단계별 진행
 
@@ -246,7 +246,7 @@ Remove-Item Env:MEM0_DIR, Env:MEM0_TELEMETRY -ErrorAction SilentlyContinue
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:47-58`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:61-72`
 
 ```python
     prompt = st.text_input("Ask the LLM")
@@ -291,7 +291,7 @@ has query_points: True
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:60-80`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:74-94`
 
 ```python
             if llm_choice == 'OpenAI GPT-4o':
@@ -348,7 +348,7 @@ Remove-Item Env:LITELLM_LOCAL_MODEL_COST_MAP -ErrorAction SilentlyContinue
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:82`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:96`
 
 ```python
             memory.add(answer, user_id=user_id)
@@ -372,7 +372,7 @@ grep -n "memory\.\(add\|search\|get_all\)" multi_llm_memory.py
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:84-94`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/multi_llm_memory/multi_llm_memory.py:98-108`
 
 ```python
     # Sidebar option to show memory

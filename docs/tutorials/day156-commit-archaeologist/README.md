@@ -43,8 +43,8 @@
 | git 호출 | 읽기 전용 명령 하나를 돌리고 UTF-8로 풀기 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:33-52` |
 | 입력 검증 | 저장소 찾기, 파일이 저장소 안인지·추적 중인지, 줄 범위 형식과 길이 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:55-103` |
 | 이력 수집 | `log -L` 또는 `log --follow`, 커밋마다 메타데이터와 바뀐 파일 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:106-214` |
-| 현재 작성자 | `blame --line-porcelain`으로 줄 수 세기, 커밋 수와 합치기 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:217-264` |
-| 함께 바뀐 파일 | 옛 이름 모으기, 문턱 계산, 목록 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:267-297` |
+| 현재 작성자 | `blame --line-porcelain`으로 줄 수 세기, 커밋 수와 합치기 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:226-273` |
+| 함께 바뀐 파일 | 옛 이름 모으기, 문턱 계산, 목록 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:276-306` |
 | 보고서 조립과 출력 | 여섯 키 JSON, 사람용 요약, 인자 처리 | `agent_skills/commit-archaeologist/scripts/archaeologist.py:300-390` |
 | 시험 도구 넷 | 구조(`skill_lint.py`), 보안(`skill_scanner.py`), 트리거(`run_trigger_evals.py`), 레지스트리(`registry_lint.py`) | `agent_skills/evals/tools/` |
 | 스킬 시험 자료 | 스크립트 시험, 트리거 사례, 행동 시험 | `agent_skills/evals/commit-archaeologist/` |
@@ -480,7 +480,7 @@ author Ada Fixture
 
 이 줄들을 처음 넣은 사람은 Ben(`1b820cd`)이지만, 24행(`_entries.pop(key, None)`)은 Ada의 이름 바꾸기 커밋(`e53954a`)이 `_store`를 `_entries`로 고치면서 blame의 주인이 바뀌었습니다. 같은 사람 둘이 `authors`에서 서로 다른 두 숫자로 나뉩니다. `current_lines`는 지금 줄의 blame 수이고, `timeline_commits`는 선택된 타임라인에서 그 사람이 한 커밋 수입니다. 코드는 이 둘을 따로 모읍니다.
 
-`agent_skills/commit-archaeologist/scripts/archaeologist.py:217-239`
+`agent_skills/commit-archaeologist/scripts/archaeologist.py:226-248`
 
 ```python
 def blame_authors(repo, path, line_range):
@@ -520,7 +520,7 @@ def blame_authors(repo, path, line_range):
 
 **할 일.** 계산은 `summarize_co_changes`에 있습니다.
 
-`agent_skills/commit-archaeologist/scripts/archaeologist.py:267-297`
+`agent_skills/commit-archaeologist/scripts/archaeologist.py:276-306`
 
 ```python
 def historical_paths(path, timeline):
@@ -595,7 +595,7 @@ REPEATED CO-CHANGES
   2x  src/prices.py
 ```
 
-세 가지가 보입니다. 첫째, 줄 모드의 타임라인은 6개라서 문턱이 2로 낮아졌습니다. 파일 모드(7개, 문턱 3)에서 숨었던 `README.md`와 `src/prices.py`가 나타났습니다. 이 둘은 첫 커밋과 이름 바꾸기 커밋이 우연히 함께 건드린 파일이라서 `reading-git-history.md`의 "Generated or formatting commits can create meaningless co-change patterns"에 해당합니다. 둘째, `tests/test_cache.py`와 `config/settings.toml`은 두 모드에서 모두 나옵니다. 설정 파일이 TTL 추가, 지역 건너뛰기 추가, 그 되돌림에서 세 번 함께 바뀐 것이 이 이력의 진짜 동반 관계입니다. 셋째, 줄 모드는 맨 위에 `6x src/cache.py`를 적었습니다. 이것은 대상 파일의 옛 이름입니다. 줄 로그에는 내용이 안 바뀐 이름 바꾸기 커밋이 들어오지 않아서 코드가 옛 이름을 모릅니다(`historical_paths`에 현재 이름뿐). 스킬의 2b 시험은 이름 바꾸기 뒤의 "옛 이름은 동반 파일이 아니다"를 파일 모드에서만 시험합니다(`agent_skills/evals/commit-archaeologist/test_archaeologist.py:261-268`). 줄 모드에서 옛 이름처럼 보이는 파일이 비율 1.0으로 맨 위에 있으면 `reading-git-history.md` 확인 목록 5번대로 파일 모드를 같이 돌려 `historical_paths`를 비교합니다.
+세 가지가 보입니다. 첫째, 줄 모드의 타임라인은 6개라서 문턱이 2로 낮아졌습니다. 파일 모드(7개, 문턱 3)에서 숨었던 `README.md`와 `src/prices.py`가 나타났습니다. 이 둘은 첫 커밋과 이름 바꾸기 커밋이 우연히 함께 건드린 파일이라서 `reading-git-history.md`의 "Generated or formatting commits can create meaningless co-change patterns"에 해당합니다. 둘째, `tests/test_cache.py`와 `config/settings.toml`은 두 모드에서 모두 나옵니다. 설정 파일이 TTL 추가, 지역 건너뛰기 추가, 그 되돌림에서 세 번 함께 바뀐 것이 이 이력의 진짜 동반 관계입니다. 셋째, 줄 모드는 맨 위에 `6x src/cache.py`를 적었습니다. 이것은 대상 파일의 옛 이름입니다. 줄 로그에는 내용이 안 바뀐 이름 바꾸기 커밋이 들어오지 않아서 코드가 옛 이름을 모릅니다(`historical_paths`에 현재 이름뿐). 스킬의 2b 시험은 이름 바꾸기 뒤의 "옛 이름은 동반 파일이 아니다"를 파일 모드에서만 시험합니다(`agent_skills/evals/commit-archaeologist/test_archaeologist.py:376-383`). 줄 모드에서 옛 이름처럼 보이는 파일이 비율 1.0으로 맨 위에 있으면 `reading-git-history.md` 확인 목록 5번대로 파일 모드를 같이 돌려 `historical_paths`를 비교합니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -618,7 +618,7 @@ INTENT_PATTERNS = (
 )
 ```
 
-`agent_skills/commit-archaeologist/scripts/archaeologist.py:127-142`
+`agent_skills/commit-archaeologist/scripts/archaeologist.py:128-143`
 
 ```python
 def classify_message(subject, body):
@@ -1099,7 +1099,7 @@ Checking registry at ... (mode=check)
 PASS - 23/23 checks
 ```
 
-(2b 시험은 위 줄 앞에 확인 23개의 `PASS` 줄을 출력합니다. 끝의 다섯은 "quoted filenames" 묶음으로, 한글·악센트가 든 이름을 저장소에 만들어 이름 바꾸기를 따라가는지 봅니다. 같은 시험은 Windows가 아닌 곳에서만 탭·개행·따옴표가 든 이름 묶음을 더 돌립니다. 소스에 `os.name != "nt"`로 적혀 있고 이 문서는 돌리지 못했습니다.) Windows에서는 2b 시험이 끝나도 `commit-archaeologist-eval-…`라는 임시 폴더가 `TEMP` 아래에 남습니다. 시험은 끝에 `shutil.rmtree(root, ignore_errors=True)`로 지우는데(`agent_skills/evals/commit-archaeologist/test_archaeologist.py:297`) git이 만든 객체 파일이 읽기 전용이라 지워지지 않고 오류가 조용히 무시됩니다. 이 판에서도 한 번 돌리니 폴더 하나가 남는 것을 직접 확인했습니다. 변수 블록이 `TEMP`를 `lab156/tmp`로 돌려 놓았으므로 거기에만 남고, 실습이 끝나면 `lab156` 폴더째 지우면 됩니다. 이 시험이 이 PC의 진짜 임시 폴더를 어지럽히지 않게 하려면 `TEMP`를 돌린 셸에서 돌려야 합니다. 이 시험들이 무엇을 보는지 정리합니다.
+(2b 시험은 위 줄 앞에 확인 23개의 `PASS` 줄을 출력합니다. 끝의 다섯은 "quoted filenames" 묶음으로, 한글·악센트가 든 이름을 저장소에 만들어 이름 바꾸기를 따라가는지 봅니다. 같은 시험은 Windows가 아닌 곳에서만 탭·개행·따옴표가 든 이름 묶음을 더 돌립니다. 소스에 `os.name != "nt"`로 적혀 있고 이 문서는 돌리지 못했습니다.) Windows에서는 2b 시험이 끝나도 `commit-archaeologist-eval-…`라는 임시 폴더가 `TEMP` 아래에 남습니다. 시험은 끝에 `shutil.rmtree(root, ignore_errors=True)`로 지우는데(`agent_skills/evals/commit-archaeologist/test_archaeologist.py:418`) git이 만든 객체 파일이 읽기 전용이라 지워지지 않고 오류가 조용히 무시됩니다. 이 판에서도 한 번 돌리니 폴더 하나가 남는 것을 직접 확인했습니다. 변수 블록이 `TEMP`를 `lab156/tmp`로 돌려 놓았으므로 거기에만 남고, 실습이 끝나면 `lab156` 폴더째 지우면 됩니다. 이 시험이 이 PC의 진짜 임시 폴더를 어지럽히지 않게 하려면 `TEMP`를 돌린 셸에서 돌려야 합니다. 이 시험들이 무엇을 보는지 정리합니다.
 
 | 단계 | 도구 | 보는 것 | 한계 |
 |---|---|---|---|

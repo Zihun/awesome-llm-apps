@@ -53,10 +53,10 @@
 | 부검·펄스 | 원인 후보 목록(`autopsy`), 0~100 점수(`pulse`) | `agent_skills/project-graveyard/scripts/graveyard.py:197-303` |
 | 인자·상태·소유 필터 | 플래그, 상태 파일 읽기, `--mark-resurrected`, 내 이메일 모으기, 남의 저장소 거르기 | `agent_skills/project-graveyard/scripts/graveyard.py:310-417` |
 | 보고서 출력 | 센서스, 죽은 목록, 패턴, 재발 감시, 펄스 상위 셋 | `agent_skills/project-graveyard/scripts/graveyard.py:419-519` |
-| JSON·상태 쓰기 | `--json`, `--state` | `agent_skills/project-graveyard/scripts/graveyard.py:521-551` |
+| JSON·상태 쓰기 | `--json`, `--state` | `agent_skills/project-graveyard/scripts/graveyard.py:531-561` |
 | 시험 도구 넷 | 구조(`skill_lint.py`), 보안(`skill_scanner.py`), 트리거(`run_trigger_evals.py`), 레지스트리(`registry_lint.py`) | `agent_skills/evals/tools/` |
 | 스킬 시험 자료 | 스크립트 시험 16개, 트리거 사례 일곱, 행동 시험 넷 | `agent_skills/evals/project-graveyard/` |
-| 레지스트리 | 이름·설명·설치 명령·시험 폴더 | `agent_skills/registry.json:52-64` |
+| 레지스트리 | 이름·설명·설치 명령·시험 폴더 | `agent_skills/registry.json:69-81` |
 | 코딩 에이전트 | 스킬을 불러 읽고 스크립트를 돌린 뒤 보고서를 쓰는 쪽 | 코드 없음 (외부. 이 문서는 띄우지 않음) |
 | 이 문서의 래퍼와 합성 묘지 | 진짜 홈을 지키는 래퍼, 가짜 프로젝트들, git 호출 기록 | 코드 없음 (Step 2~4에서 직접 만듦) |
 
@@ -1097,7 +1097,7 @@ ci-only         pulse  60  deploy=True  tests=False  unknown
     ])} | {e.strip().lower() for e in args.me if e.strip()}
 ```
 
-`agent_skills/project-graveyard/scripts/graveyard.py:385-387`
+`agent_skills/project-graveyard/scripts/graveyard.py:388-390`
 
 ```python
         if not args.include_foreign and my_emails and r["mine"] / r["commits"] < 0.2:

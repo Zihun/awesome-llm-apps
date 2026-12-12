@@ -1,6 +1,6 @@
 # Day 096 · 🧠 DevPulse AI - Multi-Agent Signal Intelligence
 
-> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ · 예상 소요 65분(수집 단계가 소스 5개로 나뉘어 그림이 3장 늘었습니다) · API 비용 대략 (키 없으면 무료 — 휴리스틱 폴백만 사용. 키가 있으면 신호 하나당 gpt-4.1-mini를 2회(Relevance·Risk) 호출하므로, 기본값(`DEFAULT_SIGNAL_LIMIT=5`) 기준 최대 신호 32개(Medium 어댑터가 피드 4개 각각에서 최대 3개씩, 최대 12개를 보태므로 — `advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:37`) × 2회 = 최대 64회 호출로 $0.01~0.02 정도로 추정 — 대략치, 키가 없어 실제 과금은 확인하지 못함) · 원본 앱: `advanced_ai_agents/multi_agent_apps/devpulse_ai`
+> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ · 예상 소요 65분(수집 단계가 소스 5개로 나뉘어 그림이 3장 늘었습니다) · API 비용 대략 (키 없으면 무료 — 휴리스틱 폴백만 사용. 키가 있으면 신호 하나당 gpt-4.1-mini를 2회(Relevance·Risk) 호출하므로, 기본값(`DEFAULT_SIGNAL_LIMIT=5`) 기준 최대 신호 32개(Medium 어댑터가 피드 4개 각각에서 최대 3개씩, 최대 12개를 보태므로 — `advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:50`) × 2회 = 최대 64회 호출로 $0.01~0.02 정도로 추정 — 대략치, 키가 없어 실제 과금은 확인하지 못함) · 원본 앱: `advanced_ai_agents/multi_agent_apps/devpulse_ai`
 
 ## 오늘 만들 것
 
@@ -14,7 +14,7 @@ DevPulseAI는 GitHub·ArXiv·HackerNews·Medium·HuggingFace 다섯 개 공개 �
 |---|---|---|
 | OpenAI API 키 (선택) | `RelevanceAgent`·`RiskAgent`·`SynthesisAgent`가 만드는 `OpenAIChat` 인증. 없어도 파이프라인은 휴리스틱 폴백으로 끝까지 동작 | https://platform.openai.com/ 가입 후 발급 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
-| 인터넷 연결 | PyPI 설치, (실제로 실행하면) GitHub·ArXiv·HackerNews·HuggingFace 공개 API 호출과 블로그 RSS 피드 4개(Medium 태그 2개·Netflix 기술 블로그·`engineering.fb.com`, `advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:13-18`) 호출(모두 인증 불필요), 키가 있으면 OpenAI API 호출 | 별도 설치 없음 |
+| 인터넷 연결 | PyPI 설치, (실제로 실행하면) GitHub·ArXiv·HackerNews·HuggingFace 공개 API 호출과 블로그 RSS 피드 4개(Medium 태그 2개·Netflix 기술 블로그·`engineering.fb.com`, `advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:16-21`) 호출(모두 인증 불필요), 키가 있으면 OpenAI API 호출 | 별도 설치 없음 |
 
 ## 아키텍처 한눈에 보기
 
@@ -122,7 +122,7 @@ def fetch_github_trending(limit: int = 5) -> List[Dict[str, Any]]:
             signals.append(signal)
 ```
 
-`arxiv.py`·`hackernews.py`·`huggingface.py`도 같은 모양으로 `httpx.get` 한 번씩입니다. `medium.py`만 다른 세 소스와 달리 `feedparser.parse()`를 소스 하나당 한 번이 아니라 `FEEDS` 목록의 피드 4개(`advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:13-18`)마다 한 번씩, 총 4번 호출합니다(`advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:33-35`). 다섯 파일 모두 응답을 표준 스키마 dict로 옮겨 담을 뿐 판단이나 언어 이해가 없습니다. 다섯 API 모두 인증이 필요 없습니다(소스로 확인 — 헤더에 토큰을 넣는 코드가 없습니다). 이 문서는 외부 API를 호출하지 않고 소스만으로 확인했습니다.
+`arxiv.py`·`hackernews.py`·`huggingface.py`도 같은 모양으로 `httpx.get` 한 번씩입니다. `medium.py`만 다른 세 소스와 달리 `feedparser.parse()`를 소스 하나당 한 번이 아니라 `FEEDS` 목록의 피드 4개(`advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:16-21`)마다 한 번씩, 총 4번 호출합니다(`advanced_ai_agents/multi_agent_apps/devpulse_ai/adapters/medium.py:33-35`). 다섯 파일 모두 응답을 표준 스키마 dict로 옮겨 담을 뿐 판단이나 언어 이해가 없습니다. 다섯 API 모두 인증이 필요 없습니다(소스로 확인 — 헤더에 토큰을 넣는 코드가 없습니다). 이 문서는 외부 API를 호출하지 않고 소스만으로 확인했습니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 

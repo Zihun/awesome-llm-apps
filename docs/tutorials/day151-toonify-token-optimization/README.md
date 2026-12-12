@@ -46,10 +46,10 @@ $env:PYTHONIOENCODING = "utf-8"
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 화면: 사이드바 | 모델·구분자·키 접기 선택 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:52-85` |
-| 화면: 비교 탭 | 예시 넷 가운데 하나를 JSON과 TOON으로 바꿔 크기·토큰·비용을 보인다 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:90-203` |
-| 화면: 내 데이터 탭 | 붙여 넣은 JSON을 바꾸고 되돌려 읽어 같은지 본다 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:205-262` |
-| 화면: 벤치마크 탭 | 글자로 박힌 숫자 여덟(메트릭 셋, 표 다섯)과 안내 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:264-307` |
+| 화면: 사이드바 | 모델·구분자·키 접기 선택 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:53-86` |
+| 화면: 비교 탭 | 예시 넷 가운데 하나를 JSON과 TOON으로 바꿔 크기·토큰·비용을 보인다 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:91-204` |
+| 화면: 내 데이터 탭 | 붙여 넣은 JSON을 바꾸고 되돌려 읽어 같은지 본다 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:206-263` |
+| 화면: 벤치마크 탭 | 글자로 박힌 숫자 여덟(메트릭 셋, 표 다섯)과 안내 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:265-308` |
 | 토큰 세기·가격 | `tiktoken`으로 센 토큰 수와 가격표 곱하기 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:13-33` |
 | 데모 | 비교, 두 모델 호출, 고급 옵션 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:24-306` |
 | 빠른 시험 | 설치가 되었는지 바이트 수로 확인 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/quick_test.py:10-60` |
@@ -57,7 +57,7 @@ $env:PYTHONIOENCODING = "utf-8"
 | 토큰 세기 (`tiktoken`) | 인코딩 이름으로 글을 토큰으로 자른다 | 코드 없음 (설치된 패키지 0.14.0) |
 | BPE 순위표 | `cl100k_base` 파일, 캐시 폴더에 둔다 | 코드 없음 (Step 2) |
 | OpenAI 공개 저장소 | 캐시에 없을 때 BPE 파일을 주는 곳 | 코드 없음 (외부, Step 2) |
-| OpenAI·Anthropic | 데모가 부르는 모델 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:163`, `200` |
+| OpenAI·Anthropic | 데모가 부르는 모델 | `advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:164`, `200` |
 
 ## 단계별 진행
 
@@ -206,7 +206,7 @@ sha256 ok; tokens in 'hello world' with cl100k_base: 2
 
 **할 일.** 데모는 키가 환경변수에 있으면 곧바로 호출합니다. 두 클라이언트 모두 주소 인자 없이 키만 줍니다.
 
-`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:157-163`
+`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:158-164`
 
 ```python
     openai_key = os.getenv("OPENAI_API_KEY")
@@ -218,7 +218,7 @@ sha256 ok; tokens in 'hello world' with cl100k_base: 2
             client = OpenAI(api_key=openai_key)
 ```
 
-`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:197-200`
+`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:198-201`
 
 ```python
     if anthropic_key:
@@ -487,7 +487,7 @@ Select-String -Path demo.out -Pattern "Size:|Tokens:|Reduction|Roundtrip"
 
 데모의 비교 구간은 제품 다섯 개 표를 `json.dumps(…, indent=2)`와 `encode(…)`로 바꿔 크기와 토큰을 잽니다.
 
-`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:77-85`
+`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_demo.py:78-86`
 
 ```python
     # Convert to JSON
@@ -558,7 +558,7 @@ def count_tokens(text: str, model: str = "gpt-4") -> int:
 
 `tiktoken`의 모델 지도(`tiktoken/model.py`)에서 `gpt-4`와 `gpt-3.5-turbo`는 이름이 정확히 맞고(38~39행) `gpt-4-turbo`는 `gpt-4-` 앞붙임으로 `cl100k_base`가 됩니다(17행). `claude-`로 시작하는 이름은 지도에 없어 `KeyError`(103행)가 나고 앱이 그것을 받아 같은 `cl100k_base`를 씁니다(소스로 확인. 앱의 선택 상자 다섯으로 직접 확인한 것이 아래 첫째 표입니다). 가격은 따로 곱합니다.
 
-`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:24-33`
+`advanced_llm_apps/llm_optimization_tools/toonify_token_optimization/toonify_app.py:25-34`
 
 ```python
 def calculate_cost(tokens: int, model: str = "gpt-4") -> float:

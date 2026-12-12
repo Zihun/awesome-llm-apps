@@ -6,7 +6,7 @@
 
 장소와 관심사(History·Architecture·Culinary·Culture 중 하나 이상), 투어 길이(5~60분)를 고르고 "Generate Tour"를 누르면, OpenAI Agents SDK의 에이전트 여섯이 투어 글을 만들고 `gpt-4o-mini-tts`가 그 글을 목소리 `nova`로 읽어 mp3로 돌려주는 Streamlit 앱입니다. 에이전트는 계획(`gpt-4o`), 건축·음식·문화·역사 전문가 넷(`gpt-4o-mini` + 웹 검색 도구), 이들의 글을 모으는 오케스트레이터(`gpt-4o-mini`)입니다. 앱은 파일 넷(`ai_audio_tour_agent.py` 128줄, `agent.py` 306줄, `manager.py` 215줄, `printer.py` 46줄, 편집기 기준)이고 `requirements.txt`는 `openai==1.68.2`, `openai-agents==0.0.6`, `pydantic==2.10.6`, `pydantic_core==2.27.2`, `python-dotenv==1.0.1`, `rich==13.9.4`, `streamlit==1.43.2` 일곱 줄로 모두 고정입니다.
 
-오늘이 볼륨 11 "🗣️ Voice AI Agents"의 셋째 날입니다. 이 볼륨의 앞 두 앱도 `from agents import Agent, Runner`를 쓰고 `gpt-4o-mini-tts`를 부릅니다. Day 137의 원본(`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:287-288`)은 `audio.speech.create(model="gpt-4o-mini-tts")` 한 번으로 음성을 받고, Day 138의 원본(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:253-268`)은 같은 질문에 스트리밍 호출과 일반 호출 둘을 하며 스트림을 `LocalAudioPlayer`로 재생합니다. 두 원본은 모두 `AsyncOpenAI(api_key=openai_api_key)`로 화면에서 받은 키를 음성 클라이언트에 직접 넘깁니다(`customer_support_voice_agent.py:286`, `rag_voice.py:250`, 모두 소스로 확인). 오늘 앱의 `tts()`는 그렇지 않습니다(Step 6). 오늘 앱은 소리를 재생하지 않고 파일만 만듭니다. 음성 단계는 에이전트가 아니라 `ai_audio_tour_agent.py`의 함수 하나(`tts`)이고, 글을 만드는 쪽이 에이전트 여섯이라는 점이 오늘 새로 보는 부분입니다. Day 034는 같은 SDK의 `VoicePipeline`(STT → 에이전트 → TTS)을 다뤘는데, 오늘 앱은 그 파이프라인을 쓰지 않고 글을 다 만든 뒤 TTS를 한 번 따로 부릅니다. 웹 검색 도구 `WebSearchTool`이 OpenAI 서버에서 돈다는 "호스팅 도구"라는 설명은 Day 026에 있고, 트레이싱이 기본으로 켜져 있다는 것은 Day 033 Step 2에, 환경변수로 끈다는 것은 Day 033 Step 4에 있습니다. 두 가지 모두 오늘 이 앱에서 어떻게 나타나는지 Step 3과 Step 5에서 봅니다.
+오늘이 볼륨 11 "🗣️ Voice AI Agents"의 셋째 날입니다. 이 볼륨의 앞 두 앱도 `from agents import Agent, Runner`를 쓰고 `gpt-4o-mini-tts`를 부릅니다. Day 137의 원본(`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:293-294`)은 `audio.speech.create(model="gpt-4o-mini-tts")` 한 번으로 음성을 받고, Day 138의 원본(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:253-268`)은 같은 질문에 스트리밍 호출과 일반 호출 둘을 하며 스트림을 `LocalAudioPlayer`로 재생합니다. 두 원본은 모두 `AsyncOpenAI(api_key=openai_api_key)`로 화면에서 받은 키를 음성 클라이언트에 직접 넘깁니다(`customer_support_voice_agent.py:286`, `rag_voice.py:250`, 모두 소스로 확인). 오늘 앱의 `tts()`는 그렇지 않습니다(Step 6). 오늘 앱은 소리를 재생하지 않고 파일만 만듭니다. 음성 단계는 에이전트가 아니라 `ai_audio_tour_agent.py`의 함수 하나(`tts`)이고, 글을 만드는 쪽이 에이전트 여섯이라는 점이 오늘 새로 보는 부분입니다. Day 034는 같은 SDK의 `VoicePipeline`(STT → 에이전트 → TTS)을 다뤘는데, 오늘 앱은 그 파이프라인을 쓰지 않고 글을 다 만든 뒤 TTS를 한 번 따로 부릅니다. 웹 검색 도구 `WebSearchTool`이 OpenAI 서버에서 돈다는 "호스팅 도구"라는 설명은 Day 026에 있고, 트레이싱이 기본으로 켜져 있다는 것은 Day 033 Step 2에, 환경변수로 끈다는 것은 Day 033 Step 4에 있습니다. 두 가지 모두 오늘 이 앱에서 어떻게 나타나는지 Step 3과 Step 5에서 봅니다.
 
 이 문서는 OpenAI에 요청을 보내지 않습니다. 모델은 내 PC의 가짜 서버가 대신하고, 아래의 투어 글은 모두 가짜 서버가 같은 문장을 되풀이해 만든 것입니다. 그래서 진짜 모델이 낱말 수 한도를 지키는지, 웹 검색이 어떻게 동작하는지, 진짜 음성 API가 긴 입력에 어떤 오류 문구를 돌려주는지는 확인하지 못했습니다. 직접 확인한 것은 구조입니다. 호출이 몇 번 어떤 순서로 나가는지, 어느 키가 어디에 쓰이는지, 어떤 글이 음성으로 가는지, 어떤 데이터가 어디로 나가는지입니다. 그 가운데 네 가지가 앱 화면의 인상과 다릅니다. 계획 에이전트의 답은 쓰이지 않습니다(Step 4). 소개와 맺음말은 음성에 들어가지 않습니다(Step 4). 기본 트레이싱은 사이드바 키를 들고 `api.openai.com`으로 나갑니다(Step 5). 그리고 투어가 5분을 넘으면 음성 입력 한도 4096자를 넘기 쉽습니다(Step 6). 아래는 완성된 아키텍처입니다.
 
@@ -33,10 +33,10 @@
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 사이드바와 키 | 키 입력, 세션 저장, 에이전트 SDK의 기본 키 지정 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:40-48` |
-| 입력 화면 | 장소, 관심사, 길이 슬라이더, 목소리 선택(쓰이지 않음) | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:50-90` |
+| 사이드바와 키 | 키 입력, 세션 저장, 에이전트 SDK의 기본 키 지정 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:36-44` |
+| 입력 화면 | 장소, 관심사, 길이 슬라이더, 목소리 선택(쓰이지 않음) | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:46-86` |
 | 버튼과 검증 | 키·장소·관심사 검사, 매니저 실행, 투어 글 표시 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:92-109` |
-| 이벤트 루프 도우미 | 비동기 `run`을 Streamlit 스크립트 안에서 실행 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:25-30` |
+| 이벤트 루프 도우미 | 비동기 `run`을 Streamlit 스크립트 안에서 실행 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:21-26` |
 | 음성 변환과 재생 | TTS 호출, mp3 저장, 재생기, 내려받기 | `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:7-23`, `voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:111-128` |
 | 에이전트 정의 | 전문가 넷(웹 검색), 오케스트레이터, 계획 | `voice_ai_agents/ai_audio_tour_agent/agent.py:22-306` |
 | 투어 매니저 | 계획 → 전문가 → 오케스트레이터 순서, 낱말 예산, 최종 조립 | `voice_ai_agents/ai_audio_tour_agent/manager.py:21-215` |
@@ -177,7 +177,7 @@ COMPILE_OK
 
 **할 일.**
 
-`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:40-48`
+`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:36-44`
 
 ```python
 # Sidebar for API key
@@ -193,7 +193,7 @@ set_default_openai_key(api_key)
 
 사이드바의 키 입력창은 `type="password"`이고, 값이 있으면 세션 상태에 저장합니다. 48행의 `set_default_openai_key(api_key)`는 스크립트가 다시 실행될 때마다 불리고, 키를 넣기 전에는 빈 문자열을 넘깁니다. 이 호출이 정하는 것은 `agents` 라이브러리의 기본 키입니다. SDK 소스로 보면 `set_default_openai_key(key, use_for_tracing=True)`라서 이 키가 모델 호출에도, 트레이스 올리기(Step 5)에도 쓰입니다(`agents/__init__.py`, `agents/_config.py`). 반면 Step 6의 `tts()`는 `client = OpenAI()`로 키 없이 클라이언트를 만들어서 환경변수 `OPENAI_API_KEY`만 읽습니다. 키가 두 갈래로 갈라진다는 것이 이 앱의 첫 번째 함정입니다.
 
-`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:50-90`
+`voice_ai_agents/ai_audio_tour_agent/ai_audio_tour_agent.py:46-86`
 
 ```python
 # Main content

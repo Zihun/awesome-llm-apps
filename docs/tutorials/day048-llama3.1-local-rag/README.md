@@ -22,11 +22,11 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 웹페이지 URL과 질문 입력 | 코드 없음 (브라우저) |
-| Streamlit UI | URL·질문 입력창과 결과 표시. 캐싱이 전혀 없어 위젯 입력마다 전체 재실행 | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:8-16`, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:72-80` |
+| Streamlit UI | URL·질문 입력창과 결과 표시. 캐싱이 전혀 없어 위젯 입력마다 전체 재실행 | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:10-18`, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:89-97` |
 | 웹 로더·분할 | 웹페이지 텍스트 추출과 500자 청크 분할(중첩 10자) | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:19-23` |
-| Ollama 로컬 모델 (`llama3.1`) | 청크·질문 임베딩 계산과 최종 답변 생성 — 두 역할 모두 같은 모델이 맡음 | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:13-16`, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:26` |
-| Chroma 벡터 저장소 | 청크와 임베딩 벡터를 프로세스 메모리에 저장, 유사도 검색 | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:27`, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:47` |
-| RAG 체인 (`rag_chain`) | 검색 → 컨텍스트 결합 → 답변 생성 순서로 호출 | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:60-70` |
+| Ollama 로컬 모델 (`llama3.1`) | 청크·질문 임베딩 계산과 최종 답변 생성 — 두 역할 모두 같은 모델이 맡음 | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:15-18`, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:26` |
+| Chroma 벡터 저장소 | 청크와 임베딩 벡터를 프로세스 메모리에 저장, 유사도 검색 | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:27`, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:64` |
+| RAG 체인 (`rag_chain`) | 검색 → 컨텍스트 결합 → 답변 생성 순서로 호출 | `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:77-87` |
 
 ## 단계별 진행
 
@@ -101,7 +101,7 @@ ok
 
 **할 일.**
 
-`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:11-16`
+`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:13-18`
 
 ```python
 # Get the webpage URL from the user
@@ -256,7 +256,7 @@ vs._persist_directory 값: ./chroma
 
 **할 일.**
 
-`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:42-44`
+`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:59-61`
 
 ```python
         formatted_prompt = f"Question: {question}\n\nContext: {context}"
@@ -264,9 +264,9 @@ vs._persist_directory 값: ./chroma
         return response.content.strip()
 ```
 
-이 세 줄이 `ollama_llm(question, context)`의 본문입니다 — 질문과 검색된 컨텍스트를 하나의 문자열로 합쳐 `ollama.invoke()`(Step 2의 그 `ChatOllama` 인스턴스)에 `('human', ...)` 튜플 하나로 보냅니다. 검색기는 `retriever = vectorstore.as_retriever()`(`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:47`) 한 줄로 만들어지고, 검색된 문서들은 `combine_docs()`가 `"\n\n".join(doc.page_content for doc in docs)`(`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:58`)로 두 줄바꿈을 사이에 두고 이어붙입니다. 이 둘을 묶는 함수가 `rag_chain`입니다.
+이 세 줄이 `ollama_llm(question, context)`의 본문입니다 — 질문과 검색된 컨텍스트를 하나의 문자열로 합쳐 `ollama.invoke()`(Step 2의 그 `ChatOllama` 인스턴스)에 `('human', ...)` 튜플 하나로 보냅니다. 검색기는 `retriever = vectorstore.as_retriever()`(`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:64`) 한 줄로 만들어지고, 검색된 문서들은 `combine_docs()`가 `"\n\n".join(doc.page_content for doc in docs)`(`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:75`)로 두 줄바꿈을 사이에 두고 이어붙입니다. 이 둘을 묶는 함수가 `rag_chain`입니다.
 
-`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:68-70`
+`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:85-87`
 
 ```python
         retrieved_docs = retriever.invoke(question)
@@ -294,7 +294,7 @@ compiled
 
 **할 일.**
 
-`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:72-80`
+`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:89-97`
 
 ```python
     st.success(f"Loaded {webpage_url} successfully!")
@@ -401,7 +401,7 @@ print('재실행 1,2,3회차 후 (웹 요청 누적, 답변 생성 누적):', co
 ## 더 해보기
 
 - `langchain_community.vectorstores.Chroma`(사용 중단 경고 대상, Step 4)를 `langchain_chroma.Chroma`로 바꿔 설치해보고, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:27`의 동작이 그대로인지 비교해보기.
-- `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:26`의 임베딩 모델을 `llama3.1` 대신 이 컴퓨터에 이미 있는 전용 임베딩 모델(`embeddinggemma:latest`)로 바꾸고, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:16`의 채팅 모델은 그대로 두어 두 역할을 분리해보기.
+- `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:26`의 임베딩 모델을 `llama3.1` 대신 이 컴퓨터에 이미 있는 전용 임베딩 모델(`embeddinggemma:latest`)로 바꾸고, `rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:18`의 채팅 모델은 그대로 두어 두 역할을 분리해보기.
 - Day 042가 실험했던 것처럼 `Chroma.from_documents(...)`(`rag_tutorials/llama3.1_local_rag/llama3.1_local_rag.py:27`)에 고정된 `persist_directory`를 주고, `st.session_state`로 한 번만 만들도록 고쳐 재실행마다 쌓이는 문제가 사라지는지 직접 실험해보기.
 
 ## 다음 날 예고

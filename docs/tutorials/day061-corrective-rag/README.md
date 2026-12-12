@@ -26,10 +26,10 @@
 |---|---|---|
 | 사용자 | 문서 URL/업로드, 질문 입력 | 코드 없음 (브라우저) |
 | 자격증명 게이트 (`setup_sidebar`) | 6개 입력을 모두 그리지만 실제 통과 조건은 OpenAI·Anthropic 키뿐 — 통과 못하면 이 아래 모든 함수·그래프 정의 자체가 실행되지 않음 | `rag_tutorials/corrective_rag/corrective_rag.py:44-59` |
-| 문서 적재 (`load_documents`) | URL/업로드, PDF·txt/md·웹페이지 분기 후 청크 분할(500토큰/겹침 100토큰, `from_tiktoken_encoder`의 gpt2 인코딩 — Day 059 Step 7) | `rag_tutorials/corrective_rag/corrective_rag.py:156-178`, `rag_tutorials/corrective_rag/corrective_rag.py:205-208` |
-| Qdrant 컬렉션 (`rag-qdrant`) | 새 문서가 들어올 때마다 삭제 후 재생성 — 한 번에 문서 하나만 보관 | `rag_tutorials/corrective_rag/corrective_rag.py:210-222` |
-| CRAG 그래프 (LangGraph `StateGraph`) | retrieve → grade_documents → (조건부: transform_query 또는 generate) → web_search → generate | `rag_tutorials/corrective_rag/corrective_rag.py:421-445` |
-| 문서 검색 (`retrieve`) | Qdrant 유사도 검색(기본 k=4), retriever가 없으면 빈 리스트 반환 | `rag_tutorials/corrective_rag/corrective_rag.py:244-253` |
+| 문서 적재 (`load_documents`) | URL/업로드, PDF·txt/md·웹페이지 분기 후 청크 분할(500토큰/겹침 100토큰, `from_tiktoken_encoder`의 gpt2 인코딩 — Day 059 Step 7) | `rag_tutorials/corrective_rag/corrective_rag.py:155-177`, `rag_tutorials/corrective_rag/corrective_rag.py:204-207` |
+| Qdrant 컬렉션 (`rag-qdrant`) | 새 문서가 들어올 때마다 삭제 후 재생성 — 한 번에 문서 하나만 보관 | `rag_tutorials/corrective_rag/corrective_rag.py:209-221` |
+| CRAG 그래프 (LangGraph `StateGraph`) | retrieve → grade_documents → (조건부: transform_query 또는 generate) → web_search → generate | `rag_tutorials/corrective_rag/corrective_rag.py:431-455` |
+| 문서 검색 (`retrieve`) | Qdrant 유사도 검색(기본 k=4), retriever가 없으면 빈 리스트 반환 | `rag_tutorials/corrective_rag/corrective_rag.py:243-252` |
 | 관련성 평가 (`grade_documents`) | 문서별로 Claude에 yes/no 채점, 하나라도 "no"면 `run_web_search="Yes"` | `rag_tutorials/corrective_rag/corrective_rag.py:295-351` |
 | 질의 재작성 (`transform_query`) | Claude로 질문을 검색 최적화 버전으로 완전히 교체 | `rag_tutorials/corrective_rag/corrective_rag.py:354-386` |
 | 웹 검색 (`web_search`) | Tavily 검색(최대 3회 시도, 재시도 2회) — 사이드바 칸이 비어 있으면 98행에서 건너뛰고, 채워도 실제 키는 `TAVILY_API_KEY` 환경변수만 통함(Step 6), 결과를 문서 1건으로 합쳐 추가 | `rag_tutorials/corrective_rag/corrective_rag.py:85-153` |
@@ -263,7 +263,7 @@ both constructed, no RuntimeError
 
 **할 일.**
 
-`rag_tutorials/corrective_rag/corrective_rag.py:156-178`
+`rag_tutorials/corrective_rag/corrective_rag.py:155-177`
 
 ```python
 def load_documents(file_or_url: str, is_url: bool = True) -> list:
@@ -318,7 +318,7 @@ EXCEPTION TYPE: ImportError
 EXCEPTION TEXT: pypdf package not found, please install it with `pip install pypdf`
 ```
 
-`load_documents`의 `except Exception as e:`가 이 예외를 그대로 삼켜 `st.error(...)`만 띄우고 `[]`를 반환하므로(177-178행), 화면에는 Step 2에서 이미 본 붉은 오류 배너만 남고 `docs`는 빈 리스트가 됩니다. 문서를 성공적으로 불러온 뒤에는 `rag_tutorials/corrective_rag/corrective_rag.py:199-222`가 청크로 쪼개 Qdrant에 넣습니다.
+`load_documents`의 `except Exception as e:`가 이 예외를 그대로 삼켜 `st.error(...)`만 띄우고 `[]`를 반환하므로(177-178행), 화면에는 Step 2에서 이미 본 붉은 오류 배너만 남고 `docs`는 빈 리스트가 됩니다. 문서를 성공적으로 불러온 뒤에는 `rag_tutorials/corrective_rag/corrective_rag.py:198-221`가 청크로 쪼개 Qdrant에 넣습니다.
 
 ```python
 # Streamlit re-runs this whole script on every widget interaction (e.g. asking a
@@ -417,7 +417,7 @@ def grade_documents(state):
     return {"keys": {"documents": filtered_docs, "question": question, "run_web_search": search}}
 ```
 
-`search`는 `"No"`로 초기화되고(325행), `for d in documents:` 루프 안에서 어떤 문서가 `"no"`로 채점될 때만 `"Yes"`로 바뀝니다(342-343행). 이 구조에는 빈틈이 하나 있습니다 — **`documents`가 애초에 빈 리스트라면 루프 본문이 한 번도 실행되지 않아 `search`는 `"No"`로 남습니다.** `retrieve`(`rag_tutorials/corrective_rag/corrective_rag.py:244-253`)는 전역 `retriever`가 `None`이면 바로 빈 리스트를 반환하므로(249-250행), Step 3의 `pypdf` 부재로 컬렉션이 한 번도 채워지지 않은 상태 — 또는 실제 검색이 정말 아무것도 찾지 못한 상태 — 는 모두 이 "빈 리스트" 경로를 탑니다. 즉 **"검토할 문서가 없었다"와 "검토했더니 전부 관련 있었다"가 똑같이 `run_web_search="No"`로 귀결되어, `decide_to_generate`(Step 5)는 웹 검색 교정 없이 곧장 `generate`로 갑니다** — CRAG가 웹 검색으로 고쳐야 할 바로 그 상황(쓸 문서가 없음)에서 고침이 일어나지 않는 것입니다. 이 루프는 LLM 호출 부분만 빼면 순수 파이썬 로직이라, 실제로 그대로 실행해 확인할 수 있습니다.
+`search`는 `"No"`로 초기화되고(325행), `for d in documents:` 루프 안에서 어떤 문서가 `"no"`로 채점될 때만 `"Yes"`로 바뀝니다(342-343행). 이 구조에는 빈틈이 하나 있습니다 — **`documents`가 애초에 빈 리스트라면 루프 본문이 한 번도 실행되지 않아 `search`는 `"No"`로 남습니다.** `retrieve`(`rag_tutorials/corrective_rag/corrective_rag.py:243-252`)는 전역 `retriever`가 `None`이면 바로 빈 리스트를 반환하므로(249-250행), Step 3의 `pypdf` 부재로 컬렉션이 한 번도 채워지지 않은 상태 — 또는 실제 검색이 정말 아무것도 찾지 못한 상태 — 는 모두 이 "빈 리스트" 경로를 탑니다. 즉 **"검토할 문서가 없었다"와 "검토했더니 전부 관련 있었다"가 똑같이 `run_web_search="No"`로 귀결되어, `decide_to_generate`(Step 5)는 웹 검색 교정 없이 곧장 `generate`로 갑니다** — CRAG가 웹 검색으로 고쳐야 할 바로 그 상황(쓸 문서가 없음)에서 고침이 일어나지 않는 것입니다. 이 루프는 LLM 호출 부분만 빼면 순수 파이썬 로직이라, 실제로 그대로 실행해 확인할 수 있습니다.
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
@@ -754,7 +754,7 @@ def generate(state):
 
 `documents`가 비어 있어도 `context`는 그냥 빈 문자열이 될 뿐 이 함수는 실패하지 않습니다 — Step 4에서 본 "문서가 없어도 웹 검색으로 가지 않는" 경로의 마지막 도착지가 바로 여기이며, 프롬프트의 `Context:` 자리가 빈 채로 Claude에 그대로 넘어갑니다. Claude가 이런 빈 컨텍스트에서 정확히 어떻게 답하는지는 키가 없어 실행으로 확인하지 못했습니다. 그래프 조립은 다음과 같습니다.
 
-`rag_tutorials/corrective_rag/corrective_rag.py:421-445`
+`rag_tutorials/corrective_rag/corrective_rag.py:431-455`
 
 ```python
 workflow = StateGraph(GraphState)
@@ -790,7 +790,7 @@ app = workflow.compile()
 
 마지막으로 화면 배선입니다.
 
-`rag_tutorials/corrective_rag/corrective_rag.py:454-468`
+`rag_tutorials/corrective_rag/corrective_rag.py:464-478`
 
 ```python
 if user_question:
@@ -892,7 +892,7 @@ grade_documents -> generate (conditional)
 ## 더 해보기
 
 - `pypdf`를 설치한 뒤 실제 PDF를 올려 컬렉션이 채워지는지, 그다음 질문이 정말 Step 3~4의 검색·채점 경로를 타는지 직접 확인해보기
-- `grade_documents`(`rag_tutorials/corrective_rag/corrective_rag.py:324-325`)의 `search = "No"` 초기값을 `documents`가 비어 있을 때 `"Yes"`로 바꿔보고, "검토할 문서가 없으면 곧장 웹 검색"이 되도록 동작이 어떻게 달라지는지 실험해보기
+- `grade_documents`(`rag_tutorials/corrective_rag/corrective_rag.py:333-334`)의 `search = "No"` 초기값을 `documents`가 비어 있을 때 `"Yes"`로 바꿔보고, "검토할 문서가 없으면 곧장 웹 검색"이 되도록 동작이 어떻게 달라지는지 실험해보기
 - `transform_query`(`rag_tutorials/corrective_rag/corrective_rag.py:354-386`)가 실제로 어떤 질문을 만들어내는지, 원래 질문과 나란히 로그로 남겨 비교해보기
 - 실제 Tavily 키가 있다면 사이드바 칸에 아무 문자열이나 채우고 셸에는 `TAVILY_API_KEY`로 진짜 키를 설정한 뒤(둘 다 필요합니다 — Step 6) `web_search`가 정말 웹 결과를 붙이는지 확인해보기 — 이왕이면 `TavilySearchResults(api_key=...)`를 실제로 통하게 고치려면 몇 줄이 필요한지도 가늠해보기(리포 코드는 고치지 않는 것이 방침이므로 가늠만)
 

@@ -57,7 +57,7 @@ Node는 출력을 UTF-8로 찍습니다. cmd.exe 같은 cp949 터미널에서는
 
 **앱이 쓰는 모델(2026-10-16).** 앱은 `gpt-5.5`를 기본값으로 씁니다(`generative_ui_agents/ai-mcp-app-builder/apps/web/app/api/mastra-agent/route.ts:783`, `OPENAI_MODEL`로 바꿀 수 있습니다). 모델 페이지(https://developers.openai.com/api/docs/models/gpt-5.5)를 읽은 요약으로는 기본 스냅숏이 `gpt-5.5-2026-04-23`이고 Chat Completions·Responses·Batch를 지원하며 가격은 입력 100만 토큰당 $5, 출력 $30, 캐시 입력 $0.5입니다. 폐기 문서(https://developers.openai.com/api/docs/deprecations)에는 `gpt-5.5`도 그 스냅숏도 없어서 ⚠는 달지 않습니다. 두 페이지 모두 WebFetch로 읽었고 요약 모델을 거치므로 원문과 글자 대조는 하지 못했습니다. 이 앱의 `openai(...)`는 `@ai-sdk/openai` 3.0.49에서 Responses API 모델을 만듭니다(`createLanguageModel`이 `createResponsesModel`을 부름, 패키지 소스로 확인). 같은 패키지의 `createOpenAI`는 `baseURL` 인자가 없으면 환경변수 `OPENAI_BASE_URL`을, 그것도 없으면 `https://api.openai.com/v1`을 씁니다. 앱은 `baseURL`을 인자로 주지 않습니다.
 
-**원본을 진짜 키로 쓸 때의 비용(모두 어림이고 호출해 확인한 값이 아닙니다).** 모델: 앱은 한 요청에 최대 25단계(`maxSteps: 25`)를 허락하고 단계마다 지침(81줄)과 도구 정의 열두 개 이상(백엔드 여덟, 화면 행동 넷, 그리고 MCP 도구)을 다시 보냅니다. 단계 하나의 입력을 3천~3만 토큰으로 가정하면 25단계를 다 쓰는 최악에 입력만 최대 75만 토큰, 캐시 없이 약 $3.75이고, 추론 토큰은 출력 단가($30)로 매겨집니다. 보통은 몇 단계에서 끝난다고 보고 앱 하나에 $0.1~$1, 위쪽 끝은 몇 달러라고 어림합니다. E2B: 가격표(https://e2b.dev/pricing, WebFetch)는 vCPU 초당 $0.000014, 메모리 GiB 초당 $0.0000045이고 Hobby에는 한 번 $100 크레딧, 세션 최대 1시간입니다. 앱의 템플릿 빌드 파일이 `cpuCount: 2`·`memoryMB: 2048`을 쓰니(`generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/build.dev.ts:14-17`) 같은 크기라고 가정하면 한 시간에 약 $0.13이고, 앱은 샌드박스 수명을 60분으로 잡습니다(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:14-15`). 가정이 틀리면 달라집니다. 앱은 성공한 샌드박스를 끄는 코드가 없어서(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:81-84`의 `stop`을 부르는 곳이 없습니다, Step 3) 샌드박스를 만들 때마다 60분치(약 $0.13)가 남습니다.
+**원본을 진짜 키로 쓸 때의 비용(모두 어림이고 호출해 확인한 값이 아닙니다).** 모델: 앱은 한 요청에 최대 25단계(`maxSteps: 25`)를 허락하고 단계마다 지침(81줄)과 도구 정의 열두 개 이상(백엔드 여덟, 화면 행동 넷, 그리고 MCP 도구)을 다시 보냅니다. 단계 하나의 입력을 3천~3만 토큰으로 가정하면 25단계를 다 쓰는 최악에 입력만 최대 75만 토큰, 캐시 없이 약 $3.75이고, 추론 토큰은 출력 단가($30)로 매겨집니다. 보통은 몇 단계에서 끝난다고 보고 앱 하나에 $0.1~$1, 위쪽 끝은 몇 달러라고 어림합니다. E2B: 가격표(https://e2b.dev/pricing, WebFetch)는 vCPU 초당 $0.000014, 메모리 GiB 초당 $0.0000045이고 Hobby에는 한 번 $100 크레딧, 세션 최대 1시간입니다. 앱의 템플릿 빌드 파일이 `cpuCount: 2`·`memoryMB: 2048`을 쓰니(`generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/build.dev.ts:14-17`) 같은 크기라고 가정하면 한 시간에 약 $0.13이고, 앱은 샌드박스 수명을 60분으로 잡습니다(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:14-15`). 가정이 틀리면 달라집니다. 앱은 성공한 샌드박스를 끄는 코드가 없어서(`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:85-88`의 `stop`을 부르는 곳이 없습니다, Step 3) 샌드박스를 만들 때마다 60분치(약 $0.13)가 남습니다.
 
 ## 아키텍처 한눈에 보기
 
@@ -641,7 +641,7 @@ README는 `E2B_REPO_URL`의 기본값이 `mcp-use-server-template` 저장소 주
 
 샌드박스가 만들어지면 이 앱은 MCP 주소를 만듭니다. 앱은 먼저 `betaGetMcpUrl`이 있으면 쓰고 없으면 포트 3109의 공개 주소를 만듭니다.
 
-`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:175-187`
+`generative_ui_agents/ai-mcp-app-builder/apps/web/lib/workspace/e2b.ts:170-182`
 
 ```ts
   private async _getMcpEndpoint(sandbox: Sandbox): Promise<string> {

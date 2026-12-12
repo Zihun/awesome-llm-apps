@@ -18,7 +18,7 @@
 
 ![그래프 안의 호출](diagrams/extra-calls.svg)
 
-둘째 그림은 그래프 쪽입니다. `server.py`가 `run_claim_workflow`를 부르면 `agent.py`의 함수 노드 다섯이 `policies.py`의 함수를 부르고, 그중 `policies.py`가 `policy_directory.py`의 `policy_review`를 부릅니다(`voice_ai_agents/insurance_claim_live_agent_team/policies.py:435`).
+둘째 그림은 그래프 쪽입니다. `server.py`가 `run_claim_workflow`를 부르면 `agent.py`의 함수 노드 다섯이 `policies.py`의 함수를 부르고, 그중 `policies.py`가 `policy_directory.py`의 `policy_review`를 부릅니다(`voice_ai_agents/insurance_claim_live_agent_team/policies.py:412`).
 
 ![서버 밖으로 나가는 요청](diagrams/extra-outside.svg)
 
@@ -28,13 +28,13 @@
 
 **이 문서가 하지 않은 것.** 실제 Google 서버(Gemini Live·Flash·이미지·Vertex)에는 한 번도 접속하지 않았습니다. Gemini 자리에는 제가 쓴 가짜 서버가 있고, 그 서버는 모델이 아니라 대본입니다(키워드에 따라 정해진 도구를 부르고 정해진 JSON을 돌려줍니다). 그래서 진짜 Live 모델이 어떤 도구를 언제 부르는지, 말을 끊는 반응(`INTERRUPT`)이 소리로 어떻게 들리는지, 음성 인식 품질, 아바타 영상은 확인하지 못했습니다. 마이크·카메라·스피커는 한 번도 열지 않았고 브라우저로 이 앱의 화면을 열지도 않았습니다. 화면 코드는 소스로 읽고 Node 시험으로만 돌렸습니다. Live Avatar(Google Cloud 인증)는 건드리지 않았습니다.
 
-앱이 스스로 밝히는 한계도 있습니다. 보험 업무나 법률 조언이 아니며, 청구 패킷에 "이것은 데모·교육용 접수 분류 패킷이고 보장·급부·책임·지급·법적 권리를 확정하지 않는다"는 문단을 두고(`voice_ai_agents/insurance_claim_live_agent_team/policies.py:704`), 서버가 덧붙이는 패킷 맨 끝에 "아직 심사자(adjuster)에게 제출되지 않았다"고 적고(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:447`), 화면도 아무것도 심사자에게 보내지 않는다고 적습니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/index.html:124`). 정책 레코드 여섯은 가짜 예시입니다. 이 문서의 이름·정책 번호는 그 레코드와 제가 지어낸 문장이며 실존 인물의 정보가 아닙니다. 다만 진짜 키로 음성이나 카메라를 쓰면 그 오디오·프레임은 Google로 갑니다(소스로 확인, Step 5·7).
+앱이 스스로 밝히는 한계도 있습니다. 보험 업무나 법률 조언이 아니며, 청구 패킷에 "이것은 데모·교육용 접수 분류 패킷이고 보장·급부·책임·지급·법적 권리를 확정하지 않는다"는 문단을 두고(`voice_ai_agents/insurance_claim_live_agent_team/policies.py:681`), 서버가 덧붙이는 패킷 맨 끝에 "아직 심사자(adjuster)에게 제출되지 않았다"고 적고(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:447`), 화면도 아무것도 심사자에게 보내지 않는다고 적습니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/index.html:124`). 정책 레코드 여섯은 가짜 예시입니다. 이 문서의 이름·정책 번호는 그 레코드와 제가 지어낸 문장이며 실존 인물의 정보가 아닙니다. 다만 진짜 키로 음성이나 카메라를 쓰면 그 오디오·프레임은 Google로 갑니다(소스로 확인, Step 5·7).
 
 직접 돌려 보고 알게 된 특이점은 다섯입니다.
 
 - 글을 쳐도 Live 소켓이 열립니다. `app.js`의 글 보내기도 `connectLive()`를 먼저 부르고(Step 7), 서버는 키가 없으면 소켓에서 곧바로 오류를 돌려줍니다. 키 없이 글만으로 쓰는 길은 없습니다.
 - 규칙이 라우팅을 정합니다. 모델이 하는 일은 대화에서 사실을 뽑는 것과 청구 유형·심각도를 고르는 것뿐이고, 응급·특별조사·정책 검토·서류 부족·접수 가능을 가르는 것은 파이썬 규칙입니다(Step 1). 심각도는 화면에 표시될 뿐 라우팅에 쓰이지 않습니다(`policies.py`에서 `severity`가 쓰이는 곳은 감사 기록과 패킷 글뿐).
-- 죽은 가지가 하나 있습니다. 1차 라우팅은 `siu_review`가 있으면 특별조사로 보내는데(`voice_ai_agents/insurance_claim_live_agent_team/policies.py:441`) 그 값을 만드는 곳은 어디에도 없습니다(`grep`). 특별조사는 뒤의 사기·시점 게이트에서만 나옵니다.
+- 죽은 가지가 하나 있습니다. 1차 라우팅은 `siu_review`가 있으면 특별조사로 보내는데(`voice_ai_agents/insurance_claim_live_agent_team/policies.py:418`) 그 값을 만드는 곳은 어디에도 없습니다(`grep`). 특별조사는 뒤의 사기·시점 게이트에서만 나옵니다.
 - 선언한 도구 인자 가운데 서버가 읽지 않는 것이 있습니다. `pin_evidence_photo`의 `observation`·`confirmed`·`evidence_type`은 모델이 채우지만 서버는 `claimant_description`만 읽고, 캡션과 확인 여부는 Flash가 프레임을 다시 보고 정합니다(Step 6).
 - 요구 버전이 알파로 적혀 있습니다. `google-adk>=2.0.0a1`이지만 오늘 uv는 정식 2.12.0을 집었습니다(Step 1).
 
@@ -67,13 +67,13 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 서버: 세션 | 인테이크 세션 dict, 대화 기록(최대 300턴·6만 4천 자), 리비전, 사진·스케치 보관, 30분 만료, 쿠키 소유자 확인 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:161-246` |
-| 서버: HTTP 보호 | 로컬 접속만, Origin 검사, 요청 크기 상한 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:604-630` |
-| 서버: Live 소켓 | `/ws/live`: 브라우저와 Gemini Live를 잇고 자막·오디오·도구 호출을 처리 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:836-1142` |
-| 서버: 도구 실행 | 도구 넷의 실제 일(`execute_tool`, 사진 고정, 스케치) | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:724-809`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:916-964` |
+| 서버: HTTP 보호 | 로컬 접속만, Origin 검사, 요청 크기 상한 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:596-622` |
+| 서버: Live 소켓 | `/ws/live`: 브라우저와 Gemini Live를 잇고 자막·오디오·도구 호출을 처리 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:828-1134` |
+| 서버: 도구 실행 | 도구 넷의 실제 일(`execute_tool`, 사진 고정, 스케치) | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:716-801`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:908-956` |
 | 서버: 화면용 상태 | 그래프 결과를 화면의 필드·진행률·패킷 글로 바꿈 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:356-476` |
 | Live 설정 | 지시문(99줄), 도구 선언, 응답 형식, 스케줄링 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/live_tools.py:24-305` |
 | 청구 그래프 | ADK `SequentialAgent`: 모델 둘 + 함수 노드 다섯 | `voice_ai_agents/insurance_claim_live_agent_team/agent.py:148-447` |
-| 규칙 | 필수 필드 검사, 서류 목록, 응급·특별조사·정책 검토 라우팅, 패킷 | `voice_ai_agents/insurance_claim_live_agent_team/policies.py:276-735` |
+| 규칙 | 필수 필드 검사, 서류 목록, 응급·특별조사·정책 검토 라우팅, 패킷 | `voice_ai_agents/insurance_claim_live_agent_team/policies.py:253-712` |
 | 스키마 | 사실·분류·결정을 담는 pydantic 모델 | `voice_ai_agents/insurance_claim_live_agent_team/schemas.py:1-170` |
 | 모의 정책 | 가짜 정책 레코드 여섯과 조회·검토 | `voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:1-182` |
 | 화면: 대화·장치 | 소켓 연결, 마이크·카메라 입력, 소리 재생, 노트·스탬프 그리기 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:1-696` |
@@ -83,7 +83,7 @@
 | 시험 | 파이썬 셋(55개)과 Node 둘(25개) | `voice_ai_agents/insurance_claim_live_agent_team/tests/test_regressions.py:1-350` |
 | Google 모델 | Live·Flash·이미지(앱 밖). 이 문서는 가짜 서버 | `voice_ai_agents/insurance_claim_live_agent_team/agent.py:57` |
 
-앱 코드는 디스크에 아무것도 쓰지 않습니다(`open(`·`write_text`·`mkdir`가 앱 소스에 없음, `grep`으로 확인). 인테이크 상태는 서버 메모리의 `sessions` dict에만 있고, 패킷 ZIP은 메모리에서 만들어 바로 응답으로 보냅니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:690-702`). 이 문서에서 생기는 파일은 제가 저장한 스크립트가 만드는 `fake/fake.jsonl`과 `last_packet.md`뿐입니다. 홈 폴더는 임시 폴더로 돌려 실행했고 끝난 뒤 그 폴더가 비어 있었습니다(직접 확인). 바깥으로 나가는 길은 Gemini 호출뿐이어야 하는데, 이 문서는 파이썬 프로세스에 소켓 감시(비루프백 접속 시도를 기록하고 거절)를 걸어 둔 채 모든 실행을 했고 기록은 0건이었습니다(직접 확인). 감시는 제 확인용이라 독자 명령에 넣지 않았고, 독자 쪽 안전은 Step 2의 환경변수와 확인 줄이 맡습니다.
+앱 코드는 디스크에 아무것도 쓰지 않습니다(`open(`·`write_text`·`mkdir`가 앱 소스에 없음, `grep`으로 확인). 인테이크 상태는 서버 메모리의 `sessions` dict에만 있고, 패킷 ZIP은 메모리에서 만들어 바로 응답으로 보냅니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:682-694`). 이 문서에서 생기는 파일은 제가 저장한 스크립트가 만드는 `fake/fake.jsonl`과 `last_packet.md`뿐입니다. 홈 폴더는 임시 폴더로 돌려 실행했고 끝난 뒤 그 폴더가 비어 있었습니다(직접 확인). 바깥으로 나가는 길은 Gemini 호출뿐이어야 하는데, 이 문서는 파이썬 프로세스에 소켓 감시(비루프백 접속 시도를 기록하고 거절)를 걸어 둔 채 모든 실행을 했고 기록은 0건이었습니다(직접 확인). 감시는 제 확인용이라 독자 명령에 넣지 않았고, 독자 쪽 안전은 Step 2의 환경변수와 확인 줄이 맡습니다.
 
 ## 단계별 진행
 
@@ -140,7 +140,7 @@ websockets                         15.0.1
 
 이제 모델 없이 도는 부분을 봅니다. 청구가 어디로 가는지는 `policies.py`의 두 곳이 정합니다. 1차는 `apply_coverage_and_evidence_rules`의 끝입니다.
 
-`voice_ai_agents/insurance_claim_live_agent_team/policies.py:439-448`
+`voice_ai_agents/insurance_claim_live_agent_team/policies.py:416-425`
 
 ```python
     if any(f.required_action == "emergency_escalation" for f in findings):
@@ -157,7 +157,7 @@ websockets                         15.0.1
 
 최종은 `fraud_signal_and_safety_gate`의 끝입니다. 1차 결과를 받아 사기·시점 신호가 덮어쓸 수 있습니다.
 
-`voice_ai_agents/insurance_claim_live_agent_team/policies.py:613-618`
+`voice_ai_agents/insurance_claim_live_agent_team/policies.py:590-595`
 
 ```python
     if any(s.route_to_emergency for s in signals):
@@ -231,7 +231,7 @@ uv run --no-project python routes.py
 
 읽을 곳이 셋입니다. 신고일이 사고일보다 빠르거나(`TIMING-001`) 90일 넘게 늦으면(`TIMING-002`) 1차 결과가 `ready_for_adjuster`여도 특별조사로 바뀝니다. 정책이 만료된 청구에 같은 신호가 붙으면 `policy_review`가 아니라 `special_investigation`이 됩니다. 부상이 있으면 다른 신호와 상관없이 응급입니다. 정책 번호 조회는 목소리 전사의 흔한 오류를 흡수합니다. 영문자 O와 숫자 0을 섞어 읽거나 띄어 읽어도 같은 레코드를 찾습니다.
 
-`voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:130-143`
+`voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:136-149`
 
 ```python
 def normalize_policy_number(value: str) -> str:
@@ -705,7 +705,7 @@ def create_workflow() -> SequentialAgent:
     )
 ```
 
-그래서 모델은 앞 호출을 기억하지 못하고 호출마다 전체 대화 기록을 다시 받습니다. 기록이 길어질수록 Flash 요청 본문이 커집니다. 이 문서의 가짜 서버 기록에서 같은 대화에 청구인 턴 하나를 더하자 정리 요청 본문(JSON 글자 수)이 8,186에서 8,313으로 늘었습니다(직접 확인). 서류가 "받음(`received`)" 상태가 되는 길은 서버만 쥐고 있습니다. 모델이 `received`를 써도 `prepare_claim`이 `available`로 낮추고, 서버의 사진 보관소가 넘긴 `received_evidence`만 `received`가 됩니다(`voice_ai_agents/insurance_claim_live_agent_team/policies.py:198-212`, 시험 `test_model_cannot_mint_received_evidence`).
+그래서 모델은 앞 호출을 기억하지 못하고 호출마다 전체 대화 기록을 다시 받습니다. 기록이 길어질수록 Flash 요청 본문이 커집니다. 이 문서의 가짜 서버 기록에서 같은 대화에 청구인 턴 하나를 더하자 정리 요청 본문(JSON 글자 수)이 8,186에서 8,313으로 늘었습니다(직접 확인). 서류가 "받음(`received`)" 상태가 되는 길은 서버만 쥐고 있습니다. 모델이 `received`를 써도 `prepare_claim`이 `available`로 낮추고, 서버의 사진 보관소가 넘긴 `received_evidence`만 `received`가 됩니다(`voice_ai_agents/insurance_claim_live_agent_team/policies.py:200-214`, 시험 `test_model_cannot_mint_received_evidence`).
 
 단계 순서와 모델 호출 수를 이벤트로 봅니다. 아래 스크립트는 `Runner.run_async`를 감싸 이벤트를 찍고 그래프를 한 번 돌립니다. 터미널 C(`envfake.sh`를 읽은 곳)에서 돌립니다.
 
@@ -908,7 +908,7 @@ avatar 설정 시 response_modalities: [<Modality.VIDEO: 'VIDEO'>]
 
 **할 일.** 먼저 서버가 하는 일을 읽습니다. `/ws/live`는 소켓을 받고 Gemini Live 세션을 엽니다.
 
-`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:982-995`
+`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:974-987`
 
 ```python
         config = build_live_config(
@@ -927,9 +927,9 @@ avatar 설정 시 response_modalities: [<Modality.VIDEO: 'VIDEO'>]
             await send({"type": "ready"})
 ```
 
-연결하자마자 세션을 만들 때 서버가 넣어 둔 첫 인사("I can start the claim while we talk. First, are you and everyone else in a safe place?", `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:670`)를 `model` 턴으로 모델에게 복원합니다. 재연결해도 모델이 대화를 이어 가는 장치입니다. 글이나 소리가 들어오면 `client_to_gemini`가 입력 종류별로 속도 제한(글 분당 20, 오디오 초당 100, 영상 초당 5)과 크기 상한(오디오 128KB, 영상 512KB)을 검사하고 Live에 넘깁니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:997-1071`). 글 턴은 대화 기록에 `Claimant`로 쌓이고 청구인 리비전이 하나 오릅니다. 모델이 도구를 부르면 `gemini_to_client`가 `launch_tool`로 태스크를 만들고, 동시에 넷까지만 허용합니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:956-964`). 도구 하나의 일은 `execute_tool`입니다.
+연결하자마자 세션을 만들 때 서버가 넣어 둔 첫 인사("I can start the claim while we talk. First, are you and everyone else in a safe place?", `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:662`)를 `model` 턴으로 모델에게 복원합니다. 재연결해도 모델이 대화를 이어 가는 장치입니다. 글이나 소리가 들어오면 `client_to_gemini`가 입력 종류별로 속도 제한(글 분당 20, 오디오 초당 100, 영상 초당 5)과 크기 상한(오디오 128KB, 영상 512KB)을 검사하고 Live에 넘깁니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:989-1063`). 글 턴은 대화 기록에 `Claimant`로 쌓이고 청구인 리비전이 하나 오릅니다. 모델이 도구를 부르면 `gemini_to_client`가 `launch_tool`로 태스크를 만들고, 동시에 넷까지만 허용합니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:948-956`). 도구 하나의 일은 `execute_tool`입니다.
 
-`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:916-954`
+`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:908-946`
 
 ```python
     async def execute_tool(fc, live_session):
@@ -973,9 +973,9 @@ avatar 설정 시 response_modalities: [<Modality.VIDEO: 'VIDEO'>]
         await live_session.send_tool_response(function_responses=[types.FunctionResponse(id=call_id, name=name, response=result, scheduling=scheduling)])
 ```
 
-읽을 곳이 넷입니다. 시작할 때 `running` 항목을 화면에 먼저 보냅니다(`publish_tool`). `lookup_policy`는 번호가 없거나 정책이 활성이 아니면 `urgent`를 켭니다. `sync_claim_packet`은 먼저 `finalize("Claimant")`로 말하던 청구인 턴을 확정하고 `request_update()`가 돌려주는 그래프 태스크를 `asyncio.shield`로 기다립니다. 끝나면 항목을 `done`으로 바꾸어 다시 보내고, 최신 상태(`state`)를 보내고, 마지막으로 결과를 `scheduling`과 함께 Live에 돌려줍니다. 그래프가 두 곳(글 턴을 받을 때와 `sync_claim_packet`)에서 불리지만 이 실행에서는 한 번만 돌았습니다. 까닭이 둘입니다. 첫째, `request_update()`는 앞 태스크가 아직 끝나지 않았으면 새로 만들지 않고 그 태스크를 그대로 돌려줍니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:895-899`). 아래 출력의 가짜 서버 기록에서 `toolCall`이 첫 정리 요청(`normalize`)보다 먼저 기록되어, `sync_claim_packet`이 부를 때 그래프는 아직 도는 중이었습니다(밀리초 값은 실행마다 다릅니다). 둘째, 앞 실행이 이미 끝난 뒤라면 리비전 캐시가 듣습니다.
+읽을 곳이 넷입니다. 시작할 때 `running` 항목을 화면에 먼저 보냅니다(`publish_tool`). `lookup_policy`는 번호가 없거나 정책이 활성이 아니면 `urgent`를 켭니다. `sync_claim_packet`은 먼저 `finalize("Claimant")`로 말하던 청구인 턴을 확정하고 `request_update()`가 돌려주는 그래프 태스크를 `asyncio.shield`로 기다립니다. 끝나면 항목을 `done`으로 바꾸어 다시 보내고, 최신 상태(`state`)를 보내고, 마지막으로 결과를 `scheduling`과 함께 Live에 돌려줍니다. 그래프가 두 곳(글 턴을 받을 때와 `sync_claim_packet`)에서 불리지만 이 실행에서는 한 번만 돌았습니다. 까닭이 둘입니다. 첫째, `request_update()`는 앞 태스크가 아직 끝나지 않았으면 새로 만들지 않고 그 태스크를 그대로 돌려줍니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:887-891`). 아래 출력의 가짜 서버 기록에서 `toolCall`이 첫 정리 요청(`normalize`)보다 먼저 기록되어, `sync_claim_packet`이 부를 때 그래프는 아직 도는 중이었습니다(밀리초 값은 실행마다 다릅니다). 둘째, 앞 실행이 이미 끝난 뒤라면 리비전 캐시가 듣습니다.
 
-`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:552-570`
+`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:544-562`
 
 ```python
 async def _run_workflow_cached(session: IntakeSession) -> dict[str, Any]:
@@ -1014,7 +1014,7 @@ uv run --no-project python check_env.py
 if ($LASTEXITCODE -eq 0) { uv run --no-project python -m uvicorn live_demo.server:app --host 127.0.0.1 --port 58231 }
 ```
 
- `netstat` 줄은 아무것도 내지 않아야 합니다. 서버가 뜬 뒤 구동기 세션이 끝날 때마다 터미널 B에 `Background intake task failed: APIError` 한 줄이 찍힙니다. 이 문서의 실행에서는 세션마다 찍혔고 결과에는 영향이 없었습니다(직접 확인). 원인은 소스로 추정한 것입니다. google-genai의 Live 수신이 소켓이 닫힐 때 `ConnectionClosed`를 `APIError`로 바꾸고, 서버의 `track`이 실패한 태스크를 기록합니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:866-876`). 서버가 아바타를 켜지 않았는지도 한 줄로 봅니다. `curl -s http://127.0.0.1:58231/api/health`가 `"avatar":{"enabled":false,"name":""}`를 담아야 합니다. 터미널 C에서 브라우저 대신 쓰는 구동기를 저장합니다. 이 스크립트는 `POST /api/sessions`로 세션을 만들고, 쿠키와 `Origin`을 직접 붙여 `/ws/live`에 연결하고, 글 한 턴을 보낸 뒤 서버가 보내는 메시지를 찍습니다. 마이크·카메라·스피커는 열지 않습니다. 서버가 돌려준 오디오 바이트는 개수만 셉니다.
+ `netstat` 줄은 아무것도 내지 않아야 합니다. 서버가 뜬 뒤 구동기 세션이 끝날 때마다 터미널 B에 `Background intake task failed: APIError` 한 줄이 찍힙니다. 이 문서의 실행에서는 세션마다 찍혔고 결과에는 영향이 없었습니다(직접 확인). 원인은 소스로 추정한 것입니다. google-genai의 Live 수신이 소켓이 닫힐 때 `ConnectionClosed`를 `APIError`로 바꾸고, 서버의 `track`이 실패한 태스크를 기록합니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:858-868`). 서버가 아바타를 켜지 않았는지도 한 줄로 봅니다. `curl -s http://127.0.0.1:58231/api/health`가 `"avatar":{"enabled":false,"name":""}`를 담아야 합니다. 터미널 C에서 브라우저 대신 쓰는 구동기를 저장합니다. 이 스크립트는 `POST /api/sessions`로 세션을 만들고, 쿠키와 `Origin`을 직접 붙여 `/ws/live`에 연결하고, 글 한 턴을 보낸 뒤 서버가 보내는 메시지를 찍습니다. 마이크·카메라·스피커는 열지 않습니다. 서버가 돌려준 오디오 바이트는 개수만 셉니다.
 
 ```bash
 cat > drive.py <<'PY'
@@ -1118,7 +1118,7 @@ FINAL route needs_docs | progress 60 | severity medium | type home water damage
    packet zip: ['claim.md', 'evidence.json', 'sketch.png']
 ```
 
-흐름이 보입니다. 연결 직후 상태의 `route`는 아무도 말하지 않았는데도 `policy_review`입니다. 빈 청구의 정책 번호 `not specified`가 조회에 실패해 "정책 번호 확인 필요" 판정이 나기 때문입니다(`voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:109-113`). 화면은 청구인이 말하기 전에는 이 도장을 숨깁니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:266`). 글 턴 하나에 가짜 모델이 세 도구를 한꺼번에 불렀고, `lookup_policy`가 먼저 끝나고, 그래프를 기다리는 `sync_claim_packet`이 가장 늦게 끝났습니다. 도구가 동시에 돌므로 끝나는 순서는 실행마다 달라질 수 있습니다. 마지막 `route`는 `needs_docs`, `progress`는 60입니다. 진행률은 필수 필드 여섯 가운데 채워진 수에 이미 받은 서류 수를 더해 필수 필드 여섯과 서류 항목 넷의 합(10)으로 나눈 것이라 (6+0)/10이 60입니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:433-438`). 서류 넷은 이 청구가 `home_water_damage`로 분류되어 정해진 목록입니다. 가짜 서버 기록은 한 턴에 일어난 일을 세어 줍니다.
+흐름이 보입니다. 연결 직후 상태의 `route`는 아무도 말하지 않았는데도 `policy_review`입니다. 빈 청구의 정책 번호 `not specified`가 조회에 실패해 "정책 번호 확인 필요" 판정이 나기 때문입니다(`voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:114-118`). 화면은 청구인이 말하기 전에는 이 도장을 숨깁니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:266`). 글 턴 하나에 가짜 모델이 세 도구를 한꺼번에 불렀고, `lookup_policy`가 먼저 끝나고, 그래프를 기다리는 `sync_claim_packet`이 가장 늦게 끝났습니다. 도구가 동시에 돌므로 끝나는 순서는 실행마다 달라질 수 있습니다. 마지막 `route`는 `needs_docs`, `progress`는 60입니다. 진행률은 필수 필드 여섯 가운데 채워진 수에 이미 받은 서류 수를 더해 필수 필드 여섯과 서류 항목 넷의 합(10)으로 나눈 것이라 (6+0)/10이 60입니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:433-438`). 서류 넷은 이 청구가 `home_water_damage`로 분류되어 정해진 목록입니다. 가짜 서버 기록은 한 턴에 일어난 일을 세어 줍니다.
 
 ```bash
 uv run --no-project python show_log.py
@@ -1235,11 +1235,11 @@ FINAL route needs_docs | progress 70 | severity medium | type home water damage
    packet zip: ['claim.md', 'evidence.json', 'evidence/d9096e18afb5486c8192728d584fc2cb.jpg']
 ```
 
-세 가지가 읽힙니다. 첫째, 응급이면 `sync_claim_packet`의 스케줄링이 `INTERRUPT`입니다. 그래프가 `emergency_escalation`을 내면 `safety_escalation`이 켜져 `urgent`가 되고(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/live_tools.py:337`의 요약과 `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:933`) 모델이 말을 끊고 알리게 됩니다. 만료된 정책은 `lookup_policy`가 `INTERRUPT`입니다. 활성이 아니라서 `urgent`입니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:928`). 서버는 `INTERRUPT`라는 값을 Live에 돌려줄 뿐이고, 그 값이 실제 음성에서 어떤 소리로 들리는지는 모델 쪽 일이라 이 문서가 확인하지 못했습니다. 둘째, 오디오 한 조각이 들어오면 서버는 `realtime_input`으로 그대로 넘기고, 가짜 서버가 전사 한 줄을 돌려주자 서버가 그 전사를 청구인 턴으로 확정해 같은 도구 길로 들어갑니다. 셋째, 카메라는 두 가지를 더 합니다.
+세 가지가 읽힙니다. 첫째, 응급이면 `sync_claim_packet`의 스케줄링이 `INTERRUPT`입니다. 그래프가 `emergency_escalation`을 내면 `safety_escalation`이 켜져 `urgent`가 되고(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/live_tools.py:337`의 요약과 `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:925`) 모델이 말을 끊고 알리게 됩니다. 만료된 정책은 `lookup_policy`가 `INTERRUPT`입니다. 활성이 아니라서 `urgent`입니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:920`). 서버는 `INTERRUPT`라는 값을 Live에 돌려줄 뿐이고, 그 값이 실제 음성에서 어떤 소리로 들리는지는 모델 쪽 일이라 이 문서가 확인하지 못했습니다. 둘째, 오디오 한 조각이 들어오면 서버는 `realtime_input`으로 그대로 넘기고, 가짜 서버가 전사 한 줄을 돌려주자 서버가 그 전사를 청구인 턴으로 확정해 같은 도구 길로 들어갑니다. 셋째, 카메라는 두 가지를 더 합니다.
 
 사진을 고정하는 길입니다. 모델이 `pin_evidence_photo`를 부르면 서버는 그 순간의 마지막 프레임(12초 안의 것만)을 얼리고, 그 프레임을 Flash에게 다시 보여 주며 캡션과 "청구인이 말한 것이 이 사진으로 뒷받침되는가"를 새로 만듭니다.
 
-`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:724-754`
+`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:716-746`
 
 ```python
 async def _pin_evidence_photo(session: IntakeSession, args: dict[str, Any]) -> dict[str, Any]:
@@ -1301,7 +1301,7 @@ async def _pin_evidence_photo(session: IntakeSession, args: dict[str, Any]) -> d
 
 ![재실행 4: 게이트·패킷·결과와 상태](diagrams/extra-rerun4.svg)
 
-카메라가 꺼져 있을 때의 스케치는 반대로 가볍습니다. 이미지 모델에 한 번 묻고, 받은 PNG를 세션에 둡니다. 카메라가 켜져 있으면 자동 스케치는 모델을 부르지 않고 돌아갑니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:768-769`). 같은 설명으로 다시 그리지 않고(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:770-771`), 요청 도중 더 새 요청이 오거나 카메라 상태가 바뀌면 결과를 버립니다. 스케치는 사진이 아니라 "삽화"로만 다뤄져서 패킷 글에도 "illustration, not a captured photograph"로 적힙니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:444`).
+카메라가 꺼져 있을 때의 스케치는 반대로 가볍습니다. 이미지 모델에 한 번 묻고, 받은 PNG를 세션에 둡니다. 카메라가 켜져 있으면 자동 스케치는 모델을 부르지 않고 돌아갑니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:760-761`). 같은 설명으로 다시 그리지 않고(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:762-763`), 요청 도중 더 새 요청이 오거나 카메라 상태가 바뀌면 결과를 버립니다. 스케치는 사진이 아니라 "삽화"로만 다뤄져서 패킷 글에도 "illustration, not a captured photograph"로 적힙니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:444`).
 
 ![스케치 도구의 호출](diagrams/extra-sketch.svg)
 
@@ -1348,7 +1348,7 @@ async function sendClaimantTurn(text) {
     });
 ```
 
-마이크 샘플을 16kHz PCM16으로 바꿔(`resampleToPcm16`) base64로 JSON에 실어 보냅니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:543-548`). 서버는 바이트 수가 짝수인지 확인하고 `audio/pcm;rate=16000`으로 Live에 넘깁니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:1066-1069`). 카메라는 같은 방식으로 한 번 더 `getUserMedia`를 부르고(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:589`), 1초마다 가로 512픽셀 JPEG 한 장을 보냅니다.
+마이크 샘플을 16kHz PCM16으로 바꿔(`resampleToPcm16`) base64로 JSON에 실어 보냅니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:543-548`). 서버는 바이트 수가 짝수인지 확인하고 `audio/pcm;rate=16000`으로 Live에 넘깁니다(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:1058-1061`). 카메라는 같은 방식으로 한 번 더 `getUserMedia`를 부르고(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:589`), 1초마다 가로 512픽셀 JPEG 한 장을 보냅니다.
 
 `voice_ai_agents/insurance_claim_live_agent_team/live_demo/app.js:623-633`
 
@@ -1465,7 +1465,7 @@ This demo accepts local connections only.
 404
 ```
 
-`Origin` 헤더 없는 POST는 403이고, 호스트 이름이 `localhost`·`127.0.0.1`이 아니면 403이고, 소스 파일은 서빙하지 않습니다(404, `index.html`·`app.js`·`styles.css`·`avatar.js`만 줍니다). 이 로컬 전용 틀은 코드가 스스로 이유를 적습니다. "Local-only demo: public serving requires a separate authenticated deployment design."(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:616`) 다음은 `.env` 읽기입니다. 앱은 앱 폴더의 `.env`만 읽고, 이미 환경에 있는 값은 덮지 않습니다. `claim-work`의 한 단계 위 폴더에 키가 든 `.env`를 두고, 셸에서 `GOOGLE_API_KEY`를 지운 채 서버 모듈을 가져와 확인했더니 키는 비어 있었습니다(상위 폴더는 읽지 않음). `claim-work/.env`에 가짜 키를 두면 셸에 키가 없을 때만 그 값을 채웠고, 셸에 가짜 값이 있으면 셸이 이겼고, 셸에 빈 값(`GOOGLE_API_KEY=`)이 있으면 빈 값이 남았습니다(직접 확인, 키는 앞 여섯 글자만 찍었고 확인 뒤 두 `.env`를 지웠습니다). 그래서 이 문서는 키를 지울 때 `unset`이 아니라 빈 값으로 덮습니다. 아바타 줄이 든 `.env`를 일부러 만들어 `envfake.sh`가 막는지도 봅니다. 아래 명령은 `.env`를 만들고, 서버 모듈이 아바타를 켜는지와 Live용 클라이언트가 가리키는 주소를 찍고(생성자만 만들고 연결·요청은 하지 않습니다), `.env`를 지웁니다. `envfake.sh`를 읽은 터미널에서 돌립니다.
+`Origin` 헤더 없는 POST는 403이고, 호스트 이름이 `localhost`·`127.0.0.1`이 아니면 403이고, 소스 파일은 서빙하지 않습니다(404, `index.html`·`app.js`·`styles.css`·`avatar.js`만 줍니다). 이 로컬 전용 틀은 코드가 스스로 이유를 적습니다. "Local-only demo: public serving requires a separate authenticated deployment design."(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:608`) 다음은 `.env` 읽기입니다. 앱은 앱 폴더의 `.env`만 읽고, 이미 환경에 있는 값은 덮지 않습니다. `claim-work`의 한 단계 위 폴더에 키가 든 `.env`를 두고, 셸에서 `GOOGLE_API_KEY`를 지운 채 서버 모듈을 가져와 확인했더니 키는 비어 있었습니다(상위 폴더는 읽지 않음). `claim-work/.env`에 가짜 키를 두면 셸에 키가 없을 때만 그 값을 채웠고, 셸에 가짜 값이 있으면 셸이 이겼고, 셸에 빈 값(`GOOGLE_API_KEY=`)이 있으면 빈 값이 남았습니다(직접 확인, 키는 앞 여섯 글자만 찍었고 확인 뒤 두 `.env`를 지웠습니다). 그래서 이 문서는 키를 지울 때 `unset`이 아니라 빈 값으로 덮습니다. 아바타 줄이 든 `.env`를 일부러 만들어 `envfake.sh`가 막는지도 봅니다. 아래 명령은 `.env`를 만들고, 서버 모듈이 아바타를 켜는지와 Live용 클라이언트가 가리키는 주소를 찍고(생성자만 만들고 연결·요청은 하지 않습니다), `.env`를 지웁니다. `envfake.sh`를 읽은 터미널에서 돌립니다.
 
 ```bash
 printf 'FNOL_AVATAR_NAME=Kira\nFNOL_AVATAR_PROJECT=some-proj\nGOOGLE_GENAI_USE_VERTEXAI=True\n' > .env
@@ -1511,13 +1511,13 @@ def _load_dotenv() -> None:
 
 | 한도 | 값 | 코드 위치 |
 |---|---|---|
-| 인테이크 유휴 만료 | 30분 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:598` |
-| 동시 인테이크 | 전체 32, 한 소유자 4 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:599`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:667` |
+| 인테이크 유휴 만료 | 30분 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:590` |
+| 동시 인테이크 | 전체 32, 한 소유자 4 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:591`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:659` |
 | 대화 길이 | 300턴, 합계 6만 4천 자 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:240` |
-| 한 소켓 연결 | 20분, 그 뒤 재연결 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:1120` |
-| 동시 도구 | 넷 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:959` |
-| 사진 | 스무 장, 프레임은 12초 안의 것만 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:90`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:600` |
-| 모델 요청 시간 | 그래프 75초, 사진 설명 35초, 스케치 60초 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:561`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:741`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:781` |
+| 한 소켓 연결 | 20분, 그 뒤 재연결 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:1112` |
+| 동시 도구 | 넷 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:951` |
+| 사진 | 스무 장, 프레임은 12초 안의 것만 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:90`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:592` |
+| 모델 요청 시간 | 그래프 75초, 사진 설명 35초, 스케치 60초 | `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:553`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:733`, `voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:773` |
 
 진짜 키와 진짜 장치로 쓸 때 기억할 것이 있습니다. 마이크 소리와 카메라 프레임, 대화 글은 서버를 거쳐 Google로 갑니다. 앱 README는 인테이크 데이터를 메모리에만 두고 보험사에 제출하지 않는다고 적습니다. 서버를 멈추면 모두 사라집니다. 이 문서의 서버를 멈추고 포트가 비었는지 봅니다.
 
@@ -1604,7 +1604,7 @@ Remove-Item Env:SSL_CERT_FILE, Env:GOOGLE_GEMINI_BASE_URL, Env:GOOGLE_API_KEY, E
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `ModuleNotFoundError: No module named 'agent'` | 앱 모듈을 가져오는 스크립트를 `claim-work`가 아닌 곳이나 하위 폴더에서 돌림(스크립트 위치가 아니라 현재 폴더가 경로에 들어갑니다) | `claim-work`에서 `uv run --no-project python <스크립트>`로 돌립니다. `fake/` 안의 두 파일만 `fake`에서 돕니다 |
-| 구동기가 `403`(`Origin not allowed`)을 받음 | 서버가 `Origin` 없는 POST를 거절(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:620`) | `curl`로 직접 부를 때는 `-H "Origin: http://127.0.0.1:58231"`을 붙입니다. 구동기는 이미 붙입니다 |
+| 구동기가 `403`(`Origin not allowed`)을 받음 | 서버가 `Origin` 없는 POST를 거절(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:612`) | `curl`로 직접 부를 때는 `-H "Origin: http://127.0.0.1:58231"`을 붙입니다. 구동기는 이미 붙입니다 |
 | `403`(`This demo accepts local connections only.`) | `Host` 헤더가 `localhost`·`127.0.0.1`이 아니거나 접속이 로컬이 아님 | 로컬 전용 설계입니다. 서버를 `0.0.0.0`으로 열지 않습니다 |
 | 세션 응답의 `has_api_key`가 `false`이고 소켓이 `A Google API key is required in the server environment.`를 돌려주고 닫힘 | 서버 환경에 `GOOGLE_API_KEY`·`GEMINI_API_KEY`가 모두 비어 있음(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:203-204`) | 터미널 B에서 `. ./envfake.sh`를 읽고 서버를 다시 띄웁니다(직접 확인) |
 | 소켓이 `Live connection ended. Reconnect to continue this intake.`를 돌려주고 서버 로그에 `ssl.SSLCertVerificationError: ... self-signed certificate` | 서버를 띄운 터미널에 `SSL_CERT_FILE`이 없어 SDK가 가짜 서버의 자체 서명 인증서를 믿지 않음 | `envfake.sh`를 읽고 다시 띄웁니다. 화면에는 이유가 안 나오고 서버 로그에만 남습니다(직접 확인) |
@@ -1621,9 +1621,9 @@ Remove-Item Env:SSL_CERT_FILE, Env:GOOGLE_GEMINI_BASE_URL, Env:GOOGLE_API_KEY, E
 
 ## 더 해보기
 
-- 규칙을 하나 더해 봅니다. `voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:14`의 `POLICY_RECORDS`에 일곱 번째 가짜 레코드(예: 기간이 올해 안인 렌터 정책)를 복사본에 더하고, `routes.py`의 케이스 하나를 그 번호로 바꿔 `정책 번호 모름`이 `policy_review`에서 빠지는지 봅니다. 가입자 이름은 `Maya Singh`으로, 기간에는 2026-03-18이 들게 합니다. `routes.py`의 `base()`가 그 이름과 사고일을 쓰므로 다르면 `policy_review`가 "Claimant name differs…"나 기간 사유로 남습니다(`voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:124-126`). 원본은 고치지 않습니다.
-- 가짜 서버가 끼어들기를 흉내 내게 해 봅니다. `fake/fake_gemini.py`가 도구 응답 뒤 `{"serverContent": {"interrupted": true}}`를 한 번 먼저 보내게 하고, 서버가 `interrupted`를 화면으로 넘기고 말하던 턴을 확정하는 경로(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:1090-1092`)가 구동기 출력에 `interrupted`로 나타나는지 봅니다. 시험 `test_interrupted_payload_cannot_requeue_cancelled_speech`가 같은 경로를 어떻게 막는지 비교합니다.
-- 중심 경로를 바꿔 봅니다. `drive.py`에 `explicit_request` 스케치 시나리오를 더하려면 가짜 서버 대본(`script_calls`)의 어떤 줄을 바꿔야 하는지 찾아 보고, 카메라가 켜진 상태에서 `automatic` 스케치가 모델 호출 없이 거절되는지(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:768-769`) 확인합니다.
+- 규칙을 하나 더해 봅니다. `voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:19`의 `POLICY_RECORDS`에 일곱 번째 가짜 레코드(예: 기간이 올해 안인 렌터 정책)를 복사본에 더하고, `routes.py`의 케이스 하나를 그 번호로 바꿔 `정책 번호 모름`이 `policy_review`에서 빠지는지 봅니다. 가입자 이름은 `Maya Singh`으로, 기간에는 2026-03-18이 들게 합니다. `routes.py`의 `base()`가 그 이름과 사고일을 쓰므로 다르면 `policy_review`가 "Claimant name differs…"나 기간 사유로 남습니다(`voice_ai_agents/insurance_claim_live_agent_team/policy_directory.py:130-132`). 원본은 고치지 않습니다.
+- 가짜 서버가 끼어들기를 흉내 내게 해 봅니다. `fake/fake_gemini.py`가 도구 응답 뒤 `{"serverContent": {"interrupted": true}}`를 한 번 먼저 보내게 하고, 서버가 `interrupted`를 화면으로 넘기고 말하던 턴을 확정하는 경로(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:1082-1084`)가 구동기 출력에 `interrupted`로 나타나는지 봅니다. 시험 `test_interrupted_payload_cannot_requeue_cancelled_speech`가 같은 경로를 어떻게 막는지 비교합니다.
+- 중심 경로를 바꿔 봅니다. `drive.py`에 `explicit_request` 스케치 시나리오를 더하려면 가짜 서버 대본(`script_calls`)의 어떤 줄을 바꿔야 하는지 찾아 보고, 카메라가 켜진 상태에서 `automatic` 스케치가 모델 호출 없이 거절되는지(`voice_ai_agents/insurance_claim_live_agent_team/live_demo/server.py:760-761`) 확인합니다.
 
 ## 다음 날 예고
 

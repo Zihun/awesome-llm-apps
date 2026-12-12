@@ -291,7 +291,7 @@ ValueError: Database URL 'sqlite:///sessions.db' resolves to a synchronous drive
 
 `agent.py`의 마지막 블록에는 이런 주석이 있습니다.
 
-`ai_agent_framework_crash_course/google_adk_crash_course/5_memory_agent/5_2_persistent_conversation_agent/agent.py:73-76`
+`ai_agent_framework_crash_course/google_adk_crash_course/5_memory_agent/5_2_persistent_conversation_agent/agent.py:76-79`
 
 ```python
     async def test():

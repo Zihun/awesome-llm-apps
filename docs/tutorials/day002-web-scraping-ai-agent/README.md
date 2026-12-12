@@ -24,7 +24,7 @@
 |---|---|---|
 | 사용자 | 브라우저에서 OpenAI 키·모델·URL·추출 프롬프트 입력 | 코드 없음 (브라우저) |
 | Streamlit UI | 입력을 받고 SmartScraperGraph를 실행해 결과를 표시 | `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:17-45` |
-| 스크래핑 그래프 (SmartScraperGraph) | 페이지 로드 → 텍스트 정리 → LLM 추출까지 파이프라인 실행 | `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:48-83` |
+| 스크래핑 그래프 (SmartScraperGraph) | 페이지 로드 → 텍스트 정리 → LLM 추출까지 파이프라인 실행 | `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:86-121` |
 | 대상 웹사이트 | 실제로 스크래핑할 페이지 | 코드 없음 (외부 사이트) |
 | OpenAI API (gpt-4o / gpt-5) | 페이지 텍스트에서 프롬프트에 맞는 정보를 구조화해 추출 | 코드 없음 (외부 서비스). 모델 선택은 `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:24-28` |
 
@@ -76,7 +76,7 @@ from scrapegraphai.graphs import SmartScraperGraph
 
 > 파일을 열어보면 이 두 줄 위아래에 `asyncio`·`sys` import와 `WindowsProactorEventLoopPolicy` 블록이 함께 들어있습니다(`ai_scrapper.py:2-14`). Windows에서만 필요한 코드이고 이유는 "[Windows에서 Playwright가 죽는 이유](#windows에서-playwright가-죽는-이유)"에서 다룹니다 — 지금은 넘어가도 됩니다.
 
-`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:17-21`
+`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:60-64`
 
 ```python
 st.title("Web Scrapping AI Agent 🕵️‍♂️")
@@ -86,7 +86,7 @@ st.caption("This app allows you to scrape a website using OpenAI API")
 openai_access_token = st.text_input("OpenAI API Key", type="password")
 ```
 
-`st.text_input(..., type="password")`는 화면에는 입력값을 점으로 가리지만 평범한 파이썬 문자열 변수(`openai_access_token`)에 그대로 담깁니다. 이후 코드 전체가 `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:23`의 `if openai_access_token:` 안에 들어있다는 점이 이 파일의 구조를 이해하는 열쇠입니다 — 키를 넣기 전까지는 모델 선택도, URL 입력도, 스크래핑 버튼도 화면에 나타나지 않습니다.
+`st.text_input(..., type="password")`는 화면에는 입력값을 점으로 가리지만 평범한 파이썬 문자열 변수(`openai_access_token`)에 그대로 담깁니다. 이후 코드 전체가 `starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:66`의 `if openai_access_token:` 안에 들어있다는 점이 이 파일의 구조를 이해하는 열쇠입니다 — 키를 넣기 전까지는 모델 선택도, URL 입력도, 스크래핑 버튼도 화면에 나타나지 않습니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
@@ -138,7 +138,7 @@ if openai_access_token:
     }
 ```
 
-`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:42-45`
+`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:80-83`
 
 ```python
     # Get the URL of the website to scrape
@@ -178,7 +178,7 @@ print(graph_config)
 
 **할 일.**
 
-`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:48-52`
+`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:86-90`
 
 ```python
     smart_scraper_graph = SmartScraperGraph(
@@ -216,7 +216,7 @@ SmartScraperGraph Extract the page title
 
 **할 일.**
 
-`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:53-57`
+`starter_ai_agents/web_scraping_ai_agent/ai_scrapper.py:91-95`
 
 ```python
     # Scrape the website

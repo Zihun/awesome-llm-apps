@@ -39,14 +39,14 @@ $env:PYTHONIOENCODING = "utf-8"
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 키 입력 사이드바 | OpenAI·Google Maps 키를 받는 칸 둘. 둘 다 채워져야 아래 폼이 나온다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:200-221` |
-| 여행 조건 폼과 버튼 | 목적지·일수·예산·시작일·취향. 버튼이 `run_travel_planner`를 부르고 결과를 `session_state`에 둔다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:222-302` |
-| `run_travel_planner` | 비동기 함수를 `asyncio.run`으로 감싼 동기 함수 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:179-181` |
-| `run_mcp_travel_planner` | 키를 환경변수에 두고, `MultiMCPTools`를 만들어 연결하고, 에이전트를 만들어 한 번 돌리고, 끝에 연결을 닫는다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:64-177` |
-| `MultiMCPTools` | 서버 둘을 자식 프로세스로 띄우고 도구 6개를 모은다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:72-84` |
-| 여행 에이전트 (`Agent`) | `gpt-4o`, 지시문, 도구 둘(`mcp_tools`, `GoogleSearchTools()`) | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:87-125` |
-| 프롬프트와 실행 | 조건을 끼운 긴 요청 글을 만들어 `arun`에 준다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:128-174` |
-| 일정 표시와 다운로드 | 결과 마크다운을 그리고 `.ics` 다운로드 버튼을 단다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:304-320` |
+| 키 입력 사이드바 | OpenAI·Google Maps 키를 받는 칸 둘. 둘 다 채워져야 아래 폼이 나온다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:203-224` |
+| 여행 조건 폼과 버튼 | 목적지·일수·예산·시작일·취향. 버튼이 `run_travel_planner`를 부르고 결과를 `session_state`에 둔다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:225-305` |
+| `run_travel_planner` | 비동기 함수를 `asyncio.run`으로 감싼 동기 함수 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:182-184` |
+| `run_mcp_travel_planner` | 키를 환경변수에 두고, `MultiMCPTools`를 만들어 연결하고, 에이전트를 만들어 한 번 돌리고, 끝에 연결을 닫는다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:67-180` |
+| `MultiMCPTools` | 서버 둘을 자식 프로세스로 띄우고 도구 6개를 모은다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:75-87` |
+| 여행 에이전트 (`Agent`) | `gpt-4o`, 지시문, 도구 둘(`mcp_tools`, `GoogleSearchTools()`) | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:90-128` |
+| 프롬프트와 실행 | 조건을 끼운 긴 요청 글을 만들어 `arun`에 준다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:131-177` |
+| 일정 표시와 다운로드 | 결과 마크다운을 그리고 `.ics` 다운로드 버튼을 단다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:307-323` |
 | `generate_ics_content` | 일정 글에서 "Day N"을 찾아 하루짜리 종일 이벤트로 바꾼다 | `mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:15-62` |
 | Airbnb MCP 서버 (`@openbnb/mcp-server-airbnb`) | 내 PC의 자식 프로세스. airbnb.com을 긁고 지오코더에 위치 문자열을 보낸다(서버 README) | 코드 없음 (외부 패키지, 이 문서는 실행하지 않음) |
 | 여행 플래너 MCP 서버 (`@gongrzhe/server-travelplanner-mcp`) | 내 PC의 자식 프로세스. Google Maps API로 장소·경로·시간대를 조회한다(서버 README) | 코드 없음 (외부 패키지, 이 문서는 실행하지 않음) |
@@ -232,7 +232,7 @@ rm mcp.log
 
 **할 일.** 먼저 소스입니다.
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:64-84`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:67-87`
 
 ```python
 async def run_mcp_travel_planner(destination: str, num_days: int, preferences: str, budget: int, openai_key: str, google_maps_key: str):
@@ -360,7 +360,7 @@ rm mcp.log
 
 **할 일.** 에이전트 정의 앞뒤입니다.
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:87-90`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:90-93`
 
 ```python
         travel_planner = Agent(
@@ -369,7 +369,7 @@ rm mcp.log
             model=OpenAIChat(id="gpt-4o", api_key=openai_key),
 ```
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:121-125`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:124-128`
 
 ```python
             tools=[mcp_tools, GoogleSearchTools()],
@@ -533,7 +533,7 @@ AttributeError 'str' object has no attribute 'url'
 
 **할 일.** 프롬프트와 실행 부분입니다.
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:127-136`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:130-139`
 
 ```python
         # Create the planning prompt
@@ -548,7 +548,7 @@ AttributeError 'str' object has no attribute 'url'
         DO NOT ask any questions. Generate a complete, highly detailed itinerary now using all available tools.
 ```
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:173-181`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:176-184`
 
 ```python
         response: RunOutput = await travel_planner.arun(prompt)
@@ -684,7 +684,7 @@ UnboundLocalError | cannot access local variable 'mcp_tools' where it is not ass
 
 **할 일.** 화면은 위에서 아래로 한 번 흐릅니다. 사이드바(`app.py:200-219`)가 키 둘을 받고, 둘 다 있을 때만 폼(`222-260`)과 버튼(`266-302`)이 그려집니다. 결과 안내 문구는 이 몇 줄이 정합니다.
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:289-298`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:292-301`
 
 ```python
                         # Store the response in session state
@@ -770,7 +770,7 @@ uv run --no-project streamlit run app_lab.py --server.headless true --server.add
 
 **할 일.** 핵심은 두 곳입니다.
 
-`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:33-35`
+`mcp_ai_agents/ai_travel_planner_mcp_agent_team/app.py:34-36`
 
 ```python
     # Split the plan into days

@@ -61,7 +61,7 @@
 | 글 만들기 | 텍스트와 HTML 브리프 | `always_on_agents/release_radar_agent/delivery.py:32-148` |
 | 전달 | 방식 고르기, Gmail(토큰 교환 + 전송), 웹훅 | `always_on_agents/release_radar_agent/delivery.py:23-29`, `159-310` |
 | 스케줄러 API | FastAPI. `/health`, `/release-radar/dry-run`, `/release-radar/trigger`, `/release-radar/pubsub` | `always_on_agents/release_radar_agent/scheduler_api.py:25-122` |
-| 단위 테스트 | 표본 데이터로 파서·순위·API를 시험(16개) | `always_on_agents/release_radar_agent/tests/unit/test_radar.py:13-92`, `test_ranker.py:8-94`, `test_scheduler_api.py:15-83` |
+| 단위 테스트 | 표본 데이터로 파서·순위·API를 시험(16개) | `always_on_agents/release_radar_agent/tests/unit/test_radar.py:14-93`, `test_ranker.py:8-94`, `test_scheduler_api.py:15-83` |
 | 평가 설정 | 프롬프트 셋과 기대 행동을 글로 적은 YAML | `always_on_agents/release_radar_agent/tests/eval/eval_config.yaml:1-22` |
 | GitHub·Gmail·웹훅·Gemini | 릴리스, 메일, 알림, 모델 | 코드 없음 (외부 서비스) |
 

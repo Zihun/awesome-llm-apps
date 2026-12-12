@@ -55,10 +55,10 @@
 | Qdrant 준비 | 클라이언트 생성, 임베딩 모델 생성, 컬렉션 `docs_embeddings` 만들기 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:132-147` |
 | 크롤링 | Firecrawl로 최대 5쪽을 받아 페이지 목록으로 바꿈 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:149-196` |
 | 저장 | 페이지마다 벡터 하나와 본문·주소·제목을 Qdrant에 넣음 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:198-214` |
-| 에이전트 둘 | 처리 에이전트와 "TTS 에이전트"(둘 다 `gpt-4o`) | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:216-243` |
-| 질문 처리 | 검색, 에이전트 둘, 음성 합성, mp3 쓰기 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:245-319` |
-| 화면 | 질문 칸, 답·오디오·내려받기·출처 표시 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:321-390` |
-| OpenAI API | `gpt-4o` 두 번과 `gpt-4o-mini-tts` 한 번 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:228`, `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:240`, `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:288` |
+| 에이전트 둘 | 처리 에이전트와 "TTS 에이전트"(둘 다 `gpt-4o`) | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:222-249` |
+| 질문 처리 | 검색, 에이전트 둘, 음성 합성, mp3 쓰기 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:251-325` |
+| 화면 | 질문 칸, 답·오디오·내려받기·출처 표시 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:327-396` |
+| OpenAI API | `gpt-4o` 두 번과 `gpt-4o-mini-tts` 한 번 | `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:234`, `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:246`, `voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:294` |
 
 ## 단계별 진행
 
@@ -696,7 +696,7 @@ sources on screen: ['- https://docs.example.test/limits', '- https://docs.exampl
 
 **할 일.**
 
-`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:216-243`
+`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:222-249`
 
 ```python
 def setup_agents(openai_api_key: str):
@@ -731,7 +731,7 @@ def setup_agents(openai_api_key: str):
 
 에이전트 둘은 모델도 같고(`gpt-4o`) 도구도 없습니다. 지시문만 다릅니다. 질문 처리는 이렇습니다.
 
-`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:255-293`
+`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:261-299`
 
 ```python
         query_embedding = list(embedding_model.embed([query]))[0]
@@ -837,7 +837,7 @@ mp3 files in temp: 0
 
 **할 일.**
 
-`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:345-376`
+`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:351-382`
 
 ```python
     if query and st.session_state.setup_complete:

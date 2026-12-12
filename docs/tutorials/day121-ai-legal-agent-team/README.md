@@ -41,15 +41,15 @@ $env:PYTHONIOENCODING = "utf-8"
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 사이드바 | OpenAI 키·Qdrant 키·Qdrant URL을 받고, 셋이 갖춰지면 문서 업로드 위젯을 연다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:109-152` |
-| 저장소 연결 (`init_qdrant`) | agno `Qdrant` 객체와 `OpenAIEmbedder`를 만든다. 만들 때는 서버에 접속하지 않는다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:33-51` |
+| 사이드바 | OpenAI 키·Qdrant 키·Qdrant URL을 받고, 셋이 갖춰지면 문서 업로드 위젯을 연다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:189-232` |
+| 저장소 연결 (`init_qdrant`) | agno `Qdrant` 객체와 `OpenAIEmbedder`를 만든다. 만들 때는 서버에 접속하지 않는다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:112-130` |
 | 문서 처리 (`process_document`) | 업로드를 임시 `.pdf`로 쓰고 `Knowledge`에 넣은 뒤 임시 파일을 지운다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:53-101` |
 | 지식 베이스 (`Knowledge`) | PDF를 쪽 단위 조각으로 나누고 임베딩해 Qdrant에 넣고, 에이전트에게 `search_knowledge_base` 도구를 준다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:78-85` |
 | Legal Researcher (`Agent`) | 검색 담당 멤버. DuckDuckGo 도구와 지식 검색을 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:168-183` |
 | Contract Analyst (`Agent`) | 계약 검토 담당 멤버. 지식 검색만 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:185-197` |
 | Legal Strategist (`Agent`) | 전략 담당 멤버. 지식 검색만 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:199-211` |
 | 팀 리더 (`Team`) | 멤버 명단을 보고 위임 도구로 일을 나눠 맡기고 답을 종합한다. 자기 지식 검색도 가진다 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:214-229` |
-| 분석 화면 | 분석 유형 다섯의 질문·멤버 이름표(`analysis_configs`)와 Analyze 버튼, 결과 탭 셋 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:254-389` |
+| 분석 화면 | 분석 유형 다섯의 질문·멤버 이름표(`analysis_configs`)와 Analyze 버튼, 결과 탭 셋 | `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:275-410` |
 
 외부 호출은 모델(`gpt-5`, 팀 리더와 멤버 셋이 각자), OpenAI 임베딩(문서 쪽마다, 검색어마다), Qdrant 클라우드, DuckDuckGo(Legal Researcher만), 그리고 Agno 사용 통계 API입니다. 먼저 팀과 멤버, 지식 베이스가 어떻게 이어지는지입니다.
 
@@ -137,7 +137,7 @@ uv run --no-project python -c "import agno.tools.duckduckgo; print('ddgs ok')"
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:33-51`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:112-130`
 
 ```python
 def init_qdrant():
@@ -163,7 +163,7 @@ def init_qdrant():
 
 그리고 사이드바에서 URL을 받아 이 함수를 부르는 곳입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:121-146`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:201-226`
 
 ```python
         qdrant_key = st.text_input(
@@ -652,7 +652,7 @@ Legal Researcher만 웹 검색 두 함수를 쥡니다. 나머지 둘은 지식 
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:272-298`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:293-319`
 
 ```python
         analysis_configs = {
@@ -686,7 +686,7 @@ Legal Researcher만 웹 검색 두 함수를 쥡니다. 나머지 둘은 지식 
 
 `agents` 목록은 화면의 "Active Legal AI Agents" 줄(301행)과 질문 글의 "Focus Areas" 줄(328·339행), 핵심 요약·권고 요청의 "Focus on insights from"·"Provide specific recommendations from" 줄(363·379행)에만 쓰입니다. 팀을 만드는 코드(214~229행)는 유형과 상관없이 멤버 셋을 모두 넣습니다. 질문을 만드는 곳과 팀을 부르는 곳입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:322-342`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:343-363`
 
 ```python
                         # Combine predefined and user queries
@@ -1126,7 +1126,7 @@ ERROR    Error inserting document: Failed to generate embedding: Client.embed() 
 
 - `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:214-229`의 `Team(...)`을 분석 유형마다 `analysis_configs`의 `agents`에 든 멤버만으로 만들도록 바꾸고, Step 6의 가짜 서버 로그에서 리더 시스템 메시지의 `<member id=` 개수가 1로 줄어드는지 세어 보세요. 위임 대본(`Focus Areas`)은 그대로 둬도 됩니다.
 - `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:77-85`의 `Knowledge.insert` 호출에 이름만 줘서는 중복이 줄지 않습니다(Step 7). 해시에 임시 경로가 들어가기 때문입니다. 임시 경로 대신 고정된 경로를 쓰거나, PDF 바이트의 해시를 직접 계산해 이미 저장된 문서면 `insert`를 건너뛰는 방법을 설계하고 Step 7을 다시 돌려 조각이 늘지 않는지 확인해 보세요.
-- `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/local_ai_legal_agent_team/local_legal_agent.py:70-74`의 `if uploaded_file:` 블록을 클라우드판의 `processed_files` 방식(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:156-165`)으로 감싸 상호작용마다 조각이 6개로 늘던 것이 2개에 머무는지 `drive_local.py`로 확인해 보세요.
+- `advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/local_ai_legal_agent_team/local_legal_agent.py:70-74`의 `if uploaded_file:` 블록을 클라우드판의 `processed_files` 방식(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_legal_agent_team/legal_agent_team.py:236-245`)으로 감싸 상호작용마다 조각이 6개로 늘던 것이 2개에 머무는지 `drive_local.py`로 확인해 보세요.
 
 ## 다음 날 예고
 

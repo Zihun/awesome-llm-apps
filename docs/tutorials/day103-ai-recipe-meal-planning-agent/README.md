@@ -30,11 +30,11 @@
 | 키 읽기 (`load_dotenv`) | `.env`를 환경변수로 올리고 두 키를 모듈 상수로 읽는다 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:16-19` |
 | 레시피 검색 도구 (`search_recipes`) | Spoonacular `findByIngredients`로 후보 5건, 상위 3건의 상세를 `information`으로 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:21-66` |
 | 영양 분석 도구 (`analyze_nutrition`) | `complexSearch`로 첫 결과의 영양소를 읽어 값 6개와 칭찬 문구를 만든다 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:68-130` |
-| 비용 추정 도구 (`estimate_costs`) | 코드 안 가격표(11품목)로 재료별 비용·합계·절약 팁을 만든다 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:132-174` |
+| 비용 추정 도구 (`estimate_costs`) | 코드 안 가격표(11품목)로 재료별 비용·합계·절약 팁을 만든다 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:143-185` |
 | 식단 생성 도구 (`create_meal_plan`) | 고정 메뉴 9개에서 `random.choice`로 일별 식단·장보기 목록·안내 문구를 만든다 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:176-271` |
 | 에이전트 (`create_agent`) | `gpt-5-mini` + 도구 5개 + 지시문 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:273-296` |
-| 채팅 화면 (`main`) | 키 게이트, 세션에 에이전트·메시지 보관, 질문 → `arun` → 답변 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:298-376` |
-| 세션 상태 (`st.session_state`) | `agent`와 화면용 `messages`를 보관한다. 탭을 닫거나 새로고침하면 사라진다 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:309-317`, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:320-338` |
+| 채팅 화면 (`main`) | 키 게이트, 세션에 에이전트·메시지 보관, 질문 → `arun` → 답변 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:326-404` |
+| 세션 상태 (`st.session_state`) | `agent`와 화면용 `messages`를 보관한다. 탭을 닫거나 새로고침하면 사라진다 | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:337-345`, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:348-366` |
 | 외부 서비스 (OpenAI, Spoonacular, DuckDuckGo, agno 통계) | 추론, 레시피·영양 데이터, 웹 검색, 익명 실행 통계 | 코드 없음 (외부 서비스) |
 
 한 그림에 다 그리면 너무 길어져, overview는 에이전트와 도구를 한 묶음으로 두고 묶음 안의 호출은 빼고 묶음과 바깥(화면·외부 서비스)의 관계만 그렸습니다. `.env`의 두 키는 `os.environ`을 거쳐 묶음 안의 모델 클라이언트와 Spoonacular 도구가 읽고, 화면은 키 게이트에만 씁니다. 도구 쪽 배선(에이전트가 도구를 따로 부르고 도구가 외부 서비스를 부르는 관계, Spoonacular 키가 닿는 도구)은 아래 그림에 따로 그렸고, 에이전트와 OpenAI·agno 통계 사이, 화면과 에이전트 사이의 요청과 응답은 '요청 한 건이 흐르는 과정'의 시퀀스 그림 세 장이 부품 수준으로 그립니다.
@@ -217,13 +217,13 @@ def search_recipes(ingredients: str, diet_type: Optional[str] = None) -> Dict:
         return {"error": "Recipe search failed"}
 ```
 
-`@tool`(agno의 `agno.tools.tool`)이 붙은 함수는 `Function` 객체가 되고(직접 확인: Step 5), 부르는 입구는 `.entrypoint`입니다. 여기에는 pydantic의 인자 검사와 예외를 로그로 찍고 다시 던지는 agno 래퍼가 씌워져 있습니다(직접 확인). `search_recipes`는 키가 없으면 네트워크에 가기 전에 오류 dict를 돌려주고(24~25행), 있으면 재료로 후보 5건을 찾은 뒤(39행) 상위 3건의 상세만 한 건씩 부릅니다(44~46행). 한 번의 검색에 GET이 최대 4건이고 모두 순차입니다(소스로 확인). 후보가 5건이어도 `total_found`는 5, 상세는 3건뿐이고(직접 확인), 상세 호출이 200이 아니면 그 레시피는 말없이 빠집니다(48행, 소스로 확인). 무료 플랜은 호출마다 보통 1포인트에 결과당 0.01포인트를 쓰므로(공식 가격 페이지, 2026-10-05 확인) 하루 50포인트에서 검색 한 번이 대략 4포인트 이상입니다. 앱 README는 이 한도를 `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:55`에서 하루 약 50건, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:139`에서 150건으로 서로 다르게 적습니다.
+`@tool`(agno의 `agno.tools.tool`)이 붙은 함수는 `Function` 객체가 되고(직접 확인: Step 5), 부르는 입구는 `.entrypoint`입니다. 여기에는 pydantic의 인자 검사와 예외를 로그로 찍고 다시 던지는 agno 래퍼가 씌워져 있습니다(직접 확인). `search_recipes`는 키가 없으면 네트워크에 가기 전에 오류 dict를 돌려주고(24~25행), 있으면 재료로 후보 5건을 찾은 뒤(39행) 상위 3건의 상세만 한 건씩 부릅니다(44~46행). 한 번의 검색에 GET이 최대 4건이고 모두 순차입니다(소스로 확인). 후보가 5건이어도 `total_found`는 5, 상세는 3건뿐이고(직접 확인), 상세 호출이 200이 아니면 그 레시피는 말없이 빠집니다(48행, 소스로 확인). 무료 플랜은 호출마다 보통 1포인트에 결과당 0.01포인트를 쓰므로(공식 가격 페이지, 2026-10-05 확인) 하루 50포인트에서 검색 한 번이 대략 4포인트 이상입니다. 앱 README는 이 한도를 `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:55`에서 하루 약 50건, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:147`에서 150건으로 서로 다르게 적습니다.
 
-맨몸 `except:`(65행)는 시간 초과, 키 오류, 한도 초과를 모두 `{"error": "Recipe search failed"}` 한 가지로 바꿔서 모델도 독자도 원인을 알 수 없습니다(직접 확인: 호출이 예외를 던지게 했을 때). 키가 없으면 오류를 돌려줄 뿐 앱은 뜬다는 앱 README의 말(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:135`)은 맞습니다(직접 확인).
+맨몸 `except:`(65행)는 시간 초과, 키 오류, 한도 초과를 모두 `{"error": "Recipe search failed"}` 한 가지로 바꿔서 모델도 독자도 원인을 알 수 없습니다(직접 확인: 호출이 예외를 던지게 했을 때). 키가 없으면 오류를 돌려줄 뿐 앱은 뜬다는 앱 README의 말(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:143`)은 맞습니다(직접 확인).
 
 영양 분석 도구는 `complexSearch`에 `addRecipeNutrition`을 켜고 첫 결과 하나의 영양소를 이름으로 꺼냅니다(75~97행). 아래는 값을 읽고 칭찬 문구를 만드는 부분입니다.
 
-`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:94-114`
+`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:105-125`
 
 ```python
         if 'nutrition' not in recipe:
@@ -325,7 +325,7 @@ total_found: 5 | 상세 정보를 붙인 레시피: 3
 
 **할 일.** `estimate_costs`는 가격표(135~139행, 11개 품목, 달러)에서 재료 이름을 찾아 비용을 더합니다.
 
-`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:144-158`
+`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:155-169`
 
 ```python
     for ingredient in ingredients:
@@ -349,7 +349,7 @@ total_found: 5 | 상세 정보를 붙인 레시피: 3
 
 식단 도구의 메뉴는 아침·점심·저녁 각 세 개, 모두 아홉 개가 코드에 박혀 있고(180~196행) 날마다 `random.choice`로 고릅니다.
 
-`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:207-216`
+`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:235-244`
 
 ```python
     day_names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -366,7 +366,7 @@ total_found: 5 | 상세 정보를 붙인 레시피: 3
 
 `dietary_preference`는 결과 dict에 그대로 되돌려 줄 뿐(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:266`) 메뉴 선택에 쓰이지 않습니다. 날짜는 요일 이름 7개를 `days`만큼 자르므로(209행) 14일을 달라 해도 7일치만 나오는데, 평균은 `days`로 나누어(246~247행) 절반이 되고 `days` 필드는 14로 남습니다. 안내 문구도 메뉴 표의 값 때문에 거의 고정입니다.
 
-`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:249-253`
+`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:277-281`
 
 ```python
     insights = []
@@ -509,7 +509,7 @@ markdown: True | debug_mode: True
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:304-317`
+`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:332-345`
 
 ```python
     if not OPENAI_API_KEY:
@@ -530,7 +530,7 @@ markdown: True | debug_mode: True
 
 화면은 키가 없으면 `st.error` 한 줄을 그리고 `st.stop()`으로 그 아래를 전부 건너뜁니다(304~306행). 에이전트는 세션에 없을 때만 한 번 만들고(309~317행) 이후 `st.session_state`에서 꺼내 씁니다. `create_agent`가 `async`라서 이벤트 루프를 새로 만들어 `run_until_complete`로 돌립니다. 메시지 목록(320~338행)은 환영 문구로 시작해 화면에 그릴 말풍선을 쌓아 둡니다. 질문을 받는 부분은 다음과 같습니다.
 
-`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:346-373`
+`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:374-401`
 
 ```python
     if user_input := st.chat_input("Ask about recipes, nutrition, meal planning, or costs..."):
@@ -563,7 +563,7 @@ markdown: True | debug_mode: True
                     })
 ```
 
-질문이 들어오면 먼저 목록에 붙이고(347행) 에이전트에는 질문 **문자열 하나**만 넘깁니다(357~359행). 목록은 화면용이지 모델 입력이 아니므로, 앱 README가 말하는 대화 기억(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:31-32`, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:101`, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:143`)은 이 코드에 없습니다(Step 7에서 요청 본문으로 확인합니다). 또 턴마다 이벤트 루프를 새로 만들고 닫지 않으며 같은 에이전트의 같은 비동기 클라이언트를 재사용합니다 — 이것이 Step 7의 이어 묻기 실험에서 문제가 됩니다. 모델 호출이 실패해도 `arun`은 예외를 던지지 않고 `status`가 `error`인 `RunOutput`을 돌려주므로(가짜 서버의 401로 직접 확인) 367행의 `except Exception`은 거의 타지 않고, 오류 문구는 빨간 상자가 아니라 일반 답변 말풍선으로 뜹니다(직접 확인).
+질문이 들어오면 먼저 목록에 붙이고(347행) 에이전트에는 질문 **문자열 하나**만 넘깁니다(357~359행). 목록은 화면용이지 모델 입력이 아니므로, 앱 README가 말하는 대화 기억(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:31-32`, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:101`, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:151`)은 이 코드에 없습니다(Step 7에서 요청 본문으로 확인합니다). 또 턴마다 이벤트 루프를 새로 만들고 닫지 않으며 같은 에이전트의 같은 비동기 클라이언트를 재사용합니다 — 이것이 Step 7의 이어 묻기 실험에서 문제가 됩니다. 모델 호출이 실패해도 `arun`은 예외를 던지지 않고 `status`가 `error`인 `RunOutput`을 돌려주므로(가짜 서버의 401로 직접 확인) 367행의 `except Exception`은 거의 타지 않고, 오류 문구는 빨간 상자가 아니라 일반 답변 말풍선으로 뜹니다(직접 확인).
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -806,18 +806,18 @@ agno의 익명 사용 통계는 Day 047 Step 5가 이미 다뤘습니다. `agent
 | 화면에 `Please add OPENAI_API_KEY to your .env file` 한 줄만 뜬다(직접 확인) | 환경에 `OPENAI_API_KEY`가 없다 — `.env`가 앱 폴더나 위쪽 폴더에 없거나 이름이 다르거나, 셸에 빈 `OPENAI_API_KEY`가 있어 `.env`가 덮어쓰지 못한다(직접 확인) | Step 2의 두 줄을 앱 폴더 `.env`에 쓰고, 셸의 빈 변수는 지운 뒤 앱을 다시 띄움 |
 | 레시피 검색·영양 분석 결과가 `Spoonacular API key not found`, `API key not found`, `Recipe search failed`, `Nutrition analysis failed` 가운데 하나뿐이다(직접 확인) | 키가 없거나, 호출이 실패했는데 맨몸 `except:`가 원인을 숨긴다 | 코드는 고치지 않음 — 키와 하루 50포인트 한도를 확인하고, 원인은 `requests`로 같은 주소를 직접 불러 확인 |
 | vegetarian·vegan을 요청했는데 식단에 닭고기·연어가 들어 있다(직접 확인) | `create_meal_plan`이 `dietary_preference`를 결과에 되돌려 줄 뿐 메뉴 선택에 쓰지 않는다(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:266`) | 코드는 고치지 않음 — 도구 결과의 메뉴를 그대로 믿지 말 것 |
-| 7일을 넘는 식단을 요청하면 7일치만 나오고 일 평균 칼로리·비용이 절반으로 보인다(직접 확인) | 요일 이름이 7개뿐인데 평균은 요청한 `days`로 나눈다(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:209`, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:246-247`) | 코드는 고치지 않음 — 7일 이내로 요청 |
+| 7일을 넘는 식단을 요청하면 7일치만 나오고 일 평균 칼로리·비용이 절반으로 보인다(직접 확인) | 요일 이름이 7개뿐인데 평균은 요청한 `days`로 나눈다(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:237`, `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:274-275`) | 코드는 고치지 않음 — 7일 이내로 요청 |
 | 앞 질문에 답이 온 직후 바로 다음 질문을 보내면 `Thinking...`이 10분 가까이 끝나지 않는다(SDK 기본 제한시간 600초 뒤에 답이 올 것으로 보이며, 제한시간을 3초로 줄인 실험에서는 3.4초 만에 답이 왔다) | 턴마다 새 이벤트 루프를 만들면서 같은 비동기 클라이언트의 연결을 재사용한다(가짜 keep-alive 서버에서 재현, 실제 OpenAI 서버에서는 확인하지 못함) | 코드는 고치지 않음 — 5초 넘게 쉬었다 보내거나 페이지를 새로고침(새 세션이 에이전트와 클라이언트를 새로 만든다, 소스로 확인) |
 | 틀린 키로 질문했더니 빨간 오류 상자가 아니라 답변 말풍선에 오류 문구가 뜬다(가짜 서버의 401로 직접 확인) | `arun`이 모델 오류를 예외로 올리지 않고 `status`가 `error`인 `RunOutput`으로 돌려준다 | 키를 확인하고 앱을 다시 띄움 |
-| 터미널에 `DEBUG` 줄(프롬프트, 도구 호출, 도구 결과)이 쏟아진다(직접 확인) | `create_agent`가 `debug_mode=True`로 만든다(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:294`) | 코드는 고치지 않음 — 로그를 공유하기 전에 질문 내용이 들어 있는지 볼 것 |
-| 앱 README의 안내가 코드와 어긋난다(소스로 확인) | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:40`은 `git clone` 바로 뒤에 `awesome-llm-apps` 폴더에 들어가지 않고 `cd advanced_ai_agents/...`를 적는다. `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:124`와 `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:127`이 말하는 `ingredient_costs`·`estimate_grocery_costs`·`meal_categories`·`create_weekly_meal_plan`은 코드에 없다(실제 이름은 `prices`·`estimate_costs`·`meals`·`create_meal_plan`) | 이 문서는 실제 코드 기준으로 설명 — `cd awesome-llm-apps`를 먼저 실행 |
+| 터미널에 `DEBUG` 줄(프롬프트, 도구 호출, 도구 결과)이 쏟아진다(직접 확인) | `create_agent`가 `debug_mode=True`로 만든다(`advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:322`) | 코드는 고치지 않음 — 로그를 공유하기 전에 질문 내용이 들어 있는지 볼 것 |
+| 앱 README의 안내가 코드와 어긋난다(소스로 확인) | `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:40`은 `git clone` 바로 뒤에 `awesome-llm-apps` 폴더에 들어가지 않고 `cd advanced_ai_agents/...`를 적는다. `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:132`와 `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/README.md:135`이 말하는 `ingredient_costs`·`estimate_grocery_costs`·`meal_categories`·`create_weekly_meal_plan`은 코드에 없다(실제 이름은 `prices`·`estimate_costs`·`meals`·`create_meal_plan`) | 이 문서는 실제 코드 기준으로 설명 — `cd awesome-llm-apps`를 먼저 실행 |
 
 ## 더 해보기
 
 - `create_meal_plan`의 메뉴 표에 식단 태그(채식, 비건 등)를 붙이고 `dietary_preference`로 걸러 내도록 고쳐 본 뒤, Step 4의 `check_local_tools.py`를 다시 돌려 vegetarian 식단에서 닭·연어가 사라지는지 확인해 보기
 - 에이전트에 대화 이력을 주기: `Agent(...)`에 `db=InMemoryDb()`(`from agno.db.in_memory import InMemoryDb`)와 `add_history_to_context=True`를 더하면 둘째 질문의 모델 입력에 첫 질문의 대화가 실립니다(가짜 서버로 직접 확인). `db` 없이 `add_history_to_context=True`만 주면 agno가 경고를 찍고 이력을 넣지 않습니다(직접 확인). Step 7의 `ask_agent.py`로 둘째 요청의 역할 목록이 어떻게 달라지는지 보기
 - `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:65-66`의 맨몸 `except:`를 `except requests.RequestException as error:`로 바꾸고 `return {"error": f"Recipe search failed: {type(error).__name__}"}`처럼 오류 종류를 돌려주게 한 뒤 `check_spoonacular.py`의 마지막 줄이 `Recipe search failed: HTTPError`로 바뀌는지 보기(스크래치 사본에서 직접 확인)
-- `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:355-359`의 턴마다 새 루프를 만드는 대신 루프 하나를 재사용하도록 바꾸고 `two_loops.py`와 같은 실험을 해서 바로 이어 묻는 셋째 질문이 답을 받는지 확인해 보기
+- `advanced_ai_agents/single_agent_apps/ai_recipe_meal_planning_agent/ai_recipe_meal_planning_agent.py:383-387`의 턴마다 새 루프를 만드는 대신 루프 하나를 재사용하도록 바꾸고 `two_loops.py`와 같은 실험을 해서 바로 이어 묻는 셋째 질문이 답을 받는지 확인해 보기
 
 ## 다음 날 예고
 

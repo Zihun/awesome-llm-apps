@@ -303,7 +303,7 @@ telemetry: True
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/ai_movie_production_agent/movie_production_agent.py:68-74`
+`advanced_ai_agents/single_agent_apps/ai_movie_production_agent/movie_production_agent.py:72-78`
 
 ```python
     # Input field for the report query
@@ -342,7 +342,7 @@ grep -n "st.text_area\|st.selectbox\|st.slider" movie_production_agent.py
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/ai_movie_production_agent/movie_production_agent.py:76-85`
+`advanced_ai_agents/single_agent_apps/ai_movie_production_agent/movie_production_agent.py:80-89`
 
 ```python
     # Process the movie concept

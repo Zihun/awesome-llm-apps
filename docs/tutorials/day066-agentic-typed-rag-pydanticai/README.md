@@ -24,9 +24,9 @@ Day 047부터 이 볼륨이 반복해 온 "청크 → 임베딩 → 검색 → �
 |---|---|---|
 | 사용자 | PDF·URL 업로드, 질문 입력 | 코드 없음 (브라우저) |
 | Streamlit UI (`app.py`) | 사이드바 설정, 소스 업로드, 채팅과 인용 렌더링 | `rag_tutorials/agentic_typed_rag_pydanticai/app.py:90-227` |
-| 문서 적재 (`rag.py`: `chunk_text`/`ingest_pdf`/`fetch_url_text`) | PDF·URL을 겹침 있는 청크로 분할, URL은 사설 주소를 거부 | `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:130-154`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:360-377`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:411-435` |
-| 임베딩 백엔드 (`rag.py`: `HashingEmbeddingBackend`/`OpenAIEmbeddingBackend`) | 청크·질의를 벡터로 변환 — OpenAI 키가 있으면 API, 없으면 로컬 해싱 | `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:190-243` |
-| 벡터 저장소 (`InMemoryVectorStore`) | NumPy 코사인 유사도 검색, 세션 동안만 사는 인메모리 인덱스 | `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:246-344` |
+| 문서 적재 (`rag.py`: `chunk_text`/`ingest_pdf`/`fetch_url_text`) | PDF·URL을 겹침 있는 청크로 분할, URL은 사설 주소를 거부 | `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:130-154`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:361-378`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:418-442` |
+| 임베딩 백엔드 (`rag.py`: `HashingEmbeddingBackend`/`OpenAIEmbeddingBackend`) | 청크·질의를 벡터로 변환 — OpenAI 키가 있으면 API, 없으면 로컬 해싱 | `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:191-244` |
+| 벡터 저장소 (`InMemoryVectorStore`) | NumPy 코사인 유사도 검색, 세션 동안만 사는 인메모리 인덱스 | `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:247-345` |
 | 타입 RAG 에이전트 (`agent.py`: `rag_agent` + `retrieve` 도구) | Pydantic AI `Agent`. `retrieve` 도구로만 근거를 모으고 `Answer`로 구조화 출력 | `rag_tutorials/agentic_typed_rag_pydanticai/agent.py:103-149` |
 | 검색 게이트·인용 검증 (`agent.py`: `answer_question`/`validate_grounded_answer`) | 모델 호출 전 사전 검색으로 거절을 결정하고, 응답 후 인용 원문을 대조 | `rag_tutorials/agentic_typed_rag_pydanticai/agent.py:178-243` |
 | OpenAI 임베딩 API | `text-embedding-3-small` 임베딩 생성(OpenAI 모드일 때만) | 코드 없음 (외부 서비스) |
@@ -125,7 +125,7 @@ def chunk_text(
     return chunks
 ```
 
-기본값은 단어 180개 창에 30개 겹침(`DEFAULT_CHUNK_SIZE`/`DEFAULT_CHUNK_OVERLAP`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:21-22`)입니다. PDF는 페이지별로 이 함수를 거친 뒤 `p{페이지번호}:c{순번}` 형식의 청크 ID를 받습니다(`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:360-377`).
+기본값은 단어 180개 창에 30개 겹침(`DEFAULT_CHUNK_SIZE`/`DEFAULT_CHUNK_OVERLAP`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:21-22`)입니다. PDF는 페이지별로 이 함수를 거친 뒤 `p{페이지번호}:c{순번}` 형식의 청크 ID를 받습니다(`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:361-378`).
 
 ```python
 async def ingest_pdf(store: InMemoryVectorStore, source: str, data: bytes) -> int:
@@ -150,7 +150,7 @@ async def ingest_pdf(store: InMemoryVectorStore, source: str, data: bytes) -> in
 
 문서 URL은 `fetch_url_text`가 가져오기 전에 `validate_public_url`을 거칩니다 — scheme·자격증명 형식을 확인한 뒤 IP 리터럴이면 바로, 호스트명이면 `socket.getaddrinfo`로 실제 조회해 모든 주소가 공인망(`is_global`)인지 확인합니다.
 
-`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:411-435`
+`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:418-442`
 
 ```python
 def validate_public_url(url: str) -> None:
@@ -212,7 +212,7 @@ http://10.0.0.4/internal -> Private or local URLs are not supported
 
 **할 일.**
 
-`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:190-243`
+`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:191-244`
 
 ```python
 class HashingEmbeddingBackend:
@@ -271,7 +271,7 @@ def default_embedding_backend() -> EmbeddingBackend:
     return HashingEmbeddingBackend()
 ```
 
-`HashingEmbeddingBackend`는 어간을 자른 단어(`_stem`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:173-177`)와 인접 바이그램을 blake2b 해시로 고정 차원에 흩뿌려 코사인 유사도를 흉내 냅니다 — 의미가 아니라 어휘 일치에 가깝습니다(앱 자체 README도 같은 취지로 "keyword-oriented"라고 밝힙니다). 그런데 그 단어를 고르는 `_terms`(`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:180-187`)는 `re.findall(r"[a-z0-9]+", text.casefold())`로 영문·숫자만 토큰으로 남기므로, 한국어 문장은 숫자를 빼면 토큰이 하나도 남지 않습니다 — 한국어 PDF·질문을 이 백엔드로 색인·검색하면 문서와 질문에 공통된 숫자가 없는 한 점수가 0.0이 되어 사실상 검색이 되지 않습니다(직접 확인, 아래·문제 해결). `pydantic_ai.Embedder`는 이 버전(2.10.0)에 실제로 존재하며(직접 확인), 키가 없어도 객체 생성 자체는 실패하지 않습니다 — 실패는 실제로 `embed_documents`/`embed_query`를 호출할 때에야 일어납니다.
+`HashingEmbeddingBackend`는 어간을 자른 단어(`_stem`, `rag_tutorials/agentic_typed_rag_pydanticai/rag.py:174-178`)와 인접 바이그램을 blake2b 해시로 고정 차원에 흩뿌려 코사인 유사도를 흉내 냅니다 — 의미가 아니라 어휘 일치에 가깝습니다(앱 자체 README도 같은 취지로 "keyword-oriented"라고 밝힙니다). 그런데 그 단어를 고르는 `_terms`(`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:181-188`)는 `re.findall(r"[a-z0-9]+", text.casefold())`로 영문·숫자만 토큰으로 남기므로, 한국어 문장은 숫자를 빼면 토큰이 하나도 남지 않습니다 — 한국어 PDF·질문을 이 백엔드로 색인·검색하면 문서와 질문에 공통된 숫자가 없는 한 점수가 0.0이 되어 사실상 검색이 되지 않습니다(직접 확인, 아래·문제 해결). `pydantic_ai.Embedder`는 이 버전(2.10.0)에 실제로 존재하며(직접 확인), 키가 없어도 객체 생성 자체는 실패하지 않습니다 — 실패는 실제로 `embed_documents`/`embed_query`를 호출할 때에야 일어납니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -322,7 +322,7 @@ terms: ['6', '12', '6:12']
 
 **할 일.**
 
-`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:293-338`
+`rag_tutorials/agentic_typed_rag_pydanticai/rag.py:294-339`
 
 ```python
     async def add_chunks(self, chunks: Sequence[DocumentChunk]) -> int:
@@ -585,7 +585,7 @@ confidence out of range -> Input should be less than or equal to 1
 
 **할 일.**
 
-`rag_tutorials/agentic_typed_rag_pydanticai/agent.py:220-243`
+`rag_tutorials/agentic_typed_rag_pydanticai/agent.py:221-244`
 
 ```python
 async def answer_question(

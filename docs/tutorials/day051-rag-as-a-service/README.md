@@ -22,7 +22,7 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 키 두 개, 문서 URL, 질문 입력 | 코드 없음 (브라우저) |
-| Streamlit UI | 키 입력 → 문서 업로드 → 질의, 3단 화면을 session_state로 순서대로 열기 | `rag_tutorials/rag-as-a-service/rag_app.py:111-118`, `rag_tutorials/rag-as-a-service/rag_app.py:120-143` |
+| Streamlit UI | 키 입력 → 문서 업로드 → 질의, 3단 화면을 session_state로 순서대로 열기 | `rag_tutorials/rag-as-a-service/rag_app.py:115-122`, `rag_tutorials/rag-as-a-service/rag_app.py:124-147` |
 | RAGPipeline · Ragie 호출 | 문서 URL 업로드, 질의 검색 — 둘 다 `requests`로 만든 순수 REST 호출 | `rag_tutorials/rag-as-a-service/rag_app.py:21-45`, `rag_tutorials/rag-as-a-service/rag_app.py:47-73` |
 | RAGPipeline · 프롬프트/생성 | 검색된 청크로 시스템 프롬프트 조립, Claude 호출 | `rag_tutorials/rag-as-a-service/rag_app.py:75-79`, `rag_tutorials/rag-as-a-service/rag_app.py:81-97` |
 | Ragie | 문서 저장·청크 분할·임베딩·벡터 검색 — 이 코드에는 전혀 보이지 않는 호스팅형 블랙박스 | 코드 없음 (외부 서비스) |
@@ -150,7 +150,7 @@ print('생성자만 호출, 네트워크 요청 없음:', type(p).__name__, type
         return response.json()
 ```
 
-이 메서드가 Ragie로 보내는 것은 문서 자체가 아니라 URL 문자열입니다 — 실제로 그 URL을 가져와 텍스트를 뽑고 쪼개고 임베딩하는 일은 전부 Ragie 서버에서 일어나고, 이 코드에는 그 과정이 한 줄도 없습니다. 화면(`rag_tutorials/rag-as-a-service/rag_app.py:153`)은 `mode`로 `"fast"`와 `"accurate"` 중 고르게 하고, 앱 자신의 README(`rag_tutorials/rag-as-a-service/README.md:10`)도 "fast and accurate document processing modes"라고 이 두 값을 그대로 홍보합니다. 그런데 Ragie의 공식 Python SDK 문서(GitHub `ragieai/ragie-python`, 2026-09-23 확인)가 정의하는 텍스트 문서용 `mode` 값은 `"fast"`와 `"hi_res"` 둘뿐입니다 — `hi_res`는 이미지·표까지 추출하고 `fast`보다 최대 20배 느리다고 적혀 있고, `"accurate"`라는 값은 그 문서 어디에도 없습니다. 이 메서드는 `mode` 값을 검증하지 않고 그대로 실어 보내므로(아래 직접 확인), `"accurate"`를 고르면 Ragie가 모르는 값이 그대로 전송됩니다. 또한 이 메서드의 반환값(`response.json()`, 문서의 `status` 필드 포함)은 호출부(`rag_tutorials/rag-as-a-service/rag_app.py:159-163`)에서 아예 읽지 않고, 곧이어 `time.sleep(5)`(`rag_tutorials/rag-as-a-service/rag_app.py:164`)만 기다린 뒤 무조건 성공 메시지를 띄웁니다 — 인덱싱이 실제로 끝났는지는 이 코드가 보지 않습니다.
+이 메서드가 Ragie로 보내는 것은 문서 자체가 아니라 URL 문자열입니다 — 실제로 그 URL을 가져와 텍스트를 뽑고 쪼개고 임베딩하는 일은 전부 Ragie 서버에서 일어나고, 이 코드에는 그 과정이 한 줄도 없습니다. 화면(`rag_tutorials/rag-as-a-service/rag_app.py:157`)은 `mode`로 `"fast"`와 `"accurate"` 중 고르게 하고, 앱 자신의 README(`rag_tutorials/rag-as-a-service/README.md:10`)도 "fast and accurate document processing modes"라고 이 두 값을 그대로 홍보합니다. 그런데 Ragie의 공식 Python SDK 문서(GitHub `ragieai/ragie-python`, 2026-09-23 확인)가 정의하는 텍스트 문서용 `mode` 값은 `"fast"`와 `"hi_res"` 둘뿐입니다 — `hi_res`는 이미지·표까지 추출하고 `fast`보다 최대 20배 느리다고 적혀 있고, `"accurate"`라는 값은 그 문서 어디에도 없습니다. 이 메서드는 `mode` 값을 검증하지 않고 그대로 실어 보내므로(아래 직접 확인), `"accurate"`를 고르면 Ragie가 모르는 값이 그대로 전송됩니다. 또한 이 메서드의 반환값(`response.json()`, 문서의 `status` 필드 포함)은 호출부(`rag_tutorials/rag-as-a-service/rag_app.py:163-167`)에서 아예 읽지 않고, 곧이어 `time.sleep(5)`(`rag_tutorials/rag-as-a-service/rag_app.py:168`)만 기다린 뒤 무조건 성공 메시지를 띄웁니다 — 인덱싱이 실제로 끝났는지는 이 코드가 보지 않습니다.
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -321,7 +321,7 @@ Ragie AI 포함 여부: True
         return message.content[0].text
 ```
 
-`rag_tutorials/rag-as-a-service/rag_app.py:99-109`
+`rag_tutorials/rag-as-a-service/rag_app.py:103-113`
 
 ```python
     def process_query(self, query: str, scope: str = "tutorial") -> str:
@@ -337,7 +337,7 @@ Ragie AI 포함 여부: True
         return self.generate_response(system_prompt, query)
 ```
 
-이 docstring은 "Claude 4.5 Sonnet"이라 적고, 실제로 넘기는 모델 문자열은 `"claude-sonnet-4-5"`입니다. 반면 앱 자신의 README(`rag_tutorials/rag-as-a-service/README.md:1`, `rag_tutorials/rag-as-a-service/README.md:7`)는 지금도 "Claude 3.5 Sonnet"이라고 적습니다 — 커밋 이력을 보면(`git log`, 직접 확인) 2025-11-09에 "Update RAGPipeline to use Claude 4.5 Sonnet"이라는 제목으로 코드만 올라갔고 README는 그때 고쳐지지 않았습니다. Anthropic이 오늘(2026-09-23) 공개한 모델 문서 기준 `claude-sonnet-4-5`(정식 ID `claude-sonnet-4-5-20250929`)는 "레거시"로 분류되지만 여전히 호출 가능하고, 2026-09-29 이전에는 퇴역시키지 않겠다고 명시되어 있습니다(입력 100만 토큰당 $3, 출력 100만 토큰당 $15) — 즉 이름표는 두 번 다 틀렸어도 코드 자체는 지금도 돌아가는 모델을 가리키고 있습니다. `process_query`의 흐름은 검색 → (비었으면 즉시 반환) → 프롬프트 조립 → 생성이고, `if not chunks:` 분기(`rag_tutorials/rag-as-a-service/rag_app.py:105-106`)가 참이면 `generate_response`는 아예 호출되지 않습니다 — Step 4에서 짚은 filters/scope 어긋남이 실제로 검색 결과를 비워 버린다면, 매 질문이 Claude 근처에도 가지 못하고 이 고정 문자열로 끝난다는 뜻입니다.
+이 docstring은 "Claude 4.5 Sonnet"이라 적고, 실제로 넘기는 모델 문자열은 `"claude-sonnet-4-5"`입니다. 반면 앱 자신의 README(`rag_tutorials/rag-as-a-service/README.md:1`, `rag_tutorials/rag-as-a-service/README.md:7`)는 지금도 "Claude 3.5 Sonnet"이라고 적습니다 — 커밋 이력을 보면(`git log`, 직접 확인) 2025-11-09에 "Update RAGPipeline to use Claude 4.5 Sonnet"이라는 제목으로 코드만 올라갔고 README는 그때 고쳐지지 않았습니다. Anthropic이 오늘(2026-09-23) 공개한 모델 문서 기준 `claude-sonnet-4-5`(정식 ID `claude-sonnet-4-5-20250929`)는 "레거시"로 분류되지만 여전히 호출 가능하고, 2026-09-29 이전에는 퇴역시키지 않겠다고 명시되어 있습니다(입력 100만 토큰당 $3, 출력 100만 토큰당 $15) — 즉 이름표는 두 번 다 틀렸어도 코드 자체는 지금도 돌아가는 모델을 가리키고 있습니다. `process_query`의 흐름은 검색 → (비었으면 즉시 반환) → 프롬프트 조립 → 생성이고, `if not chunks:` 분기(`rag_tutorials/rag-as-a-service/rag_app.py:109-110`)가 참이면 `generate_response`는 아예 호출되지 않습니다 — Step 4에서 짚은 filters/scope 어긋남이 실제로 검색 결과를 비워 버린다면, 매 질문이 Claude 근처에도 가지 못하고 이 고정 문자열로 끝난다는 뜻입니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -367,7 +367,7 @@ print(repr(p.process_query('아무 질문')))
 
 **할 일.**
 
-`rag_tutorials/rag-as-a-service/rag_app.py:111-118`
+`rag_tutorials/rag-as-a-service/rag_app.py:115-122`
 
 ```python
 def initialize_session_state():
@@ -380,7 +380,7 @@ def initialize_session_state():
         st.session_state.api_keys_submitted = False
 ```
 
-`rag_tutorials/rag-as-a-service/rag_app.py:120-143`
+`rag_tutorials/rag-as-a-service/rag_app.py:124-147`
 
 ```python
 def main():
@@ -409,7 +409,7 @@ def main():
                 st.error("Please provide both API keys.")
 ```
 
-세 구역(키 입력·업로드·질의)은 각각 `st.session_state.api_keys_submitted`와 `document_uploaded` 플래그로 잠겨 있어, 앞 구역을 통과해야 다음 구역이 열립니다(업로드·질의 구역은 `rag_tutorials/rag-as-a-service/rag_app.py:146`, `rag_tutorials/rag-as-a-service/rag_app.py:173`의 같은 `if st.session_state...:` 패턴). Day 048의 앱에는 `session_state`도 캐싱도 전혀 없어 질문마다 벡터 저장소를 처음부터 다시 만들었지만, 이 앱은 `RAGPipeline` 객체를 "Submit API Keys"를 누른 그 순간에 딱 한 번만 만들어 `st.session_state.pipeline`에 담아 두므로 이후 재실행에서는 다시 생성되지 않습니다 — 호스팅형 서비스에 일을 넘긴 대신, 적어도 이 부분의 기본기는 이 앱이 Day 048보다 더 갖췄습니다.
+세 구역(키 입력·업로드·질의)은 각각 `st.session_state.api_keys_submitted`와 `document_uploaded` 플래그로 잠겨 있어, 앞 구역을 통과해야 다음 구역이 열립니다(업로드·질의 구역은 `rag_tutorials/rag-as-a-service/rag_app.py:150`, `rag_tutorials/rag-as-a-service/rag_app.py:177`의 같은 `if st.session_state...:` 패턴). Day 048의 앱에는 `session_state`도 캐싱도 전혀 없어 질문마다 벡터 저장소를 처음부터 다시 만들었지만, 이 앱은 `RAGPipeline` 객체를 "Submit API Keys"를 누른 그 순간에 딱 한 번만 만들어 `st.session_state.pipeline`에 담아 두므로 이후 재실행에서는 다시 생성되지 않습니다 — 호스팅형 서비스에 일을 넘긴 대신, 적어도 이 부분의 기본기는 이 앱이 Day 048보다 더 갖췄습니다.
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
@@ -435,7 +435,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8501
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-이 그림은 문서를 이미 올린 뒤, 질문 하나가 흘러가는 경로만 그립니다 — 업로드(Step 3)는 "Submit API Keys"·"Upload Document" 버튼 뒤에 따로 있고 `document_uploaded` 플래그로 한 번만 일어나므로, 질문을 반복해도 다시 실행되지 않습니다(Day 048과 가장 다른 지점입니다). 질문을 입력하고 "Generate Response"를 누르면 `process_query(query)`가 호출되어 먼저 `retrieve_chunks()`가 Ragie의 `/retrievals`에 질문과 `filters`를 실어 보냅니다. Ragie는 청크 분할·임베딩·유사도 검색을 전부 자기 서버 안에서 마치고 관련 청크의 텍스트만 돌려줍니다 — 이 왕복 한 번 안에 이 볼륨의 다른 날들이 여러 스텝에 걸쳐 보여준 일(분할, 임베딩, 저장, 검색)이 전부 접혀 들어가 있습니다. 청크가 하나라도 돌아오면 `create_system_prompt()`가 "Ragie AI" 페르소나와 청크를 하나의 문자열로 합치고, `generate_response()`가 그 문자열을 시스템 프롬프트로 Claude(`claude-sonnet-4-5`)에 보내 답을 받습니다. 어느 한쪽 호출이라도 실패하면 `upload_document`·`retrieve_chunks` 모두 `response.ok`가 아닐 때 `Exception`을 직접 던지고(`rag_tutorials/rag-as-a-service/rag_app.py:42-43`, `rag_tutorials/rag-as-a-service/rag_app.py:69-70`), 이를 감싸는 `try/except`는 Streamlit 버튼 핸들러 쪽(`rag_tutorials/rag-as-a-service/rag_app.py:167-168`, `rag_tutorials/rag-as-a-service/rag_app.py:184-185`)에만 있어 화면에는 `st.error()`로 나타나지 앱이 통째로 죽지는 않습니다 — Day 005의 처리되지 않은 예외와 달리, 이 앱은 적어도 이 두 호출은 우아하게 실패합니다.
+이 그림은 문서를 이미 올린 뒤, 질문 하나가 흘러가는 경로만 그립니다 — 업로드(Step 3)는 "Submit API Keys"·"Upload Document" 버튼 뒤에 따로 있고 `document_uploaded` 플래그로 한 번만 일어나므로, 질문을 반복해도 다시 실행되지 않습니다(Day 048과 가장 다른 지점입니다). 질문을 입력하고 "Generate Response"를 누르면 `process_query(query)`가 호출되어 먼저 `retrieve_chunks()`가 Ragie의 `/retrievals`에 질문과 `filters`를 실어 보냅니다. Ragie는 청크 분할·임베딩·유사도 검색을 전부 자기 서버 안에서 마치고 관련 청크의 텍스트만 돌려줍니다 — 이 왕복 한 번 안에 이 볼륨의 다른 날들이 여러 스텝에 걸쳐 보여준 일(분할, 임베딩, 저장, 검색)이 전부 접혀 들어가 있습니다. 청크가 하나라도 돌아오면 `create_system_prompt()`가 "Ragie AI" 페르소나와 청크를 하나의 문자열로 합치고, `generate_response()`가 그 문자열을 시스템 프롬프트로 Claude(`claude-sonnet-4-5`)에 보내 답을 받습니다. 어느 한쪽 호출이라도 실패하면 `upload_document`·`retrieve_chunks` 모두 `response.ok`가 아닐 때 `Exception`을 직접 던지고(`rag_tutorials/rag-as-a-service/rag_app.py:42-43`, `rag_tutorials/rag-as-a-service/rag_app.py:69-70`), 이를 감싸는 `try/except`는 Streamlit 버튼 핸들러 쪽(`rag_tutorials/rag-as-a-service/rag_app.py:171-172`, `rag_tutorials/rag-as-a-service/rag_app.py:188-189`)에만 있어 화면에는 `st.error()`로 나타나지 앱이 통째로 죽지는 않습니다 — Day 005의 처리되지 않은 예외와 달리, 이 앱은 적어도 이 두 호출은 우아하게 실패합니다.
 
 ## 실행 체크리스트
 
@@ -455,14 +455,14 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8501
 | "Upload mode"에서 `accurate`를 고르면 실제로 어떻게 처리되는지 알 수 없음(계정이 없어 직접 재현은 못함) — 앱 자신의 README는 "fast and accurate document processing modes"라고 적어 이미지·표까지 더 잘 인식되리라 기대하게 만든다 | Ragie 공식 SDK 문서 기준 텍스트 문서의 `mode` 값은 `fast`/`hi_res`만 정의되어 있고 `accurate`는 문서화된 값이 아니다(소스로 확인, 2026-09-23) — `upload_document()`(`rag_tutorials/rag-as-a-service/rag_app.py:21-45`)는 이 값을 검증하지 않고 그대로 전송한다(직접 확인, Step 3) | 이미지·표까지 추출하려면 `accurate` 대신 `hi_res`를 선택 |
 | 문서를 올리고 질문했을 때 (a) 필터 없이 검색된 것처럼 다른 범위의 청크가 섞여 나오거나, (b) `Retrieval failed: 4xx`로 `st.error`가 뜸 — 계정이 없어 둘 중 실제로 무엇이 나는지는 재현하지 못함 | `retrieve_chunks()`가 보내는 JSON 키는 `filters`(복수)인데(직접 확인, Step 4) Ragie 문서가 정의하는 필드명은 `filter`(단수)다(소스로 확인) — Ragie가 모르는 키를 무시하면 (a), 거부하면 (b)가 된다. 게다가 `upload_document()`는 애초에 `metadata`를 전혀 보내지 않아 어떤 문서에도 `scope` 값이 없다(소스로 확인, Step 3·4) — 빈 결과("No relevant information found…")는 필터가 실제로 걸릴 때만 나온다 | 코드를 고친다면 `filters`를 `filter`로 바꾸고, 업로드 시 `metadata={"scope": "tutorial"}`을 함께 보내야 함 |
 | 두 키를 모두 입력하고 "Submit API Keys"를 눌러도 오류 없이 넘어갔는데, 정작 업로드·질의 단계에서야 인증 오류가 남 | `RAGPipeline.__init__`과 `Anthropic()` 생성자 모두 이 시점엔 키를 검증하지 않는다(직접 확인, Step 2) — 실제 검증은 Ragie·Anthropic에 첫 요청을 보낼 때 서버가 응답하며 일어남 | 클라이언트 생성 성공을 키가 유효하다는 근거로 삼지 말 것 |
-| 업로드 후 "Document uploaded and indexed successfully!"가 떠도 실제 인덱싱이 끝났는지는 알 수 없음 | `upload_document()`의 반환값을 호출부(`rag_tutorials/rag-as-a-service/rag_app.py:159-163`)가 아예 읽지 않고, 고정된 `time.sleep(5)`(`rag_tutorials/rag-as-a-service/rag_app.py:164`) 뒤 무조건 성공 처리한다(소스로 확인) — Ragie 응답에는 `status` 필드가 있지만 이 코드는 보지 않는다 | 큰 문서·`hi_res` 모드에서는 5초보다 오래 걸릴 수 있으니 업로드 직후 곧바로 질문하지 말고 잠시 기다려볼 것 |
+| 업로드 후 "Document uploaded and indexed successfully!"가 떠도 실제 인덱싱이 끝났는지는 알 수 없음 | `upload_document()`의 반환값을 호출부(`rag_tutorials/rag-as-a-service/rag_app.py:163-167`)가 아예 읽지 않고, 고정된 `time.sleep(5)`(`rag_tutorials/rag-as-a-service/rag_app.py:168`) 뒤 무조건 성공 처리한다(소스로 확인) — Ragie 응답에는 `status` 필드가 있지만 이 코드는 보지 않는다 | 큰 문서·`hi_res` 모드에서는 5초보다 오래 걸릴 수 있으니 업로드 직후 곧바로 질문하지 말고 잠시 기다려볼 것 |
 | `messages.create(model="claude-sonnet-4-5", ...)`가 어느 날부터 `not_found_error`로 실패함 | `claude-sonnet-4-5`(`claude-sonnet-4-5-20250929`)는 레거시로 분류되어 있고 2026-09-29 이전에는 퇴역하지 않는다고 명시되어 있을 뿐, 그 이후는 보장되지 않는다(Anthropic 모델 문서, 2026-09-23 확인) | 현재 세대 모델(`claude-sonnet-5`, 입력 $2/출력 $10 100만 토큰당)로 `model=` 값을 바꾸기 |
 
 ## 더 해보기
 
 - `rag_tutorials/rag-as-a-service/rag_app.py:58`의 `"filters"`를 Ragie 문서가 정의하는 `"filter"`로 고치고, `rag_tutorials/rag-as-a-service/rag_app.py:28-32`의 업로드 payload에 `metadata={"scope": "tutorial"}`을 추가해 실제로 검색 결과가 달라지는지 확인해보기(계정 필요).
-- `rag_tutorials/rag-as-a-service/rag_app.py:153`의 두 번째 옵션을 Ragie 문서가 정의하는 `"hi_res"`로 바꿔보고, 표·이미지가 섞인 PDF에서 `"fast"`와 결과가 어떻게 달라지는지 비교해보기.
-- `rag_tutorials/rag-as-a-service/rag_app.py:159-163`에서 버려지는 업로드 응답의 `status` 필드를 실제로 찍어보고, 고정된 `rag_tutorials/rag-as-a-service/rag_app.py:164`의 `time.sleep(5)` 대신 상태를 폴링하도록 고쳐보기.
+- `rag_tutorials/rag-as-a-service/rag_app.py:157`의 두 번째 옵션을 Ragie 문서가 정의하는 `"hi_res"`로 바꿔보고, 표·이미지가 섞인 PDF에서 `"fast"`와 결과가 어떻게 달라지는지 비교해보기.
+- `rag_tutorials/rag-as-a-service/rag_app.py:163-167`에서 버려지는 업로드 응답의 `status` 필드를 실제로 찍어보고, 고정된 `rag_tutorials/rag-as-a-service/rag_app.py:168`의 `time.sleep(5)` 대신 상태를 폴링하도록 고쳐보기.
 
 ## 다음 날 예고
 

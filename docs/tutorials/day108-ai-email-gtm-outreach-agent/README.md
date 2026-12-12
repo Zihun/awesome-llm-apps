@@ -27,15 +27,15 @@
 |---|---|---|
 | 사용자 (브라우저) | 키와 설명을 넣고 시작 버튼을 눌러 진행 막대와 결과를 본다 | 코드 없음 (Streamlit 화면) |
 | 화면 (`main`) | 사이드바 키 입력, 입력 폼, 시작 버튼과 진행 막대, 결과 네 구역을 그린다 | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:199-354` |
-| 단계 함수 (`run_*`) | 에이전트마다 프롬프트를 만들어 `.run()`을 부르고 응답을 JSON으로 읽어 돌려준다 | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:131-180` |
-| JSON 읽기 (`extract_json_or_raise`) | 응답이 순수 JSON이 아니면 첫 `{`부터 마지막 `}`까지를 다시 읽는다 | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:117-128` |
+| 단계 함수 (`run_*`) | 에이전트마다 프롬프트를 만들어 `.run()`을 부르고 응답을 JSON으로 읽어 돌려준다 | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:143-192` |
+| JSON 읽기 (`extract_json_or_raise`) | 응답이 순수 JSON이 아니면 첫 `{`부터 마지막 `}`까지를 다시 읽는다 | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:129-140` |
 | 에이전트 공장 함수 넷 | 기업 탐색·연락처 탐색·기업 조사·이메일 작성 에이전트를 만든다 | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:20-37`, `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:40-59`, `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:72-91`, `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:94-114` |
-| 이메일 스타일 | 스타일 이름 넷을 지시문 한 줄로 바꾼다 | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:62-69` |
+| 이메일 스타일 | 스타일 이름 넷을 지시문 한 줄로 바꾼다 | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:74-81` |
 | SQLite (`SqliteDb`) | 에이전트마다 `tmp/gtm_outreach.db`를 열어 세션과 실행을 기록한다 | 같은 파일 22·42·73·97행 |
 | OpenAI API | 에이전트 넷의 모델과 메모리 요청 | 코드 없음 (agno `OpenAIChat`) |
 | Exa API | 검색·본문·유사 페이지·답변 도구 | 코드 없음 (agno `ExaTools`) |
 | agno 통계 API | 성공한 에이전트 실행마다 익명 통계 한 건 | 코드 없음 (agno 안, Step 7) |
-| 쓰이지 않는 정의 | `require_env`, `run_pipeline`, `require_env`만 쓰는 `sys` import | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:14-17`, `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:183-196` |
+| 쓰이지 않는 정의 | `require_env`, `run_pipeline`, `require_env`만 쓰는 `sys` import | `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:26-29`, `advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:195-208` |
 
 위 그림은 한 파일 안의 부품을 한 묶음으로 두고 파일 밖으로 나가는 화살표만 그렸습니다. 파일 안의 부품 사이는 아래 일곱 장 가운데 앞의 다섯 장이, 에이전트와 외부 서비스 사이는 뒤의 두 장이 보여 줍니다. 먼저 화면과 단계 함수와 JSON 읽기 사이입니다. 화면은 설명·회사 수·발신자와 만든 에이전트를 단계 함수에 넘깁니다.
 
@@ -220,7 +220,7 @@ gtm_outreach_email_writer gpt-5 [] True 6 False SqliteDb
 
 **할 일.** 사이드바 입력칸 둘과 환경변수 갱신입니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:202-212`
+`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:214-224`
 
 ```python
     # Sidebar: API keys
@@ -298,7 +298,7 @@ uv run --no-project streamlit run ai_email_gtm_outreach_agent.py --server.headle
 
 **할 일.** 첫 단계 함수와 JSON 읽기입니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:117-141`
+`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:129-153`
 
 ```python
 def extract_json_or_raise(text: str) -> Dict[str, Any]:
@@ -540,7 +540,7 @@ uv run --no-project python drive.py key=sk-fake-tool
 
 **할 일.** 두 단계 함수입니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:144-165`
+`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:156-177`
 
 ```python
 def run_contact_finder(agent: Agent, companies: List[Dict[str, str]], target_desc: str, offering_desc: str) -> List[Dict[str, Any]]:
@@ -609,7 +609,7 @@ EmailWriterAgent | model=gpt-5 roles=['developer', 'user'] tools=[]
 
 **할 일.** 이메일 단계 함수와 스타일 사전입니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:168-180`
+`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:180-192`
 
 ```python
 def run_email_writer(agent: Agent, contacts_data: List[Dict[str, Any]], research_data: List[Dict[str, Any]], offering_desc: str, sender_name: str, sender_company: str, calendar_link: Optional[str]) -> List[Dict[str, str]]:
@@ -629,7 +629,7 @@ def run_email_writer(agent: Agent, contacts_data: List[Dict[str, Any]], research
 
 연락처 JSON과 조사 JSON이 한 프롬프트에 함께 들어가고, 모든 회사의 메일을 한 번의 호출로 한꺼번에 받습니다. 프롬프트가 연락처마다 메일을 요구하므로 회사 열 곳에 담당자가 셋씩이면 서른 명 몫이 한 응답에 담깁니다(소스로 확인. 진짜 모델이 그 길이를 한 번에 JSON으로 내는지는 확인하지 못했습니다). 스타일은 공장 함수가 지시문에 한 줄로 끼웁니다(62~69행, 72~91행). 호출 조건은 화면 쪽에 있습니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:283-293`
+`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:295-305`
 
 ```python
                 # 4. Emails
@@ -884,8 +884,8 @@ agno의 `Agent.run()`이 모델 오류를 예외로 올리지 않고 오류 문�
 
 ## 더 해보기
 
-- 복사본에서 기업 탐색 에이전트의 `add_history_to_context=True`(`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:28`)를 `False`로 바꾸고 캠페인을 두 번 돌려, 두 번째 요청의 `roles`가 `['developer', 'user']`로 돌아오는지와 DB에 실행이 여전히 쌓이는지 보기
-- `run_pipeline`(`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:183-196`)은 세 단계를 묶어 부르고 이메일 단계는 빼고 `"emails": []`를 돌려줍니다. 복사본에서 그 함수를 이메일 단계까지 이어 붙이고 `main`의 단계 코드(`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:250-302`)를 그 함수 호출 하나로 줄여, 진행 막대를 어디서 갱신할지 고민해 보기
+- 복사본에서 기업 탐색 에이전트의 `add_history_to_context=True`(`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:40`)를 `False`로 바꾸고 캠페인을 두 번 돌려, 두 번째 요청의 `roles`가 `['developer', 'user']`로 돌아오는지와 DB에 실행이 여전히 쌓이는지 보기
+- `run_pipeline`(`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:195-208`)은 세 단계를 묶어 부르고 이메일 단계는 빼고 `"emails": []`를 돌려줍니다. 복사본에서 그 함수를 이메일 단계까지 이어 붙이고 `main`의 단계 코드(`advanced_ai_agents/multi_agent_apps/ai_email_gtm_outreach_agent/ai_email_gtm_outreach_agent.py:262-314`)를 그 함수 호출 하나로 줄여, 진행 막대를 어디서 갱신할지 고민해 보기
 - 복사본에서 `extract_json_or_raise`가 울타리 없이 앞쪽 중괄호가 든 응답도 읽도록 고치고(예: 마지막 `{`에서 거꾸로 후보를 시도), `stage_check.py parse`의 셋째 줄이 어떻게 달라지는지 보기
 
 ## 다음 날 예고

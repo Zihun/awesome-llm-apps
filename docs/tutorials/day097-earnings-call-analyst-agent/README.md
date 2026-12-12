@@ -20,7 +20,7 @@
 |---|---|---|
 | Gemini 인증 (선택) | 정체 추론·뉴스 검색·분석 카드·오디오 전사, 네 호출의 인증. 없어도 서버는 뜨고 이 문서의 확인은 모두 되지만 카드는 0장입니다(Step 2·6) | `GOOGLE_API_KEY`(`GEMINI_API_KEY`도 받습니다) — https://aistudio.google.com/ 에서 발급. 또는 Vertex AI: `GOOGLE_GENAI_USE_VERTEXAI=True` + `GOOGLE_CLOUD_PROJECT` |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
-| ffmpeg (선택) | 자막이 없을 때 오디오를 300초 조각으로 자릅니다. 없으면 원본 오디오를 한 조각으로 보냅니다(`advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:307-309`) | https://ffmpeg.org/ 에서 설치 |
+| ffmpeg (선택) | 자막이 없을 때 오디오를 300초 조각으로 자릅니다. 없으면 원본 오디오를 한 조각으로 보냅니다(`advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:313-315`) | https://ffmpeg.org/ 에서 설치 |
 | 브라우저 + 인터넷 | 화면이 `https://www.youtube.com/iframe_api`를 브라우저에서 직접 불러옵니다(`advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/live_demo/index.html:90`). 실제로 영상을 분석하면 YouTube·SEC·Gemini에 요청이 나갑니다 | 별도 설치 없음 |
 
 ## 아키텍처 한눈에 보기
@@ -30,11 +30,11 @@
 | 프런트엔드 (app.js) | URL 제출, 1.5초 폴링, YouTube 플레이어 마운트, 재생 시각에 맞춘 카드 공개 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/live_demo/app.js:73-136`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/live_demo/app.js:250-266` |
 | FastAPI 세션 서버 (server.py) | 세션 생성·조회 API, 백그라운드 분석 `_run_session`, `.env` 로더, 정적 파일 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/live_demo/server.py:24-36`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/live_demo/server.py:102-132`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/live_demo/server.py:135-192` |
 | 세션 저장소 (sessions) | 프로세스 메모리의 dict와 `RuntimeSession` — 재시작하면 사라지고 지워지지도 않음 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/live_demo/server.py:60-73` |
-| 영상 수집 (youtube_ingest.py) | URL→영상 ID, oEmbed 메타데이터, 자막, 자막이 없으면 yt-dlp + Gemini 전사, 청크 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:52-132`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:148-234`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:261-289` |
+| 영상 수집 (youtube_ingest.py) | URL→영상 ID, oEmbed 메타데이터, 자막, 자막이 없으면 yt-dlp + Gemini 전사, 청크 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:53-133`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:149-235`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:267-295` |
 | 리서치 팩 (research.py) | 회사 정체 추론, SEC 제출 목록, 뉴스 검색 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/research.py:50-85`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/research.py:88-231` |
-| 분석가 (agent.py) | 청크 고르기, 카드 생성·검증, 인용문 시각 맞추기 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/agent.py:41-145`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/agent.py:216-277` |
+| 분석가 (agent.py) | 청크 고르기, 카드 생성·검증, 인용문 시각 맞추기 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/agent.py:41-145`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/agent.py:218-279` |
 | ADK 실행기 (adk_runtime.py) | 에이전트를 한 번 돌려 마지막 텍스트를 돌려주는 래퍼, 자격증명 판정, JSON 파서 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/adk_runtime.py:23-67`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/adk_runtime.py:81-110` |
-| ADK 에이전트 4개 | `root_agent`·`identity_agent`·`market_news_agent`·`transcription_agent`, 각각 임포트 때 만들어짐 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/agent.py:23-38`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/research.py:20-47`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:32-49` |
+| ADK 에이전트 4개 | `root_agent`·`identity_agent`·`market_news_agent`·`transcription_agent`, 각각 임포트 때 만들어짐 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/agent.py:23-38`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/research.py:20-47`, `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:33-50` |
 | 스키마 (schemas.py) | 세그먼트·청크·카드·리서치 팩·세션의 pydantic 모델 | `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/schemas.py:20-115` |
 | Gemini · YouTube · SEC EDGAR · YouTube 플레이어 | 외부 서비스. 앱은 요청만 보내고 결과는 검증하지 않습니다 | 코드 없음 (외부 서비스) |
 
@@ -259,7 +259,7 @@ final: hello
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:98-132`
+`advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/youtube_ingest.py:99-133`
 
 ```python
 def fetch_transcript(video_id: str) -> list[TranscriptSegment]:
@@ -511,7 +511,7 @@ def generate_insights(
     return []
 ```
 
-자격증명이 없으면 곧바로 `[]`입니다(테스트가 못 박습니다 — `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/tests/test_core_contracts.py:209-222`). 청크는 `select_signal_chunks`(`agent.py:55-63`)가 고릅니다. 청크마다 `revenue`·`guidance`·`margin` 같은 스무 개 키워드가 나온 횟수와 숫자 8개당 1점(최대 6)으로 점수를 매기고(`agent.py:148-174`) 앞 네 청크에 3점을 더해 상위 64개를 시간순으로 되돌립니다. 키워드는 `lower.count(term)`이라 낱말 경계 없이 세므로 `ai`는 "remain" 안의 `ai`도 셉니다(소스로 확인, 더 해보기).
+자격증명이 없으면 곧바로 `[]`입니다(테스트가 못 박습니다 — `advanced_ai_agents/single_agent_apps/earnings_call_analyst_agent/tests/test_core_contracts.py:213-226`). 청크는 `select_signal_chunks`(`agent.py:55-63`)가 고릅니다. 청크마다 `revenue`·`guidance`·`margin` 같은 스무 개 키워드가 나온 횟수와 숫자 8개당 1점(최대 6)으로 점수를 매기고(`agent.py:148-174`) 앞 네 청크에 3점을 더해 상위 64개를 시간순으로 되돌립니다. 키워드는 `lower.count(term)`이라 낱말 경계 없이 세므로 `ai`는 "remain" 안의 `ai`도 셉니다(소스로 확인, 더 해보기).
 
 모델은 프롬프트(`agent.py:77-110`)대로 `{"insights": [...]}` JSON만 돌려주어야 하고, 아래 발췌가 그 답을 받습니다. 소리 없이 물러나는 곳이 둘 있습니다.
 

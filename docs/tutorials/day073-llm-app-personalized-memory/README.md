@@ -24,9 +24,9 @@ Day 071의 `llama3_stateful_chat`이 세션 하나짜리 파이썬 리스트로 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 (브라우저) | API 키·사용자명·질문 입력, 답변·메모리 목록 확인 | 코드 없음 (외부 UI) |
-| Streamlit UI | 제목·입력창·버튼(본문의 "View My Memory" 포함)·사이드바 안내 렌더링 | `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:6-10`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:30-34`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:65-67` |
-| OpenAI 클라이언트 | `gpt-4o`로 채팅 완성 요청 | `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:14`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:47-53` |
-| mem0 Memory 계층 | 대화에서 사실을 뽑아 임베딩하고 사용자별로 검색·저장하는 오케스트레이션(mem0ai 0.1.29, 패키지 소스로 확인) | `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:17-28`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:36`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:62`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:68` |
+| Streamlit UI | 제목·입력창·버튼(본문의 "View My Memory" 포함)·사이드바 안내 렌더링 | `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:6-10`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:31-35`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:66-68` |
+| OpenAI 클라이언트 | `gpt-4o`로 채팅 완성 요청 | `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:14`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:48-54` |
+| mem0 Memory 계층 | 대화에서 사실을 뽑아 임베딩하고 사용자별로 검색·저장하는 오케스트레이션(mem0ai 0.1.29, 패키지 소스로 확인) | `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:17-28`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:37`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:63`, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:69` |
 | OpenAI API (외부) | `gpt-4o` 채팅 완성 + mem0 내부 `gpt-4o-mini` 사실 추출 + `text-embedding-3-small` 임베딩 | 코드 없음 (외부 서비스) |
 | Qdrant 벡터 저장소 (외부, Docker) | 사용자별 메모리 벡터를 `llm_app_memory` 컬렉션에 저장 | 코드 없음 (외부 프로세스, `localhost:6333`) |
 
@@ -249,7 +249,7 @@ qdrant_client.http.exceptions.ResponseHandlingException: [WinError 10061] 대상
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:30-32`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:31-33`
 
 ```python
     user_id = st.text_input("Enter your Username")
@@ -346,7 +346,7 @@ has query_points: True
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:61-62`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:62-63`
 
 ```python
             # Add AI response to memory
@@ -378,7 +378,7 @@ sed -n '61,62p' llm_app_memory.py
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:65-75`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:66-76`
 
 ```python
     # Sidebar option to show memory
@@ -520,7 +520,7 @@ Uvicorn server started on localhost:58732
 ## 더 해보기
 
 - `uv pip install "qdrant-client==1.9.1"`로 내려서 실제 Qdrant를 Docker로 띄우고, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:41`의 `mem['text']`를 `mem['memory']`로 고쳐 실제 대화가 쌓이는지 확인해보기
-- `Memory.from_config`의 config dict에 `"version": "v1.1"`을 추가해 `get_all()`/`search()`의 반환 형태가 어떻게 바뀌는지 확인하고, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:67-75`의 "View My Memory" 코드를 그에 맞게 고쳐보기
+- `Memory.from_config`의 config dict에 `"version": "v1.1"`을 추가해 `get_all()`/`search()`의 반환 형태가 어떻게 바뀌는지 확인하고, `advanced_llm_apps/llm_apps_with_memory_tutorials/llm_app_personalized_memory/llm_app_memory.py:68-76`의 "View My Memory" 코드를 그에 맞게 고쳐보기
 - `MEM0_TELEMETRY=False`와 `MEM0_DIR=${TMPDIR:-/tmp}/day073-mem0`(저장소 밖, PowerShell은 `$env:TEMP\day073-mem0`) 환경변수를 설정해, 홈 디렉터리를 건드리지 않고 PostHog 전송도 끈 채로 앱을 띄워보기
 
 ## 다음 날 예고

@@ -22,10 +22,10 @@ Qdrant는 Docker나 별도 서버가 필요 없습니다 — `MEM0_CONFIG`가 `p
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 (브라우저) | 이메일·질문 입력, 답변·사이드바 확인 | 코드 없음 (외부 UI) |
-| Streamlit UI | 제목·키 입력·사이드바·채팅 렌더링 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:234-278` |
+| Streamlit UI | 제목·키 입력·사이드바·채팅 렌더링 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:238-282` |
 | `career_orchestrator` + Runner (ADK) | 메시지를 읽고 전문가 넷 중 하나에게 위임 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:119-223` |
 | 전문가 에이전트 4개 (`LlmAgent` + 목업 도구) | 이력서·인터뷰·스킬·연봉 각각 답변 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:85-172` |
-| mem0 Memory 계층 (Gemini LLM + Gemini 임베더) | 후보자별 과거 정보 검색·저장 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:19-37`, `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:208-215` |
+| mem0 Memory 계층 (Gemini LLM + Gemini 임베더) | 후보자별 과거 정보 검색·저장 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:19-37`, `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:212-219` |
 | Qdrant 저장소 (온디스크) | 후보자별 메모리 벡터 저장 | `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:28-36` (config), 코드 없음 (로컬 폴더 `qdrant_storage/`) |
 | Gemini API | 네 에이전트의 추론, mem0의 사실 추출·임베딩 | 코드 없음 (외부 서비스) |
 
@@ -311,7 +311,7 @@ MEM0_CONFIG = {
 
 `llm`·`embedder`를 둘 다 `"gemini"`로 명시했으므로 mem0는 OpenAI 기본값(Day 072·073·075가 썼던 조합) 대신 `mem0/llms/gemini.py`·`mem0/embeddings/gemini.py`(mem0ai 2.0.14 패키지 소스로 확인)를 씁니다. 이 두 클래스는 생성 시점에 곧바로 `genai.Client(api_key=...)`를 만듭니다 — Day 014에서 본 ADK 쪽 지연 검증(모델을 실제로 호출할 때만 키를 확인)과 달리, mem0 쪽은 `Memory.from_config(...)` 호출 **그 자리**에서 키를 확인합니다.
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:208-215`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:212-219`
 
 ```python
 @st.cache_resource
@@ -433,7 +433,7 @@ def run_agent_sync(runner, user_id, session_id, message_text) -> str:
 
 `call_agent`는 이벤트 스트림을 끝까지 순회하며 `is_final_response()`인 이벤트의 텍스트만 남깁니다 — 중간에 전환이 몇 번 일어나든, Day 021에서 본 것처럼 **마지막으로 응답한 에이전트**의 텍스트가 결과가 됩니다. Streamlit 스크립트의 최상단(Step 6·7에서 보는 부분)은 동기 코드로 실행되므로, 비동기 함수인 `call_agent`를 그 자리에서 바로 부를 수 없습니다 — `run_agent_sync`가 `asyncio.run`으로 감싸는 이유입니다.
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:218-223`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:222-227`
 
 ```python
 @st.cache_resource
@@ -510,7 +510,7 @@ FINAL ANSWER: Your 4 years as a Backend Engineer line up well; tighten the payme
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:234-252`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:238-256`
 
 ```python
 # --- Streamlit app ---
@@ -536,7 +536,7 @@ if google_api_key:
 
 키를 입력하는 순간 `os.environ["GOOGLE_API_KEY"]`에 그대로 반영되고, 곧바로 `get_memory()`가 불립니다 — Step 4에서 본 대로 이 한 줄은 (비어 있지 않은 아무 문자열이라도) 성공하고, 정말 비어 있으면 여기서 `ValueError`가 납니다.
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:254-277`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:258-281`
 
 ```python
     st.sidebar.title("Candidate")
@@ -630,7 +630,7 @@ Uvicorn server started on localhost:61437
 
 **할 일.**
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:279-294`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:283-298`
 
 ```python
     prompt = st.chat_input("Ask about your resume, an interview, a skill, or salary...")
@@ -653,7 +653,7 @@ Uvicorn server started on localhost:61437
 
 `memory.search(..., filters={"user_id": user_id}, top_k=5)`는 mem0ai 2.0.14의 현재 API를 그대로 씁니다 — `filters=` 딕셔너리 인자는 Day 073이 재현했던 옛 mem0ai 0.1.29의 최상위 `user_id=` 인자와 다르고, `top_k=`는 Day 072가 재현했던, 최신 mem0ai가 거부하는 `user_id=`+`limit=` 조합과도 다릅니다. `format_memories`(226-231행)가 이 결과를 "Relevant past information:" 블록으로 다듬고, 최종 메시지에 이메일·과거 정보·질문을 한 문자열로 합칩니다.
 
-`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:296-312`
+`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:300-316`
 
 ```python
         with st.chat_message("assistant"):
@@ -745,7 +745,7 @@ Day 021에서 확인했듯 이 전환에는 복귀 보장이 없고, 앱 지시�
 
 ## 더 해보기
 
-- `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:308`의 `memory.add(prompt, ...)` 옆에 `memory.add(answer, user_id=user_id, metadata={"role": "assistant"})`를 사본에 추가해, Day 075처럼 질문·답변을 각각 저장하도록 바꿔보고 "View my memory"에 어떤 차이가 나타나는지 비교해보기
+- `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:312`의 `memory.add(prompt, ...)` 옆에 `memory.add(answer, user_id=user_id, metadata={"role": "assistant"})`를 사본에 추가해, Day 075처럼 질문·답변을 각각 저장하도록 바꿔보고 "View my memory"에 어떤 차이가 나타나는지 비교해보기
 - `advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:186`의 `sub_agents=[...]` 중 하나(예: `resume_agent`)를 Day 021처럼 `tools=[AgentTool(resume_agent)]`로 바꾼 사본을 만들어, `_get_transfer_targets`로 전환 대상이 어떻게 달라지는지 확인해보기
 - 새 전문가(예: "negotiation_agent")를 추가해 `sub_agents=`에 넣고, 오케스트레이터의 지시문(`advanced_llm_apps/llm_apps_with_memory_tutorials/adk_career_coach_agent_memory/adk_career_coach_agent_memory.py:178-185`)에 위임 규칙을 한 줄 보태 실제로 라우팅되는지 확인해보기(원본 앱 README의 "Notes / next steps"가 제안하는 확장과 같은 방향)
 

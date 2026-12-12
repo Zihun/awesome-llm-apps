@@ -32,12 +32,12 @@
 | 결과 상자 (`Answer`) | 모델 하나의 상태·글·시간·토큰·비용, 2라운드의 `rebuttal`·`positions`·`letters` | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:96-107` |
 | 한 번 호출 (`ask`) | 모델 하나에 프롬프트 하나. 실패는 던지지 않고 `error` 행으로 돌려줌 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:110-135` |
 | 1라운드 (`round_one`) | 스레드 풀로 모델 전부에 동시에 묻고 도착하는 대로 출력 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:138-147` |
-| 2라운드 (`round_two`) | 남의 답을 이름 없이 섞어 보여 주고 반박을 받음 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:150-174` |
+| 2라운드 (`round_two`) | 남의 답을 이름 없이 섞어 보여 주고 반박을 받음 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:159-183` |
 | 입장 읽기 (`parse_positions`) | 반박 글에서 (라벨, 참조) 쌍을 정규식으로 뽑음 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:79-93` |
-| 입장 묶기 (`grouped_positions`) | 문제 제기별로 묶고 CONTESTED 표시 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:177-200` |
-| 점수표 (`scoreboard`) | 모델별 상태·시간·토큰·비용 표 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:203-211` |
-| 파일 쓰기 (`write_panel`) | 점수표·입장 표·두 라운드 전문을 `panel.md`로 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:214-224` |
-| OpenRouter | OpenAI SDK의 `base_url`이 가리키는 곳 하나. 모델 셋이 그 뒤에 있다 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:243` |
+| 입장 묶기 (`grouped_positions`) | 문제 제기별로 묶고 CONTESTED 표시 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:186-209` |
+| 점수표 (`scoreboard`) | 모델별 상태·시간·토큰·비용 표 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:212-220` |
+| 파일 쓰기 (`write_panel`) | 점수표·입장 표·두 라운드 전문을 `panel.md`로 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:223-233` |
+| OpenRouter | OpenAI SDK의 `base_url`이 가리키는 곳 하나. 모델 셋이 그 뒤에 있다 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:258` |
 
 앱이 바깥으로 여는 연결은 `ask` 안의 `client.chat.completions.create` 한 곳이고, 앱 코드에는 `requests`·`urlopen`·`socket`·`httpx`가 없습니다(Step 1의 grep으로 확인). agno를 쓰지 않으므로 Day 047의 익명 사용 통계는 이 앱과 상관이 없습니다. 아래 두 그림은 함수 사이의 호출입니다. 먼저 `main`이 누구를 부르는지입니다.
 
@@ -373,7 +373,7 @@ BadRequestError: Error code: 400 - {'error': {'message': 'openai/not-a-model is 
 
 **할 일.** 접속 주소는 `main()` 안에 있습니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:240-243`
+`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:255-258`
 
 ```python
     key = os.environ.get("OPENROUTER_API_KEY")
@@ -468,7 +468,7 @@ uv run --no-project python show_log.py 3
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:150-174`
+`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:159-183`
 
 ```python
 def round_two(client, answers, prompt, timeout) -> None:
@@ -556,7 +556,7 @@ def parse_positions(text: str) -> list:
 
 입장은 줄이 네 라벨 중 하나로 열릴 때만 인정되고, 그 줄의 모든 `A1`·`B7` 꼴 참조가 대상이 됩니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:177-200`
+`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:186-209`
 
 ```python
 def grouped_positions(answers) -> list[str]:
@@ -644,7 +644,7 @@ Step 5의 실행이 낸 입장 표는 이렇습니다(직접 확인). 가짜 서
 
 **할 일.**
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:203-224`
+`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:212-233`
 
 ```python
 def scoreboard(answers) -> list[str]:
@@ -673,7 +673,7 @@ def write_panel(path, answers, question, rebut):
 
 비용은 응답의 `usage.cost`를 더한 것이고 1·2라운드가 한 줄로 합쳐집니다. 파일에는 점수표, 입장 표, 질문, 모델별 1·2라운드 전문이 차례로 들어갑니다. 끝부분입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:255-263`
+`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:269-277`
 
 ```python
     if a.rebut:

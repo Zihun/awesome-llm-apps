@@ -28,13 +28,13 @@ TypeError: Agent.__init__() got an unexpected keyword argument 'show_tool_calls'
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 질문 입력, PDF 업로드 | 코드 없음 (브라우저) |
-| 세션 상태·자격증명 게이트 (`init_session_state`/`main`) | 3개 자격증명을 다 채워야 이 아래 로직이 실행되고, 안 채우면 `st.stop()`이 그 자리에서 멈춤 | `rag_tutorials/rag_database_routing/rag_database_routing.py:25-38`, `rag_tutorials/rag_database_routing/rag_database_routing.py:291-333` |
-| 초기화 (`initialize_models`) | OpenAI 임베딩·채팅 객체 생성, Qdrant 접속·컬렉션 3개 생성/확인 | `rag_tutorials/rag_database_routing/rag_database_routing.py:70-110` |
-| 문서 적재 (`process_document`) | PDF → 청크(1000자/겹침 200) | `rag_tutorials/rag_database_routing/rag_database_routing.py:112-134` |
-| 라우팅 (`route_query`/`create_routing_agent`) | 벡터 유사도(원점수 코사인 0.5) 우선, 부족하면 agno 에이전트(`gpt-4o`)로 폴백 — 오늘 설치되는 agno로는 이 폴백이 항상 TypeError | `rag_tutorials/rag_database_routing/rag_database_routing.py:158-206`, `rag_tutorials/rag_database_routing/rag_database_routing.py:136-156` |
+| 세션 상태·자격증명 게이트 (`init_session_state`/`main`) | 3개 자격증명을 다 채워야 이 아래 로직이 실행되고, 안 채우면 `st.stop()`이 그 자리에서 멈춤 | `rag_tutorials/rag_database_routing/rag_database_routing.py:24-37`, `rag_tutorials/rag_database_routing/rag_database_routing.py:291-333` |
+| 초기화 (`initialize_models`) | OpenAI 임베딩·채팅 객체 생성, Qdrant 접속·컬렉션 3개 생성/확인 | `rag_tutorials/rag_database_routing/rag_database_routing.py:69-109` |
+| 문서 적재 (`process_document`) | PDF → 청크(1000자/겹침 200) | `rag_tutorials/rag_database_routing/rag_database_routing.py:111-133` |
+| 라우팅 (`route_query`/`create_routing_agent`) | 벡터 유사도(원점수 코사인 0.5) 우선, 부족하면 agno 에이전트(`gpt-4o`)로 폴백 — 오늘 설치되는 agno로는 이 폴백이 항상 TypeError | `rag_tutorials/rag_database_routing/rag_database_routing.py:157-205`, `rag_tutorials/rag_database_routing/rag_database_routing.py:135-155` |
 | RAG 답변 체인 (`query_database`) | 확신 있는 DB에서 k=4 검색 후 `gpt-3.5-turbo`로 답변 생성 | `rag_tutorials/rag_database_routing/rag_database_routing.py:228-260` |
-| 웹 검색 에이전트 (`create_fallback_agent`/`_handle_web_fallback`) | LangGraph `create_react_agent` + DuckDuckGo 도구 1개 | `rag_tutorials/rag_database_routing/rag_database_routing.py:208-226`, `rag_tutorials/rag_database_routing/rag_database_routing.py:262-283` |
-| Qdrant 컬렉션 3개 | 청크 벡터(1536차원, OpenAI 공식 문서 기준 `text-embedding-3-small`의 차원)와 원문 저장 | `rag_tutorials/rag_database_routing/rag_database_routing.py:52-68` |
+| 웹 검색 에이전트 (`create_fallback_agent`/`_handle_web_fallback`) | LangGraph `create_react_agent` + DuckDuckGo 도구 1개 | `rag_tutorials/rag_database_routing/rag_database_routing.py:207-225`, `rag_tutorials/rag_database_routing/rag_database_routing.py:262-283` |
+| Qdrant 컬렉션 3개 | 청크 벡터(1536차원, OpenAI 공식 문서 기준 `text-embedding-3-small`의 차원)와 원문 저장 | `rag_tutorials/rag_database_routing/rag_database_routing.py:51-67` |
 | OpenAI API | 임베딩·채팅 생성 | 코드 없음 (외부 서비스) |
 | DuckDuckGo | 웹 검색 폴백 | 코드 없음 (외부 서비스) |
 
@@ -126,7 +126,7 @@ ALL IMPORTS OK
 
 **할 일.**
 
-`rag_tutorials/rag_database_routing/rag_database_routing.py:25-38`
+`rag_tutorials/rag_database_routing/rag_database_routing.py:24-37`
 
 ```python
 def init_session_state():
@@ -173,7 +173,7 @@ def init_session_state():
 
 `st.stop()`은 `st.title(...)`(288행) **다음**, `with st.sidebar:` 블록 **안**에서 호출됩니다 — Day 057은 제목보다 먼저 멈췄지만, 이 앱은 제목은 이미 그린 뒤 사이드바 안에서 멈추므로 화면에는 제목과 사이드바 폼, 경고 문구는 보이고 "Document Upload" 이하는 전혀 렌더되지 않습니다. `initialize_models()`가 실제로 무엇을 하는지도 확인합니다.
 
-`rag_tutorials/rag_database_routing/rag_database_routing.py:70-89`
+`rag_tutorials/rag_database_routing/rag_database_routing.py:69-88`
 
 ```python
 def initialize_models():
@@ -283,7 +283,7 @@ ChatOpenAI default model_name (app never passes model=): gpt-3.5-turbo
 
 **할 일.**
 
-`rag_tutorials/rag_database_routing/rag_database_routing.py:112-134`
+`rag_tutorials/rag_database_routing/rag_database_routing.py:111-133`
 
 ```python
 def process_document(file) -> List[Document]:
@@ -428,7 +428,7 @@ process_document returned 0 chunks (blank page -> no extractable text)
 
 **할 일.**
 
-`rag_tutorials/rag_database_routing/rag_database_routing.py:158-184`
+`rag_tutorials/rag_database_routing/rag_database_routing.py:157-183`
 
 ```python
 def route_query(question: str) -> Optional[DatabaseType]:
@@ -503,7 +503,7 @@ avg cosine 0.8인 products 있음 -> products
 
 셋 다 문턱을 못 넘으면 `route_query`는 agno 라우팅 에이전트로 넘어갑니다.
 
-`rag_tutorials/rag_database_routing/rag_database_routing.py:136-156`
+`rag_tutorials/rag_database_routing/rag_database_routing.py:135-155`
 
 ```python
 def create_routing_agent() -> Agent:
@@ -529,7 +529,7 @@ def create_routing_agent() -> Agent:
     )
 ```
 
-`route_query`의 나머지 절반(`rag_tutorials/rag_database_routing/rag_database_routing.py:185-206`)이 이 함수를 호출합니다.
+`route_query`의 나머지 절반(`rag_tutorials/rag_database_routing/rag_database_routing.py:184-205`)이 이 함수를 호출합니다.
 
 ```python
         st.warning(f"Low confidence scores (below {confidence_threshold}), falling back to LLM routing")
@@ -633,7 +633,7 @@ route_query returned: None
 
 **할 일.**
 
-`rag_tutorials/rag_database_routing/rag_database_routing.py:228-236`
+`rag_tutorials/rag_database_routing/rag_database_routing.py:227-235`
 
 ```python
 def query_database(db: Qdrant, question: str) -> tuple[str, list]:
@@ -736,7 +736,7 @@ embed_query calls inside query_database: 2
 
 **할 일.**
 
-`rag_tutorials/rag_database_routing/rag_database_routing.py:208-226`
+`rag_tutorials/rag_database_routing/rag_database_routing.py:207-225`
 
 ```python
 def create_fallback_agent(chat_model: BaseLanguageModel):
@@ -948,7 +948,7 @@ HTTP_STATUS:200
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| 질문을 아무리 바꿔도 항상 웹 검색 답변만 나옴 | 벡터 유사도가 0.5(원점수 코사인)를 못 넘으면 agno 라우팅으로 넘어가는데, `create_routing_agent()`의 `show_tool_calls=False`를 agno 3.0.11이 더는 받지 않아 `TypeError`로 즉시 실패하고 `route_query`가 조용히 `None`을 반환하기 때문(직접 확인, Step 4) | 리포 코드는 고치지 않는 것이 방침. 재현해 보려면 `rag_tutorials/rag_database_routing/rag_database_routing.py:155`의 `show_tool_calls=False` 줄을 지워보기 |
+| 질문을 아무리 바꿔도 항상 웹 검색 답변만 나옴 | 벡터 유사도가 0.5(원점수 코사인)를 못 넘으면 agno 라우팅으로 넘어가는데, `create_routing_agent()`의 `show_tool_calls=False`를 agno 3.0.11이 더는 받지 않아 `TypeError`로 즉시 실패하고 `route_query`가 조용히 `None`을 반환하기 때문(직접 확인, Step 4) | 리포 코드는 고치지 않는 것이 방침. 재현해 보려면 `rag_tutorials/rag_database_routing/rag_database_routing.py:154`의 `show_tool_calls=False` 줄을 지워보기 |
 | 원본 앱 README의 "How to Run?" 안내에서 "Setup Qdrant Cloud"와 "Upload Documents"가 둘 다 5번으로 매겨져 있음 | 앱 자체 README의 번호 매기기 오탈자(직접 확인, `rag_tutorials/rag_database_routing/README.md:38,46`) | 번호 대신 이 문서의 사전 준비·체크리스트를 따르기 |
 | 인증 없는 로컬 Qdrant를 쓰는데 "Please enter all required credentials"에서 막힘 | `initialize_models()`는 URL과 키가 둘 다 채워진 `QdrantClient`만 요구해 로컬 URL도 통과하지만, 그 앞의 게이트(`rag_tutorials/rag_database_routing/rag_database_routing.py:324-326`)는 Qdrant API 키 칸이 비어 있으면 무조건 `st.stop()`을 부름(소스로 확인) | 로컬 Qdrant라면 API 키 칸에 아무 문자열이나 채워 넣기 |
 | `uv pip install`이 예상보다 오래 걸리고 PyTorch까지 받음 | `requirements.txt`의 `sentence-transformers`(7번째 줄)가 이 파일에서 전혀 쓰이지 않는데도 `torch`(2.14.0)·`transformers`(5.17.0)를 함께 설치함(직접 확인) | 실행에는 필요 없으므로 설치가 끝날 때까지 기다리면 됨 |
@@ -958,8 +958,8 @@ HTTP_STATUS:200
 
 ## 더 해보기
 
-- `rag_tutorials/rag_database_routing/rag_database_routing.py:155`의 `show_tool_calls=False`를 지우고 실제 키로 `create_routing_agent()`가 `'products'`/`'support'`/`'finance'` 중 하나를 정말 반환하는지 확인해보기 — 성공한 실행마다 agno가 `os-api.agno.com`으로 익명 사용 통계를 보낸다는 것(Day 047 Step 5)도 함께 확인해보기
-- Step 4의 인메모리 재현 스크립트를 바탕으로 `confidence_threshold`(`rag_tutorials/rag_database_routing/rag_database_routing.py:181`)를 0.3이나 0.7로 바꿔가며 벡터 라우팅과 LLM 라우팅의 경계가 어떻게 바뀌는지 실험해보기
+- `rag_tutorials/rag_database_routing/rag_database_routing.py:154`의 `show_tool_calls=False`를 지우고 실제 키로 `create_routing_agent()`가 `'products'`/`'support'`/`'finance'` 중 하나를 정말 반환하는지 확인해보기 — 성공한 실행마다 agno가 `os-api.agno.com`으로 익명 사용 통계를 보낸다는 것(Day 047 Step 5)도 함께 확인해보기
+- Step 4의 인메모리 재현 스크립트를 바탕으로 `confidence_threshold`(`rag_tutorials/rag_database_routing/rag_database_routing.py:180`)를 0.3이나 0.7로 바꿔가며 벡터 라우팅과 LLM 라우팅의 경계가 어떻게 바뀌는지 실험해보기
 - `main()`이 버리는 `relevant_docs`(`rag_tutorials/rag_database_routing/rag_database_routing.py:382`)를 `st.write`로 화면에 추가해, 어떤 청크가 답변 근거가 됐는지 직접 확인해보기
 
 ## 다음 날 예고

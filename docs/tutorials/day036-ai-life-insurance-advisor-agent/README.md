@@ -24,13 +24,13 @@
 |---|---|---|
 | 사용자 | 사이드바에 키 3개, 폼에 프로필 9개 입력 | 코드 없음 (브라우저) |
 | 사이드바 키 입력 | OpenAI·Firecrawl·E2B 키를 `text_input` 3개로 받음 | `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:26-50` |
-| 프로필 입력 폼 | 나이·소득 등 9개 항목을 받아 `client_profile` 구성 | `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:209-278` |
+| 프로필 입력 폼 | 나이·소득 등 9개 항목을 받아 `client_profile` 구성 | `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:232-301` |
 | 어드바이저 에이전트 (`get_agent`) | 모델·두 도구·지시문을 묶어 캐시된 `Agent`를 만듦 | `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:156-201` |
 | OpenAI API | `gpt-5-mini-2025-08-07`로 추론과 최종 JSON 작성 | 코드 없음 (외부 서비스) |
 | E2B 코드 샌드박스 | 커버리지 계산 코드를 격리 환경에서 실행 | 코드 없음 (외부 서비스) |
 | Firecrawl API | 지역별 상품 검색·크롤 | 코드 없음 (외부 서비스) |
-| 로컬 재계산 (`compute_local_breakdown`) | 에이전트에게 시킨 것과 같은 현재가치 공식을 순수 파이썬으로 재계산 | `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:126-153` |
-| 결과 렌더링 (`render_recommendations`) | 에이전트 JSON을 표·지표·상품 목록으로 표시하고 로컬 재계산과 나란히 비교 | `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:281-378` |
+| 로컬 재계산 (`compute_local_breakdown`) | 에이전트에게 시킨 것과 같은 현재가치 공식을 순수 파이썬으로 재계산 | `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:129-156` |
+| 결과 렌더링 (`render_recommendations`) | 에이전트 JSON을 표·지표·상품 목록으로 표시하고 로컬 재계산과 나란히 비교 | `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:304-401` |
 
 ## 단계별 진행
 
@@ -186,7 +186,7 @@ print(repr(m.openai_api_key), repr(m.firecrawl_api_key), repr(m.e2b_api_key))
 
 **할 일.**
 
-`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:209-263`
+`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:232-286`
 
 ```python
 with st.form("coverage_form"):
@@ -246,7 +246,7 @@ with st.form("coverage_form"):
     submitted = st.form_submit_button("Generate Coverage & Options")
 ```
 
-`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:266-278`
+`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:289-301`
 
 ```python
 def build_client_profile() -> Dict[str, Any]:
@@ -339,7 +339,7 @@ gpt-5-mini-2025-08-07 OpenAI
 
 **할 일.**
 
-`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:171-172`
+`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:180-181`
 
 ```python
         tools=[
@@ -423,7 +423,7 @@ print(sorted(t.functions))
 
 **할 일.**
 
-`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:126-153`
+`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:129-156`
 
 ```python
 def compute_local_breakdown(profile: Dict[str, Any], real_rate: float) -> Dict[str, float]:
@@ -456,7 +456,7 @@ def compute_local_breakdown(profile: Dict[str, Any], real_rate: float) -> Dict[s
     }
 ```
 
-`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:317-327`
+`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:340-350`
 
 ```python
     st.subheader("Step-by-step Coverage Math")
@@ -502,7 +502,7 @@ print(m.compute_local_breakdown(profile, 0.02))
 
 **할 일.**
 
-`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:381-408`
+`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:404-431`
 
 ```python
 if submitted:
@@ -539,7 +539,7 @@ if submitted:
 
 **agno 텔레메트리.** 성공한 `advisor_agent.run(...)` 호출마다 agno 3.0.10이 os-api.agno.com으로 agent_id·모델 provider 등을 담은 익명 사용 통계를 백그라운드로 보냅니다 — 끄는 법과 자세한 동작은 Day 047 Step 5 참고(`AGNO_TELEMETRY=false`). 위 확인 명령은 키가 없어 이 지점까지 가지 않지만, 실제 키로 성공시키면 매번 전송됩니다. 이 앱은 `AgentOS`를 띄우지 않으므로 서버 기동 시의 `POST /telemetry/os`는 해당하지 않습니다.
 
-`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:410-414`
+`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:433-437`
 
 ```python
 st.divider()
@@ -623,14 +623,14 @@ DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for r
 | `requirements.txt`를 그대로 설치했는데 `agno`·`openai`가 하한 버전보다 메이저 버전이 두 단계나 높게 깔림 | 다섯 줄 모두 하한만 있고 상한이 없다(직접 확인: agno 1.1.7→3.0.10, openai 1.30.0→3.17.0, firecrawl-py 1.9.0→4.44.0, e2b-code-interpreter 1.0.3→2.10.0) | Day 001과 같은 패턴. import·`py_compile`이 모두 통과하면 그대로 진행. 정확히 재현하려면 이 문서가 확인한 버전으로 직접 고정 설치 |
 | `FirecrawlTools`에게 시킨 지시문대로 모델이 `scrape_website`를 부르려 해도 그런 도구가 없음 | 생성자가 `enable_scrape=False`로 호출돼(`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:173-179`) `scrape_website`가 애초에 등록되지 않는다(직접 확인, Step 6) | 코드 결함이자 알려진 문제로 기록. `enable_scrape=True`로 바꾸면 등록됨(더 해보기에서 검증) |
 | 안전하게 테스트하려고 `st.form_submit_button`을 `True`로 바꿔치기했는데 `st.error` 이후에도 실행이 멈추지 않고 다음 줄로 넘어가 결국 `AttributeError`가 남 | 실제 `ScriptRunContext`가 없는 환경에서 `st.stop()`이 아무 일도 하지 않는다(streamlit 1.64.0, 직접 확인) | 앱의 결함이 아니라 이런 방식의 오프라인 테스트가 갖는 특성. 실제 `streamlit run`에서는 정상적으로 멈춤 |
-| `build_client_profile()`을 호출하면 `DeprecationWarning: datetime.datetime.utcnow() is deprecated ...`가 뜸 | Python 3.12부터 `datetime.utcnow()`가 폐기 예정으로 표시된다(직접 확인, `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:277`) | 아직 제거되지는 않아 동작에는 지장 없음. 경고를 없애려면 `datetime.now(timezone.utc)`로 교체 |
+| `build_client_profile()`을 호출하면 `DeprecationWarning: datetime.datetime.utcnow() is deprecated ...`가 뜸 | Python 3.12부터 `datetime.utcnow()`가 폐기 예정으로 표시된다(직접 확인, `starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:300`) | 아직 제거되지는 않아 동작에는 지장 없음. 경고를 없애려면 `datetime.now(timezone.utc)`로 교체 |
 | `E2BTools()`를 직접 만들어 함수 목록을 확인해보려 하면 실제 E2B 서비스에 연결을 시도함 | 생성자가 그 자리에서 `Sandbox.create()`를 호출한다(agno 3.0.10 소스로 확인, Step 5) — 생성 자체가 네트워크 호출이라는 점에서 `FirecrawlTools()`와 다름 | 유효한 키 없이는 생성하지 말 것. 함수 목록이 궁금하면 이 문서처럼 소스를 읽거나 `inspect.signature`로 생성자만 본다 |
 
 ## 더 해보기
 
 - `FirecrawlTools`의 `enable_scrape=False`를 `True`로 바꿔(`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:173-179`) Step 6과 같은 방식으로 `sorted(t.functions)`를 다시 뽑아보고, `scrape_website`가 실제로 등록되는지, 그러면 지시문(`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:189`)과 도구 목록이 맞아떨어지는지 확인해보기
-- `compute_local_breakdown`(`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:126-153`)을 `real_rate=0.04`로 호출해 기본 프로필의 "Formula estimate"가 2%일 때(약 813,520)보다 얼마나 낮아지는지 계산해보기
-- `income_replacement_years`의 `options`(`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:256-261`)에 `25`나 `40`을 추가해 `compute_local_breakdown`에 직접 넘겨보고, `annuity_factor`가 연 수가 커질수록 `1/real_rate`(=50)에 어떻게 가까워지는지 관찰해보기
+- `compute_local_breakdown`(`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:129-156`)을 `real_rate=0.04`로 호출해 기본 프로필의 "Formula estimate"가 2%일 때(약 813,520)보다 얼마나 낮아지는지 계산해보기
+- `income_replacement_years`의 `options`(`starter_ai_agents/ai_life_insurance_advisor_agent/life_insurance_advisor_agent.py:279-284`)에 `25`나 `40`을 추가해 `compute_local_breakdown`에 직접 넘겨보고, `annuity_factor`가 연 수가 커질수록 `1/real_rate`(=50)에 어떻게 가까워지는지 관찰해보기
 
 ## 다음 날 예고
 

@@ -52,7 +52,7 @@ Streamlit 화면에서 모델 둘을 골라 X와 O로 세우고, 두 모델이 3
 | 모델 만들기 (`get_model_for_provider`) | 제공자 이름과 모델 이름으로 agno 모델 객체를 만듦 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/agents.py:40-77` |
 | 플레이어 둘 (`get_tic_tac_toe_players`) | 지시문이 다른 `Agent` 둘(Player X·Player O)을 만듦 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/agents.py:80-165` |
 | 보드 (`TicTacToeBoard`) | 판 상태, 수 검사, 승부 판정, 빈 칸 목록 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/utils.py:11-122` |
-| 그리기 (`display_board` 등) | 판과 수 기록을 HTML로 그림, 모양을 정하는 CSS 문자열 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/utils.py:125-416` |
+| 그리기 (`display_board` 등) | 판과 수 기록을 HTML로 그림, 모양을 정하는 CSS 문자열 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/utils.py:131-422` |
 | 모델 제공자 넷 | 앱 밖. 고른 모델의 제공자만 쓰임. 이 문서는 가짜 서버 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/agents.py:54-75` |
 
 모델 요청이 가는 곳은 고른 제공자 둘뿐이고, 대화 기록을 저장하는 곳은 없습니다(`Agent`에 `db`가 없고 화면의 `session_state`에만 수 기록이 쌓입니다). agno의 익명 사용 통계는 Day 047 Step 5가 `agno/agent/_telemetry.py`로 확인한 대로, `agent.run()`이 성공할 때마다 `os-api.agno.com`에 가려 합니다. 오늘 agno 3.1.3으로도 같았습니다. 모든 요청을 기록만 하고 거절하는 프록시를 걸어 두고 `AGNO_TELEMETRY`를 끄지 않은 채 한 판(성공한 호출 5번)을 돌리자 프록시 기록에 `CONNECT os-api.agno.com:443`이 다섯 줄 남았습니다(직접 확인). 아래 `envfake.sh`는 `AGNO_TELEMETRY=false`를 겁니다. 이 문서의 모든 실행 명령은 이 줄을 건 터미널에서만 돌립니다.
@@ -384,7 +384,7 @@ groq      /openai/v1/chat/completions                      llama-3.3-70b-versati
 
 `get_tic_tac_toe_players`는 `"제공자:모델"` 문자열 둘을 받아(`agents.py:98-99`의 `split(":")`) 플레이어 `Agent` 둘을 돌려줍니다. 두 에이전트의 지시문은 `description`에 들어 있고 X·O 글자만 다릅니다. 응답 형식을 "숫자 두 개를 공백으로"로 못 박고(`agents.py:120-123`), `debug_mode`를 그대로 넘깁니다.
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/agents.py:105-108`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/agents.py:100-103`
 
 ```python
     player_x = Agent(
@@ -393,7 +393,7 @@ groq      /openai/v1/chat/completions                      llama-3.3-70b-versati
         You are Player X in a Tic Tac Toe game. Your goal is to win by placing three X's in a row (horizontally, vertically, or diagonally).
 ```
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/agents.py:131-133`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/agents.py:126-128`
 
 ```python
         model=model_x,
@@ -431,7 +431,7 @@ grep -n "^def " agents.py
 
 **할 일.** 수를 두는 `make_move`는 판 밖과 찬 칸을 거르고, 성공하면 놓은 뒤 차례를 바꿉니다.
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/utils.py:28-48`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/utils.py:32-52`
 
 ```python
         # Validate move coordinates
@@ -521,7 +521,7 @@ True <- 이긴 뒤에도 보드는 수를 받는다
 
 기본 선택은 X가 `claude-3.7-thinking`, O가 `o3-mini`입니다(`app.py:80-91`의 `index=`). 선택한 두 모델에 맞는 키가 환경변수에 없으면 빨간 상자가 뜨고 Start 버튼이 꺼집니다. 키 이름은 `app.py:38-47`의 사전이 화면 이름별로 정해 둡니다.
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/app.py:96-100`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_tic_tac_toe_agent/app.py:94-98`
 
 ```python
         missing_keys = []

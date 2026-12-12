@@ -27,7 +27,7 @@
 | FastAPI 백엔드 | 시작 시 폴더·SQLite 초기화, 라우터 7개(엔드포인트 65개), 오디오 Range 스트리밍, `web/build` 서빙 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/main.py:22-36`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/main.py:50-56`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/main.py:59-98` |
 | 저장소 초기화 | SQLite 파일별 표 정의(`sources`·`feed_entries`·`crawled_articles`·`podcasts`·`tasks` 등)와 그것을 부르는 초기화 함수, 경로 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/db_init.py:24-345`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/db_init.py:347-365`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/db/config.py:7-18` |
 | 소스·기사·팟캐스트·작업 API | 라우터 → 서비스 → SQLite로 이어지는 CRUD | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/source_service.py:158-181`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/article_service.py:11-102`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/podcast_service.py:97-179`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/services/task_service.py:75-118` |
-| 스케줄러 | `tasks` 표에서 지금 돌 작업을 찾아 `command`를 서브프로세스로 실행. APScheduler의 작업 저장소로 `scheduler.sqlite`를 씀 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:96-103`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:132-149`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:180-182` |
+| 스케줄러 | `tasks` 표에서 지금 돌 작업을 찾아 `command`를 서브프로세스로 실행. APScheduler의 작업 저장소로 `scheduler.sqlite`를 씀 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:85-92`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:121-138`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:169-171` |
 | 처리기 1~5 | 피드 → 항목 → 기사 → AI 분석 → 임베딩 → FAISS 색인 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/feed_processor.py:15-75`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/url_processor.py:7-45`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/ai_analysis_processor.py:28-118`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/embedding_processor.py:128-165`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/faiss_indexing_processor.py:168-232` |
 | 팟캐스트 생성기(처리기 6) | 검색 → 스크랩 → 대본 → 배너 → 오디오 → 저장을 함수 하나가 순서대로 부름 | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/processors/podcast_generator_processor.py:36-190` |
 | 파이프라인 에이전트 4개 | 검색·스크랩·대본·배너, 각각 agno `Agent`(배너만 gpt-4o, 나머지 gpt-4o-mini). 스크랩 에이전트는 이 경로에서 모델을 부르지 않음(`use_agent=False`) | `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/search_agent.py:63-90`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/scrape_agent.py:127-136`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/script_agent.py:90-120`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/pipeline/image_generate_agent.py:58-81` |
@@ -255,7 +255,7 @@ print(call('GET', '/api/sources/')[1]['total'])
 
 **할 일.** 처리기는 활성 피드마다 etag와 수정 시각을 넘겨 `feedparser.parse`를 부르고, 판정과 저장을 이렇게 합니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/utils/rss_feed_parser.py:46-62`
+`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/utils/rss_feed_parser.py:54-70`
 
 ```python
 def is_rss_feed(feed_data: Any) -> bool:
@@ -973,7 +973,7 @@ os.unlink(f.name)
 
 방금 만든 임시 파일이 세 엔드포인트 모두에서 오디오·녹화 폴더 밖에서 읽혔습니다(Windows에서 확인, macOS·Linux는 확인하지 못함). 마지막으로 스케줄러입니다. UI(Voyager)는 작업을 `tasks` 표에 넣을 뿐이고, 스케줄러가 표에서 지금 돌 작업을 찾아 `command`를 그대로 서브프로세스로 실행합니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:96-103`
+`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:85-92`
 
 ```python
     try:
@@ -986,7 +986,7 @@ os.unlink(f.name)
         )
 ```
 
-스케줄러는 시작하자마자 한 번 점검하고 이후 1분마다 점검하며(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:185`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:192`), `last_run`이 비어 있는 새 작업은 바로 대상이 됩니다. APScheduler의 작업 저장소는 `databases/scheduler.sqlite`입니다(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:180-182`, 소스로 확인). 이 문서는 스케줄러를 켜지 않았습니다. 대신 API로 작업을 만들고 "지금 돌 작업" 목록에 뜨는 것만 봤습니다.
+스케줄러는 시작하자마자 한 번 점검하고 이후 1분마다 점검하며(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:174`, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:181`), `last_run`이 비어 있는 새 작업은 바로 대상이 됩니다. APScheduler의 작업 저장소는 `databases/scheduler.sqlite`입니다(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:169-171`, 소스로 확인). 이 문서는 스케줄러를 켜지 않았습니다. 대신 API로 작업을 만들고 "지금 돌 작업" 목록에 뜨는 것만 봤습니다.
 
 ```bash
 uv run --no-project python -c "
@@ -1145,7 +1145,7 @@ TTS 선택기가 엔진을 골라 대사를 음성으로 받아 옵니다. 그�
 | 소스를 만들려다 409를 받았는데 목록에는 소스가 하나 더 있음 | `create_source`가 소스를 먼저 넣고 피드 추가에서 실패해도 되돌리지 않음(Step 2) | 목록에서 피드 없는 소스를 삭제 |
 | `ELEVENSLAB_API_KEY`를 넣었는데 ElevenLabs 엔진이 키가 없다고 함 | 환경변수 이름이 철자 그대로 `ELEVENSLAB`이어야 함(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/utils/tts_engine_selector.py:48`) | `ELEVENLABS_API_KEY`가 아니라 `ELEVENSLAB_API_KEY`로 설정 |
 | 스크랩 단계에서 매번 실패, 생성기가 `No content could be scraped` | 스크랩 URL이 없어도 Chromium을 띄우므로 Playwright 브라우저가 없으면 실패(소스로 확인, 돌려 보지는 않음) | `uv run --no-project python -m playwright install chromium`(이 문서는 실행하지 않음) |
-| 스케줄러를 켜자마자 작업이 실행돼 API 비용이 나감(소스로 확인) | `last_run`이 빈 새 작업은 첫 점검에서 바로 대상이 됨(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:192`). 비용은 키가 있을 때 남 | 작업을 `enabled: false`로 만들고(`TaskCreate`가 `enabled`를 받음, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/models/tasks_schemas.py:63`과 `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/models/tasks_schemas.py:82`), 켜기 전에 `/api/tasks/pending`으로 무엇이 돌지 확인한다 |
+| 스케줄러를 켜자마자 작업이 실행돼 API 비용이 나감(소스로 확인) | `last_run`이 빈 새 작업은 첫 점검에서 바로 대상이 됨(`advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/scheduler.py:181`). 비용은 키가 있을 때 남 | 작업을 `enabled: false`로 만들고(`TaskCreate`가 `enabled`를 받음, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/models/tasks_schemas.py:63`과 `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/models/tasks_schemas.py:82`), 켜기 전에 `/api/tasks/pending`으로 무엇이 돌지 확인한다 |
 | `bootstrap_demo.py`가 "not empty. aborting" | `databases/`와 `podcasts/`가 비어 있어야 데모 zip을 풀음(소스로 확인, `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/bootstrap_demo.py:12-19`) | 백엔드를 처음 띄우기 전에 실행. 이 문서를 따라 이미 띄웠다면 `databases/`와 `podcasts/`를 지운 뒤 실행(실습용 소스·기사·작업도 함께 사라짐) — 이 문서는 GitHub에서 내려받는 이 스크립트를 실행하지 않음 |
 
 Redis 없이 Studio 채팅을 보내 보는 명령은 아래와 같습니다. Windows에서 약 70초 걸립니다. **Redis가 떠 있으면 돌리지 마세요.** 메시지가 실제로 큐에 들어가고, 워커가 켜져 있으면 나중에 OpenAI가 불립니다.
@@ -1188,7 +1188,7 @@ ModuleNotFoundError No module named 'slack_bolt'
 ## 더 해보기
 
 - 사본에서 `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/tools/embedding_search.py:22`의 식을 `1.0 - float(distance) / 2.0`으로 바꾸고 Step 5의 두 명령을 다시 돌려, 코사인 0.75짜리가 걸러지는지 확인해 보기
-- `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/utils/rss_feed_parser.py:47`의 판정을 "`bozo`이고 항목이 하나도 없을 때만 거부"로 바꾸는 사본을 만들어, `&`가 든 피드에서 항목이 몇 개 살아나는지 Step 3 명령으로 확인해 보기
+- `advanced_ai_agents/multi_agent_apps/ai_news_and_podcast_agents/beifong/utils/rss_feed_parser.py:55`의 판정을 "`bozo`이고 항목이 하나도 없을 때만 거부"로 바꾸는 사본을 만들어, `&`가 든 피드에서 항목이 몇 개 살아나는지 Step 3 명령으로 확인해 보기
 - Redis를 띄우고(`REDIS_HOST`·`REDIS_PORT` 확인) 별도 터미널에서 `uv run --no-project python -m celery_worker`를 켠 뒤 Studio 채팅에서 메시지를 한 번 보내, 세션 상태가 `internal_sessions.db`에 쌓이는 모습을 표로 확인해 보기(OpenAI 키 필요)
 
 ## 다음 날 예고

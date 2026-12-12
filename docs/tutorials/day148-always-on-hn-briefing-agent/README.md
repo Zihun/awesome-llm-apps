@@ -46,10 +46,10 @@ Hacker News 첫 페이지에서 AI 에이전트·MCP·코딩 에이전트 이야
 | 에이전트 (`root_agent`) | 지침과 도구 하나(`preview_agent_builder_brief`)를 가진 `LlmAgent`. 모델 `gemini-3-flash-preview` | `always_on_agents/always_on_hn_briefing_agent/agent.py:23-46` |
 | 도구 함수 | `run_ambient_scout(live=None, top_n)`을 그대로 부른다 | `always_on_agents/always_on_hn_briefing_agent/agent.py:10-21` |
 | 수집·순위 | 표본 이야기(`sample_stories`), 첫 페이지 가져오기·파서, 점수, 요약 글 | `always_on_agents/always_on_hn_briefing_agent/scout.py:68-288` |
-| 글 만들기 | 텍스트와 HTML 브리핑, 다음 행동 셋, 결과 딕셔너리 | `always_on_agents/always_on_hn_briefing_agent/scout.py:291-388` |
+| 글 만들기 | 텍스트와 HTML 브리핑, 다음 행동 셋, 결과 딕셔너리 | `always_on_agents/always_on_hn_briefing_agent/scout.py:299-396` |
 | 전송 | Gmail(토큰 교환 + 전송)과 웹훅, 방식 고르기 | `always_on_agents/always_on_hn_briefing_agent/delivery.py:24-202` |
 | 스케줄러 API | FastAPI. `/health`, `/agent-scout/dry-run`, `/agent-scout/trigger`, `/agent-scout/pubsub` | `always_on_agents/always_on_hn_briefing_agent/scheduler_api.py:23-116` |
-| 단위 테스트 | 표본 데이터로 순위·글(셋)과 API·전송 설정(여섯)을 시험(9개) | `always_on_agents/always_on_hn_briefing_agent/tests/unit/test_scout.py:12-42`, `always_on_agents/always_on_hn_briefing_agent/tests/unit/test_scheduler_api.py:9-86` |
+| 단위 테스트 | 표본 데이터로 순위·글(셋)과 API·전송 설정(여섯)을 시험(9개) | `always_on_agents/always_on_hn_briefing_agent/tests/unit/test_scout.py:14-44`, `always_on_agents/always_on_hn_briefing_agent/tests/unit/test_scheduler_api.py:9-86` |
 | 평가 설정 | 프롬프트 셋과 기대 행동을 글로 적은 YAML | `always_on_agents/always_on_hn_briefing_agent/tests/eval/eval_config.yaml:1-20` |
 | Hacker News·Gmail·웹훅·Gemini | 가져오기, 메일, 알림, 모델 | 코드 없음 (외부 서비스) |
 
@@ -375,7 +375,7 @@ def test_scheduled_scout_defaults_to_dry_run():
 
 **할 일.** 순위는 `scout.py`의 작은 함수 넷이 정합니다.
 
-`always_on_agents/always_on_hn_briefing_agent/scout.py:153-176`
+`always_on_agents/always_on_hn_briefing_agent/scout.py:159-182`
 
 ```python
 def _keyword_hits(title: str) -> set[str]:
@@ -507,7 +507,7 @@ Next actions:
 
 **할 일.** 라이브 경로는 `urllib.request.urlopen`으로 `https://news.ycombinator.com/news`를 가져옵니다.
 
-`always_on_agents/always_on_hn_briefing_agent/scout.py:231-244`
+`always_on_agents/always_on_hn_briefing_agent/scout.py:237-250`
 
 ```python
 def fetch_hn_front_page(timeout_seconds: int = 15) -> list[Story]:
@@ -1156,7 +1156,7 @@ Gmail, 토큰 응답이 JSON이 아님             -> HTTP 500
 
 **할 일.** 엔드포인트는 네 개입니다. `GET /health`, `GET /agent-scout/dry-run`(`top_n`·`live`를 쿼리로 받고 항상 dry-run), `POST /agent-scout/trigger`, `POST /agent-scout/pubsub`입니다. 둘이 같은 함수 `run_scheduled_scout`로 모입니다.
 
-`always_on_agents/always_on_hn_briefing_agent/scheduler_api.py:51-80`
+`always_on_agents/always_on_hn_briefing_agent/scheduler_api.py:52-81`
 
 ```python
 def run_scheduled_scout(payload: dict[str, Any] | None = None) -> dict[str, Any]:

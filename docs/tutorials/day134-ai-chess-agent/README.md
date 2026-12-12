@@ -35,11 +35,11 @@
 | 사이드바 | 키 입력, 200턴 안내문, `max_turns` 입력 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:19-41` |
 | 도구 함수와 종료 판정 | 합법 수 조회, 수 두기, 한 수를 뒀는지 알리는 깃발 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:45-96` |
 | 모델 설정과 에이전트 셋 | 백·흑(`gpt-4o-mini`)과 진행자(모델 없음) | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:98-136` |
-| 도구 등록 | 두 함수를 백·흑에게 도구로 보이고 진행자가 실행하게 이음 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:138-168` |
-| 중첩 대화 등록 | 상대가 말을 걸면 진행자와 작은 대화를 열어 답을 만듦 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:170-190` |
-| 게임 시작과 표시 | 초기 판 그림, `initiate_chat(max_turns=…)`, 수 기록 그림 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:192-236` |
-| 리셋과 오류 상자 | 판 되돌리기, 모든 예외를 한 문구로 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:238-249` |
-| OpenAI API | 백·흑의 추론과 대화 요약(`gpt-4o-mini`) | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:102`, `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:109` |
+| 도구 등록 | 두 함수를 백·흑에게 도구로 보이고 진행자가 실행하게 이음 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:148-178` |
+| 중첩 대화 등록 | 상대가 말을 걸면 진행자와 작은 대화를 열어 답을 만듦 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:180-200` |
+| 게임 시작과 표시 | 초기 판 그림, `initiate_chat(max_turns=…)`, 수 기록 그림 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:202-246` |
+| 리셋과 오류 상자 | 판 되돌리기, 모든 예외를 한 문구로 | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:248-259` |
+| OpenAI API | 백·흑의 추론과 대화 요약(`gpt-4o-mini`) | `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:108`, `advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:115` |
 
 ## 단계별 진행
 
@@ -463,7 +463,7 @@ available_moves 인자: {"type": "object", "properties": {}, "required": []}
 
 **할 일.**
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:138-152`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:148-162`
 
 ```python
         register_function(
@@ -495,7 +495,7 @@ available_moves 인자: {"type": "object", "properties": {}, "required": []}
 
 **할 일.**
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:170-190`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:180-200`
 
 ```python
         agent_white.register_nested_chats(
@@ -545,7 +545,7 @@ available_moves 인자: {"type": "object", "properties": {}, "required": []}
 
 **할 일.**
 
-`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:204-236`
+`advanced_ai_agents/autonomous_game_playing_agent_apps/ai_chess_agent/ai_chess_agent.py:214-246`
 
 ```python
         initial_board_svg = chess.svg.board(st.session_state.board, size=300)

@@ -24,10 +24,10 @@
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 | 브라우저로 키 입력, PDF 업로드, 질문 | 코드 없음 (브라우저) |
-| Streamlit UI | 사이드바 키 입력·PDF 업로더·채팅창을 그리고 `session_state`를 관리 | `rag_tutorials/hybrid_search_rag/main.py:122-150`, `rag_tutorials/hybrid_search_rag/main.py:175-212` |
-| 문서 적재 (insert_document) | PDF를 Markdown 변환 → 문장 분리 → 임베딩 → 청크화 → DB 저장, SQLite면 ANN 인덱스까지 구성 | `rag_tutorials/hybrid_search_rag/main.py:58-77` |
-| 하이브리드 검색 (raglite.hybrid_search) | 키워드 검색과 벡터 검색을 각각 최대 100개까지 뽑아 RRF(k=60)로 병합 | `rag_tutorials/hybrid_search_rag/main.py:79-100`, `rag_tutorials/hybrid_search_rag/main.py:195-200` |
-| 재순위화 (rerank_chunks) | 병합된 후보를 Cohere `rerank-english-v3.0`에 다시 보내 재정렬 — 질문 1건당 두 번 호출 | `rag_tutorials/hybrid_search_rag/main.py:97`, `rag_tutorials/hybrid_search_rag/main.py:200` |
+| Streamlit UI | 사이드바 키 입력·PDF 업로더·채팅창을 그리고 `session_state`를 관리 | `rag_tutorials/hybrid_search_rag/main.py:122-150`, `rag_tutorials/hybrid_search_rag/main.py:172-209` |
+| 문서 적재 (insert_document) | PDF를 Markdown 변환 → 문장 분리 → 임베딩 → 청크화 → DB 저장, SQLite면 ANN 인덱스까지 구성 | `rag_tutorials/hybrid_search_rag/main.py:59-78` |
+| 하이브리드 검색 (raglite.hybrid_search) | 키워드 검색과 벡터 검색을 각각 최대 100개까지 뽑아 RRF(k=60)로 병합 | `rag_tutorials/hybrid_search_rag/main.py:80-101`, `rag_tutorials/hybrid_search_rag/main.py:192-197` |
+| 재순위화 (rerank_chunks) | 병합된 후보를 Cohere `rerank-english-v3.0`에 다시 보내 재정렬 — 질문 1건당 두 번 호출 | `rag_tutorials/hybrid_search_rag/main.py:98`, `rag_tutorials/hybrid_search_rag/main.py:197` |
 | raglite.sqlite (기본) | 청크 본문·임베딩·FTS5 인덱스·ANN 인덱스를 담는 로컬 파일 DB (Postgres로 대체 가능) | `rag_tutorials/hybrid_search_rag/main.py:134` |
 | OpenAI 임베딩 API | 질의·문장·청크 텍스트를 벡터로 변환 | 코드 없음 (외부 서비스) |
 | Cohere Rerank API | 후보 청크를 질의 관련도로 재정렬 | 코드 없음 (외부 서비스) |
@@ -260,7 +260,7 @@ def main():
             st.session_state[state_var] = [] if state_var == 'chat_history' else False if state_var == 'documents_loaded' else None if state_var == 'my_config' else {}
 ```
 
-`rag_tutorials/hybrid_search_rag/main.py:211-212`
+`rag_tutorials/hybrid_search_rag/main.py:208-209`
 
 ```python
     else:
@@ -313,7 +313,7 @@ file_uploader present: 1
 
 **할 일.**
 
-`rag_tutorials/hybrid_search_rag/main.py:70-77`
+`rag_tutorials/hybrid_search_rag/main.py:71-78`
 
 ```python
     try:
@@ -388,7 +388,7 @@ print(split_sentences('First sentence. Second sentence.'))
 
 **할 일.**
 
-`rag_tutorials/hybrid_search_rag/main.py:92-100`
+`rag_tutorials/hybrid_search_rag/main.py:93-101`
 
 ```python
     try:
@@ -464,7 +464,7 @@ def handle_fallback(query: str) -> str:
         return "I apologize, but I encountered an error while processing your request. Please try again."
 ```
 
-`rag_tutorials/hybrid_search_rag/main.py:185-200`
+`rag_tutorials/hybrid_search_rag/main.py:182-197`
 
 ```python
                 try:
@@ -513,7 +513,7 @@ OpenAI 임베딩 엔드포인트도 같은 방식으로 도달 가능함을 확�
 
 **할 일.**
 
-`rag_tutorials/hybrid_search_rag/main.py:214-215`
+`rag_tutorials/hybrid_search_rag/main.py:211-212`
 
 ```python
 if __name__ == "__main__":
@@ -579,7 +579,7 @@ uv run --no-project streamlit run main.py --server.headless true --server.addres
 
 - `main.py:195-200`의 `rag(...)` 호출과 `main.py:93`의 `perform_search` 내부 `hybrid_search` 호출이 정말 별개의 검색인지, `raglite/_rag.py`의 `_contexts` 함수에 `print`를 끼워 넣어(리포 밖 사본에서) 실제로 두 번 실행되는지 직접 추적해보기
 - `reciprocal_rank_fusion`(Step 5에서 직접 실행해 확인한 함수)에 세 번째 순위 목록을 추가해 세 갈래 검색으로 확장하면 병합 점수가 어떻게 달라지는지 실험해보기
-- `RAGLiteConfig`의 `reranker`를 Cohere 대신 raglite 기본값인 로컬 `FlashRankRanker`로 되돌리고(`rag_tutorials/hybrid_search_rag/main.py:53`), 재정렬 자체(모델을 이미 받아 둔 뒤의 `.rank()` 호출)는 네트워크 없이 되는지, 첫 생성 때만 모델을 내려받는지 비교해보기
+- `RAGLiteConfig`의 `reranker`를 Cohere 대신 raglite 기본값인 로컬 `FlashRankRanker`로 되돌리고(`rag_tutorials/hybrid_search_rag/main.py:54`), 재정렬 자체(모델을 이미 받아 둔 뒤의 `.rank()` 호출)는 네트워크 없이 되는지, 첫 생성 때만 모델을 내려받는지 비교해보기
 
 ## 다음 날 예고
 

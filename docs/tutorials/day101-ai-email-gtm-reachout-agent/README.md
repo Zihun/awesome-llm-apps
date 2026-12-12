@@ -36,20 +36,20 @@ $env:PYTHONIOENCODING = "utf-8"
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
 | 사용자 (브라우저) | 키와 폼을 채우고 버튼을 눌러 진행 막대와 카드를 본다 | 코드 없음 (Streamlit 화면) |
-| 진입점 (`main`) | 사이드바 키 입력칸, 시작 버튼, 진행 막대, 이메일 카드, 요약을 그린다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:768-1093` |
-| 입력 폼 (`create_streamlit_ui`) | 폼 위젯을 그리고 검증하고 `OutreachConfig`를 만들어 돌려준다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:621-766` |
-| 기업 분류표 (`COMPANY_CATEGORIES`) | 분류 다섯 개의 설명과 대표 직책 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:194-215` |
-| 이메일 틀 (`DEPARTMENT_TEMPLATES`) | 부서 → 서비스 종류 → 틀 문자열 사전 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:56-191` |
-| 캠페인 설정 (`OutreachConfig`) | 화면 선택을 검증해 담는 Pydantic 모델 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:217-238` |
-| 기업 정보 (`CompanyInfo`) | 칸이 32개인 Pydantic 모델. `run`이 채우는 것은 넷뿐 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:250-318` |
-| 워크플로 (`PersonalisedEmailGenerator`, `run`) | `Workflow` 상속 클래스. `run`이 회사별 루프를 돌며 `yield`한다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:321-343`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:465-618` |
+| 진입점 (`main`) | 사이드바 키 입력칸, 시작 버튼, 진행 막대, 이메일 카드, 요약을 그린다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:779-1104` |
+| 입력 폼 (`create_streamlit_ui`) | 폼 위젯을 그리고 검증하고 `OutreachConfig`를 만들어 돌려준다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:632-777` |
+| 기업 분류표 (`COMPANY_CATEGORIES`) | 분류 다섯 개의 설명과 대표 직책 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:205-226` |
+| 이메일 틀 (`DEPARTMENT_TEMPLATES`) | 부서 → 서비스 종류 → 틀 문자열 사전 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:67-202` |
+| 캠페인 설정 (`OutreachConfig`) | 화면 선택을 검증해 담는 Pydantic 모델 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:228-249` |
+| 기업 정보 (`CompanyInfo`) | 칸이 32개인 Pydantic 모델. `run`이 채우는 것은 넷뿐 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:261-329` |
+| 워크플로 (`PersonalisedEmailGenerator`, `run`) | `Workflow` 상속 클래스. `run`이 회사별 루프를 돌며 `yield`한다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:332-354`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:476-629` |
 | 에이전트 넷 | 기업 탐색, 연락처 탐색, 기업 조사(셋은 Exa 도구), 이메일 작성(도구 없음) | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:345-371`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:373-395`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:397-421`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:423-451` |
-| 키 흐름 | 환경변수 → 세션 상태 → `os.environ` → 에이전트 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:17-25`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:780-801` |
-| SQLite (`SqliteDb`) | 만들어 워크플로에 넘기지만 아무것도 쓰지 않는다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:847-856` |
+| 키 흐름 | 환경변수 → 세션 상태 → `os.environ` → 에이전트 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:17-25`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:791-812` |
+| SQLite (`SqliteDb`) | 만들어 워크플로에 넘기지만 아무것도 쓰지 않는다 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:858-867` |
 | OpenAI API (`gpt-5`) | 에이전트 넷의 모델 | 코드 없음 (agno `OpenAIChat`) |
 | Exa API | 검색·본문·유사 페이지·답변 도구 | 코드 없음 (agno `ExaTools`) |
 | agno 통계 API | 성공한 에이전트 실행마다 익명 통계 한 건 | 코드 없음 (agno 안, Step 4) |
-| 쓰이지 않는 정의 | `ContactInfo`, `leads`, `sender_details_dict`, `DEMO_MODE`, `today`, 캐시 메서드 둘 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:27-54`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:240-248`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:453-463` |
+| 쓰이지 않는 정의 | `ContactInfo`, `leads`, `sender_details_dict`, `DEMO_MODE`, `today`, 캐시 메서드 둘 | `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:38-65`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:251-259`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:464-474` |
 
 위 그림의 화살표는 파일 전체에서 나가는 것으로 그렸습니다. 어느 부품이 누구를 부르는지는 아래 네 장이 부품 수준으로 보여 줍니다. 먼저 화면 쪽입니다. 사용자는 폼과 `main` 둘과 따로 주고받고, `main`이 폼 함수를 불러 설정을 돌려받습니다.
 
@@ -160,7 +160,7 @@ $env:EXA_API_KEY = "exa-fake"; $env:OPENAI_API_KEY = "sk-fake"; $env:AGNO_TELEME
 
 **할 일.** 화면과 워크플로 사이를 오가는 설정은 `OutreachConfig` 하나입니다. 서비스 종류와 회사 크기와 수준은 `Literal`이라 목록 밖의 값으로는 만들어지지 않습니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:217-238`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:228-249`
 
 ```python
 class OutreachConfig(BaseModel):
@@ -187,7 +187,7 @@ class OutreachConfig(BaseModel):
     )
 ```
 
-바로 아래의 `ContactInfo`(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:240-248`)는 어디서도 쓰이지 않고, 칸이 32개인 `CompanyInfo`(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:250-318`)는 `run`이 넷만 채웁니다(Step 5). 분류표 `COMPANY_CATEGORIES`는 선택지와 안내 문구와 "대표 직책" 목록이고, 이메일 틀 사전 `DEPARTMENT_TEMPLATES`는 부서에서 서비스 종류로 두 단계를 내려가 틀 문자열에 닿습니다. 틀 안의 `[RECIPIENT_NAME]` 같은 자리표시를 앱이 직접 치환하지는 않고 틀 전체를 모델에 넘깁니다(Step 6). 이 Step의 구성도는 설정과 이메일 틀만 밝힙니다. 기업 정보는 `run`이 채우는 Step 5에서, 분류표는 화면을 다루는 Step 7에서 밝힙니다.
+바로 아래의 `ContactInfo`(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:251-259`)는 어디서도 쓰이지 않고, 칸이 32개인 `CompanyInfo`(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:261-329`)는 `run`이 넷만 채웁니다(Step 5). 분류표 `COMPANY_CATEGORIES`는 선택지와 안내 문구와 "대표 직책" 목록이고, 이메일 틀 사전 `DEPARTMENT_TEMPLATES`는 부서에서 서비스 종류로 두 단계를 내려가 틀 문자열에 닿습니다. 틀 안의 `[RECIPIENT_NAME]` 같은 자리표시를 앱이 직접 치환하지는 않고 틀 전체를 모델에 넘깁니다(Step 6). 이 Step의 구성도는 설정과 이메일 틀만 밝힙니다. 기업 정보는 `run`이 채우는 Step 5에서, 분류표는 화면을 다루는 Step 7에서 밝힙니다.
 
 화면의 부서 일곱 개와 서비스 종류 다섯 개를 이 사전과 맞춰 보는 파일을 `check_templates.py`로 저장합니다. 선택지는 `AppTest`로 화면을 한 번 그려서 위젯에서 읽어 오므로 앱 코드를 베끼지 않습니다.
 
@@ -307,7 +307,7 @@ ERROR   EXA_API_KEY not set. Please set the EXA_API_KEY environment variable.
 
 **할 일.** `run()`의 앞부분입니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:482-502`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:493-513`
 
 ```python
         # Step 1: Discover companies
@@ -510,7 +510,7 @@ agno의 익명 사용 통계는 Day 047 Step 5가 다룬 그것과 같습니다.
 
 **할 일.** 루프는 `num_companies`번 돌고, 한 바퀴에 연락처 에이전트를 부릅니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:505-531`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:516-542`
 
 ```python
         for i in range(num_companies):
@@ -544,7 +544,7 @@ agno의 익명 사용 통계는 Day 047 Step 5가 다룬 그것과 같습니다.
 
 세 가지가 눈에 띕니다. 먼저 `yield`하는 dict의 `progress`는 한 바퀴에 `(i + 0.2) / num_companies`, `(i + 0.4) / num_companies`, `(i + 0.6) / num_companies`로 오르고, 완성된 카드에서 `(i + 1) / num_companies`가 됩니다. 둘째, 프롬프트에서 "이 회사"를 가리키는 것은 번호 `#{i+1}` 하나이고 목록 전체(`companies_text`)가 매번 통째로 붙습니다. 목록에서 몇 번째를 골라야 하는지는 모델의 몫입니다. 셋째, 발췌의 `company_search`(원본 517행)는 만들기만 하고 어디서도 쓰지 않습니다(소스로 확인). 기업 조사 에이전트도 똑같이 불린 뒤, 응답은 이렇게 쓰입니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:560-566`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:571-577`
 
 ```python
                 # Create a basic company info structure from the research
@@ -596,7 +596,7 @@ Research companies in depth | model=gpt-5 roles=['developer', 'user'] tools=['ex
 
 **할 일.**
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:578-600`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:589-611`
 
 ```python
                 # Get appropriate template based on target departments
@@ -664,7 +664,7 @@ uv run --no-project python drive.py count=1 "dept=Finance" "service=Custom Devel
 
 **할 일.** 사이드바 입력칸은 값을 세션 상태에 저장하고 곧바로 `os.environ`에 되씁니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:784-801`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:795-812`
 
 ```python
         st.session_state.EXA_API_KEY = st.sidebar.text_input(
@@ -689,7 +689,7 @@ uv run --no-project python drive.py count=1 "dept=Finance" "service=Custom Devel
 
 이 되쓰기는 Step 3의 클래스 본문보다 **나중에** 실행되므로, 입력한 키가 `ExaTools`에 닿는 것은 그다음 스크립트 실행부터입니다. 시작 버튼의 처리는 이렇습니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:836-876`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:847-887`
 
 ```python
         if st.button("🚀 Start Automated Campaign", key="generate_button", type="primary"):
@@ -737,7 +737,7 @@ uv run --no-project python drive.py count=1 "dept=Finance" "service=Custom Devel
 
 `workflow.run(...)`이 내놓는 dict는 `email` 키가 없으면 진행 신호, 있으면 완성된 카드입니다. 카드는 탭 넷(이메일·조사·연락처·요약)으로 그려지고, 그 안의 복사 버튼은 이렇습니다.
 
-`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:923-924`
+`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:934-935`
 
 ```python
                                     if st.button(f"📋 Copy Email", key=f"copy_{result['company_name']}_{results_count}", type="primary"):
@@ -819,7 +819,7 @@ ERROR   EXA_API_KEY not set. Please set the EXA_API_KEY environment variable.
 6) 복사 버튼을 누른 뒤: 카드 0 | 이메일 칸 0 | 성공 문구: ['API keys configured']
 ```
 
-1)과 2)에서 세 줄씩 나오다가 3)에서 사라지니, 키는 입력한 바로 그 실행에서는 `ExaTools`에 닿지 못하고 그다음 실행부터 들어갑니다. 시작 버튼이 이 규칙에서 자유로운지는 이 스크립트로 알 수 없습니다. 입력과 클릭을 서로 다른 실행으로 나눠 돌리기 때문입니다. 둘을 한 실행에 넣어 보면(`AppTest`로 직접 확인) `ERROR` 세 줄이 찍히고도 캠페인은 끝까지 돌아 "Campaign Complete!"가 뜹니다. 시작 버튼의 키 검사(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:838-840`)는 `os.environ`이 아니라 방금 채워진 세션 상태를 보기 때문입니다. 브라우저에서 입력 직후의 클릭이 입력과 한 실행으로 합쳐지는지는 확인하지 못했습니다. 폼 함수는 분류 선택지와 안내 문구를 `COMPANY_CATEGORIES`에서 읽어 그리고(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:637-644`), 필수 칸(이름·이메일·조직·서비스 설명)이 비면 `st.stop()`으로 스크립트를 끊어 버튼이 아예 그려지지 않습니다(3의 `버튼: 0`). 6)에서는 복사 버튼을 누르자 카드가 모두 사라졌고 "Email copied" 문구는 어디에도 없습니다.
+1)과 2)에서 세 줄씩 나오다가 3)에서 사라지니, 키는 입력한 바로 그 실행에서는 `ExaTools`에 닿지 못하고 그다음 실행부터 들어갑니다. 시작 버튼이 이 규칙에서 자유로운지는 이 스크립트로 알 수 없습니다. 입력과 클릭을 서로 다른 실행으로 나눠 돌리기 때문입니다. 둘을 한 실행에 넣어 보면(`AppTest`로 직접 확인) `ERROR` 세 줄이 찍히고도 캠페인은 끝까지 돌아 "Campaign Complete!"가 뜹니다. 시작 버튼의 키 검사(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:849-851`)는 `os.environ`이 아니라 방금 채워진 세션 상태를 보기 때문입니다. 브라우저에서 입력 직후의 클릭이 입력과 한 실행으로 합쳐지는지는 확인하지 못했습니다. 폼 함수는 분류 선택지와 안내 문구를 `COMPANY_CATEGORIES`에서 읽어 그리고(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:648-655`), 필수 칸(이름·이메일·조직·서비스 설명)이 비면 `st.stop()`으로 스크립트를 끊어 버튼이 아예 그려지지 않습니다(3의 `버튼: 0`). 6)에서는 복사 버튼을 누르자 카드가 모두 사라졌고 "Email copied" 문구는 어디에도 없습니다.
 
 이제 OpenAI 키가 틀린 경우입니다. 같은 스크립트에 키만 바꿉니다. 키가 `bad`로 끝나면 가짜 서버가 OpenAI의 오류 형식(`{"error": {"message": ...}}`)을 흉내 내 401을 돌려줍니다. 진짜 OpenAI의 문구는 다를 수 있습니다.
 
@@ -834,7 +834,7 @@ uv run --no-project python ui_check.py key=sk-fake-bad
    카드: 2 | 제목 상자: [] | 본문 칸 첫 줄: 'Incorrect API key provided.'
 ```
 
-agno의 `Agent.run()`은 모델 오류를 예외로 올리지 않고 오류 문장을 `.content`로 돌려주고, 앱은 그 비어 있지 않은 문자열을 응답으로 취급합니다. 일곱 번(기업 탐색 1 + 회사 둘 × 3) 모두 "성공"으로 세어져 카드 두 장이 나오고, 요약의 `Success Rate`도 `results_count / num_companies`라 100.0%가 됩니다(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1033`, 소스로 확인). 이메일 칸에 오류 문장이 들어가는 것입니다. 서버가 없거나 포트가 틀려도 같은 모양입니다(문장만 `Connection error.`, 직접 확인). 앱이 "No emails were generated" 안내를 내려면 카드가 한 장도 없어야 하는데, 그러려면 기업 탐색의 응답이 비어 있어 `run`이 일찍 끝나거나(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:496-498`), 회사마다 연락처·조사·이메일 응답 중 하나가 비어 그 회사를 건너뛰거나(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:529-531`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:550-552`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:556-558`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:602-604`), 회사마다 예외가 나야 합니다(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:616-618`). 모두 소스로 확인했습니다.
+agno의 `Agent.run()`은 모델 오류를 예외로 올리지 않고 오류 문장을 `.content`로 돌려주고, 앱은 그 비어 있지 않은 문자열을 응답으로 취급합니다. 일곱 번(기업 탐색 1 + 회사 둘 × 3) 모두 "성공"으로 세어져 카드 두 장이 나오고, 요약의 `Success Rate`도 `results_count / num_companies`라 100.0%가 됩니다(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1044`, 소스로 확인). 이메일 칸에 오류 문장이 들어가는 것입니다. 서버가 없거나 포트가 틀려도 같은 모양입니다(문장만 `Connection error.`, 직접 확인). 앱이 "No emails were generated" 안내를 내려면 카드가 한 장도 없어야 하는데, 그러려면 기업 탐색의 응답이 비어 있어 `run`이 일찍 끝나거나(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:507-509`), 회사마다 연락처·조사·이메일 응답 중 하나가 비어 그 회사를 건너뛰거나(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:540-542`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:561-563`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:567-569`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:613-615`), 회사마다 예외가 나야 합니다(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:627-629`). 모두 소스로 확인했습니다.
 
 마지막으로 진짜 화면을 띄우는 명령입니다. 키는 환경변수로 주거나 화면의 사이드바에 넣습니다.
 
@@ -919,7 +919,7 @@ uv run --no-project python -c "import os; print(os.path.isdir('tmp'), os.listdir
 True []
 ```
 
-`SqliteDb(db_file="tmp/agno_workflows.db")`는 부모 폴더 `tmp/`만 만들고(실행한 작업 폴더 기준이라 상대 경로입니다) DB 파일은 만들지 않았고, 캠페인을 끝까지 돌려도 마찬가지였습니다. agno 3.1.1에서 세션 저장(`save_session`)은 `_persist_session_and_run`이, 워크플로 통계는 `_execute`가 하고, 둘 다 부모 `Workflow.run()`이 부르는 메서드입니다. 이 앱은 `run`을 다른 시그니처로 통째로 덮어써서 그 경로를 지나지 않습니다(소스로 확인). 카드의 복사 버튼 둘(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:923-924`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:975-976`)과 요약 아래의 내보내기·보고서 버튼(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1041-1047`)도 같은 사정입니다. 성공 문구를 띄울 뿐 하는 일이 없고(소스로 확인) 누르면 카드가 사라집니다(복사 버튼은 Step 7의 6)번 줄이고, 나머지 넷도 같은 방식으로 눌러 직접 확인했습니다). `st.rerun()`을 부르는 새 캠페인 버튼은 따로 `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1049-1051`에 있습니다.
+`SqliteDb(db_file="tmp/agno_workflows.db")`는 부모 폴더 `tmp/`만 만들고(실행한 작업 폴더 기준이라 상대 경로입니다) DB 파일은 만들지 않았고, 캠페인을 끝까지 돌려도 마찬가지였습니다. agno 3.1.1에서 세션 저장(`save_session`)은 `_persist_session_and_run`이, 워크플로 통계는 `_execute`가 하고, 둘 다 부모 `Workflow.run()`이 부르는 메서드입니다. 이 앱은 `run`을 다른 시그니처로 통째로 덮어써서 그 경로를 지나지 않습니다(소스로 확인). 카드의 복사 버튼 둘(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:934-935`, `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:986-987`)과 요약 아래의 내보내기·보고서 버튼(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1052-1058`)도 같은 사정입니다. 성공 문구를 띄울 뿐 하는 일이 없고(소스로 확인) 누르면 카드가 사라집니다(복사 버튼은 Step 7의 6)번 줄이고, 나머지 넷도 같은 방식으로 눌러 직접 확인했습니다). `st.rerun()`을 부르는 새 캠페인 버튼은 따로 `advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:1060-1062`에 있습니다.
 
 ## 요청 한 건이 흐르는 과정
 
@@ -969,14 +969,14 @@ True []
 | 카드의 회사 이름이 `Company #1`, 업종이 `Unknown`이고 웹사이트가 비어 있다 | `run`이 이 값들을 이름표로만 채우고 갱신하지 않는다(Step 5, 소스로 확인) | 해결할 수 없다. 이름은 이메일 본문이나 연락처 칸에서 찾는다 |
 | 복사(이메일·연락처)·내보내기·보고서 버튼을 누르면 카드가 통째로 사라지고 성공 문구도 안 보인다 | 카드가 시작 버튼의 `if` 블록 안에 있어서, 다른 버튼이 눌린 실행에서는 시작 버튼이 `False`다(버튼마다 눌러 보니 카드가 1장에서 0장이 되고 성공 문구는 없었다, 직접 확인). 버튼이 하는 일도 문구뿐이다 | 카드를 눌러서 복사할 수 없다. 이메일 칸에서 직접 선택해 복사한다 |
 | 부서를 여러 개 골라도, 서비스 종류를 바꿔도 이메일 틀이 거의 같다 | 틀은 선택한 첫 부서 하나만 보고 35개 조합 중 4개만 틀을 찾는다. 나머지는 GTM의 `Software Solution` 틀로 물러난다(Step 2·6, 직접 확인) | 틀 사전을 화면 선택지에 맞게 고친 복사본에서 시험한다(더 해보기) |
-| 앱 README(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/README.md:130-133`)는 `Basic`·`Medium`·`Deep` 수준에 따라 개인화가 달라진다고 하지만 앱 코드에는 수준별 분기가 없다(소스로 확인) | 수준은 이메일 요청 JSON에 낱말로 실려 모델에 갈 뿐 앱 코드가 갈라지는 곳이 없다(Step 6, 소스로 확인). 진짜 `gpt-5`가 그 낱말에 따라 다르게 쓰는지는 키가 없어 확인하지 못했다 | 수준은 모델에 보내는 힌트로만 쓰인다. 차이를 보려면 진짜 키로 `Basic`과 `Deep`을 각각 돌려 이메일을 비교한다 |
+| 앱 README(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/README.md:135-138`)는 `Basic`·`Medium`·`Deep` 수준에 따라 개인화가 달라진다고 하지만 앱 코드에는 수준별 분기가 없다(소스로 확인) | 수준은 이메일 요청 JSON에 낱말로 실려 모델에 갈 뿐 앱 코드가 갈라지는 곳이 없다(Step 6, 소스로 확인). 진짜 `gpt-5`가 그 낱말에 따라 다르게 쓰는지는 키가 없어 확인하지 못했다 | 수준은 모델에 보내는 힌트로만 쓰인다. 차이를 보려면 진짜 키로 `Basic`과 `Deep`을 각각 돌려 이메일을 비교한다 |
 | 실행한 폴더에 `tmp/`가 생기는데 안은 비어 있다 | `SqliteDb(db_file="tmp/agno_workflows.db")`가 작업 폴더 기준 상대 경로의 부모 폴더만 만들고 DB 파일은 만들지 않는다(Step 8, 직접 확인) | 지워도 된다. 저장소의 `.gitignore`에 `tmp/` 규칙이 없지만 빈 폴더라 `git status`에는 안 나타난다 |
 | Windows에서 출력을 파이프나 파일로 받으면 로그마다 `--- Logging error ---`와 `UnicodeEncodeError: 'cp949' codec can't encode character`가 난다 | 앱이 로그 문구에 이모지를 넣는데 파이프로 받으면 Windows의 기본 인코딩(`cp949` 등)이 이를 못 쓴다. 앱은 죽지 않고 계속 돈다(직접 확인) | `PYTHONIOENCODING=utf-8`을 먼저 건다(사전 준비). 터미널에 바로 찍을 때는 나지 않는다 |
 
 ## 더 해보기
 
-- 복사본에서 `DEPARTMENT_TEMPLATES`(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:56-191`)의 키를 화면 선택지의 이름과 맞춰 보고, `check_templates.py`가 세는 "틀을 찾는 조합"이 4에서 얼마로 늘어나는지, Step 6의 폴백을 타는 조합이 얼마나 줄어드는지 보기
-- 복사본에서 `core_business=research_content[:200]`(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:565`)의 200을 키우고 `drive.py`가 찍는 `core_business` 길이와, 서버가 찍는 이메일 요청이 어떻게 달라지는지 보기. 조사 응답 전체를 `company_info`의 다른 칸에 나눠 담게 해 보는 것까지 가면 `CompanyInfo`의 32칸이 왜 있는지 알 수 있다
+- 복사본에서 `DEPARTMENT_TEMPLATES`(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:67-202`)의 키를 화면 선택지의 이름과 맞춰 보고, `check_templates.py`가 세는 "틀을 찾는 조합"이 4에서 얼마로 늘어나는지, Step 6의 폴백을 타는 조합이 얼마나 줄어드는지 보기
+- 복사본에서 `core_business=research_content[:200]`(`advanced_ai_agents/single_agent_apps/ai_email_gtm_reachout_agent/ai_email_gtm_reachout.py:576`)의 200을 키우고 `drive.py`가 찍는 `core_business` 길이와, 서버가 찍는 이메일 요청이 어떻게 달라지는지 보기. 조사 응답 전체를 `company_info`의 다른 칸에 나눠 담게 해 보는 것까지 가면 `CompanyInfo`의 32칸이 왜 있는지 알 수 있다
 - 복사본에서 카드를 그리기 전에 결과를 `st.session_state`에 쌓고 카드는 시작 버튼의 `if` 블록 밖에서 그리게 고친 뒤 `ui_check.py`의 6)번 줄이 어떻게 달라지는지 보기
 
 ## 다음 날 예고

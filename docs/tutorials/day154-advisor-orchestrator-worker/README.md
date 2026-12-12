@@ -405,7 +405,7 @@ guard 기록 줄 수: 0
 
 **목적.** 설치가 폴더 복사라는 것을 직접 보고, 무엇이 복사되고 무엇이 복사되지 않는지 확인합니다.
 
-**할 일.** 설치 길은 둘입니다. 하나는 저장소가 권하는 한 줄이고(`agent_skills/README.md:37`), 이 문서는 **실행하지 않았습니다.**
+**할 일.** 설치 길은 둘입니다. 하나는 저장소가 권하는 한 줄이고(`agent_skills/README.md:38`), 이 문서는 **실행하지 않았습니다.**
 
 ```text
 npx skills add https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/agent_skills/advisor-orchestrator-worker
@@ -455,7 +455,7 @@ Linting …/proj/.claude/skills/advisor-orchestrator-worker (strict=on)
 
 마지막 `ls "$HOME/.claude"`는 아무것도 출력하지 않습니다. 스크래치 `.claude`가 비어 있다는 뜻이고, 진짜 `~/.claude`는 열지도 않았습니다.
 
-폴더에 들어가는 것은 파일 여섯 개, 442,609바이트입니다. 그중 426,573바이트(96%)가 `advisor_skill.jpeg`(1832×858, README 7행이 인용하는 그림)입니다. 저장소 README는 "스킬 폴더에는 실행에 필요한 것만 있다"고 말하고(`agent_skills/README.md:60`) 이 스킬의 README도 "설치되는 것은 돌아가는 것뿐"이라고 말하지만(`agent_skills/advisor-orchestrator-worker/README.md:56`), 에이전트가 읽을 일이 없는 소개 `README.md`와 그림이 같이 복사됩니다. 시험 파일(`agent_skills/evals/`)은 복사되지 않습니다. 설치된 사본에는 설치 시점에 실행되는 것이 없습니다. 스크립트가 없고, 1b단계 스캐너가 설치 유도 문구를 찾지 못했습니다. 실습이 끝나면 `LAB` 폴더를 지웁니다. 지우기 전에 `echo "$LAB"`로 경로를 확인하세요. 이 문서는 지우는 명령을 블록으로 두지 않았습니다. 경로를 잘못 지정한 삭제가 가장 위험한 명령이기 때문입니다. 탐색기나 `rm -r <그 경로>`로 폴더 하나만 지웁니다.
+폴더에 들어가는 것은 파일 여섯 개, 442,609바이트입니다. 그중 426,573바이트(96%)가 `advisor_skill.jpeg`(1832×858, README 7행이 인용하는 그림)입니다. 저장소 README는 "스킬 폴더에는 실행에 필요한 것만 있다"고 말하고(`agent_skills/README.md:61`) 이 스킬의 README도 "설치되는 것은 돌아가는 것뿐"이라고 말하지만(`agent_skills/advisor-orchestrator-worker/README.md:56`), 에이전트가 읽을 일이 없는 소개 `README.md`와 그림이 같이 복사됩니다. 시험 파일(`agent_skills/evals/`)은 복사되지 않습니다. 설치된 사본에는 설치 시점에 실행되는 것이 없습니다. 스크립트가 없고, 1b단계 스캐너가 설치 유도 문구를 찾지 못했습니다. 실습이 끝나면 `LAB` 폴더를 지웁니다. 지우기 전에 `echo "$LAB"`로 경로를 확인하세요. 이 문서는 지우는 명령을 블록으로 두지 않았습니다. 경로를 잘못 지정한 삭제가 가장 위험한 명령이기 때문입니다. 탐색기나 `rm -r <그 경로>`로 폴더 하나만 지웁니다.
 
 이 스킬이 진짜 에이전트에서 발견되고 불리는 장면은 이 문서가 에이전트를 띄우지 않았으므로 직접 보지 못했습니다. Step 2에서 인용한 공식 문서와 `SKILL.md` 본문으로 읽은 것까지가 이 문서의 몫입니다.
 
@@ -764,7 +764,7 @@ advisor-orchestrator-worker/SKILL.md:14:  source: "https://github.com/Shubhamsab
 | 모델 표 머리의 "Sep 2026"(`README.md:11`)와 같은 README의 "July 2026"(`README.md:17`), SKILL.md의 "current July 2026"(`SKILL.md:29`) | — | 어긋남. 한쪽은 9월, 두 곳은 7월이라고 같은 기본값을 부름. 소스 안의 날짜 표기 불일치로 읽음 |
 | `agy`의 플래그와 "Antigravity 할당량은 앱·CLI·SDK가 공유"(`SKILL.md:58-59`) | Google 공식 문서(antigravity.google/docs/cli/headless, 2026-10-19에 읽음): 플래그 `--dangerously-skip-permissions`·`--print-timeout`(기본 5m)·`--effort`·`--model`은 표와 맞음. 그러나 "권한 플래그가 없으면 호출이 멈춘다"와 달리 "A tool that requires approval it can’t obtain is soft-denied"이고 실행은 계속되어 종료 코드 0. 할당량 공유 주장은 그 문서에 없음 | 플래그는 맞음. 권한 없을 때의 동작은 스킬(멈춤)과 공식(soft-deny, 종료 코드 0)이 다름. 할당량 공유는 확인하지 못함 |
 
-저장소 README의 "바(The bar)" 다섯 줄과 설치 전 경고 문단(`agent_skills/README.md:9-15`, `agent_skills/README.md:56-60`)도 이 스킬에 대어 봅니다.
+저장소 README의 "바(The bar)" 다섯 줄과 설치 전 경고 문단(`agent_skills/README.md:9-15`, `agent_skills/README.md:57-61`)도 이 스킬에 대어 봅니다.
 
 | 약속 | 이 스킬에서 확인한 사실 | 판정 |
 |---|---|---|
@@ -773,8 +773,8 @@ advisor-orchestrator-worker/SKILL.md:14:  source: "https://github.com/Shubhamsab
 | Evidence over vibes(주장은 확인 가능해야) | 모델 이름·헤더는 공식 문서로 확인됨. `agy` 플래그도 공식 문서로 확인됨. 다만 권한 플래그가 없을 때의 동작은 스킬과 공식 문서가 다르고 할당량 공유는 확인 못 함 | 대체로 맞음 |
 | Local and private by default(선언하지 않은 네트워크 호출 없음, 내 기계를 떠나지 않음) | 네트워크를 쓰며 `compatibility`가 밝힘. 하위 작업의 입력 전부가 작업자(Google)로, 상담글이 조언자(Anthropic)로 감 | "선언했다"는 맞고 "내 기계를 떠나지 않는다"는 이 스킬에는 해당하지 않음 |
 | Tested before shipped(실제 입력으로 시험) | 1·1b·2단계 통과(직접 확인), 3단계 시험 데이터 24항목 있음(읽기만, 돌리지 않음) | 직접 확인한 만큼만 확인함 |
-| 설치 시 실행 없음, `curl`을 셸로 넘기라는 요구 없음(`agent_skills/README.md:58`) | 스크립트 없음. 스캐너가 LURE·EXEC 규칙에서 찾지 못했고, 셸로 바로 넘기는 줄 수는 0 | 확인함. 스킬 안의 `curl`은 실행 중 API 호출이지 설치 단계가 아님 |
-| 설치 전에 SKILL.md와 모든 스크립트를 읽을 것(`agent_skills/README.md:58`) | Anthropic 문서(2026-10-19)는 "Use Skills only from trusted sources: those you created yourself or obtained from Anthropic"이라고 하고, 그 밖의 출처라면 "exercise extreme caution and thoroughly audit it"라고 하며 번들 파일을 모두 검토하라고 함("Treat like installing software") | 이 저장소의 스킬은 직접 만든 것도 Anthropic의 것도 아니므로 원문 기준으로는 "감사한 뒤 신중히 쓴다" 쪽입니다. 저장소 README의 "먼저 읽어라"는 그 감사 단계와 같은 말임 |
+| 설치 시 실행 없음, `curl`을 셸로 넘기라는 요구 없음(`agent_skills/README.md:59`) | 스크립트 없음. 스캐너가 LURE·EXEC 규칙에서 찾지 못했고, 셸로 바로 넘기는 줄 수는 0 | 확인함. 스킬 안의 `curl`은 실행 중 API 호출이지 설치 단계가 아님 |
+| 설치 전에 SKILL.md와 모든 스크립트를 읽을 것(`agent_skills/README.md:59`) | Anthropic 문서(2026-10-19)는 "Use Skills only from trusted sources: those you created yourself or obtained from Anthropic"이라고 하고, 그 밖의 출처라면 "exercise extreme caution and thoroughly audit it"라고 하며 번들 파일을 모두 검토하라고 함("Treat like installing software") | 이 저장소의 스킬은 직접 만든 것도 Anthropic의 것도 아니므로 원문 기준으로는 "감사한 뒤 신중히 쓴다" 쪽입니다. 저장소 README의 "먼저 읽어라"는 그 감사 단계와 같은 말임 |
 
 이 스킬을 켜기 전에 사람이 확인할 것을 모으면 이렇습니다. 하나, 작업 내용이 외부 두 곳으로 나갑니다. 둘, 작업자는 `--dangerously-skip-permissions`로 도구를 권한 확인 없이 쓰는데 스킬 스스로 "샌드박스가 아니다"라고 말합니다. 셋, API 대체 길은 키를 `curl`의 `-H` 인자로 넘기는데(`agent_skills/advisor-orchestrator-worker/references/fallbacks.md:22`, `agent_skills/advisor-orchestrator-worker/references/fallbacks.md:40`), 명령줄 인자는 같은 PC의 다른 프로세스가 볼 수 있는 곳에 남을 수 있다는 점은 일반적인 주의일 뿐 이 문서가 확인한 것은 아닙니다. 넷, `SKILL.md`에는 `allowed-tools`가 없으므로 도구 허가는 호스트 에이전트의 설정에 달려 있습니다.
 

@@ -445,7 +445,7 @@ grep -rn "trip_planning_team" --include=*.py --exclude-dir=.venv .
 ./services/plan_service.py:172:        # ai_response = await trip_planning_team.arun(prompt)
 ```
 
-호출이 있었던 자리는 주석입니다(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:165-179`). 서비스는 `Team`을 쓰는 대신 에이전트를 직접 하나씩 부릅니다. 그런데도 `Team` 정의 파일은 여전히 import되므로(`plan_service.py:11`) 만들어지는 비용과 그 파일의 import 오류는 요청 경로에 남습니다. 앞 날들과 견주면, Day 079 Step 5가 `Team`의 `coordinate` 위임을, Day 109가 리더 `Team`이 멤버 넷에게 일을 넘기는 백엔드를 다뤘습니다. 오늘은 리더가 없고 순서를 서비스 함수가 정합니다.
+호출이 있었던 자리는 주석입니다(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:164-178`). 서비스는 `Team`을 쓰는 대신 에이전트를 직접 하나씩 부릅니다. 그런데도 `Team` 정의 파일은 여전히 import되므로(`plan_service.py:11`) 만들어지는 비용과 그 파일의 import 오류는 요청 경로에 남습니다. 앞 날들과 견주면, Day 079 Step 5가 `Team`의 `coordinate` 위임을, Day 109가 리더 `Team`이 멤버 넷에게 일을 넘기는 백엔드를 다뤘습니다. 오늘은 리더가 없고 순서를 서비스 함수가 정합니다.
 
 **모델이 내려갔습니다.** Google의 폐기 문서(https://ai.google.dev/gemini-api/docs/deprecations, 2026-10-10 확인, 페이지 하단 "Last updated 2026-10-09 UTC")의 "Gemini 2.0 models" 표에 이 행이 있습니다(페이지를 내려받아 직접 찾았습니다).
 
@@ -1126,7 +1126,7 @@ for p in app/ agents/ config/ models/ routers/ services/ api.py server.py; do [ 
 
 **할 일.** 서비스의 중심 함수는 `generate_travel_plan`입니다. 시작부터 봅니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:131-160`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:130-159`
 
 ```python
 async def generate_travel_plan(request: TravelPlanAgentRequest) -> str:
@@ -1185,7 +1185,7 @@ async def generate_travel_plan(request: TravelPlanAgentRequest) -> str:
 
 이어서 에이전트를 부르는 부분은 같은 모양이 다섯 번 반복됩니다. 목적지입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:188-211`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:187-210`
 
 ```python
         # Destination Research
@@ -1214,9 +1214,9 @@ async def generate_travel_plan(request: TravelPlanAgentRequest) -> str:
 """
 ```
 
-`await 에이전트.arun(프롬프트)`를 하고, 결과의 **마지막 메시지의 `content`**를 `last_response_content`에 이어 붙입니다. 항공·호텔·식당·일정이 같은 모양이고(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:219-330`), 달라지는 점은 일정(313~321행)이 지금까지 쌓인 글을 프롬프트에 함께 받는다는 것, 그리고 그 뒤에 예산 에이전트를 부른다는 것입니다.
+`await 에이전트.arun(프롬프트)`를 하고, 결과의 **마지막 메시지의 `content`**를 `last_response_content`에 이어 붙입니다. 항공·호텔·식당·일정이 같은 모양이고(`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:218-329`), 달라지는 점은 일정(313~321행)이 지금까지 쌓인 글을 프롬프트에 함께 받는다는 것, 그리고 그 뒤에 예산 에이전트를 부른다는 것입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:338-364`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ai_travel_planner_agent_team/backend/services/plan_service.py:337-363`
 
 ```python
         # Budget

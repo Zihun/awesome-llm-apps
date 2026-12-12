@@ -246,7 +246,7 @@ def calculate_basic_math(expression: str) -> Dict[str, Union[float, str]]:
 
 Day 15에서 이미 확인했듯 이 시점의 `root_agent.tools`는 감싸지 않은 평범한 함수 객체 그대로입니다(직접 확인으로 재확인: 여섯 개 다 `type().__name__`이 `function`). `utility_agent`도 같은 모양이고, 대표로 기본값 파라미터가 있는 함수 하나를 봅니다.
 
-`ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/utility_agent/tools.py:215-262`
+`ai_agent_framework_crash_course/google_adk_crash_course/4_tool_using_agent/4_2_function_tools/utility_agent/tools.py:238-285`
 
 ```python
 def hash_text(text: str, algorithm: str = "sha256") -> Dict[str, Union[str, Dict]]:

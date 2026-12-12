@@ -31,8 +31,8 @@ PDF·텍스트 문서를 올리고 질문을 쓰고 "Run Research"를 누르면,
 | 문서 읽기와 조각 | PDF는 pypdf, 그 밖은 UTF-8(실패하면 latin-1)로 읽고 800단어씩 120단어 겹쳐 자름 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:11-81` |
 | 로컬 검색 | 질문과 조각의 영문·숫자 단어가 겹치는 수로 점수를 매겨 상위 5개 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:24-29`, `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:84-95` |
 | 웹 검색 | AG2의 `SearxngSearchTool`로 공개 SearXNG를 GET | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/tools.py:98-105` |
-| 에이전트 다섯 | 분류·로컬 조사·웹 조사·검증·종합. 모두 `AssistantAgent`, 시스템 메시지만 다름 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:24-78` |
-| 모델 설정과 호출 | `llm_config`(모델, 키, `temperature` 0.2), `generate_reply` 한 번 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8-21`, `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:81-85` |
+| 에이전트 다섯 | 분류·로컬 조사·웹 조사·검증·종합. 모두 `AssistantAgent`, 시스템 메시지만 다름 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:28-82` |
+| 모델 설정과 호출 | `llm_config`(모델, 키, `temperature` 0.2), `generate_reply` 한 번 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8-21`, `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:85-89` |
 | 라우터 | 에이전트를 차례로 부르고 JSON을 꺼내 경로를 정함 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:11-141` |
 | OpenAI API | 에이전트의 실제 추론(`gpt-5-nano`) | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:8` |
 | 공개 SearXNG | 웹 검색 결과 | `advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/app.py:8` |
@@ -372,7 +372,7 @@ def search_local(query: str, index: List[Chunk], top_k: int = 5) -> List[Chunk]:
     return [item[1] for item in scored[:top_k]]
 ```
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:21-26`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:24-29`
 
 ```python
 def _summarize_chunks(chunks: List[Chunk]) -> str:
@@ -457,7 +457,7 @@ def build_agents(api_key: str, model: str = DEFAULT_MODEL) -> Dict[str, Assistan
     )
 ```
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:81-85`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/agents.py:85-89`
 
 ```python
 def run_agent(agent: AssistantAgent, prompt: str) -> str:
@@ -633,7 +633,7 @@ ag2 0.13.4 패키지에 들어 있는 `searxng_search.py`의 39~62행입니다.
 
 요청은 `GET <주소>?q=<질문>&format=json&language=en-US&count=5`이고 시간 제한 10초입니다. SearXNG가 돌려주는 `url`·`content`는 같은 파일의 `_searxng_search`(91~94행)에서 `link`·`snippet`으로 이름이 바뀝니다(`"link": item.get("url", "")`, `"snippet": item.get("content", "")`). 라우터가 `item.get('link')`·`item.get('snippet')`을 쓰는 것은 그 때문이고, 가짜 서버가 `url`·`content`를 돌려주는 것은 진짜 SearXNG와 같은 키입니다. 라우터는 이 결과를 `- 제목 | 링크 | 스니펫` 줄로 바꿔 웹 조사 에이전트 프롬프트에 붙입니다(`router.py:63-84`).
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:63-84`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:66-87`
 
 ```python
     if route == "web" and web_enabled:
@@ -702,7 +702,7 @@ def _extract_json(text: str) -> Dict[str, Any]:
         return {}
 ```
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:29-61`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:32-64`
 
 ```python
 def run_pipeline(
@@ -765,7 +765,7 @@ for t in ['{"route": "web"}', '```json\n{"route": "web"}\n```', 'OK {"route": "w
 
 분류 응답이 JSON이 아니거나 `route` 키가 없으면 `local`이 됩니다(`triage.get("route", "local")`). 문서가 하나도 없고 웹이 켜져 있으면 분류가 뭐라 했든 `web`으로 덮어씁니다. 그다음 `route == "web" and web_enabled`일 때만 웹 경로이고, **그 밖은 전부 로컬 경로입니다.** 아래 나머지 부분(검증과 종합)입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:103-141`
+`advanced_ai_agents/multi_agent_apps/agent_teams/ag2_adaptive_research_team/router.py:106-144`
 
 ```python
     verifier_prompt = f"""

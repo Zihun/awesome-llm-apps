@@ -33,8 +33,8 @@ PDF를 올려 두고 질문하면 글 답과 함께 읽어 주는 목소리가 �
 
 | 앱의 모델 | 문서의 판정 |
 |---|---|
-| `gpt-4o` (`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:166`, `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:178`) | ⚠ 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o)가 GPT-4o를 Deprecated로 표시하고, 별칭 `gpt-4o`의 기본 스냅숏은 `gpt-4o-2024-08-06`으로 읽힌다. 폐기 문서는 `gpt-4o-2024-08-06`·`gpt-4o-2024-11-20`을 2026-10-14에 공지해 **2027-01-14 종료**(권장 대체 `gpt-6-luna`)로 올렸다. 폐기 문서에 별칭 `gpt-4o` 항목은 없고, 종료 뒤 별칭이 어떻게 되는지는 두 문서 어디에도 없다 |
-| `gpt-4o-mini-tts` (`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:254`, `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:268`) | ⚠ 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o-mini-tts)가 Deprecated로 표시하고 별칭의 기본 스냅숏은 `gpt-4o-mini-tts-2025-12-15`다. 폐기 문서의 2026-10-01 항목이 `gpt-4o-mini-tts-2025-03-20`과 `gpt-4o-mini-tts-2025-12-15`를 **2027-01-06 종료**(권장 대체 `gpt-realtime-2.1-mini`)로 올렸다. 이 문서를 쓴 2026-10-15 기준 83일 남았다. 별칭 항목은 역시 없다. 권장 대체는 이름만 바꿔 쓸 수 있는 모델이 아닌 것으로 보인다. 폐기 문서가 "Realtime API guide"로 옮기라고 하고, 대체 모델의 페이지는 지원 엔드포인트 표에서 `v1/realtime`만 Supported이고 `v1/audio/speech`는 Not supported로 적는다(페이지 변환 도구로 읽었다). 이 앱의 `audio.speech.create`를 그 모델로 보내 보지는 않았다 |
+| `gpt-4o` (`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:170`, `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:182`) | ⚠ 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o)가 GPT-4o를 Deprecated로 표시하고, 별칭 `gpt-4o`의 기본 스냅숏은 `gpt-4o-2024-08-06`으로 읽힌다. 폐기 문서는 `gpt-4o-2024-08-06`·`gpt-4o-2024-11-20`을 2026-10-14에 공지해 **2027-01-14 종료**(권장 대체 `gpt-6-luna`)로 올렸다. 폐기 문서에 별칭 `gpt-4o` 항목은 없고, 종료 뒤 별칭이 어떻게 되는지는 두 문서 어디에도 없다 |
+| `gpt-4o-mini-tts` (`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:254`, `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:256`) | ⚠ 모델 페이지(https://developers.openai.com/api/docs/models/gpt-4o-mini-tts)가 Deprecated로 표시하고 별칭의 기본 스냅숏은 `gpt-4o-mini-tts-2025-12-15`다. 폐기 문서의 2026-10-01 항목이 `gpt-4o-mini-tts-2025-03-20`과 `gpt-4o-mini-tts-2025-12-15`를 **2027-01-06 종료**(권장 대체 `gpt-realtime-2.1-mini`)로 올렸다. 이 문서를 쓴 2026-10-15 기준 83일 남았다. 별칭 항목은 역시 없다. 권장 대체는 이름만 바꿔 쓸 수 있는 모델이 아닌 것으로 보인다. 폐기 문서가 "Realtime API guide"로 옮기라고 하고, 대체 모델의 페이지는 지원 엔드포인트 표에서 `v1/realtime`만 Supported이고 `v1/audio/speech`는 Not supported로 적는다(페이지 변환 도구로 읽었다). 이 앱의 `audio.speech.create`를 그 모델로 보내 보지는 않았다 |
 
 이 문서의 따라 하기는 가짜 서버만 부르므로 영향이 없습니다. 진짜 키로 쓰는 독자를 위한 교체 행을 문제 해결 표에 두었습니다.
 
@@ -42,11 +42,11 @@ PDF를 올려 두고 질문하면 글 답과 함께 읽어 주는 목소리가 �
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 세션 기본값과 사이드바 (`init_session_state`, `setup_sidebar`) | 입력 상자 셋(Qdrant 주소·키, OpenAI 키)과 목소리 열한 개 선택 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:25-75` |
-| Qdrant와 임베딩 준비 (`setup_qdrant`) | 자격 검사, `QdrantClient`, `TextEmbedding()`, 컬렉션 만들기 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:77-103` |
-| PDF 읽기·자르기 (`process_pdf`) | 임시 파일에 쓰고 `PyPDFLoader`로 읽어 1,000자(겹침 200) 조각으로 자름 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:105-128` |
+| 세션 기본값과 사이드바 (`init_session_state`, `setup_sidebar`) | 입력 상자 셋(Qdrant 주소·키, OpenAI 키)과 목소리 열한 개 선택 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:24-74` |
+| Qdrant와 임베딩 준비 (`setup_qdrant`) | 자격 검사, `QdrantClient`, `TextEmbedding()`, 컬렉션 만들기 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:76-102` |
+| PDF 읽기·자르기 (`process_pdf`) | 임시 파일에 쓰고 `PyPDFLoader`로 읽어 1,000자(겹침 200) 조각으로 자름 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:104-127` |
 | 임베딩 저장 (`store_embeddings`) | 조각마다 벡터를 만들어 Qdrant에 점 하나씩 씀 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:130-151` |
-| 에이전트 만들기 (`setup_agents`) | 키를 환경에 넣고 `gpt-4o` 에이전트 둘을 만듦 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:153-181` |
+| 에이전트 만들기 (`setup_agents`) | 키를 환경에 넣고 `gpt-4o` 에이전트 둘을 만듦 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:157-185` |
 | 질문 처리 (`process_query`) | 검색, 컨텍스트, 에이전트 둘, 스피커 재생, mp3 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:183-297` |
 | 화면 (`main`) | 업로드, 질문 상자, 결과·음성·내려받기 표시 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:299-401` |
 | 외부와 장치 | OpenAI(Responses·음성 합성·트레이스), Qdrant, Hugging Face, 스피커. 이 문서는 모두 대역 | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:10-18` |
@@ -424,7 +424,7 @@ exit code: 1
 
 **할 일.** 사이드바는 상자 셋을 `session_state`에 담고 목소리 열한 개 가운데 기본 `coral`을 고릅니다. 환경변수를 읽는 `os.getenv`는 파일 어디에도 없고(아래 `grep`이 찾는 것은 `os.environ`을 쓰는 한 줄뿐입니다), 상자의 처음 값은 모두 빈 문자열입니다. 앱 README는 `.env`에 `OPENAI_API_KEY`·`QDRANT_URL`·`QDRANT_API_KEY`를 적으라고 합니다. 맨 위의 `load_dotenv()`(20행)는 `.env`를 읽어 환경변수로 만들지만, 그 값을 상자에 채우는 코드는 없습니다. 더 눈에 띄는 것은 키를 에이전트에 넘기는 줄입니다.
 
-`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:153-155`
+`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:157-159`
 
 ```python
 def setup_agents(openai_api_key: str) -> Tuple[Agent, Agent]:
@@ -434,7 +434,7 @@ def setup_agents(openai_api_key: str) -> Tuple[Agent, Agent]:
 
 사이드바의 OpenAI 상자가 비어 있으면 이 줄이 환경의 키를 빈 문자열로 덮습니다. Qdrant 값이 없을 때는 `setup_qdrant`가 먼저 실패합니다.
 
-`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:79-80`
+`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:78-79`
 
 ```python
     if not all([st.session_state.qdrant_url, st.session_state.qdrant_api_key]):
@@ -612,7 +612,7 @@ tts-mp3    Authorization: ''
 
 `process_pdf`는 올린 바이트를 임시 파일에 쓰고 곧바로 그 이름으로 `PyPDFLoader`를 부릅니다.
 
-`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:108-111`
+`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:107-110`
 
 ```python
         with tempfile.NamedTemporaryFile(delete=False, suffix='.pdf') as tmp_file:
@@ -1071,7 +1071,7 @@ uv run --no-project python drive.py guide.pdf upload ask voices
   picked fable: box=fable session=fable sent=['fable']
 ```
 
-`onyx`로 바꾼 두 번째 변경은 위젯 값도 세션 값도 `nova`로 남고 서버가 받은 목소리도 `nova`였습니다. 선택칸의 `index`를 세션에 저장된 이전 값으로 계산하는 줄(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:70-75`)과 맞물려 둘째 변경이 한 번 무시되는 것으로 보입니다(원인은 소스 읽기로만 짐작했습니다). 선택을 마친 뒤 같은 값을 한 번 더 고르거나 한 번 더 바꾸면 반영됩니다. Day 137 앱의 같은 줄(`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:77-82`)도 같은 모양입니다(소스로 확인).
+`onyx`로 바꾼 두 번째 변경은 위젯 값도 세션 값도 `nova`로 남고 서버가 받은 목소리도 `nova`였습니다. 선택칸의 `index`를 세션에 저장된 이전 값으로 계산하는 줄(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:69-74`)과 맞물려 둘째 변경이 한 번 무시되는 것으로 보입니다(원인은 소스 읽기로만 짐작했습니다). 선택을 마친 뒤 같은 값을 한 번 더 고르거나 한 번 더 바꾸면 반영됩니다. Day 137 앱의 같은 줄(`voice_ai_agents/customer_support_voice_agent/customer_support_voice_agent.py:77-82`)도 같은 모양입니다(소스로 확인).
 
 마지막으로 `sounddevice`가 없는 PC의 순서를 봅니다. 그 PC의 앱은 스트림을 끝까지 받고(음성 합성 요청 한 번이 이미 나갑니다), `OutputStream`에서 멈추고, 그 예외가 `process_query`의 `except`(291행)에 걸려 오류 글만 돌려줍니다. 글 답은 화면에 나오지 않고 mp3는 만들어지지 않습니다. 아래 실행은 복사본의 플레이어를 이 순서(본문을 끝까지 읽고 `sd.OutputStream`에 닿기)로 흉내 낸 대역(`HARNESS_PLAYER=nosd`)으로 돌린 것입니다. 진짜 `LocalAudioPlayer`는 실행하지 않았으므로, 순서는 소스를 읽어 얻은 것이고 이 실행은 그 순서가 앱에 미치는 결과를 보여 줄 뿐입니다.
 
@@ -1199,8 +1199,8 @@ PDF를 올리면 먼저 처음 한 번만 도는 준비가 있습니다. 화면�
 | PDF를 올렸더니 "PDF processing error"와 함께 pypdf 패키지를 찾을 수 없다는 메시지가 뜬다 | `requirements.txt`에 `pypdf`가 없습니다(직접 확인) | `uv pip install pypdf` |
 | 질문하면 "Error during query processing"과 함께 OpenAI error: missing sounddevice가 뜬다 | `requirements.txt`에 `sounddevice`가 없고 `LocalAudioPlayer`가 필요로 합니다. 이때 음성 요청 한 번은 이미 나갔습니다(소스로 확인, 복사본의 대역으로 같은 순서를 돌려 봄) | 메시지가 권하는 `uv pip install "openai[voice_helpers]"`(이 문서는 소리를 내지 않아 실행해 보지 못했습니다). 설치하면 질문마다 PC 스피커가 울립니다 |
 | `Error processing document: Qdrant credentials not provided` | 사이드바의 Qdrant 주소·키 상자가 비어 있습니다. `.env`의 값은 환경에는 들어오지만 상자를 채우지 않습니다(직접 확인) | 두 상자를 화면에서 채웁니다. 주소 상자는 비밀번호 칸(`type="password"`)이라 입력이 가려집니다 |
-| 작은 PDF만 "PDF processing error: Cannot read an empty file" | 쓴 바이트가 버퍼에 남은 채 읽습니다(3.13에서 8,192바이트 미만, 3.14에서는 131,072바이트 미만, 직접 확인). `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:109`에 `flush()`가 없습니다 | 버퍼보다 큰 PDF를 올립니다. 앱 코드를 고친다면 쓴 뒤 `tmp_file.flush()`를 넣는 것으로 1,000바이트짜리가 바로 디스크에 보였습니다(직접 확인) |
-| OpenAI 상자를 비우고 질문하면 요청이 키 없이 나간다(진짜 OpenAI라면 인증 오류로 끝날 것으로 보이나 보내 보지는 않았습니다) | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:155`가 환경의 키를 상자의 빈 값으로 덮습니다(직접 확인, 가짜 서버가 받은 `Authorization`이 비었음) | 사이드바에 키를 넣습니다. `.env`만으로는 안 됩니다 |
+| 작은 PDF만 "PDF processing error: Cannot read an empty file" | 쓴 바이트가 버퍼에 남은 채 읽습니다(3.13에서 8,192바이트 미만, 3.14에서는 131,072바이트 미만, 직접 확인). `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:108`에 `flush()`가 없습니다 | 버퍼보다 큰 PDF를 올립니다. 앱 코드를 고친다면 쓴 뒤 `tmp_file.flush()`를 넣는 것으로 1,000바이트짜리가 바로 디스크에 보였습니다(직접 확인) |
+| OpenAI 상자를 비우고 질문하면 요청이 키 없이 나간다(진짜 OpenAI라면 인증 오류로 끝날 것으로 보이나 보내 보지는 않았습니다) | `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:159`가 환경의 키를 상자의 빈 값으로 덮습니다(직접 확인, 가짜 서버가 받은 `Authorization`이 비었음) | 사이드바에 키를 넣습니다. `.env`만으로는 안 됩니다 |
 | 목소리만 바꿨는데 요금이 또 나간다 | 질문 상자에 글이 남아 있어 스크립트가 다시 돌며 같은 질문을 처음부터 처리합니다(직접 확인). 내려받기 버튼도 같은 효과(소스로 확인) | 답을 들은 뒤에는 질문 상자를 비우거나, 앱 코드를 고친다면 결과를 `session_state`에 저장합니다 |
 | 목소리를 두 번 바꿨는데 둘째 선택이 적용되지 않는다 | 선택칸의 `index` 계산과 맞물려 둘째 변경이 한 번 무시됩니다(직접 확인: nova는 반영, onyx는 무시, fable은 반영) | 한 번 더 고릅니다 |
 | `OPENAI_AGENTS_DISABLE_TRACING`을 안 걸었더니 트레이스가 바깥으로 나가려 함 | 목적지가 `api.openai.com`으로 고정되어 `OPENAI_BASE_URL`을 따르지 않습니다(소스와 프록시 기록으로 확인). 0.4.2에서 실리는 것은 에이전트 이름과 응답 아이디뿐이었습니다(직접 확인) | 앱을 띄우는 터미널마다 `OPENAI_AGENTS_DISABLE_TRACING=1` |
@@ -1208,13 +1208,13 @@ PDF를 올리면 먼저 처음 한 번만 도는 준비가 있습니다. 화면�
 | 가짜 키로 인터넷에 붙은 채 `Tracing client error 401`이 한 번 찍힌다 | 틀린 키로 업로드가 거절되면 4xx는 재시도하지 않고 한 줄만 남기는 것으로 소스에서 읽었습니다(실행해 보지는 않았습니다) | 변수를 거는 것이 근본 해결입니다 |
 | 임시 폴더에 `tmp*.pdf`와 `response_*.mp3`가 계속 쌓임 | 지우는 코드가 없습니다(`grep`으로 확인). 올린 PDF 바이트와 음성이 그대로 남습니다 | 직접 지웁니다. 이 문서는 `TMPDIR`을 작업 폴더 안으로 옮겨 그 폴더에만 쌓였습니다 |
 | Qdrant 컬렉션에 이 PC의 임시 경로가 들어 있다 | 점마다 `payload`에 `source`(임시 파일 경로)와 PDF 메타데이터가 들어갑니다(직접 확인) | 앱 코드를 고칠 때 `doc.metadata`에서 `source`를 빼고 올립니다 |
-| 모델 종료 뒤 요청이 실패하면 | `gpt-4o`와 `gpt-4o-mini-tts`가 폐기 문서에 올라 있습니다(사전 준비) | `gpt-4o`는 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:166`과 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:178`의 `model="gpt-4o"`를 폐기 문서가 권하는 모델로 바꿉니다. 음성은 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:254`와 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:268`의 `gpt-4o-mini-tts`를 바꾸는 것만으로는 안 되는 것으로 보입니다. 권장 대체가 Realtime API용 모델이라 `audio.speech.create` 호출을 Realtime 방식으로 옮겨야 할 수 있습니다(보내 보지 않았습니다) |
+| 모델 종료 뒤 요청이 실패하면 | `gpt-4o`와 `gpt-4o-mini-tts`가 폐기 문서에 올라 있습니다(사전 준비) | `gpt-4o`는 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:170`과 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:182`의 `model="gpt-4o"`를 폐기 문서가 권하는 모델로 바꿉니다. 음성은 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:254`와 `voice_ai_agents/voice_rag_openaisdk/rag_voice.py:256`의 `gpt-4o-mini-tts`를 바꾸는 것만으로는 안 되는 것으로 보입니다. 권장 대체가 Realtime API용 모델이라 `audio.speech.create` 호출을 Realtime 방식으로 옮겨야 할 수 있습니다(보내 보지 않았습니다) |
 
 ## 더 해보기
 
-- 쪽마다 한 조각이 된 `guide.pdf` 대신, 문단이 긴 PDF를 만들어 `RecursiveCharacterTextSplitter`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:121-125`)의 겹침이 실제로 쓰이는 조각을 세어 보세요. `drive.py`가 찍는 점 수와 Step 5의 조각 세기 스크립트가 찍는 조각 수가 같은지 맞춰 봅니다.
+- 쪽마다 한 조각이 된 `guide.pdf` 대신, 문단이 긴 PDF를 만들어 `RecursiveCharacterTextSplitter`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:120-124`)의 겹침이 실제로 쓰이는 조각을 세어 보세요. `drive.py`가 찍는 점 수와 Step 5의 조각 세기 스크립트가 찍는 조각 수가 같은지 맞춰 봅니다.
 - 조각마다 따로 부르는 임베딩과 `upsert`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:137-151`)를 한 번의 `embed`와 한 번의 `upsert`로 묶으면, `drive.py`가 찍는 `embed calls`가 31에서 어떻게 줄어드는지 복사본에서 확인해 보세요. 이때 `payload`에서 임시 경로(`source`)를 빼면 `payload.py`의 출력이 어떻게 바뀌는지도 봅니다.
-- 질문 결과를 `session_state`에 저장해 목소리만 바꿀 때는 `process_query`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:355-358`)를 건너뛰게 고치고, 가짜 서버가 받는 요청 수가 4에서 0이 되는지 `drive.py ... ask voice`로 봅니다. 내려받기 버튼(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:379-384`)에는 `on_click="ignore"`를 줘 보세요.
+- 질문 결과를 `session_state`에 저장해 목소리만 바꿀 때는 `process_query`(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:339-342`)를 건너뛰게 고치고, 가짜 서버가 받는 요청 수가 4에서 0이 되는지 `drive.py ... ask voice`로 봅니다. 내려받기 버튼(`voice_ai_agents/voice_rag_openaisdk/rag_voice.py:379-384`)에는 `on_click="ignore"`를 줘 보세요.
 
 ## 다음 날 예고
 

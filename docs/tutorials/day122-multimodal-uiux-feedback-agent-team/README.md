@@ -555,7 +555,7 @@ uv run --no-project python -c "import pathlib; p = pathlib.Path('agent_teams/mul
 
 (PowerShell에서도 같은 줄을 쓰되 그 셸에서는 실행해 보지 못했습니다.)
 
-Day 095의 앱은 같은 자리를 `isinstance(inputs, dict)`일 때만 풀어서 이 오류가 나지 않습니다(`advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/tools.py:138-140`). 두 날의 앱이 다르게 도는 까닭이 이것입니다.
+Day 095의 앱은 같은 자리를 `isinstance(inputs, dict)`일 때만 풀어서 이 오류가 나지 않습니다(`advanced_ai_agents/multi_agent_apps/ai_home_renovation_agent/tools.py:139-141`). 두 날의 앱이 다르게 도는 까닭이 이것입니다.
 
 `adk web`은 `--no-reload`로 띄웠으니 둘째 터미널에서 멈추고(`Ctrl+C`) 같은 명령으로 다시 띄웁니다. 그다음 새 세션으로 같은 요청을 보냅니다.
 
