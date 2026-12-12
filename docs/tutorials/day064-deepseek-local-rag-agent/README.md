@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-이 앱은 DeepSeek R1 추론 모델을 Ollama로 로컬 실행하면서 Qdrant 벡터 저장소와 Exa AI 웹 검색까지 얹은 526줄(마지막 줄에 개행이 없어 `wc -l`은 525로 세지만 편집기·GitHub에서는 526번째 줄까지 보입니다, 직접 확인) 단일 파일 Streamlit 앱입니다. 이름과 달리 "로컬"인 것은 모델 추론뿐입니다 — 기본 안내대로 하면입니다: 앱 자체 README와 사이드바의 URL 입력창 placeholder(`https://your-cluster.cloud.qdrant.io:6333`)는 Qdrant **Cloud**를 권하지만, 코드 자체(`QdrantClient(url=..., api_key=...)`)는 URL을 가리지 않습니다 — API 키를 켠 로컬 Qdrant도 같은 두 칸(URL·API Key)으로 그대로 씁니다(생성자까지 직접 확인, Step 3 — 서버 쪽 동작은 Qdrant 문서 기준). `requirements.txt` 8줄을 그대로 설치하면 6번째 줄의 `import bs4`부터 `ModuleNotFoundError`로 막힙니다 — `beautifulsoup4`가 8개 의존성 어디에도 없기 때문입니다(직접 확인, Step 1). 반대로 Day 047이 겪었던 `ImportError: openai not installed`는 이 앱에서는 일어나지 않습니다 — `exa-py`가 자체적으로 `openai>=1.48`을 요구해 함께 설치되기 때문입니다(직접 확인). 임베딩은 `agno`의 `OllamaEmbedder`를 LangChain의 `Embeddings` 인터페이스로 감싼 `OllamaEmbedderr`(오타가 아니라 실제 클래스 이름입니다) 클래스가 맡고, 기본값을 `snowflake-arctic-embed`/1024차원으로 명시적으로 고정합니다. 채팅 모델은 사이드바에서 `deepseek-r1:1.5b`·`:7b` 중 고르지만, 웹 검색 실패 시 쓰는 보조 에이전트는 `llama3.2`로 하드코딩돼 있어 고를 수 없습니다.
+이 앱은 DeepSeek R1 추론 모델을 Ollama로 로컬 실행하면서 Qdrant 벡터 저장소와 Exa AI 웹 검색까지 얹은 526줄(마지막 줄에 개행이 없어 `wc -l`은 525로 세지만 편집기·GitHub에서는 526번째 줄까지 보입니다, 직접 확인) 단일 파일 Streamlit 앱입니다. 이름과 달리 "로컬"인 것은 모델 추론뿐입니다 — 기본 안내대로 하면입니다: 앱 자체 README와 사이드바의 URL 입력창 placeholder(`https://your-cluster.cloud.qdrant.io:6333`)는 Qdrant **Cloud**를 권하지만, 코드 자체(`QdrantClient(url=..., api_key=...)`)는 URL을 가리지 않습니다 — API 키를 켠 로컬 Qdrant도 같은 두 칸(URL·API Key)으로 그대로 씁니다(생성자까지 직접 확인, Step 3 — 서버 쪽 동작은 Qdrant 문서 기준). `7c2cadac` 시점의 `requirements.txt` 8줄을 그대로 설치하면 6번째 줄의 `import bs4`부터 `ModuleNotFoundError`로 막혔습니다 — `beautifulsoup4`가 8개 의존성 어디에도 없었기 때문입니다(당시 직접 확인, Step 1). 원본이 `fca51f9c`에서 `beautifulsoup4`를 9번째 줄로 추가해 이 벽은 사라졌습니다. 반대로 Day 047이 겪었던 `ImportError: openai not installed`는 이 앱에서는 일어나지 않습니다 — `exa-py`가 자체적으로 `openai>=1.48`을 요구해 함께 설치되기 때문입니다(직접 확인). 임베딩은 `agno`의 `OllamaEmbedder`를 LangChain의 `Embeddings` 인터페이스로 감싼 `OllamaEmbedderr`(오타가 아니라 실제 클래스 이름입니다) 클래스가 맡고, 기본값을 `snowflake-arctic-embed`/1024차원으로 명시적으로 고정합니다. 채팅 모델은 사이드바에서 `deepseek-r1:1.5b`·`:7b` 중 고르지만, 웹 검색 실패 시 쓰는 보조 에이전트는 `llama3.2`로 하드코딩돼 있어 고를 수 없습니다.
 
 API 키도, 큰 로컬 모델 다운로드도 없이 확인하기 위해 이 문서는 실제 Ollama 데몬 대신 이 PC의 다른 포트에 가짜 로컬 서버를 띄워 채팅(`/api/chat`)·임베딩(`/api/embed`) 왕복을 실제로 재현합니다(Step 2·5). 이 가짜 서버로 `agent.run()`을 성공시키는 순간 agno 3.0.11이 `os-api.agno.com`으로 익명 실행 통계를 실제로 보내려 시도합니다(Day 047 Step 5와 같은 메커니즘, 네트워크를 막고 직접 확인, Step 2) — 이 문서는 그 시도를 차단한 채로 관찰했고, 재현하려면 `AGNO_TELEMETRY=false`로 끄는 것을 권합니다. 그 과정에서 흥미로운 사실 하나를 더 직접 확인했습니다 — 이 앱이 자랑하는 "Thinking process visualization" 기능(단순 모드에만 있는 기능입니다)은 지금 새로 설치되는 agno(3.0.11)에서는 절대 작동하지 않습니다. agno의 `Ollama` 모델이 `<think>` 태그를 응답 파싱 단계에서 이미 떼어 `reasoning_content`로 옮겨 버려서, 이 앱이 497~507행에서 다시 찾는 정규식이 항상 빈손을 짚기 때문입니다(Step 6에서 직접 재현). 완성하면 브라우저에는 문서 업로드 사이드바와 채팅창이 뜨고(Step 7에서 실제로 띄워 봅니다), 이 문서는 키가 없어 실제 Qdrant·Exa 호출은 하지 않고 로컬 스텁으로 배선만 확인합니다. 아래는 완성된 아키텍처입니다.
 
@@ -17,7 +17,7 @@ API 키도, 큰 로컬 모델 다운로드도 없이 확인하기 위해 이 문
 | Ollama | `deepseek-r1:1.5b`·`deepseek-r1:7b`(채팅, 택1) · `snowflake-arctic-embed`(임베딩) · `llama3.2`(웹 검색용 채팅) 네 모델을 서빙하는 로컬 데몬 | https://ollama.com 설치 후 `ollama pull deepseek-r1:1.5b`(또는 `:7b`)·`ollama pull snowflake-arctic-embed`·`ollama pull llama3.2` — 이 문서는 받지 않습니다(이 PC에는 대신 `deepseek-r1:8b`·`llama3.2`가 이미 있었고, `ollama list`로 확인만 했습니다) |
 | Qdrant | RAG 모드의 벡터 저장소. 앱 안내는 Qdrant Cloud지만 코드는 URL을 가리지 않아 API 키를 켠 로컬 Qdrant도 됩니다(생성자까지 직접 확인, Step 3 — 서버 쪽 동작은 Qdrant 문서 기준) | Cloud: https://cloud.qdrant.io 가입 → 클러스터 생성 → API Key·URL 발급 / 로컬: `QDRANT__SERVICE__API_KEY`를 설정해 띄운 뒤 그 키와 `http://localhost:6333` 입력(이 문서는 키가 없어 어느 쪽도 실행하지 않습니다) |
 | Exa AI (선택) | 사이드바의 "Enable Web Search Fallback"을 켰을 때만 필요 | https://exa.ai 가입 후 API Key 발급 |
-| beautifulsoup4 | `requirements.txt`에 없지만 6행의 `import bs4`에 필요합니다(Step 1) | `uv pip install beautifulsoup4` 별도 설치 |
+| beautifulsoup4 | 6행의 `import bs4`에 필요합니다 — 원본이 `fca51f9c`에서 `requirements.txt` 9번째 줄에 추가해 기본 설치에 포함됩니다(Step 1) | `uv pip install -r requirements.txt`에 포함 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 
 ## 아키텍처 한눈에 보기
@@ -38,9 +38,9 @@ API 키도, 큰 로컬 모델 다운로드도 없이 확인하기 위해 이 문
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — requirements.txt에 없는 bs4, 그리고 openai를 비껴간 이유
+### Step 1. 환경 만들기 — bs4 누락은 원본이 고쳤다, 그리고 openai를 비껴간 이유
 
-**목적.** 격리된 가상환경에 8줄짜리 `requirements.txt`를 설치하고, 오늘 실제로 풀리는 버전에서 10개 import가 정말 되는지 확인합니다.
+**목적.** 격리된 가상환경에 9줄짜리 `requirements.txt`를 설치하고, 오늘 실제로 풀리는 버전에서 10개 import가 정말 되는지 확인합니다.
 
 **할 일.**
 
@@ -52,7 +52,7 @@ uv pip install -r requirements.txt
 
 (pip 대안: `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.) 이 저장소 루트에는 `pyproject.toml`이 있어 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다.
 
-`rag_tutorials/deepseek_local_rag_agent/requirements.txt:1-8`
+`rag_tutorials/deepseek_local_rag_agent/requirements.txt:1-9`
 
 ```text
 agno>=2.2.10
@@ -63,9 +63,10 @@ langchain-qdrant==0.2.0
 langchain-community==0.3.13
 streamlit==1.41.1
 ollama
+beautifulsoup4
 ```
 
-이 문서를 쓰며 설치했을 때는 **agno 3.0.11**, **exa-py 2.22.2**, **qdrant-client 1.12.1**(고정), **langchain-qdrant 0.2.0**(고정), **langchain-community 0.3.13**(고정), **streamlit 1.41.1**(고정), **ollama(파이썬 클라이언트) 0.6.2**, **pypdf 6.19.0**이 받아졌습니다(직접 확인, 2026-09-26 기준). 눈에 띄는 것은 **openai 3.19.2가 요청하지 않았는데도 자동으로 설치**됐다는 점입니다 — Day 047이 같은 `agno>=2.2.10` 하한에서 `ImportError: openai not installed`를 겪었던 것과 달리, 이 앱은 `exa-py`를 함께 쓰기 때문에 그 문제를 피해 갑니다.
+9번째 줄 `beautifulsoup4`는 `fca51f9c`가 추가한 것입니다. 아래 버전과 설치 결과는 이 줄이 없던 8줄 파일을 설치했을 때의 기록입니다. 이 문서를 쓰며 설치했을 때는 **agno 3.0.11**, **exa-py 2.22.2**, **qdrant-client 1.12.1**(고정), **langchain-qdrant 0.2.0**(고정), **langchain-community 0.3.13**(고정), **streamlit 1.41.1**(고정), **ollama(파이썬 클라이언트) 0.6.2**, **pypdf 6.19.0**이 받아졌습니다(직접 확인, 2026-09-26 기준). 눈에 띄는 것은 **openai 3.19.2가 요청하지 않았는데도 자동으로 설치**됐다는 점입니다 — Day 047이 같은 `agno>=2.2.10` 하한에서 `ImportError: openai not installed`를 겪었던 것과 달리, 이 앱은 `exa-py`를 함께 쓰기 때문에 그 문제를 피해 갑니다.
 
 ```bash
 uv run --no-project python -c "
@@ -99,7 +100,7 @@ uv run --no-project python -m py_compile deepseek_rag_agent.py && echo compiled
 compiled
 ```
 
-하지만 파일을 실제로 import하면(예: `streamlit run`이 내부적으로 하는 것과 같은 동작) 6번째 줄에서 막힙니다.
+8줄 파일만 설치했을 때는 파일을 실제로 import하면(예: `streamlit run`이 내부적으로 하는 것과 같은 동작) 6번째 줄에서 막혔습니다. 지금은 `beautifulsoup4`가 `requirements.txt`에 있으므로 같은 설치로 이 줄이 통과할 것으로 보이지만, 고쳐진 파일로 다시 설치해 확인하지는 않았습니다.
 
 `rag_tutorials/deepseek_local_rag_agent/deepseek_rag_agent.py:1-16`
 
@@ -126,13 +127,13 @@ from agno.knowledge.embedder.ollama import OllamaEmbedder
 uv run --no-project python -c "import bs4"
 ```
 
-직접 확인한 출력(traceback 마지막 줄만):
+8줄 파일 환경에서 당시 직접 확인한 출력(traceback 마지막 줄만):
 
 ```
 ModuleNotFoundError: No module named 'bs4'
 ```
 
-`beautifulsoup4`는 8개 의존성 중 어느 것도 전이 설치하지 않습니다 — `langchain-community` 0.3.13은 `Provides-Extra` 자체가 없고 `beautifulsoup4`를 어떤 형태로도 요구하지 않습니다(패키지 메타데이터로 직접 확인). `WebBaseLoader`가 내부적으로 이 패키지를 쓰지만 선언되지 않은 의존성이라 그렇습니다 — `agno`에도 `beautifulsoup4`가 있지만 이 앱이 쓰지 않는 `pages`·`website`라는 별도 extra 뒤에 있어(`beautifulsoup4; extra == "pages"`, 메타데이터로 직접 확인) 무관합니다. (참고로 1행의 `import os`는 파일 전체에서 실제로 한 번도 쓰이지 않는 죽은 import입니다 — 직접 확인.)
+`beautifulsoup4`는 당시 8개 의존성 중 어느 것도 전이 설치하지 않았습니다 — `langchain-community` 0.3.13은 `Provides-Extra` 자체가 없고 `beautifulsoup4`를 어떤 형태로도 요구하지 않습니다(패키지 메타데이터로 직접 확인). `WebBaseLoader`가 내부적으로 이 패키지를 쓰지만 선언되지 않은 의존성이라 그렇습니다 — `agno`에도 `beautifulsoup4`가 있지만 이 앱이 쓰지 않는 `pages`·`website`라는 별도 extra 뒤에 있어(`beautifulsoup4; extra == "pages"`, 메타데이터로 직접 확인) 무관합니다. (참고로 1행의 `import os`는 파일 전체에서 실제로 한 번도 쓰이지 않는 죽은 import입니다 — 직접 확인.) 옛 8줄 파일을 쓰고 있다면 아래처럼 따로 설치하면 됩니다(최신 `requirements.txt`로는 필요 없습니다).
 
 ```bash
 uv pip install beautifulsoup4
@@ -679,7 +680,7 @@ chat_input placeholder: ['Ask about your documents...']
 
 ## 실행 체크리스트
 
-- [ ] `uv venv && uv pip install -r requirements.txt`만으로는 6행의 `import bs4`에서 실패하고, `beautifulsoup4`를 따로 설치해야 한다는 것을 확인했다
+- [ ] 옛 8줄 `requirements.txt`만으로는 6행의 `import bs4`에서 실패했고, 지금은 `beautifulsoup4`가 9번째 줄에 들어 있다는 것을 확인했다
 - [ ] `exa-py`가 `openai`를 함께 설치해 Day 047의 `ImportError`를 이 앱은 겪지 않는다는 것을 `importlib.metadata`로 확인했다
 - [ ] 채팅 모델 호출이 성공할 때마다 agno가 `os-api.agno.com`에 익명 실행 통계를 보내려 한다는 것을 로컬 수신기로 직접 확인했다(Day 047 Step 5와 같은 메커니즘, `AGNO_TELEMETRY=false`로 끔)
 - [ ] `init_qdrant()`가 URL을 가리지 않아 API 키를 켠 로컬 Qdrant도 되고, 키가 없으면 예외 없이 `None`을 반환한다는 것을 확인했다
@@ -694,7 +695,7 @@ chat_input placeholder: ['Ask about your documents...']
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `streamlit run deepseek_rag_agent.py` 실행 즉시 `ModuleNotFoundError: No module named 'bs4'` | `requirements.txt`에 `beautifulsoup4`가 빠져 있고, 8개 의존성 중 어느 것도 이를 전이 설치하지 않음(직접 확인) | `uv pip install beautifulsoup4` 별도 설치 |
+| `streamlit run deepseek_rag_agent.py` 실행 즉시 `ModuleNotFoundError: No module named 'bs4'` | 옛 `requirements.txt`(8줄)에 `beautifulsoup4`가 빠져 있었고, 8개 의존성 중 어느 것도 이를 전이 설치하지 않음(당시 직접 확인) — 원본이 `fca51f9c`에서 고침 | 최신 `requirements.txt`로 다시 설치(옛 사본이면 `uv pip install beautifulsoup4`) |
 | `--server.headless true`만 주고 띄우면 `~/.streamlit/credentials.toml`이 없는 한 연결 여부와 무관하게 "Collecting usage statistics"가 먼저 뜨고, 이어서 인터넷에 연결된 평범한 환경에서는 콘솔에 "External URL: http://<공인 IP>:8501"이, 오프라인이거나 네트워크를 막았을 때는 "Did not auto detect external IP"가 뜨고 잠깐 멈춤 | "Collecting usage statistics"는 헤드리스 기동이 자격 파일 없이 뜰 때 찍는 안내로 연결 상태를 보지 않음(Streamlit 1.41.1 `streamlit/runtime/credentials.py`의 `check_credentials()`, 소스로 확인) — 그 뒤 외부 IP 줄은 별개로 헤드리스 기동이 `checkip.amazonaws.com`으로 외부 IP를 조회하기 때문(Day 054와 같은 사실, 직접 확인) | `--server.address localhost --browser.gatherUsageStats false`를 함께 줌(Step 7) |
 | 종료 직후 `DEBUG Could not send telemetry event to /telemetry/runs: ConnectError`가 보임(오프라인일 때) | `agent.run()`이 성공할 때마다 agno가 `os-api.agno.com`에 실행 통계를 보내려 시도함(직접 확인, Step 2) | 응답 자체는 느려지지 않음(백그라운드 스레드) — 시도 자체를 끄려면 `AGNO_TELEMETRY=false` |
 | RAG 모드를 켠 채 질문해도 항상 "관련 문서가 없다"는 안내만 나옴, 또는 PDF·URL을 올려도 아무 메시지 없이 조용함 | Qdrant API Key·URL을 넣지 않으면 `init_qdrant()`가 `None`을 반환하고(153-154행), 이후 업로드 처리의 `if texts and qdrant_client:`(342·354행)가 거짓이 되어 문서 처리 성공 여부와 무관하게 저장을 건너뜀 — 성공해도 실패해도 메시지가 없음(소스로 확인) | 사이드바에 URL·API Key를 입력하고(로컬 Qdrant도 키를 설정하면 됨, Step 3) **그 뒤에 PDF나 URL을 다시 올려 실제로 처리시켜야** `vector_store`가 생김 |
