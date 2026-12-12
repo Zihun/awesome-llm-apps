@@ -824,7 +824,7 @@ ok
 
 ## 시리즈 마무리
 
-172일은 22개 볼륨입니다. 일차 범위와 일수는 `docs/tutorials/_tools/days.json`의 `vol`·`volLabel`에서 센 것입니다. 볼륨 19(Day 168)는 2026-10-22 동기화로, Day 169와 볼륨 20~22는 2026-12-08·12-12 동기화로 끝에 붙었습니다.
+172일은 22개 볼륨입니다. 일차 범위와 일수는 `docs/tutorials/_tools/days.json`의 `vol`·`volLabel`에서 센 것입니다. 볼륨 19(Day 168)는 2026-10-21 동기화로 들어와 이튿날 계획에 붙었습니다. 나머지 넷은 원본에 들어온 때가 다릅니다. Take Back Your TV(Day 169)와 Dependency Upgrade Advisor(Day 172)는 2026-11-16 동기화로, Notary(Day 170)와 Open Capture(Day 171)는 2026-12-12 동기화로 들어왔고, 넷 모두 2026-12-12에 끝에 붙였습니다.
 
 | 볼륨 | 일차 | 일수 |
 |---|---|---|
