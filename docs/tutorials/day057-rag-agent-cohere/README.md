@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-문서를 청크로 나눠 임베딩하고 저장소에 넣은 뒤, 질문이 오면 같은 방식으로 검색해 답을 만드는 흐름 — Day 047부터 이 볼륨이 반복해 온 것 — 을 오늘도 그대로 씁니다. 오늘 앱이 갈라지는 지점은 두 곳입니다. 첫째, 임베딩(`embed-english-v3.0`, 1024차원)과 채팅(`command-r7b-12-2024`) 둘 다 Cohere 하나로 몰아주고, 벡터 저장소는 Day 047의 로컬 Docker Qdrant 대신 계정과 URL이 필요한 Qdrant Cloud를 씁니다(Step 2). 둘째, 검색이 실패하면 — 정확히는 유사도 상위 10개 문서 중 정규화 점수 0.7(코사인 유사도로는 0.4)을 넘는 것이 하나도 없으면(Step 4) — LangGraph로 만든 별도 에이전트가 DuckDuckGo로 웹을 검색해 대신 답합니다(Step 6). 그런데 이 319줄을 그대로 설치해 실행해 보면(직접 확인, Step 1·3), 그 세련된 분기 이전에 훨씬 단순한 문제가 있습니다: `requirements.txt` 14줄 어디에도 `pypdf`가 없어서, PDF를 업로드하는 순간 `PyPDFLoader`가 곧바로 `ImportError`로 실패합니다(직접 확인, Step 3) — 이 실패는 조용히 삼켜지고 빈 리스트가 그대로 벡터 저장소로 넘어가 "성공"처럼 보이는 빈 컬렉션이 되므로, 그 뒤로는 어떤 질문을 던져도 사실상 항상 웹 검색 경로를 타게 됩니다. 검색이 통과하는 절반의 경로도 조용한 그물을 하나 더 두르고 있습니다 — `from langchain import hub`가 질문마다 `hub.pull("langchain-ai/retrieval-qa-chat")`로 LangChain Hub(`api.smith.langchain.com`)에서 프롬프트를 실시간으로 내려받는데(직접 확인, Step 5), 이 세 번째 외부 서비스는 앱의 사전 준비 어디에도 언급되지 않습니다. 그리고 이 파일에는 실제로는 호출되지 않는 코드가 정확히 세 조각 있습니다 — DuckDuckGo의 레이트리밋을 버티려고 `tenacity`로 직접 짠 `RateLimitedDuckDuckGo` 클래스, LangGraph 자신의 기본 상태 스키마를 그대로 옮겨 적은 `AgentState`, 그리고 긴 답을 요약하는 `post_process` 함수 — 셋 다 정의되지만 실제 호출부는 각각 다른 평범한 경로를 쓰거나 아예 어디서도 불리지 않습니다(grep으로 직접 확인, Step 6·7). 완성하면 PDF를 올리고 질문하는 화면을 로컬에서 띄우게 되며, 이 문서가 진짜로 확인하는 것은 그 화면 뒤에서 정확히 언제, 왜 문서를 버리고 웹으로 가는지, 그리고 그 결정에 도달하기 전에 이미 몇 개의 관문이 있는지입니다. 아래는 완성된 아키텍처입니다.
+문서를 청크로 나눠 임베딩하고 저장소에 넣은 뒤, 질문이 오면 같은 방식으로 검색해 답을 만드는 흐름 — Day 047부터 이 볼륨이 반복해 온 것 — 을 오늘도 그대로 씁니다. 오늘 앱이 갈라지는 지점은 두 곳입니다. 첫째, 임베딩(`embed-english-v3.0`, 1024차원)과 채팅(`command-r7b-12-2024`) 둘 다 Cohere 하나로 몰아주고, 벡터 저장소는 Day 047의 로컬 Docker Qdrant 대신 계정과 URL이 필요한 Qdrant Cloud를 씁니다(Step 2). 둘째, 검색이 실패하면 — 정확히는 유사도 상위 10개 문서 중 정규화 점수 0.7(코사인 유사도로는 0.4)을 넘는 것이 하나도 없으면(Step 4) — LangGraph로 만든 별도 에이전트가 DuckDuckGo로 웹을 검색해 대신 답합니다(Step 6). 그런데 이 319줄을 처음 쓸 때 그대로 설치해 실행해 보면(직접 확인, Step 1·3), 그 세련된 분기 이전에 훨씬 단순한 문제가 있었습니다: `requirements.txt` 14줄 어디에도 `pypdf`가 없어서, PDF를 업로드하는 순간 `PyPDFLoader`가 곧바로 `ImportError`로 실패했습니다(직접 확인, Step 3). 원본이 PR #1466에서 `pypdf==6.21.4`를 `requirements.txt`에 추가해 지금은 해당하지 않으며, 이하 이 문제를 다루는 부분은 고치기 전 상태를 기록한 것입니다. 당시 이 실패는 조용히 삼켜지고 빈 리스트가 그대로 벡터 저장소로 넘어가 "성공"처럼 보이는 빈 컬렉션이 되므로, 그 뒤로는 어떤 질문을 던져도 사실상 항상 웹 검색 경로를 타게 됩니다. 검색이 통과하는 절반의 경로도 조용한 그물을 하나 더 두르고 있습니다 — `from langchain import hub`가 질문마다 `hub.pull("langchain-ai/retrieval-qa-chat")`로 LangChain Hub(`api.smith.langchain.com`)에서 프롬프트를 실시간으로 내려받는데(직접 확인, Step 5), 이 세 번째 외부 서비스는 앱의 사전 준비 어디에도 언급되지 않습니다. 그리고 이 파일에는 실제로는 호출되지 않는 코드가 정확히 세 조각 있습니다 — DuckDuckGo의 레이트리밋을 버티려고 `tenacity`로 직접 짠 `RateLimitedDuckDuckGo` 클래스, LangGraph 자신의 기본 상태 스키마를 그대로 옮겨 적은 `AgentState`, 그리고 긴 답을 요약하는 `post_process` 함수 — 셋 다 정의되지만 실제 호출부는 각각 다른 평범한 경로를 쓰거나 아예 어디서도 불리지 않습니다(grep으로 직접 확인, Step 6·7). 완성하면 PDF를 올리고 질문하는 화면을 로컬에서 띄우게 되며, 이 문서가 진짜로 확인하는 것은 그 화면 뒤에서 정확히 언제, 왜 문서를 버리고 웹으로 가는지, 그리고 그 결정에 도달하기 전에 이미 몇 개의 관문이 있는지입니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | Cohere API 키 | 임베딩(`embed-english-v3.0`)과 채팅(`command-r7b-12-2024`) 호출 인증 | https://dashboard.cohere.com/api-keys |
 | Qdrant Cloud 클러스터 | 벡터 저장소(`cohere_rag` 컬렉션). 코드가 실제로 요구하는 것은 API 키와 URL이 모두 있는 Qdrant 인스턴스일 뿐이지만, 이 앱의 사이드바 자리 표시자와 앱 자체 README는 Qdrant Cloud를 전제로 안내합니다(Step 2) | https://cloud.qdrant.io 가입 후 클러스터 생성, API 키·URL 확보 |
-| pypdf (별도 설치) | `PyPDFLoader`가 실제 PDF 파싱에 쓰는 패키지 — `requirements.txt` 14줄 어디에도 없어 기본 설치로는 빠짐(Step 3에서 직접 확인) | `uv pip install pypdf` |
+| pypdf | `PyPDFLoader`가 실제 PDF 파싱에 쓰는 패키지 — 처음에는 `requirements.txt` 14줄 어디에도 없어 별도 설치가 필요했고(Step 3에서 직접 확인), PR #1466이 `pypdf==6.21.4`를 추가해 지금은 `requirements.txt`가 설치함 | 추가 설치 불필요 |
 | 인터넷 연결(LangChain Hub 포함) | PyPI 설치, Qdrant Cloud API, Cohere API 접속에 더해 질문마다 `hub.pull()`이 접속하는 `api.smith.langchain.com`(Step 5) | 별도 설치 없음. 사내망이면 위 네 도메인 모두 아웃바운드 허용 필요 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
 
@@ -35,7 +35,7 @@
 
 ### Step 1. 환경 만들기 — 13개 고정과 1개 범위, 오늘도 조용히 설치된다
 
-**목적.** 격리된 가상환경에 `requirements.txt` 14줄을 설치하고, 이 앱의 모든 import가 오늘도 그대로 통과하는지 확인합니다.
+**목적.** 격리된 가상환경에 `requirements.txt`(지금은 16줄, 처음 쓸 때는 14줄)를 설치하고, 이 앱의 모든 import가 오늘도 그대로 통과하는지 확인합니다.
 
 **할 일.**
 
@@ -49,17 +49,19 @@ uv pip install -r requirements.txt
 
 이 저장소는 루트에 `pyproject.toml`이 있어 `uv run`이 방금 만든 환경 대신 루트의 `.venv`를 쓰므로, 이후 `uv run` 명령에는 모두 `--no-project`를 붙입니다. `uv venv`는 인자 없이 실행하면 uv 자체 관리 Python 3.13.3을 그대로 고릅니다(직접 확인) — 이 값은 uv가 캐시해 둔 버전이라 기기마다 다를 수 있으므로, `python`이나 `py` 런처가 잡는 시스템 기본값에 기대지 말고 `uv venv --python 3.13`처럼 명시하는 편이 안전합니다.
 
-`rag_tutorials/rag_agent_cohere/requirements.txt:1-14`
+`rag_tutorials/rag_agent_cohere/requirements.txt:1-16`
 
 ```text
 langchain==0.3.12
 langchain-community==0.3.12
+pypdf==6.21.4
 langchain-core==0.3.25
+langchain-text-splitters==0.3.3
 langchain-cohere==0.3.2
 langchain-qdrant==0.2.0
 cohere==5.11.4
 qdrant-client==1.12.1
-duckduckgo-search>=6.4.2,<9
+ddgs
 streamlit==1.40.2
 tenacity==9.0.0
 typing-extensions==4.12.2
@@ -68,7 +70,7 @@ pydantic-core==2.23.4
 langgraph==0.2.53
 ```
 
-(14줄, 마지막 줄에 개행이 없어 `wc -l`은 13으로 셉니다.) 13개는 정확한 고정(`==`)이고 `duckduckgo-search`만 범위(`>=6.4.2,<9`)입니다 — 그중 `pydantic==2.9.2`와 `pydantic-core==2.23.4`처럼 두 개를 동시에 정확히 고정하는 조합은 둘이 서로 안 맞으면 설치 자체가 거부되는 종류입니다. 오늘 실제로 설치하면 이 조합은 충돌 없이 풀립니다(직접 확인) — uv 로그 그대로:
+지금은 16줄이고 `ddgs`만 버전이 없습니다. 아래 설명과 설치 로그는 처음 쓸 때의 14줄(`pypdf`·`langchain-text-splitters`가 없고 `duckduckgo-search>=6.4.2,<9`가 있던 파일)에 대한 것이고, 그 뒤 원본이 `pypdf`(PR #1466)와 `langchain-text-splitters==0.3.3`(PR #1292)을 추가하고 `duckduckgo-search`를 `ddgs`로 바꿨습니다(PR #1381). 지금의 파일로 다시 설치해 보지는 않았습니다. 처음 쓸 때는 마지막 줄에 개행이 없어 `wc -l`이 13으로 셌고, 13개는 정확한 고정(`==`)이고 `duckduckgo-search`만 범위(`>=6.4.2,<9`)였습니다 — 그중 `pydantic==2.9.2`와 `pydantic-core==2.23.4`처럼 두 개를 동시에 정확히 고정하는 조합은 둘이 서로 안 맞으면 설치 자체가 거부되는 종류입니다. 오늘 실제로 설치하면 이 조합은 충돌 없이 풀립니다(직접 확인) — uv 로그 그대로:
 
 ```
 Resolved 106 packages in 45.16s
@@ -94,7 +96,7 @@ compiled
 uv run --no-project python -c "
 import os
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_cohere import CohereEmbeddings, ChatCohere
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
@@ -117,6 +119,8 @@ print('ALL IMPORTS OK')
 ```
 ALL IMPORTS OK
 ```
+
+위 import 목록은 지금 코드를 따른 것으로, 원본이 PR #1292에서 `RecursiveCharacterTextSplitter`를 `langchain.text_splitter`가 아니라 `langchain_text_splitters`에서 가져오게 바꿨습니다(앱의 세 번째 import 줄). 출력 `ALL IMPORTS OK`는 옛 import 줄로 직접 확인한 것이고 지금 목록으로 다시 돌려 보지는 않았습니다.
 
 ### Step 2. 자격증명 게이트 — 계정 두 개가 있어야 나머지 코드가 존재한다
 
@@ -239,9 +243,9 @@ fake non-empty key -> both constructed OK, no network attempted
 
 즉 Cohere 키 칸을 비운 채 제출하면(Qdrant 값이 맞더라도) 사이드바가 아니라 84행에서 처리되지 않은 `ValidationError`로 화면이 멈추고, 아무 문자열이나 채우면 이 시점은 조용히 통과합니다 — 앞서 적었듯 그 키가 진짜 틀렸다는 것은 문서를 업로드해 `dummy_text` 임베딩을 시도할 때에야 드러납니다.
 
-### Step 3. 문서 적재 — requirements.txt에 없는 패키지 하나
+### Step 3. 문서 적재 — requirements.txt에 없던 패키지 하나
 
-**목적.** `process_document`가 PDF를 어떻게 청크로 쪼개는지, `create_vector_stores`가 Qdrant 컬렉션을 어떻게 만드는지 확인하고, Step 1에서 설치한 환경만으로 이 경로가 실제로 끝까지 가는지 실행해 봅니다.
+**목적.** `process_document`가 PDF를 어떻게 청크로 쪼개는지, `create_vector_stores`가 Qdrant 컬렉션을 어떻게 만드는지 확인하고, Step 1에서 설치한 환경만으로 이 경로가 실제로 끝까지 가는지 실행해 봅니다(아래 `pypdf` 확인은 PR #1466 이전 `requirements.txt`로 설치한 환경에서 한 것입니다).
 
 **할 일.**
 
@@ -267,7 +271,7 @@ def process_document(file):
         return []
 ```
 
-청크 크기 1000자·겹침 200자는 Day 047의 agno 기본값(5000자·겹침 0)과 다른 선택입니다 — 겹침을 두어 청크 경계에서 문장이 잘려도 이웃 청크가 일부 맥락을 나눠 갖게 합니다. 그런데 이 함수는 두 번째 줄(`loader = PyPDFLoader(tmp_path)`)에서부터 막힙니다 — `requirements.txt` 14줄 어디에도 `pypdf`가 없고, Step 1에서 설치된 106개 패키지 중에도 없습니다(직접 확인, 아래). `PyPDFLoader`는 실행 시점에야 `pypdf`를 import하므로 이 문제는 설치 단계가 아니라 실제로 PDF를 열 때 처음 드러납니다.
+청크 크기 1000자·겹침 200자는 Day 047의 agno 기본값(5000자·겹침 0)과 다른 선택입니다 — 겹침을 두어 청크 경계에서 문장이 잘려도 이웃 청크가 일부 맥락을 나눠 갖게 합니다. 그런데 이 함수는 처음 쓸 때 두 번째 줄(`loader = PyPDFLoader(tmp_path)`)에서부터 막혔습니다 — `requirements.txt` 14줄 어디에도 `pypdf`가 없고, Step 1에서 설치된 106개 패키지 중에도 없었습니다(직접 확인, 아래). `PyPDFLoader`는 실행 시점에야 `pypdf`를 import하므로 이 문제는 설치 단계가 아니라 실제로 PDF를 열 때 처음 드러납니다. 원본이 PR #1466에서 `pypdf==6.21.4`를 `requirements.txt`에 넣어 지금은 이 막힘이 없습니다(지금의 파일로 다시 설치해 확인하지는 않았습니다).
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
@@ -341,7 +345,7 @@ def create_vector_stores(texts):
         return None
 ```
 
-`VectorParams(size=1024, ...)`는 `embed-english-v3.0`의 실제 임베딩 차원과 정확히 일치합니다(Cohere 공식 문서 기준 1024차원). 문제는 `texts=[]`가 그대로 들어와도 이 함수가 실패하지 않는다는 점입니다 — `QdrantVectorStore.add_documents([])`는 배치를 순회하는 내부 반복이 빈 입력에서 그냥 0번 도는 구조라 Qdrant에 아무 요청도 보내지 않고 조용히 끝납니다(소스로 확인, `langchain-qdrant==0.2.0`의 `QdrantVectorStore.add_texts`). 그 결과 `create_vector_stores([])`는 **성공**을 반환하고, 화면에는 "Documents successfully stored in Qdrant!"까지 뜹니다 — 방금 위에서 본 "Error processing document" 오류 배너와 나란히. `pypdf`를 설치하지 않은 채로 PDF를 아무리 올려도 컬렉션은 영원히 비어 있고, Step 4의 유사도 검색은 항상 빈 결과만 돌려주게 됩니다.
+`VectorParams(size=1024, ...)`는 `embed-english-v3.0`의 실제 임베딩 차원과 정확히 일치합니다(Cohere 공식 문서 기준 1024차원). 문제는 `texts=[]`가 그대로 들어와도 이 함수가 실패하지 않는다는 점입니다 — `QdrantVectorStore.add_documents([])`는 배치를 순회하는 내부 반복이 빈 입력에서 그냥 0번 도는 구조라 Qdrant에 아무 요청도 보내지 않고 조용히 끝납니다(소스로 확인, `langchain-qdrant==0.2.0`의 `QdrantVectorStore.add_texts`). 그 결과 `create_vector_stores([])`는 **성공**을 반환하고, 화면에는 "Documents successfully stored in Qdrant!"까지 뜹니다 — 방금 위에서 본 "Error processing document" 오류 배너와 나란히. `pypdf`를 설치하지 않은 채로 PDF를 아무리 올려도 컬렉션은 영원히 비어 있고, Step 4의 유사도 검색은 항상 빈 결과만 돌려주게 됩니다. 이는 `create_vector_stores` 자신의 동작으로 지금도 같지만, 원본이 PR #1437에서 호출부를 `vectorstore = create_vector_stores(texts) if texts else None`으로 바꿔(`rag_agent_cohere.py:256`) 청크가 하나도 없으면 이 함수를 아예 부르지 않고 `Failed to process file. Please try again.` 오류를 띄웁니다(소스로 확인). 그래서 지금은 빈 컬렉션이 "성공"으로 표시되지 않습니다.
 
 `texts=[]`든 실제 청크든, `QdrantVectorStore(client=client, collection_name=COLLECTION_NAME, embedding=embedding)`(127-129행) 생성 자체가 이미 임베딩 호출을 하나 발생시킵니다 — 컬렉션이 이미 존재하면(방금 막 만들었든 이전 업로드가 남겨 둔 것이든) `__init__`이 기본으로 `_validate_collection_config` → `_validate_collection_for_dense`를 불러 `embedding.embed_documents(["dummy_text"])`로 실제 임베딩 차원을 재고 저장된 `VectorParams.size`와 맞는지 검사합니다(소스로 확인, `langchain-qdrant==0.2.0` `qdrant.py:1109`). 인메모리 Qdrant와 가짜 임베더로 이 호출이 정말 일어나는지 직접 확인합니다.
 
@@ -653,7 +657,7 @@ def post_process(answer, sources):
     return answer, formatted_sources
 ```
 
-`post_process`는 정의되어 있지만 `process_query`의 반환값이 화면에 그대로 쓰이는 269-294행 어디에서도 호출되지 않습니다 — 즉 답이 아무리 길어도 요약은 실제로 붙지 않습니다. 이것도 정의만 되고 배선은 안 된 세 번째 조각인 셈입니다(grep으로 직접 확인: `post_process(`를 정의 줄 밖에서 부르는 곳 없음). 업로더는 `type=["pdf", "jpg", "jpeg"]`(`rag_tutorials/rag_agent_cohere/rag_agent_cohere.py:252`)로 이미지도 받지만 `process_document`는 `PyPDFLoader`만 쓰므로 이미지 업로드는 항상 실패합니다.
+`post_process`는 정의되어 있지만 `process_query`의 반환값이 화면에 그대로 쓰이는 269-294행 어디에서도 호출되지 않습니다 — 즉 답이 아무리 길어도 요약은 실제로 붙지 않습니다. 이것도 정의만 되고 배선은 안 된 세 번째 조각인 셈입니다(grep으로 직접 확인: `post_process(`를 정의 줄 밖에서 부르는 곳 없음). 처음 쓸 때 업로더는 `type=["pdf", "jpg", "jpeg"]`로 이미지도 받았지만 `process_document`는 `PyPDFLoader`만 쓰므로 이미지 업로드는 항상 실패했습니다. 또한 `'processed_file' not in st.session_state` 조건 때문에 첫 업로드 뒤에는(실패했더라도) 다른 파일을 올려도 다시 처리되지 않았습니다. 원본이 PR #1437에서 업로더를 `type=["pdf"]`로 줄이고(`rag_tutorials/rag_agent_cohere/rag_agent_cohere.py:252`), 처리 표시를 `uploaded_file.file_id`로 바꿔 새 파일이 올라오면 다시 적재하며, 청크가 실제로 저장됐을 때만 이 값을 기록하도록 고쳤습니다(254-260행, 소스로 확인).
 
 ![Step 7까지의 구성](diagrams/step7.svg)
 
@@ -711,22 +715,22 @@ info messages: ['Please enter your API credentials in the sidebar to continue.']
 ## 실행 체크리스트
 
 - [ ] Cohere API 키와 Qdrant Cloud 클러스터(URL+API 키)를 모두 준비했다
-- [ ] `uv venv && uv pip install -r requirements.txt`가 13개 고정·1개 범위 그대로 충돌 없이 끝난다는 것을 확인했다(106개 패키지)
+- [ ] `uv venv && uv pip install -r requirements.txt`가 (처음 쓸 때의 14줄 기준) 13개 고정·1개 범위 그대로 충돌 없이 끝난다는 것을 확인했다(106개 패키지, 지금의 16줄은 다시 설치해 보지 않음)
 - [ ] 자격증명 게이트를 통과하기 전까지는 `RateLimitedDuckDuckGo`·`process_query` 등 이 파일의 나머지 정의 자체가 실행되지 않는다는 것을 이해했다
 - [ ] 그 게이트가 Qdrant는 실제 접속으로 검증하지만 Cohere 키는 비어 있지 않은지만 본다는 것, 그리고 틀린 Cohere 키는 문서를 업로드할 때에야 드러난다는 것을 직접 확인했다
 - [ ] `pypdf`가 `requirements.txt`에 없어 `PyPDFLoader`가 `ImportError`로 실패하고, 그 실패가 조용히 삼켜져 빈 컬렉션이 "성공"으로 표시된다는 것을 직접 확인했다
 - [ ] 문서-웹 분기의 정확한 조건 — 상위 10개 중 정규화 점수 0.7(코사인 유사도 0.4)을 넘는 문서가 하나도 없을 때 — 을 인메모리 Qdrant로 직접 확인했다
 - [ ] `hub.pull(...)`이 질문마다 `api.smith.langchain.com`에 실제 네트워크 요청을 보내며, API 키 없이도 시도된다는 것을 직접 확인했다
 - [ ] `RateLimitedDuckDuckGo`·`AgentState`·`post_process` 세 조각이 정의만 되고 실제 호출부가 없다는 것을 grep으로 확인했다
-- [ ] 이미지 업로드가 왜 항상 실패하는지 이해했다
+- [ ] 처음 쓸 때 이미지 업로드가 왜 항상 실패했고(지금은 업로더가 PDF만 받음), 새 파일이 올라오면 `file_id`로 다시 적재한다는 것을 이해했다
 - [ ] 키 없이도 `streamlit run`이 자격증명 폼까지는 뜬다는 것을 `AppTest`로 확인했다
 
 ## 문제 해결
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| PDF를 올리면 "Error processing document: pypdf package not found..." 오류와 "File uploaded and processed successfully!" 성공 메시지가 같이 뜸 | `requirements.txt`에 `pypdf`가 없어 `PyPDFLoader`가 즉시 실패하지만 `process_document`가 예외를 삼켜 빈 리스트를 반환하고, 빈 컬렉션 저장은 그 자체로 성공하기 때문(직접 확인) | `uv pip install pypdf` 추가 설치 |
-| 이미지(jpg/jpeg)를 업로드하면 항상 처리 실패 | 업로더는 `type=["pdf", "jpg", "jpeg"]`로 이미지도 받지만 `process_document`는 `PyPDFLoader`만 사용(소스로 확인) | PDF 파일만 올리기 |
+| (PR #1466·#1437 이전 코드에서) PDF를 올리면 "Error processing document: pypdf package not found..." 오류와 "File uploaded and processed successfully!" 성공 메시지가 같이 뜸 | 당시 `requirements.txt`에 `pypdf`가 없어 `PyPDFLoader`가 즉시 실패하지만 `process_document`가 예외를 삼켜 빈 리스트를 반환하고, 빈 컬렉션 저장은 그 자체로 성공하기 때문(직접 확인) | 원본이 `pypdf==6.21.4`를 추가(PR #1466)하고 빈 청크면 `Failed to process file` 오류를 띄우도록 고쳐(PR #1437) 지금 코드에는 해당하지 않는다. 옛 환경이라면 `uv pip install pypdf` |
+| (PR #1437 이전 코드에서) 이미지(jpg/jpeg)를 업로드하면 항상 처리 실패 | 업로더는 `type=["pdf", "jpg", "jpeg"]`로 이미지도 받지만 `process_document`는 `PyPDFLoader`만 사용(소스로 확인) | 원본이 업로더를 `type=["pdf"]`로 줄여 지금은 이미지를 고를 수 없다 |
 | 문서를 찾았어야 할 질문에도 "I encountered an error. Please try rephrasing your question."만 뜸 | `hub.pull(...)`이 매 질문마다 LangChain Hub에 접속하는데(직접 확인) 이 호출이 `process_query`의 같은 try 블록 안에 있어, 접속이 막히면 RAG 경로 전체가 이 일반 오류로 뭉뚱그려짐(소스로 확인) | 아웃바운드 HTTPS로 `api.smith.langchain.com` 접속이 가능한지 확인 |
 | "Submit Credentials"를 눌렀는데 한동안 반응이 없음 | `QdrantClient(...)` 생성 자체는 0.2초 안에 끝남(직접 확인) — 오래 걸릴 수 있는 것은 바로 다음 줄 `client.get_collections()`(`timeout=60`)로, 존재하지 않거나 오탈자가 있는 URL이면 이 접속 시도가 최대 60초까지 걸릴 수 있음 | URL을 다시 확인하고 기다리거나, 취소 후 재시도 |
 | 로컬 Qdrant(인증 없음)를 쓰는데 "Qdrant API key not provided"로 멈춤 | `get_collections()`는 API 키가 비어 있어도 인증 없는 로컬 서버라면 통과하지만, 통과 후 `init_qdrant()`(68-76행)가 `st.session_state.qdrant_api_key`가 비어 있으면 그 자체로 `ValueError`를 던짐(소스로 확인) | 로컬 Qdrant라면 API 키 칸에 아무 문자열이나 채워 넣기 |
@@ -734,7 +738,7 @@ info messages: ['Please enter your API credentials in the sidebar to continue.']
 
 ## 더 해보기
 
-- `uv pip install pypdf`로 빠진 패키지를 채운 뒤 실제 PDF를 올려 컬렉션이 정말 채워지는지, 이어서 문서 내용에 대한 질문이 RAG 경로(Step 5)를 타는지 직접 확인해보기
+- 지금의 `requirements.txt`로 설치한 뒤 실제 PDF를 올려 컬렉션이 정말 채워지는지, 이어서 문서 내용에 대한 질문이 RAG 경로(Step 5)를 타는지 직접 확인해보기
 - `process_query`(`rag_tutorials/rag_agent_cohere/rag_agent_cohere.py:184-189`)의 `score_threshold`를 0.7에서 0.3처럼 낮춰, 같은 질문이 웹 검색 대신 문서 경로로 넘어가는 지점이 바뀌는지 실험해보기 — 다만 이 값은 정규화 점수라 0.3은 코사인 유사도 −0.4 이상, 사실상 모든 문서를 통과시키는 값이라는 점을 염두에 둘 것(Step 4)
 - `hub.pull(...)`(`rag_tutorials/rag_agent_cohere/rag_agent_cohere.py:195`)이 실패할 경우를 대비해 로컬 `ChatPromptTemplate`으로 대체하는 `try/except`를 추가해보고, LangChain Hub 없이도 RAG 경로가 끝까지 동작하는지 확인해보기
 
