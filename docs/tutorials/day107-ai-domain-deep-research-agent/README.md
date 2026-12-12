@@ -1,12 +1,12 @@
 # Day 107 · 🔍 AI Domain Deep Research Agent
 
-> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ ⚠ · 예상 소요 120분(앱은 273줄이지만 Step마다 확인 명령이 있고, 이 앱은 오늘 그대로는 끝까지 돌지 않아 막히는 지점 셋을 하나씩 재현하고 고친 사본으로 한 바퀴를 다시 돌려 보는 시간이 읽는 시간만큼 듭니다) · API 비용 대략 확인하지 못함(Together AI가 이 앱의 모델 `Qwen/Qwen3-235B-A22B-fp8-tput`를 2026-02-06에 serverless에서 내렸다고 공식 문서가 적어 지금은 그 모델로 호출 자체가 되지 않을 것이고, Composio 요금과 키가 없어 실제 토큰 수도 보지 못했습니다. 이 문서의 가짜 서버 실험은 무료) · 원본 앱: `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent`
+> 볼륨 7 🚀 Advanced AI Agents · 난이도 ★★★ ⚠ · 예상 소요 120분(앱은 275줄이지만 Step마다 확인 명령이 있고, 이 앱은 원본이 고치기 전에는 끝까지 돌지 않아 막히던 지점 셋을 하나씩 재현하고 고친 사본으로 한 바퀴를 다시 돌려 보는 시간이 읽는 시간만큼 듭니다) · API 비용 대략 확인하지 못함(Together AI가 이 앱의 모델 `Qwen/Qwen3-235B-A22B-fp8-tput`를 2026-02-06에 serverless에서 내렸다고 공식 문서가 적어 지금은 그 모델로 호출 자체가 되지 않을 것이고, Composio 요금과 키가 없어 실제 토큰 수도 보지 못했습니다. 이 문서의 가짜 서버 실험은 무료) · 원본 앱: `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent`
 
 ## 오늘 만들 것
 
-주제와 분야를 적으면 Together AI의 Qwen3 235B 모델이 예/아니오로 답할 수 있는 연구 질문 5개를 만들고, 질문마다 Composio가 연결해 주는 검색 도구(Tavily, Perplexity)로 조사해 답을 받고, 마지막에 그 답들을 McKinsey 스타일 보고서로 엮어 Google Docs 문서까지 만드는 Streamlit 앱입니다. 한 파일(273줄, 마지막 줄까지 편집기와 같은 숫자입니다)에 agno `Agent`가 셋 나오고, 모델과 도구는 둘 다 외부 서비스입니다. 모델은 Together AI의 OpenAI 호환 주소로 가고, 도구는 Composio가 정의를 내려 주고 실행도 대신 해 줍니다. Day 083의 "AI Deep Research Agent"와 이름이 비슷하지만 다른 앱입니다. Day 083은 OpenAI Agents SDK와 Firecrawl을 쓰는, 에이전트 둘(조사·정교화)짜리 앱이고(그 날 README), 오늘은 agno와 Together, Composio입니다.
+주제와 분야를 적으면 Together AI의 Qwen3 235B 모델이 예/아니오로 답할 수 있는 연구 질문 5개를 만들고, 질문마다 Composio가 연결해 주는 검색 도구(Tavily, Perplexity)로 조사해 답을 받고, 마지막에 그 답들을 McKinsey 스타일 보고서로 엮어 Google Docs 문서까지 만드는 Streamlit 앱입니다. 한 파일(275줄, 마지막 줄까지 편집기와 같은 숫자입니다)에 agno `Agent`가 셋 나오고, 모델과 도구는 둘 다 외부 서비스입니다. 모델은 Together AI의 OpenAI 호환 주소로 가고, 도구는 Composio가 정의를 내려 주고 실행도 대신 해 줍니다. Day 083의 "AI Deep Research Agent"와 이름이 비슷하지만 다른 앱입니다. Day 083은 OpenAI Agents SDK와 Firecrawl을 쓰는, 에이전트 둘(조사·정교화)짜리 앱이고(그 날 README), 오늘은 agno와 Together, Composio입니다.
 
-직접 돌려 보고 알게 된 것이 여섯입니다. 첫째, 이 앱의 모델은 공식 문서상 이미 내려갔습니다(사전 준비). 둘째, `requirements.txt`를 그대로 설치하면 `composio`와 `composio-core`가 같은 파일 12개를 설치해 섞이는 조합에서는 import가 깨질 수 있고, `openai`는 이 파일 어디에도 없는데 우연히 딸려 옵니다(Step 1). 셋째, 두 키를 채워 두면 화면이 다시 그려질 때마다 Composio 서버에 요청 몇 건을 보냅니다(Step 3). 넷째, "Start Research"는 오늘의 agno에서 `TypeError`로 멈추고, 그 탓에 "Compile Final Report" 버튼은 그려지지도 않습니다. `Agent.run()`을 입력 없이 부르기 때문이고, 조사만 고쳐도 보고서 단계에서 같은 오류가 납니다(Step 5·6). 다섯째, 그것을 고쳐도 `tools=[composio_tools]`가 목록 안의 목록이라 모델은 도구를 하나도 받지 못합니다(Step 5). 여섯째, 보고서 단계는 문서가 만들어졌는지 보지 않고 "Google Doc has been created" 문구를 보여 줍니다(Step 6).
+직접 돌려 보고 알게 된 것이 여섯입니다. 첫째, 이 앱의 모델은 공식 문서상 이미 내려갔습니다(사전 준비). 둘째, `requirements.txt`를 그대로 설치하면 `composio`와 `composio-core`가 같은 파일 12개를 설치해 섞이는 조합에서는 import가 깨질 수 있고, `openai`는 이 파일 어디에도 없는데 우연히 딸려 옵니다(Step 1). 셋째, 두 키를 채워 두면 화면이 다시 그려질 때마다 Composio 서버에 요청 몇 건을 보냅니다(Step 3). 넷째, 원본은 PR #1509에서 고치기 전에는 `Agent.run()`을 입력 없이 불러 "Start Research"가 `TypeError`로 멈추고, 그 탓에 "Compile Final Report" 버튼은 그려지지도 않았습니다. 조사만 고쳐도 보고서 단계에서 같은 오류가 났습니다(Step 5·6). 다섯째, 같은 PR 전에는 `tools=[composio_tools]`가 목록 안의 목록이라 모델이 도구를 하나도 받지 못했습니다(Step 5). 지금 원본은 두 곳 모두 이 문서가 고친 사본과 같은 모양으로 고쳐져 있습니다. 여섯째, 보고서 단계는 문서가 만들어졌는지 보지 않고 "Google Doc has been created" 문구를 보여 줍니다(Step 6).
 
 키가 없어도 Step 1~7이 모두 됩니다. Together와 Composio의 주소를 내 PC의 가짜 서버로 돌리고 프록시를 막아 두 서비스를 흉내 냈고, 이 문서를 만들며 두 서비스에도 `os-api.agno.com`에도 닿은 요청은 없었습니다(막은 요청 목록은 Step 3·7). 그래서 문서의 질문·답·보고서 문장은 가짜 서버의 고정 응답이고, 가짜 Composio 응답의 모양은 SDK가 읽는 필드에 맞춘 것이라 실제 서비스가 같은 모양으로 답하는지는 확인하지 못했습니다. 아래는 완성된 아키텍처입니다.
 
@@ -45,7 +45,7 @@ PowerShell 줄은 실행해 보지 못했습니다.
 | 모델·도구 준비 (`initialize_agents`) | `Together` 모델 객체와 Composio 도구 목록을 만든다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:65-78` |
 | 질문 생성 Agent | 지시문만 있고 도구가 없는 `Agent`. 질문 5개를 번호 목록으로 달라고 한다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:80-115` |
 | 질문별 조사 Agent | 지시문 한 덩어리와 도구 목록을 쥔 `Agent`. 질문마다 새로 만든다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:117-126` |
-| 보고서 작성 Agent | 질문·답을 HTML 조각으로 엮어 지시문에 넣고 Google Docs 도구를 쓰라고 한다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:128-162` |
+| 보고서 작성 Agent | 질문·답을 HTML 조각으로 엮어 지시문에 넣고 Google Docs 도구를 쓰라고 한다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:128-164` |
 | Together AI | 세 Agent의 답을 만든다. agno의 `Together`는 OpenAI 호환 클라이언트로 `https://api.together.xyz/v1`에 간다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:68-68` |
 | Composio API | 도구 정의를 내려 주고(`get_tools`) 도구 실행을 대신한다. 그 뒤에서 Tavily·Perplexity·Google Docs를 부른다 | `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:71-76` |
 | Agno 통계 API | 성공한 `run`마다 agno가 익명 메타데이터를 보내려 한다 | 코드 없음 (agno 내부) |
@@ -86,7 +86,7 @@ uv pip install -r requirements.txt
 
 (pip 대안: bash는 `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`입니다. PowerShell 5.1은 `&&`를 받지 않으므로 세 줄로 `python -m venv .venv`, `.venv\Scripts\Activate.ps1`, `pip install -r requirements.txt`를 차례로 씁니다. 실행해 보지 못했습니다.) 이후 `uv run`에는 모두 `--no-project`를 붙입니다. 이유는 [공통 사전 준비](../README.md#공통-사전-준비-한-번만)에 있습니다.
 
-`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/requirements.txt:1-5`
+`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/requirements.txt:1-6`
 
 ```text
 composio
@@ -94,9 +94,10 @@ agno>=2.2.10
 streamlit
 composio-agno
 together
+python-dotenv
 ```
 
-다섯 줄 가운데 버전을 못 박은 것은 `agno`의 하한뿐입니다. 오늘(2026-10-09) Python 3.13.3에서 패키지 106개가 깔렸고 agno 3.1.2, composio 0.22.0, composio-agno 0.7.20, composio-core 0.7.21, openai 3.26.1, together 2.36.0, streamlit 1.65.0이 풀렸습니다(직접 확인). 눈여겨볼 것이 셋입니다.
+여섯 줄 가운데 버전을 못 박은 것은 `agno`의 하한뿐입니다. 오늘(2026-10-09) Python 3.13.3에서 패키지 106개가 깔렸고 agno 3.1.2, composio 0.22.0, composio-agno 0.7.20, composio-core 0.7.21, openai 3.26.1, together 2.36.0, streamlit 1.65.0이 풀렸습니다(직접 확인. 이때의 요구 파일은 다섯 줄이었고, 마지막 `python-dotenv` 줄은 앱이 `load_dotenv`를 직접 import하는데 파일에 없다며 원본이 PR #1328에서 더한 것입니다). 눈여겨볼 것이 셋입니다.
 
 하나, `composio`(0.22.0)와 `composio-core`(0.7.21)가 둘 다 설치됩니다. `composio-agno` 0.7.20이 `composio_core>=0.7.0,<0.8.0`을 요구해서 옛 SDK가 따라오는데, 두 배포판이 같은 `composio/` 폴더에 같은 경로의 파일 12개(`__init__.py`, `__version__.py`, `client/__init__.py`, `core/__init__.py`, `exceptions.py`, `py.typed`, `utils/` 여섯 개)를 각자 설치합니다(두 `RECORD`의 교집합, `comm -12`로 확인). 어느 쪽 파일이 남느냐에 따라 섞이고, 섞이는 조합에 따라 오류 문구도 다릅니다. 같은 요구 파일로 새 가상환경을 일곱 번 만들었을 때 여섯 번은 import가 되고 처음(캐시가 비어 있던) 한 번이 아래처럼 깨졌습니다. 다른 환경에서 새로 만든 다섯 번은 모두 정상이었으니 결과는 설치마다, 환경마다 달랐습니다.
 
@@ -377,9 +378,9 @@ print(repr(m.extract_questions_after_think('1. A?')))
 
 가짜 Together 서버(OpenAI 호환 `chat/completions`)를 이 앱의 `Together`에 물려 화면 전체를 `AppTest`로 돌리면, 두 키와 주제·분야를 채우고 "Generate Research Questions"를 눌렀을 때 서버가 받은 메시지는 시스템 하나, 사용자 하나였고 `tools`는 비어 있었습니다. 서버가 `<think>` 블록과 질문 다섯 줄을 돌려주자 `st.session_state.questions`에 다섯 줄이 `['1. Is FAKE-Q1 true?', ...]` 꼴로 들어갔습니다(직접 확인). 앱이 모델 주소를 바꾸는 장치는 없어서, 이 실험은 `agno.models.together.Together`를 기본 주소만 다른 하위 클래스로 바꿔 끼우고 돌렸습니다.
 
-### Step 5. 질문별 조사 — `run()`에는 입력이 없고, 도구는 목록 안의 목록입니다
+### Step 5. 질문별 조사 — 고치기 전에는 `run()`에 입력이 없고, 도구는 목록 안의 목록이었습니다
 
-**목적.** 조사 단계가 오늘의 agno에서 왜 멈추는지, 고쳐도 왜 도구가 쓰이지 않는지를 가려 냅니다.
+**목적.** 조사 단계가 오늘의 agno에서 왜 멈췄는지, 고쳐도 왜 도구가 쓰이지 않았는지를 가려 내고, 지금 원본이 그 두 곳을 어떻게 고쳤는지 읽습니다.
 
 **할 일.**
 
@@ -390,11 +391,11 @@ print(repr(m.extract_questions_after_think('1. A?')))
 def research_question(llm, composio_tools, topic, domain, question):
     research_task = Agent(
         model=llm,
-        tools=[composio_tools],
+        tools=composio_tools,
         instructions=f"You are a sophisticated research assistant. Answer the following research question about the topic '{topic}' in the domain '{domain}':\n\n{question}\n\nUse the PERPLEXITYAI_PERPLEXITY_AI_SEARCH and COMPOSIO_SEARCH_TAVILY_SEARCH tools to provide a concise, well-sourced answer."
     )
     
-    research_result: RunOutput = research_task.run()
+    research_result: RunOutput = research_task.run(question)
     return research_result.content
 ```
 
@@ -432,15 +433,15 @@ def research_question(llm, composio_tools, topic, domain, question):
         st.session_state.question_answers = question_answers
 ```
 
-조사 지시문은 `PERPLEXITYAI_PERPLEXITY_AI_SEARCH`와 `COMPOSIO_SEARCH_TAVILY_SEARCH`를 쓰라고 합니다. 그런데 도구 이름은 지시문 안에만 있고, 질문 문장은 `run()`에 넘기지 않고 지시문 속에 박혀 있습니다. 두 가지가 문제입니다.
+조사 지시문은 `PERPLEXITYAI_PERPLEXITY_AI_SEARCH`와 `COMPOSIO_SEARCH_TAVILY_SEARCH`를 쓰라고 합니다. 도구 이름은 지시문 안에만 있고, 질문 문장은 지시문 속에도 박혀 있습니다. 원본이 PR #1509에서 고치기 전에는 두 가지가 문제였습니다. 지금 코드는 위 발췌처럼 질문을 `run(question)`으로 넘기고 `tools=composio_tools`로 도구를 평평하게 넘깁니다. 아래 설명과 `AppTest` 확인은 고치기 전 원본으로 한 것입니다.
 
-하나, `research_task.run()`은 인자가 없습니다. agno의 `Agent.run`은 `input`이 필수 인자입니다. 이 앱이 허용하는 가장 낮은 버전(2.2.10)과 오늘의 3.1.2 둘 다 `inspect.signature`로 확인했습니다. 그래서 "Start Research"를 누르는 순간 이렇게 끝납니다(가짜 서버를 물린 `AppTest`에서 직접 확인, `exception` 한 건).
+하나, `research_task.run()`에 인자가 없었습니다. agno의 `Agent.run`은 `input`이 필수 인자입니다. 이 앱이 허용하는 가장 낮은 버전(2.2.10)과 오늘의 3.1.2 둘 다 `inspect.signature`로 확인했습니다. 그래서 "Start Research"를 누르는 순간 이렇게 끝났습니다(가짜 서버를 물린 `AppTest`에서 직접 확인, `exception` 한 건).
 
 ```
 TypeError: Agent.run() missing 1 required positional argument: 'input'
 ```
 
-둘, `tools=[composio_tools]`입니다. `get_tools`는 이미 `Toolkit` 세 개의 목록을 돌려주는데(직접 확인, 액션당 하나) 한 번 더 목록으로 감쌌습니다. agno의 `Agent`는 목록의 원소가 딕셔너리, `Toolkit`, `Function`, 호출 가능한 객체일 때만 도구로 받고 목록은 어느 것에도 해당하지 않아 경고 없이 건너뜁니다(소스로 확인, agno 3.1.2의 `agno/agent/_tools.py`). 이것은 모델이 도구를 받았는지를 서버가 받은 요청의 `tools` 필드로 보면 바로 보입니다. 아래 스크립트는 가짜 OpenAI 호환 서버를 직접 띄우고(포트는 운영체제가 고르게 `0`을 줍니다) 평평한 목록과 이중 목록을 비교합니다. `Agent`가 성공한 실행마다 agno 통계 서버에 접속하려 하니 `AGNO_TELEMETRY=false`를 걸어 두면 조용합니다. 이 환경변수의 효과는 Day 047 Step 5가 소스로 확인했고, 이 문서의 `probe.py`로도 확인했습니다(아래). `probe.py`로 저장합니다.
+둘, `tools=[composio_tools]`였습니다. `get_tools`는 이미 `Toolkit` 세 개의 목록을 돌려주는데(직접 확인, 액션당 하나) 한 번 더 목록으로 감쌌습니다. agno의 `Agent`는 목록의 원소가 딕셔너리, `Toolkit`, `Function`, 호출 가능한 객체일 때만 도구로 받고 목록은 어느 것에도 해당하지 않아 경고 없이 건너뜁니다(소스로 확인, agno 3.1.2의 `agno/agent/_tools.py`). 이것은 모델이 도구를 받았는지를 서버가 받은 요청의 `tools` 필드로 보면 바로 보입니다. 아래 스크립트는 가짜 OpenAI 호환 서버를 직접 띄우고(포트는 운영체제가 고르게 `0`을 줍니다) 평평한 목록과 이중 목록을 비교합니다. `Agent`가 성공한 실행마다 agno 통계 서버에 접속하려 하니 `AGNO_TELEMETRY=false`를 걸어 두면 조용합니다. 이 환경변수의 효과는 Day 047 Step 5가 소스로 확인했고, 이 문서의 `probe.py`로도 확인했습니다(아래). `probe.py`로 저장합니다.
 
 ```python
 import json, threading
@@ -504,7 +505,7 @@ nested tools sent to the model: []
 TypeError: Agent.run() missing 1 required positional argument: 'input'
 ```
 
-두 줄로 나란히 보입니다. 이중 목록이면 모델이 받는 도구가 비고, 입력 없이 부르면 `TypeError`입니다. 이 앱은 두 가지를 다 합니다.
+두 줄로 나란히 보입니다. 이중 목록이면 모델이 받는 도구가 비고, 입력 없이 부르면 `TypeError`입니다. 고치기 전 이 앱은 두 가지를 다 했습니다.
 
 ### Step 6. 보고서 — 문서가 만들어졌는지는 보지 않습니다
 
@@ -525,17 +526,19 @@ def compile_report(llm, composio_tools, topic, domain, question_answers):
         compile_report_task = Agent(
             name="Report Compiler",
             model=llm,
-            tools=[composio_tools],
+            tools=composio_tools,
 ```
 
-`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:155-162`
+`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:155-164`
 
 ```python
             Use the GOOGLEDOCS_CREATE_DOCUMENT_MARKDOWN tool to create a Google Doc with the report. The text should be in HTML format. You have to create the google document with all the compiled info. You have to do it.
             """
         )
         
-        compile_result: RunOutput = compile_report_task.run()
+        compile_result: RunOutput = compile_report_task.run(
+            f"Compile the findings about '{topic}' in '{domain}' and create the Google Doc."
+        )
         st.session_state.report_content = compile_result.content
         st.session_state.research_complete = True
         return compile_result.content
@@ -558,7 +561,7 @@ def compile_report(llm, composio_tools, topic, domain, question_answers):
             st.markdown(report_content)
 ```
 
-`compile_report_task.run()`도 입력이 없어 같은 `TypeError`로 끝납니다. 다만 원본에서는 "Start Research"가 먼저 `TypeError`로 끝나 답 목록이 비므로 "Compile Final Report" 버튼이 222행의 조건 때문에 그려지지 않습니다(`AppTest`로 직접 확인). 조사만 고치면 보고서 단계에서 같은 오류가 납니다. 또 `tools=[composio_tools]`도 같은 이중 목록입니다. 눈여겨볼 곳은 표시입니다. 컴파일이 끝나면 `st.success`로 "Your report has been compiled and a Google Doc has been created."를 보이는데, 이 문구는 Google Docs 도구가 실제로 불렸는지도 모델의 답에 문서 정보가 있는지도 보지 않습니다. `run`이 끝나기만 하면 나옵니다. 게다가 같은 버튼 클릭 한 번에 아래 블록이 한 번 더 같은 "Final Report"와 같은 문구를 그립니다.
+고치기 전에는 `compile_report_task.run()`도 입력이 없어 같은 `TypeError`로 끝났습니다. 다만 그때의 원본에서는 "Start Research"가 먼저 `TypeError`로 끝나 답 목록이 비므로 "Compile Final Report" 버튼이 224행의 조건 때문에 그려지지 않았습니다(`AppTest`로 직접 확인). 조사만 고치면 보고서 단계에서 같은 오류가 났고, `tools=[composio_tools]`도 같은 이중 목록이었습니다. 지금 코드는 위 발췌처럼 보고서 지시문과 별개로 주제·분야를 넣은 입력 문장을 `run()`에 넘기고 `tools=composio_tools`로 고쳐 두 문제가 모두 없습니다(이 문장으로 다시 돌려 보지는 못했습니다). 눈여겨볼 곳은 표시입니다. 컴파일이 끝나면 `st.success`로 "Your report has been compiled and a Google Doc has been created."를 보이는데, 이 문구는 Google Docs 도구가 실제로 불렸는지도 모델의 답에 문서 정보가 있는지도 보지 않습니다. `run`이 끝나기만 하면 나옵니다. 게다가 같은 버튼 클릭 한 번에 아래 블록이 한 번 더 같은 "Final Report"와 같은 문구를 그립니다.
 
 `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:246-255`
 
@@ -575,7 +578,7 @@ def compile_report(llm, composio_tools, topic, domain, question_answers):
             st.markdown(st.session_state.report_content)
 ```
 
-그래서 한 번 누르면 헤더와 성공 문구가 두 번 보입니다(가짜 서버를 물린 `AppTest`에서 `st.success` 두 건으로 직접 확인). 도구가 하나도 쓰이지 않은 실행에서도 마찬가지였습니다. 즉 오늘 이 앱은 도구가 안 보이는 모델의 글 한 편을 "Google Doc이 만들어졌다"는 문구와 함께 보여 줍니다.
+그래서 한 번 누르면 헤더와 성공 문구가 두 번 보입니다(가짜 서버를 물린 `AppTest`에서 `st.success` 두 건으로 직접 확인). 도구가 하나도 쓰이지 않은 실행에서도 마찬가지였습니다. 즉 도구가 안 보이던 고치기 전의 이 앱은 모델의 글 한 편을 "Google Doc이 만들어졌다"는 문구와 함께 보여 줬습니다. 도구를 받게 된 지금도 문구가 `run`이 끝나기만 하면 나오는 것은 그대로입니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -589,17 +592,21 @@ grep -n "\.run(\|tools=" ai_domain_deep_research_agent.py
 
 ```
 106:        questions_task: RunOutput = question_generator.run(
-121:        tools=[composio_tools],
-125:    research_result: RunOutput = research_task.run()
-139:            tools=[composio_tools],
-159:        compile_result: RunOutput = compile_report_task.run()
+121:        tools=composio_tools,
+125:    research_result: RunOutput = research_task.run(question)
+139:            tools=composio_tools,
+159:        compile_result: RunOutput = compile_report_task.run(
 ```
+
+(원본이 고친 뒤의 출력입니다. 고치기 전에는 `tools=[composio_tools],`와 `.run()`이 찍혔습니다.)
 
 ### Step 7. 두 줄을 고친 사본으로 한 바퀴 — 가짜 서버로 끝까지
 
 **목적.** 막히는 곳이 정말 이 둘뿐인지, 고치면 흐름이 끝까지 도는지 확인합니다.
 
-**할 일.** 원본은 건드리지 않고 사본을 고칩니다. 고칠 곳은 `run` 호출 둘과 `tools=` 두 줄입니다(앱 파일이 있는 폴더에서).
+원본이 PR #1509에서 이 네 줄을 이미 고쳤으므로(Step 5·6) 지금 원본에 아래 `sed`를 돌리면 아무것도 바뀌지 않고 `diff`도 비어 있습니다. 이 Step의 사본·`AppTest` 결과와 `diff` 출력은 고치기 전 원본으로 한 것이고, 보고서 입력 문장도 이 문서가 정한 `"Compile the report now."`였습니다(지금 원본의 문장은 다릅니다). 지금 원본으로 다시 돌린 결과는 아닙니다.
+
+**할 일.** 고치기 전 원본이라면 원본은 건드리지 않고 사본을 고칩니다. 고칠 곳은 `run` 호출 둘과 `tools=` 두 줄입니다(앱 파일이 있는 폴더에서).
 
 ```bash
 cp ai_domain_deep_research_agent.py fixed_app.py
@@ -661,7 +668,7 @@ curl --noproxy '*' http://localhost:53418/_stcore/health
 
 ## 요청 한 건이 흐르는 과정
 
-한 번의 사용(키 입력부터 보고서까지)은 버튼 셋의 클릭이고, 클릭마다 스크립트가 처음부터 다시 실행되어 `initialize_agents`가 다시 불립니다. 아래 그림에서는 이 반복을 한 번만 그렸습니다. 메시지가 36개라 한 장에 담으면 배우가 많아 화살표 라벨 위로 수명선이 지나가므로 시간 경계에서 여섯 장으로 나눴고, 모든 메시지는 정확히 한 그림에 원래 순서로 있습니다. 그림마다 Agent는 하나씩 나옵니다. 코드에서 셋은 다른 객체이기 때문에(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:83-83`, `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:119-119`, `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:136-136`) 그림에서도 질문 생성·질문별 조사·보고서 작성 Agent를 각자의 수명선으로 그렸습니다. 그림은 두 곳을 고친 사본의 흐름입니다. 원본은 조사의 `run` 호출에서 `TypeError`로 끝나므로 그 뒤의 모델·도구 메시지가 없습니다. 첫 그림은 키 입력, 화면이 `initialize_agents`를 부르고 거기서 `ComposioToolSet`과 `get_tools`가 Composio 서버로 가는 요청입니다.
+한 번의 사용(키 입력부터 보고서까지)은 버튼 셋의 클릭이고, 클릭마다 스크립트가 처음부터 다시 실행되어 `initialize_agents`가 다시 불립니다. 아래 그림에서는 이 반복을 한 번만 그렸습니다. 메시지가 36개라 한 장에 담으면 배우가 많아 화살표 라벨 위로 수명선이 지나가므로 시간 경계에서 여섯 장으로 나눴고, 모든 메시지는 정확히 한 그림에 원래 순서로 있습니다. 그림마다 Agent는 하나씩 나옵니다. 코드에서 셋은 다른 객체이기 때문에(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:83-83`, `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:119-119`, `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:136-136`) 그림에서도 질문 생성·질문별 조사·보고서 작성 Agent를 각자의 수명선으로 그렸습니다. 그림은 두 곳을 고친 사본의 흐름이고, 원본이 고친 지금 코드의 흐름과 같은 모양입니다. 고치기 전 원본은 조사의 `run` 호출에서 `TypeError`로 끝나 그 뒤의 모델·도구 메시지가 없었습니다. 첫 그림은 키 입력, 화면이 `initialize_agents`를 부르고 거기서 `ComposioToolSet`과 `get_tools`가 Composio 서버로 가는 요청입니다.
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
@@ -690,7 +697,7 @@ curl --noproxy '*' http://localhost:53418/_stcore/health
 - [ ] `Together(...).base_url`이 `https://api.together.xyz/v1`이고, `Action.COMPOSIO_SEARCH_TAVILY_SEARCH` 등이 import된다
 - [ ] `extract_questions_after_think`가 `</think>` 뒤만 돌려준다
 - [ ] `probe.py`가 이중 목록에서 `[]`, 평평한 목록에서 `['hello']`를 찍고 입력 없는 `run()`에서 `TypeError`를 찍는다
-- [ ] 사본의 `run` 호출 둘과 `tools=` 두 줄을 고쳐 `diff`가 네 줄만 보이고 `py_compile`이 통과한다
+- [ ] (고치기 전 원본이라면) 사본의 `run` 호출 둘과 `tools=` 두 줄을 고쳐 `diff`가 네 줄만 보이고 `py_compile`이 통과한다
 - [ ] `streamlit run`으로 사본을 띄우고 `/_stcore/health`가 `ok`를 돌려준다(서버가 떴다는 뜻이고, 화면은 브라우저로 처음 접속할 때 그려진다)
 - [ ] 실제로 돌릴 계획이면 Together 모델 ID를 현재 serverless 목록의 것으로 바꿨다
 
@@ -700,8 +707,8 @@ curl --noproxy '*' http://localhost:53418/_stcore/health
 |---|---|---|
 | ImportError: cannot import name 'Composio' from 'composio.client'(또는 'ComposioError' from 'composio.exceptions') | `composio`와 `composio-core`가 같은 `composio/` 파일 12개를 설치해 섞임(조합에 따라 두 번째 문구가 나옴. 새 설치마다 결과가 달랐다: 7번 중 1번 깨짐, 다른 환경에서는 5번 모두 정상) | `uv pip install --reinstall composio-core`(직접 확인) |
 | ImportError: openai not installed (agno의 안내 문구, 앞뒤에 역따옴표가 붙는다) | 요구 파일에 `openai`가 없고 `composio`를 뺐을 때 딸려 오지 않음 | `uv pip install openai`(직접 확인) |
-| "Start Research"에서 `TypeError: Agent.run() missing 1 required positional argument: 'input'`. "Compile Final Report" 버튼은 보이지도 않는다 | `run()`을 입력 없이 부름(`research_task.run()`, `compile_report_task.run()`). 조사가 멈춰 답 목록이 비므로 보고서 버튼이 안 그려지고, 조사만 고치면 보고서에서 같은 오류 | 사본에서 `run(question)`처럼 입력을 넘긴다(Step 7) |
-| 오류 없이 끝나는데 검색 결과나 Google Doc이 없다 | `tools=[composio_tools]`가 목록 안의 목록이라 모델이 도구를 받지 않고, 화면은 그래도 성공 문구를 보여 줌 | `tools=composio_tools`로 고친다(Step 5·7) |
+| (PR #1509 이전 원본에서) "Start Research"에서 `TypeError: Agent.run() missing 1 required positional argument: 'input'`. "Compile Final Report" 버튼은 보이지도 않는다 | `run()`을 입력 없이 부름(`research_task.run()`, `compile_report_task.run()`). 조사가 멈춰 답 목록이 비므로 보고서 버튼이 안 그려지고, 조사만 고치면 보고서에서 같은 오류. 지금 원본은 입력을 넘긴다 | 최신 원본을 받는다. 옛 원본이면 사본에서 `run(question)`처럼 입력을 넘긴다(Step 7) |
+| (PR #1509 이전 원본에서) 오류 없이 끝나는데 검색 결과나 Google Doc이 없다 | `tools=[composio_tools]`가 목록 안의 목록이라 모델이 도구를 받지 않고, 화면은 그래도 성공 문구를 보여 줌. 지금 원본은 `tools=composio_tools`다 | 최신 원본을 받는다. 옛 원본이면 `tools=composio_tools`로 고친다(Step 5·7) |
 | 키를 채우자마자 페이지가 ConnectedAccountNotFoundError(No connected account found for app GOOGLEDOCS; Run composio add googledocs to fix this)로 바뀐다(Step 3의 문구에서 앱 이름과 명령은 역따옴표로 감싸여 있다) | 필요한 앱의 계정을 Composio에 연결하지 않음 | `composio add googledocs`, `composio add perplexityai`(명령은 실행해 보지 못했고, 예외 문구는 가짜 서버에서 직접 확인) |
 | Together가 모델을 찾지 못한다는 오류 | `Qwen/Qwen3-235B-A22B-fp8-tput`가 2026-02-06에 serverless에서 제거되고 전용 엔드포인트로도 쓸 수 없음(공식 문서) | 현재 목록의 모델 ID로 바꾸고 `</think>` 처리를 다시 본다. 실제 오류 문구는 확인하지 못했다 |
 | 홈에 `~/.composio/`가 생기고 첫 실행이 느리다 | `composio`가 import와 `ComposioToolSet` 생성 때 캐시를 만들고 서버 목록을 내려받음 | `COMPOSIO_CACHE_DIR`로 위치를 바꾼다(직접 확인) |
@@ -710,7 +717,7 @@ curl --noproxy '*' http://localhost:53418/_stcore/health
 ## 더 해보기
 
 - 질문 목록 정리를 단단하게 만들어 보세요. 5개가 아닐 때와 번호 없는 줄이 끼었을 때를 `advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:101-115`에서 다루게 하고, 입력으로 질문이 아닌 머리말이 들어오는 경우를 `probe.py` 같은 가짜 서버로 재현해 봅니다.
-- 보고서 단계가 문서 생성 성공을 근거로 문구를 정하게 해 보세요. 도구 실행 결과에서 문서 주소를 꺼낼 수 있는지 `Agent.run`이 돌려주는 `RunOutput`(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:159-162`)에서 찾아봅니다. 실제 Composio 응답 모양은 이 문서가 보지 못했습니다.
+- 보고서 단계가 문서 생성 성공을 근거로 문구를 정하게 해 보세요. 도구 실행 결과에서 문서 주소를 꺼낼 수 있는지 `Agent.run`이 돌려주는 `RunOutput`(`advanced_ai_agents/multi_agent_apps/ai_domain_deep_research_agent/ai_domain_deep_research_agent.py:159-164`)에서 찾아봅니다. 실제 Composio 응답 모양은 이 문서가 보지 못했습니다.
 - `initialize_agents`를 `st.cache_resource` 같은 캐시로 감싸 화면이 다시 그려질 때마다 도구 정의를 받지 않게 하고, 요청이 몇 건 줄어드는지 가짜 서버 기록으로 세어 보세요.
 
 ## 다음 날 예고
