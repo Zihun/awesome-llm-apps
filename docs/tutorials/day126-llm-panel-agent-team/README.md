@@ -1,6 +1,6 @@
 # Day 126 · ⚖️ LLM Panel Agent Team
 
-> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★☆ · 예상 소요 80분(앱은 267줄이지만, 가짜 서버를 직접 저장해 터미널 둘로 두 라운드를 돌리고 서버 쪽 기록과 대조하는 시간이 읽는 시간보다 큽니다) · API 비용 대략 $0.03 이하(앱 README가 같은 샘플을 세 모델로 두 라운드 돌려 적은 청구액 $0.0274를 옮긴 것입니다. 이 문서는 키가 없어 가짜 서버로만 돌렸으므로 실제 청구액은 재지 못했습니다) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team`
+> 볼륨 8 🤝 Multi-agent Teams · 난이도 ★★☆ · 예상 소요 80분(앱은 281줄이지만, 가짜 서버를 직접 저장해 터미널 둘로 두 라운드를 돌리고 서버 쪽 기록과 대조하는 시간이 읽는 시간보다 큽니다) · API 비용 대략 $0.03 이하(앱 README가 같은 샘플을 세 모델로 두 라운드 돌려 적은 청구액 $0.0274를 옮긴 것입니다. 이 문서는 키가 없어 가짜 서버로만 돌렸으므로 실제 청구액은 재지 못했습니다) · 원본 앱: `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team`
 
 ## 오늘 만들 것
 
@@ -27,11 +27,11 @@
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 진입 (`main`) | 인자 읽기, 키 확인, 클라이언트와 프롬프트 만들기, 두 라운드와 출력 순서 정하기 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:227-263` |
+| 진입 (`main`) | 인자 읽기, 키 확인, 클라이언트와 프롬프트 만들기, 두 라운드와 출력 순서 정하기 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:236-277` |
 | 로스터·프롬프트 상수 | `DEFAULT_MODELS`, `REVIEW_TASK`, `REBUT_INSTRUCTIONS` | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:35-77` |
 | 결과 상자 (`Answer`) | 모델 하나의 상태·글·시간·토큰·비용, 2라운드의 `rebuttal`·`positions`·`letters` | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:96-107` |
 | 한 번 호출 (`ask`) | 모델 하나에 프롬프트 하나. 실패는 던지지 않고 `error` 행으로 돌려줌 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:110-135` |
-| 1라운드 (`round_one`) | 스레드 풀로 모델 전부에 동시에 묻고 도착하는 대로 출력 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:138-147` |
+| 1라운드 (`round_one`) | 모델 id가 비었거나 겹치지 않는지 확인하고(`validate_models`), 스레드 풀로 모델 전부에 동시에 묻고 도착하는 대로 출력 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:146-156` |
 | 2라운드 (`round_two`) | 남의 답을 이름 없이 섞어 보여 주고 반박을 받음 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:159-183` |
 | 입장 읽기 (`parse_positions`) | 반박 글에서 (라벨, 참조) 쌍을 정규식으로 뽑음 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:79-93` |
 | 입장 묶기 (`grouped_positions`) | 문제 제기별로 묶고 CONTESTED 표시 | `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:186-209` |
@@ -119,7 +119,7 @@ usage: llm_panel_agent_team.py [-h] (--question QUESTION | --file FILE)
 llm_panel_agent_team.py: error: one of the arguments --question --file is required
 ```
 
-키가 없으면 `sys.exit` 문구와 종료 코드 1, 질문도 파일도 없으면 argparse 오류와 종료 코드 2입니다. 키 검사는 인자를 읽은 뒤, 파일을 열기 전에 일어납니다(소스로 확인, 240-242행).
+키가 없으면 `sys.exit` 문구와 종료 코드 1, 질문도 파일도 없으면 argparse 오류와 종료 코드 2입니다. 키 검사는 인자를 읽은 뒤, 파일을 열기 전에 일어납니다(소스로 확인, 255-257행).
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -153,20 +153,16 @@ REVIEW_TASK = (
 )
 ```
 
-파일 머리 주석이 이유를 설명합니다. 고정 id는 만든 날의 버전이고 제공자가 버전을 거두면 처음 쓰는 사람이 패널이 도는 것을 보기도 전에 실패합니다. 그래서 `~제공자/계열-latest` 별칭을 씁니다. 별칭은 `main()`의 이 부분에서 쉼표로 쪼개져 `--models`가 없으면 그대로 쓰입니다.
+파일 머리 주석이 이유를 설명합니다. 고정 id는 만든 날의 버전이고 제공자가 버전을 거두면 처음 쓰는 사람이 패널이 도는 것을 보기도 전에 실패합니다. 그래서 `~제공자/계열-latest` 별칭을 씁니다. 별칭은 `main()`의 이 부분에서 쉼표로 쪼개져 `--models`가 없으면 그대로 쓰입니다. 원본이 나중에(커밋 8f21776e) 이 줄을 인자를 읽은 직후로 옮기고 `validate_models`로 검사를 더했습니다. 비었거나 같은 id가 겹치면 `ap.error`로 호출 전에 멈춥니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:245-253`
+`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:249-253`
 
 ```python
-    if a.file:
-        with open(a.file) as f:
-            material = f.read()
-        prompt = REVIEW_TASK + f"```\n{material}\n```"
-        question = f"Review `{a.file}`"
-    else:
-        prompt = question = a.question
-
     models = [m.strip() for m in a.models.split(",") if m.strip()]
+    try:
+        validate_models(models)
+    except ValueError as error:
+        ap.error(str(error))
 ```
 
 `--file`이면 파일 내용을 백틱 세 개짜리 코드 울타리로 감싸 `REVIEW_TASK` 뒤에 붙이고, `--question`이면 질문이 곧 프롬프트입니다. 같은 `prompt` 하나가 1라운드의 모든 모델에게 갑니다.
@@ -395,10 +391,11 @@ diff llm_panel_agent_team.py panel_local.py
 
 (PowerShell 줄은 실행해 보지 못했습니다. `diff`는 줄 하나만 다르다고 말해야 합니다.) 이제 1라운드 코드입니다.
 
-`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:138-147`
+`advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:146-156`
 
 ```python
 def round_one(client, models, prompt, timeout) -> list[Answer]:
+    validate_models(models)
     print(f"round 1: asking {len(models)} models in parallel\n", flush=True)
     answers = {}
     with ThreadPoolExecutor(len(models)) as ex:
@@ -498,7 +495,7 @@ def round_two(client, answers, prompt, timeout) -> None:
         print(f"## {a.model} rebuts  ({r.status}, {r.seconds:.1f}s)\n\n{r.text}\n", flush=True)
 ```
 
-2라운드에 들어오는 모델은 1라운드에서 `ok`였던 것뿐이고, 둘 미만이면 건너뜁니다(151-154행). 모델마다 `others`를 따로 섞고 A, B, C…를 붙이며, 그 글자 대 모델의 대응은 `me.letters`에 남깁니다. 프롬프트는 원래 질문, "너의 리뷰", `REBUT_INSTRUCTIONS`, 남의 리뷰 순입니다. 지시문의 핵심은 규칙 둘입니다.
+2라운드에 들어오는 모델은 1라운드에서 `ok`였던 것뿐이고, 둘 미만이면 건너뜁니다(160-163행). 모델마다 `others`를 따로 섞고 A, B, C…를 붙이며, 그 글자 대 모델의 대응은 `me.letters`에 남깁니다. 프롬프트는 원래 질문, "너의 리뷰", `REBUT_INSTRUCTIONS`, 남의 리뷰 순입니다. 지시문의 핵심은 규칙 둘입니다.
 
 `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:71-75`
 
@@ -585,7 +582,7 @@ def grouped_positions(answers) -> list[str]:
     return out + ([""] + note if note else [])
 ```
 
-묶는 키는 `(문제를 낸 모델, 번호)`입니다. 이 모델의 packet에 없는 글자(`ref[0]`)는 버리고(183-184행), 한 모델이 같은 문제를 같은 라벨로 두 번 말하면 한 번만 셉니다(186-187행). 걸러내는 키가 `(라벨, 모델)`이라 같은 모델이 같은 문제에 UPHOLD와 REJECT를 함께 내면 둘 다 남습니다. CONTESTED는 REJECT가 있고 UPHOLD나 MISSED도 있을 때만입니다(198행). CONCEDE는 어느 쪽에도 안 셉니다. 반박이 와도 입장이 하나도 안 읽힌 모델은 이름을 대어 알립니다(190-192행).
+묶는 키는 `(문제를 낸 모델, 번호)`입니다. 이 모델의 packet에 없는 글자(`ref[0]`)는 버리고(192-193행), 한 모델이 같은 문제를 같은 라벨로 두 번 말하면 한 번만 셉니다(195-196행). 걸러내는 키가 `(라벨, 모델)`이라 같은 모델이 같은 문제에 UPHOLD와 REJECT를 함께 내면 둘 다 남습니다. CONTESTED는 REJECT가 있고 UPHOLD나 MISSED도 있을 때만입니다(207행). CONCEDE는 어느 쪽에도 안 셉니다. 반박이 와도 입장이 하나도 안 읽힌 모델은 이름을 대어 알립니다(199-201행).
 
 **확인.** `parse_cases.py`로 저장해 실행합니다.
 
@@ -752,7 +749,7 @@ full panel written to panel_err.md
 - [ ] `uv pip install -r requirements.txt`로 14개가 설치됐다
 - [ ] 키 없이 돌리면 `set OPENROUTER_API_KEY` 문구와 종료 코드 1이다
 - [ ] `fake_openrouter.py`가 `allow_reuse_address = False`로 비어 있는 포트에 떠 있다
-- [ ] 복사본과 원본의 `diff`가 243행 한 줄만 보인다
+- [ ] 복사본과 원본의 `diff`가 258행 한 줄만 보인다
 - [ ] 1라운드 출력은 끝난 순서이고 표는 `--models` 순서다
 - [ ] 서버 기록에서 1라운드 `prompt_chars`가 모두 같고 `t_in`이 0.03초 안에 모여 있다
 - [ ] 2라운드의 `order_seen`이 모델마다 다르고 다섯째 열이 모두 `False`다
@@ -769,16 +766,16 @@ full panel written to panel_err.md
 | `OSError: [WinError 10048]` | 그 포트를 다른 프로그램이 이미 씀. `allow_reuse_address = False`이니 겹쳐 뜨지 않고 오류로 끝나는 것이 정상 | 49152~65535에서 다른 포트를 고른다 |
 | `OSError: [WinError 10013]` | 고른 포트가 Windows가 예약한 제외 대역 안에 있음 | `netsh int ipv4 show excludedportrange protocol=tcp`로 대역을 보고 밖의 포트를 고른다 |
 | `... is not a valid model ID`와 `-> ... is not a model id OpenRouter serves` | 모델 id가 틀렸거나 거둬짐. 앱이 카탈로그 주소를 덧붙인 것 | https://openrouter.ai/models에서 현재 id를 고른다. 그 모델 행만 `error`이고 나머지는 끝까지 간다 |
-| 한국어 Windows에서 답을 받은 뒤 `UnicodeEncodeError: 'cp949' codec can't encode character '\u2014'`, 종료 코드 1 | 답의 em dash를 로캘 인코딩(cp949)으로 쓰지 못함. 출력이 파이프나 파일이면 `round_one`의 `print`에서 죽어 `panel.md`가 없다. 가짜 서버를 `FAKE_DASH=gpt-mini`로 띄워 재현했다. PowerShell·cmd 콘솔 창에서는 CPython 3.6 이상이 콘솔에 UTF-8로 쓰므로(PEP 528) `print`는 통과하고 `write_panel`의 `open(path, "w")`(224행 `f.write`)에서 같은 오류가 나 0바이트 `panel.md`가 남을 것이다(콘솔 창은 열 수 없어 실행해 보지 못했다) | `python -X utf8`나 `PYTHONUTF8=1`은 두 경우 모두 고친다. 출력만 고치려고 `PYTHONIOENCODING=utf-8`을 주면 `write_panel`에서 죽어 0바이트 `panel.md`가 남는다(직접 확인) |
+| 한국어 Windows에서 답을 받은 뒤 `UnicodeEncodeError: 'cp949' codec can't encode character '\u2014'`, 종료 코드 1 | 답의 em dash를 로캘 인코딩(cp949)으로 쓰지 못함. 출력이 파이프나 파일이면 `round_one`의 `print`에서 죽어 `panel.md`가 없다. 가짜 서버를 `FAKE_DASH=gpt-mini`로 띄워 재현했다. PowerShell·cmd 콘솔 창에서는 CPython 3.6 이상이 콘솔에 UTF-8로 쓰므로(PEP 528) `print`는 통과하고 `write_panel`의 `open(path, "w")`(233행 `f.write`)에서 같은 오류가 나 0바이트 `panel.md`가 남을 것이다(콘솔 창은 열 수 없어 실행해 보지 못했다) | `python -X utf8`나 `PYTHONUTF8=1`은 두 경우 모두 고친다. 출력만 고치려고 `PYTHONIOENCODING=utf-8`을 주면 `write_panel`에서 죽어 0바이트 `panel.md`가 남는다(직접 확인) |
 | `rebuttal round skipped: it needs at least two answers to argue about` 뒤에 `No position cited a finding reference...` | `--rebut`인데 답한 모델이 하나 이하. 종료 코드는 0 | 모델을 둘 이상 준다 |
 | `No position could be read from the rebuttal of: <모델>` | 반박이 라벨 없는 산문이라 입장이 하나도 안 읽힘. `FAKE_PROSE=gemini-flash`로 재현 | 전문은 `panel.md`와 출력에 있으니 직접 읽는다 |
-| 같은 모델을 `--models`에 두 번 줬는데 호출은 4건이고 점수표 두 줄이 같고, 2라운드 프롬프트에 리뷰어 글이 없음 | 결과를 모델 id로 모아(`answers[a.model]`) 두 줄이 같은 객체이고, 2라운드의 `others`가 비어 버림 | 같은 id를 두 번 주지 않는다 |
+| (이 문서를 만들 때의 코드) 같은 모델을 `--models`에 두 번 줬는데 호출은 4건이고 점수표 두 줄이 같고, 2라운드 프롬프트에 리뷰어 글이 없음 | 결과를 모델 id로 모아(`answers[a.model]`) 두 줄이 같은 객체이고, 2라운드의 `others`가 비어 버림. 원본이 나중에 `validate_models`를 더해 지금은 호출 전에 `model IDs must be unique; duplicate models would overwrite paid answers`로 멈춘다(코드로 확인, 다시 돌려 보지는 못했다) | 같은 id를 두 번 주지 않는다 |
 
 ## 더 해보기
 
 - 출력 인코딩을 앱 쪽에서 고쳐 봅니다. 복사본의 `write_panel`에서 `open(path, "w")`를 `open(path, "w", encoding="utf-8")`로, `main`의 `ap.parse_args()` 다음 줄에 `sys.stdout.reconfigure(encoding="utf-8")`를 더합니다. 이 문서는 이렇게 고친 복사본이 `FAKE_DASH` 서버에서 종료 코드 0으로 끝나고 `panel.md`에 em dash가 들어가는 것을 확인했습니다.
 - 라벨 읽기를 넓혀 봅니다. `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:84`의 `POSITION`이 `###`와 소문자를 못 읽는 것을 Step 6의 `parse_cases.py`로 보였습니다. 정규식과 `advanced_ai_agents/multi_agent_apps/agent_teams/llm_panel_agent_team/llm_panel_agent_team.py:85`의 `REFERENCE`를 손봐 `A1-A3` 같은 범위를 펼치고, 사례가 모두 기대대로 나오는지 확인하세요. 같은 모델이 같은 문제에 UPHOLD와 REJECT를 함께 내면 그 모델 혼자 CONTESTED를 만드는 것도 `grouped_positions`에 입장을 직접 넣어 보세요.
-- 같은 모델 id가 두 번 들어오면 거부하거나, `answers`를 id가 아니라 위치로 모으도록 `round_one`을 고쳐 봅니다. 문제 해결의 마지막 줄 증상이 사라져야 합니다. 그다음 `--models`에 고정 id를 줘 별칭 대신 재현 가능한 패널을 만들어 보세요.
+- 같은 모델 id가 두 번 들어오면 거부하는 검사는 원본이 이미 더했습니다(`validate_models`). 같은 모델을 일부러 두 번 묻고 싶다면 `answers`를 id가 아니라 위치로 모으도록 `round_one`을 고쳐 봅니다. 그다음 `--models`에 고정 id를 줘 별칭 대신 재현 가능한 패널을 만들어 보세요.
 
 ## 다음 날 예고
 
