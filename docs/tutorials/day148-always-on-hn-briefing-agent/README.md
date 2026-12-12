@@ -1,19 +1,19 @@
 # Day 148 · 📰 Always-on Hacker News Briefing Agent
 
-> 볼륨 13 🛰️ Always-on Agents · 난이도 ★★☆ ⚠ requirements.txt만 설치하면 Windows에서는 `scout.py`를 불러오는 순간 `ZoneInfoNotFoundError`로 멈추고(Step 1), 앱 README의 실행 예는 스케줄러 API를 모든 네트워크 인터페이스(`--host 0.0.0.0`)에 여는데 엔드포인트에는 인증 코드가 한 줄도 없습니다(Step 5) · 예상 소요 205분(앱은 파이썬 다섯 파일 755줄로 작지만, 대역 서버 둘과 래퍼를 직접 저장해 터미널 셋 이상을 오가며 요청 기록을 맞대어 읽는 손 시간이 본문 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(Hacker News·Gmail·Gemini 어디에도 요청을 보내지 않았습니다). 스케줄러 경로는 모델을 부르지 않아 모델 비용이 0이고, 진짜 키로 ADK에게 브리핑을 한 번 물으면 모델 호출이 두 번 나가 0.003달러 안팎입니다(⚠ 추정, 아래 사전 준비) · 원본 앱: `always_on_agents/always_on_hn_briefing_agent`
+> 볼륨 13 🛰️ Always-on Agents · 난이도 ★★☆ ⚠ requirements.txt만 설치하면 Windows에서는 `scout.py`를 불러오는 순간 `ZoneInfoNotFoundError`로 멈추고(Step 1), 앱 README의 실행 예는 스케줄러 API를 모든 네트워크 인터페이스(`--host 0.0.0.0`)에 여는데 엔드포인트에는 인증 코드가 한 줄도 없습니다(Step 5) · 예상 소요 205분(앱은 파이썬 다섯 파일 764줄로 작지만, 대역 서버 둘과 래퍼를 직접 저장해 터미널 셋 이상을 오가며 요청 기록을 맞대어 읽는 손 시간이 본문 읽는 시간보다 큽니다) · API 비용 대략 이 문서의 따라 하기는 $0(Hacker News·Gmail·Gemini 어디에도 요청을 보내지 않았습니다). 스케줄러 경로는 모델을 부르지 않아 모델 비용이 0이고, 진짜 키로 ADK에게 브리핑을 한 번 물으면 모델 호출이 두 번 나가 0.003달러 안팎입니다(⚠ 추정, 아래 사전 준비) · 원본 앱: `always_on_agents/always_on_hn_briefing_agent`
 
 ## 오늘 만들 것
 
 Hacker News 첫 페이지에서 AI 에이전트·MCP·코딩 에이전트 이야기를 골라 순위를 매기고, 글과 HTML 브리핑으로 만들어 메일이나 웹훅으로 보내는 앱을 따라 봅니다. 앱 README는 "상시 실행"을 이렇게 풀어 씁니다. 같은 코드가 대화형 ADK 에이전트로도, 스케줄러가 깨우는 백엔드 서비스로도 돕니다. 후자는 "run like an always-on backend service", 곧 "the same surface you can deploy behind Cloud Run and trigger from Cloud Scheduler"라고 합니다. `always_on_agents/` 폴더에는 자체 README가 없고 앱이 둘(오늘과 Day 149)입니다.
 
-오늘이 볼륨 13의 첫날입니다. 볼륨 12(Day 141~147)의 앱은 모두 사람이 연 화면과 에이전트 서버를 가졌습니다. 오늘은 화면이 없고, 호출하는 쪽이 스케줄러입니다. Day 147의 "다음 날 예고"는 "ADK 에이전트가 Hacker News를 훑어 브리핑을 만든다"고 했는데, 이것은 사람이 묻는 ADK 경로에서만 맞고 상시 실행 경로는 모델 없이 돕니다(Step 2·6). 그 예고가 말한 줄 수(`agent.py` 46, `scout.py` 388, `delivery.py` 202, `scheduler_api.py` 116)와 모델 줄(`agent.py:25`의 `gemini-3-flash-preview`)은 소스와 같았습니다(`wc -l`·`grep -n`으로 직접 확인). 새 것은 세 가지입니다. 첫째, 같은 ADK 에이전트를 쓰지만 이 앱의 일은 모델이 아니라 스케줄러 경로가 합니다. 둘째, 앱이 바깥으로 보냅니다. Day 120의 채용 앱처럼 실제 메일이 나가는 코드가 있습니다. 셋째, 진입점이 사람이 아니라 HTTP·Pub/Sub 메시지입니다. ADK 에이전트와 함수 도구는 Day 014~023(특히 함수 도구는 Day 017)이, 가짜 Gemini 서버를 `GOOGLE_GEMINI_BASE_URL`로 가리키는 방법은 Day 142·144가, `adk web`과 `.adk/` 저장소는 Day 122·125가 다뤘으니 이 문서는 되풀이하지 않고 가리킵니다.
+오늘이 볼륨 13의 첫날입니다. 볼륨 12(Day 141~147)의 앱은 모두 사람이 연 화면과 에이전트 서버를 가졌습니다. 오늘은 화면이 없고, 호출하는 쪽이 스케줄러입니다. Day 147의 "다음 날 예고"는 "ADK 에이전트가 Hacker News를 훑어 브리핑을 만든다"고 했는데, 이것은 사람이 묻는 ADK 경로에서만 맞고 상시 실행 경로는 모델 없이 돕니다(Step 2·6). 그 예고가 말한 줄 수(`agent.py` 46, `scout.py` 388, `delivery.py` 202, `scheduler_api.py` 116. 원본이 그 뒤 고쳐져 지금은 `scout.py` 396, `scheduler_api.py` 117)와 모델 줄(`agent.py:25`의 `gemini-3-flash-preview`)은 소스와 같았습니다(`wc -l`·`grep -n`으로 직접 확인). 새 것은 세 가지입니다. 첫째, 같은 ADK 에이전트를 쓰지만 이 앱의 일은 모델이 아니라 스케줄러 경로가 합니다. 둘째, 앱이 바깥으로 보냅니다. Day 120의 채용 앱처럼 실제 메일이 나가는 코드가 있습니다. 셋째, 진입점이 사람이 아니라 HTTP·Pub/Sub 메시지입니다. ADK 에이전트와 함수 도구는 Day 014~023(특히 함수 도구는 Day 017)이, 가짜 Gemini 서버를 `GOOGLE_GEMINI_BASE_URL`로 가리키는 방법은 Day 142·144가, `adk web`과 `.adk/` 저장소는 Day 122·125가 다뤘으니 이 문서는 되풀이하지 않고 가리킵니다.
 
 직접 돌려 보고 소스를 읽어 알게 된 것이 일곱입니다.
 
 1. Windows에서는 `requirements.txt`(세 줄)만으로 `scout.py`가 import되지 않습니다. 시간대 데이터(`tzdata`)가 빠져 있습니다(Step 1).
 2. 단위 테스트 아홉 개는 모두 표본 데이터만 시험합니다. 둘은 `AGENTSCOUT_LIVE_HN` 환경변수가 켜져 있으면 실제 Hacker News로 나갑니다(Step 1).
 3. "순위"는 산수입니다. 낱말 판정이 제목의 글자 조각에 걸리고(`Decoding`이 `coding`에), 모델은 어디에도 끼지 않습니다(Step 2).
-4. 라이브 모드의 "AI 이야기만 고르는 필터"는 아무것도 거르지 않습니다. 요약 글이 항상 `agent`를 품기 때문입니다(Step 3).
+4. 이 문서를 쓸 때 라이브 모드의 "AI 이야기만 고르는 필터"는 아무것도 거르지 않았습니다. 요약 글이 항상 `agent`를 품기 때문이었고, 원본이 이를 고쳐 지금은 라이브에서 제목의 낱말만 봅니다(Step 3).
 5. 연결 거부·HTTP 오류로 전송이 실패하면 API는 200 안의 `sent: false`로만 알리고, 웹훅 응답 시간 초과나 JSON이 아닌 Gmail 응답은 잡히지 않아 500입니다. Hacker News가 실패해도 500입니다(Step 3·4).
 6. 엔드포인트에는 인증이 없습니다. Pub/Sub 푸시도 서명을 보지 않고, 같은 메시지는 같은 전송을 두 번 일으킵니다(Step 5).
 7. `tests/eval/eval_config.yaml`은 ADK가 읽는 평가 세트가 아니고, `adk eval`은 requirements에 없는 추가 패키지를 요구합니다(Step 7).
@@ -45,15 +45,15 @@ Hacker News 첫 페이지에서 AI 에이전트·MCP·코딩 에이전트 이야
 |---|---|---|
 | 에이전트 (`root_agent`) | 지침과 도구 하나(`preview_agent_builder_brief`)를 가진 `LlmAgent`. 모델 `gemini-3-flash-preview` | `always_on_agents/always_on_hn_briefing_agent/agent.py:23-46` |
 | 도구 함수 | `run_ambient_scout(live=None, top_n)`을 그대로 부른다 | `always_on_agents/always_on_hn_briefing_agent/agent.py:10-21` |
-| 수집·순위 | 표본 이야기(`sample_stories`), 첫 페이지 가져오기·파서, 점수, 요약 글 | `always_on_agents/always_on_hn_briefing_agent/scout.py:68-288` |
+| 수집·순위 | 표본 이야기(`sample_stories`), 첫 페이지 가져오기·파서, 점수, 요약 글 | `always_on_agents/always_on_hn_briefing_agent/scout.py:68-296` |
 | 글 만들기 | 텍스트와 HTML 브리핑, 다음 행동 셋, 결과 딕셔너리 | `always_on_agents/always_on_hn_briefing_agent/scout.py:299-396` |
 | 전송 | Gmail(토큰 교환 + 전송)과 웹훅, 방식 고르기 | `always_on_agents/always_on_hn_briefing_agent/delivery.py:24-202` |
-| 스케줄러 API | FastAPI. `/health`, `/agent-scout/dry-run`, `/agent-scout/trigger`, `/agent-scout/pubsub` | `always_on_agents/always_on_hn_briefing_agent/scheduler_api.py:23-116` |
+| 스케줄러 API | FastAPI. `/health`, `/agent-scout/dry-run`, `/agent-scout/trigger`, `/agent-scout/pubsub` | `always_on_agents/always_on_hn_briefing_agent/scheduler_api.py:24-117` |
 | 단위 테스트 | 표본 데이터로 순위·글(셋)과 API·전송 설정(여섯)을 시험(9개) | `always_on_agents/always_on_hn_briefing_agent/tests/unit/test_scout.py:14-44`, `always_on_agents/always_on_hn_briefing_agent/tests/unit/test_scheduler_api.py:9-86` |
 | 평가 설정 | 프롬프트 셋과 기대 행동을 글로 적은 YAML | `always_on_agents/always_on_hn_briefing_agent/tests/eval/eval_config.yaml:1-20` |
 | Hacker News·Gmail·웹훅·Gemini | 가져오기, 메일, 알림, 모델 | 코드 없음 (외부 서비스) |
 
-원본 폴더의 추적 파일은 11개이고 이미지(`assets/`)를 뺀 파이썬이 `__init__.py` 3줄, `agent.py` 46줄, `scout.py` 388줄, `delivery.py` 202줄, `scheduler_api.py` 116줄입니다(`git ls-files`와 `wc -l`로 직접 확인).
+원본 폴더의 추적 파일은 11개이고 이미지(`assets/`)를 뺀 파이썬이 `__init__.py` 3줄, `agent.py` 46줄, `scout.py` 388줄, `delivery.py` 202줄, `scheduler_api.py` 117줄입니다(`git ls-files`와 `wc -l`로 직접 확인).
 
 ## 단계별 진행
 
@@ -363,7 +363,7 @@ def test_scheduled_scout_defaults_to_dry_run():
     assert len(result["brief"]["stories"]) == 2
 ```
 
-`run_scheduled_scout({"top_n": 2})`에는 `live`가 없어서 `curate_stories(live=None)`이 `AGENTSCOUT_LIVE_HN` 환경변수를 봅니다(`scout.py:278-279`). 앱 README는 이 변수를 `export`하라고 안내하니, 독자 셸에 남아 있으면 `test_scheduled_scout_defaults_to_dry_run`과 `test_trigger_endpoint_tolerates_empty_body` 둘이 실제 `news.ycombinator.com`으로 나갑니다. 이 문서는 그 실험을 소켓 감시 아래에서만 했고(변수를 `true`로 두면 이 둘이 `Could not fetch Hacker News`로 실패, 나머지 일곱은 통과, 바깥 요청은 감시가 막음), 독자 명령으로는 주지 않습니다. 그래서 `envfake.sh`가 이 변수를 비우고 `check_env.py`가 켜져 있으면 막습니다.
+`run_scheduled_scout({"top_n": 2})`에는 `live`가 없어서 `curate_stories(live=None)`이 `AGENTSCOUT_LIVE_HN` 환경변수를 봅니다(`scout.py:284-285`). 앱 README는 이 변수를 `export`하라고 안내하니, 독자 셸에 남아 있으면 `test_scheduled_scout_defaults_to_dry_run`과 `test_trigger_endpoint_tolerates_empty_body` 둘이 실제 `news.ycombinator.com`으로 나갑니다. 이 문서는 그 실험을 소켓 감시 아래에서만 했고(변수를 `true`로 두면 이 둘이 `Could not fetch Hacker News`로 실패, 나머지 일곱은 통과, 바깥 요청은 감시가 막음), 독자 명령으로는 주지 않습니다. 그래서 `envfake.sh`가 이 변수를 비우고 `check_env.py`가 켜져 있으면 막습니다.
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
@@ -404,7 +404,7 @@ def _summarize_story(story: Story) -> str:
     return "Useful background item for agent builders; monitor discussion before promoting it to the daily brief."
 ```
 
-점수는 `낱말 수 × 16`에 `댓글 최대 150을 3으로 나눈 값`, `점수 최대 500을 10으로 나눈 값`, `35 − 첫 페이지 순위`(0 아래로는 안 내려감)를 더한 것입니다. 낱말은 `AGENT_KEYWORDS` 열두 개(`scout.py:23-36`)이고, 제목을 소문자·영숫자로 바꾼 문자열에 그 낱말이 **글자 조각으로** 들어 있으면 맞은 것으로 칩니다(`keyword in normalized`). 단어 경계를 보지 않습니다. 요약 글(`_summarize_story`)은 모델이 쓰는 것이 아니라 맞은 낱말을 끼워 넣는 틀 한 줄입니다. 표본 이야기(`scout.py:179-228`)의 요약만 손으로 쓴 글입니다. 아래 `explain.py`는 원본을 고치지 않고 이 함수들을 불러 점수가 어디서 나오는지 찍습니다.
+점수는 `낱말 수 × 16`에 `댓글 최대 150을 3으로 나눈 값`, `점수 최대 500을 10으로 나눈 값`, `35 − 첫 페이지 순위`(0 아래로는 안 내려감)를 더한 것입니다. 낱말은 `AGENT_KEYWORDS` 열두 개(`scout.py:23-36`)이고, 제목을 소문자·영숫자로 바꾼 문자열에 그 낱말이 **글자 조각으로** 들어 있으면 맞은 것으로 칩니다(`keyword in normalized`). 단어 경계를 보지 않습니다. 요약 글(`_summarize_story`)은 모델이 쓰는 것이 아니라 맞은 낱말을 끼워 넣는 틀 한 줄입니다. 표본 이야기(`scout.py:185-234`)의 요약만 손으로 쓴 글입니다. 아래 `explain.py`는 원본을 고치지 않고 이 함수들을 불러 점수가 어디서 나오는지 찍습니다.
 
 `explain.py`
 
@@ -465,7 +465,7 @@ Useful background item for agent builders; monitor discussion before promoting i
 
 세 가지가 보입니다. 첫째, 표본의 1위(163.5)는 낱말 셋이 맞아 48점을 번 글이고, 낱말 점수가 전체에서 차지하는 몫은 15%(MCP 글, 106.2점)에서 43%(eval harness 글, 73.8점)까지이고 나머지는 인기와 첫 페이지 순위입니다. 둘째, `agent`와 `agents`가 서로 다른 낱말로 따로 세어져 "coding agents"라는 한 구절이 낱말 셋(48점)이 됩니다. 셋째, `Model Context Protocol adoption`은 `tools`가 `tool`에 걸려 16점일 뿐 `mcp`로는 맞지 않았습니다(제목에 `MCP`가 없습니다). 반대로 `Decoding the PNG format by hand`는 `coding`에, `Reagent prices`는 `agent`에, `Stool samples`는 `tool`에 걸립니다. 아래 맨 끝 두 줄은 Step 3에서 쓰는 사실입니다. 라이브 모드는 요약 글을 `_summarize_story`로 채우는데, 낱말이 하나도 안 맞은 제목의 요약도 `agent builders`라는 말을 품습니다.
 
-브리핑 글 모양도 봅니다. `render_brief`(`scout.py:291-368`)가 이야기마다 제목, 요약, 신호, 링크 둘을 적고 끝에 "다음 행동" 셋을 붙입니다. 이 셋은 모든 브리핑에서 같은 문장입니다(`scout.py:302-306`).
+브리핑 글 모양도 봅니다. `render_brief`(`scout.py:299-376`)가 이야기마다 제목, 요약, 신호, 링크 둘을 적고 끝에 "다음 행동" 셋을 붙입니다. 이 셋은 모든 브리핑에서 같은 문장입니다(`scout.py:310-314`).
 
 ```bash
 uv run --no-project python -B -c "import sys; sys.path.insert(0, 'always_on_hn_briefing_agent'); import scout; print(scout.run_ambient_scout(live=False, top_n=2)['text'])"
@@ -495,7 +495,7 @@ Next actions:
 - If this is running on a schedule, send the brief after human-readable rendering succeeds.
 ```
 
-`Generated` 시각은 `America/Los_Angeles`로 찍히고 제목의 날짜도 그 시간대 기준입니다(`scout.py:299-301`). 스케줄러가 어느 시간대로 도는지와 무관합니다.
+`Generated` 시각은 `America/Los_Angeles`로 찍히고 제목의 날짜도 그 시간대 기준입니다(`scout.py:307-309`). 스케줄러가 어느 시간대로 도는지와 무관합니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
@@ -639,7 +639,7 @@ https://gmail.googleapis.com/other -> 래퍼가 막음: gmail.googleapis.com
 
 바깥 주소(`example.invalid`)는 보내기 전에 막혔고, 두 Google 주소와 Hacker News는 `127.0.0.1`로 고쳐 쓰였으며(오류는 그 포트에 서버가 없어서입니다), 매핑에 없는 Gmail 주소(`/other`)도 막혔습니다(직접 확인).
 
-대역 서버 `fakes.py`는 요청 넷을 받습니다. Hacker News 첫 페이지(일부러 AI와 무관한 글을 섞음), 웹훅, Google 토큰, Gmail 전송입니다. 받은 것의 요약만 `fake/fakes.jsonl`에 남기고 자격 증명은 앞 일곱 글자만 적습니다. 첫 페이지의 모양은 `fake/hn_mode.txt`의 낱말로 바꿉니다. 이 HTML은 파서(`scout.py:68-137`)가 기대하는 모양(`span.titleline`, `span.score`, `span.subtext`)으로 **내가 만든 것**이고, 진짜 Hacker News 페이지의 현재 마크업은 이 문서가 요청하지 않았으므로 확인하지 못했습니다. 제목 줄의 모양도 가정입니다. 제목 줄 안에 `<a href="from?site=…">` 링크가 하나 더 있으면 파서가 둘째 이야기부터 제목 앞에 앞 이야기의 사이트 이름을 붙이고 URL을 `from?site=` 링크로 바꾼다는 것을 파서만 따로 돌려 직접 확인했습니다(`scout.py:90-118`). 진짜 페이지가 지금 그런 모양인지는 모릅니다.
+대역 서버 `fakes.py`는 요청 넷을 받습니다. Hacker News 첫 페이지(일부러 AI와 무관한 글을 섞음), 웹훅, Google 토큰, Gmail 전송입니다. 받은 것의 요약만 `fake/fakes.jsonl`에 남기고 자격 증명은 앞 일곱 글자만 적습니다. 첫 페이지의 모양은 `fake/hn_mode.txt`의 낱말로 바꿉니다. 이 HTML은 파서(`scout.py:68-143`)가 기대하는 모양(`span.titleline`, `span.score`, `span.subtext`)으로 **내가 만든 것**이고, 진짜 Hacker News 페이지의 현재 마크업은 이 문서가 요청하지 않았으므로 확인하지 못했습니다. 제목 줄의 모양도 가정입니다. 이 문서를 쓸 때의 파서는 제목 줄 안에 `<a href="from?site=…">` 링크가 하나 더 있으면 둘째 이야기부터 제목 앞에 앞 이야기의 사이트 이름을 붙이고 URL을 `from?site=` 링크로 바꿨습니다(파서만 따로 돌려 직접 확인). 원본이 이를 고쳐 지금은 첫 링크를 읽은 뒤 제목 캡처를 끝냅니다(`scout.py:119-121`). 이 고침은 따로 돌려 보지 못했습니다.
 
 `fakes.py`
 
@@ -818,50 +818,52 @@ curl -s --noproxy '*' "http://127.0.0.1:52712/agent-scout/dry-run?live=true&top_
 직접 확인한 출력입니다. 터미널 2에는 `[래퍼] news.ycombinator.com/news -> http://127.0.0.1:52711/hn/news`가 찍혔습니다.
 
 ```text
-watch_mode: live_hn | 이야기: 5 | dry_run: True
+watch_mode: live_hn | 이야기: 3 | dry_run: True
 delivery: {"attempted": false, "sent": false, "status": "dry_run"}
-  rank  2   905 pts  410 com  Why the Roman concrete lasted two thousand years
   rank  5   210 pts   66 com  Lessons from running coding agents in CI
-  rank  6   640 pts  120 com  A field guide to sourdough starters
   rank  1   321 pts   88 com  Show HN: A tiny MCP server for your notes
   rank  3   150 pts   40 com  Decoding the PNG format by hand
 ```
 
-대역이 여섯 이야기를 내놨는데 다섯만 나왔습니다. 빠진 하나는 `Ask HN: Who is hiring?`(`NOISE_WORDS`)입니다. 나머지를 보면 1위가 로마 콘크리트 글(AI와 무관, 905점·410댓글), 3위가 사워도우 글입니다. 필터의 한 줄이 이유입니다.
+대역이 여섯 이야기를 내놨는데 셋만 나옵니다. 빠진 하나는 `Ask HN: Who is hiring?`(`NOISE_WORDS`)이고, 로마 콘크리트 글과 사워도우 글은 제목에 낱말이 없어 걸러집니다. 이 문서를 처음 쓸 때의 원본은 이 호출이 다섯 이야기를 냈고 1위가 AI와 무관한 로마 콘크리트 글(905점·410댓글), 3위가 사워도우 글이었습니다. 필터의 한 줄이 이유였고, 원본이 이를 고쳤습니다. 위 출력은 고친 코드를 소스로 따라가 다시 쓴 것이며(남은 세 글의 상대 순서는 점수 계산이 같아 그대로입니다) 다시 돌려 확인하지는 않았습니다.
 
-`always_on_agents/always_on_hn_briefing_agent/scout.py:278-288`
+`always_on_agents/always_on_hn_briefing_agent/scout.py:284-296`
 
 ```python
     if live is None:
         live = os.environ.get("AGENTSCOUT_LIVE_HN", "").lower() in {"1", "true", "yes"}
 
     stories = fetch_hn_front_page() if live else sample_stories()
+    # Live summaries are generated from the title. Even the fallback mentions
+    # "agent builders", so only sample summaries provide independent evidence.
     candidates = [
         story
         for story in stories
         if not _is_noise(story.title)
-        and (_keyword_hits(story.title) or "agent" in story.summary.lower())
+        and (_keyword_hits(story.title) or (not live and "agent" in story.summary.lower()))
     ]
     return sorted(candidates, key=_score_story, reverse=True)[:top_n]
 ```
 
-후보는 `낱말이 맞았거나 요약에 "agent"가 있으면` 통과합니다. 라이브 모드에서 요약은 `_summarize_story`가 채우는데, 낱말이 안 맞은 제목의 요약도 "Useful background item for agent builders…"(Step 2의 마지막 두 줄)라서 `"agent" in story.summary.lower()`가 **항상 참**입니다. 그래서 라이브 모드에서는 "AI 이야기만 고른다"는 필터가 구인 글(`NOISE_WORDS`에 걸린 것)만 빼고 아무것도 거르지 않습니다. 순위만 남는데, 낱말이 하나도 안 맞은 로마 콘크리트 글이 점수 50(점수 905 → 상한 500의 10분의 1), 댓글 50(410 → 상한 150의 3분의 1), 순위 33(첫 페이지 2위)으로 133.0점을 받아, 낱말 하나(`mcp`, 16점)가 맞은 "tiny MCP server" 글의 111.4점을 앞섭니다(`explain.py`와 같은 함수로 직접 계산). 낱말 16점은 인기 점수에 쉽게 묻힙니다. 표본 모드(Step 2)는 같은 필터가 낱말만 보고 작동합니다. 의도가 다른 것일 수 있으니 이 차이를 기억해 두세요.
+후보는 `낱말이 맞았거나, 표본 모드에서 요약에 "agent"가 있으면` 통과합니다. 라이브 모드에서 요약은 `_summarize_story`가 채우는데, 낱말이 안 맞은 제목의 요약도 "Useful background item for agent builders…"(Step 2의 마지막 두 줄)라서 `"agent" in story.summary.lower()`가 **항상 참**이었습니다. 이 문서를 쓸 때의 원본은 그래서 라이브 모드에서 구인 글(`NOISE_WORDS`에 걸린 것)만 빼고 아무것도 거르지 않았고, 낱말이 하나도 안 맞은 로마 콘크리트 글이 133.0점(점수 50, 댓글 50, 순위 33)으로 낱말 하나(`mcp`, 16점)가 맞은 "tiny MCP server" 글의 111.4점을 앞섰습니다(`explain.py`와 같은 함수로 직접 계산). 지금 원본은 라이브에서는 제목의 낱말만 보고 요약은 표본 모드에서만 봅니다. 대신 라이브 브리핑에는 요청한 `top_n`보다 적은 이야기가 담길 수 있습니다(앱 README도 이를 적었습니다).
 
-이제 대역의 모양을 바꿔 보며 실패 모습을 봅니다. 첫째, 댓글 수의 출처입니다. 파서는 댓글 링크를 `class="subtext"`인 **`span`** 안에서만 찾습니다(`scout.py:96-99`, `127-131`).
+이제 대역의 모양을 바꿔 보며 실패 모습을 봅니다. 첫째, 댓글 수의 출처입니다. 이 문서를 쓸 때의 파서는 댓글 링크를 `class="subtext"`인 **`span`** 안에서만 찾았습니다. 원본이 이를 고쳐 지금은 `span`과 `td` 둘 다 `subtext`로 받고, 연 태그를 `_subtext_tag`에 적어 두었다가 같은 태그가 닫힐 때 끝냅니다(`scout.py:97-100`, `136-137`).
 
-`always_on_agents/always_on_hn_briefing_agent/scout.py:93-99`
+`always_on_agents/always_on_hn_briefing_agent/scout.py:94-102`
 
 ```python
         elif tag == "span" and class_name == "score":
             self._in_score = True
             self._current_text = []
-        elif tag == "span" and class_name == "subtext":
+        elif tag in {"span", "td"} and class_name == "subtext":
+            # HN renders the points/comments row as <td class="subtext">.
             self._in_subtext = True
+            self._subtext_tag = tag
         elif self._in_subtext and tag == "a":
             self._subtext_link_text = ""
 ```
 
-대역의 `subline` 모드는 같은 내용을 `<td class="subtext"><span class="subline">…</span></td>`에 담아 `span.subtext`가 없는 페이지를 흉내 냅니다. 그러면 점수(`span.score`)는 읽히지만 댓글은 모두 0이 됩니다.
+대역의 `subline` 모드는 같은 내용을 `<td class="subtext"><span class="subline">…</span></td>`에 담아 `span.subtext`가 없는 페이지를 흉내 냅니다. 고치기 전 파서에서는 점수(`span.score`)는 읽히지만 댓글은 모두 0이 됐고, 아래 출력이 그때 직접 잰 것입니다. 지금 파서는 `td.subtext`도 읽으므로 이 모드에서도 댓글 수가 읽힐 것입니다(소스로만 따라갔고 다시 돌려 보지 못했습니다).
 
 ```bash
 echo subline > fake/hn_mode.txt
@@ -888,7 +890,7 @@ watch_mode: live_hn | 이야기: 0 | dry_run: True
 delivery: {"attempted": false, "sent": false, "status": "dry_run"}
 ```
 
-이야기 0개, HTTP 200입니다. 스케줄러가 `dry_run=false`로 불렀다면 "No high-signal agent-building stories found." 한 줄짜리 브리핑이 그대로 전송됩니다(`scout.py:346-348`, 렌더 뒤 전송은 Step 4). 셋째, 서버가 503을 줍니다.
+이야기 0개, HTTP 200입니다. 스케줄러가 `dry_run=false`로 불렀다면 "No high-signal agent-building stories found." 한 줄짜리 브리핑이 그대로 전송됩니다(`scout.py:354-356`, 렌더 뒤 전송은 Step 4). 셋째, 서버가 503을 줍니다.
 
 ```bash
 echo 503 > fake/hn_mode.txt
@@ -904,7 +906,7 @@ echo ok > fake/hn_mode.txt
 
 ![Step 3까지의 구성](diagrams/step3.svg)
 
-**확인.** 첫 호출은 이야기 다섯 개(`watch_mode: live_hn`), `subline` 모드는 모든 댓글 0, `empty` 모드는 0개, `503` 모드는 HTTP `500`입니다.
+**확인.** 첫 호출은 이야기 셋(`watch_mode: live_hn`, 고친 원본 기준), `subline` 모드는 고치기 전 파서에서 모든 댓글 0, `empty` 모드는 0개, `503` 모드는 HTTP `500`입니다.
 
 ### Step 4. 전송 — 웹훅과 Gmail, 그리고 "200인데 못 보냈다"
 
@@ -1289,7 +1291,7 @@ grep -c '"kind": "webhook"' fake/fakes.jsonl
 
 둘째, 확인 응답입니다. 같은 문서가 푸시의 확인 응답 코드를 102·200·201·202·204로 정하고 "any other status code"는 부정 확인이라 Pub/Sub가 메시지를 다시 보낸다고 합니다(https://docs.cloud.google.com/pubsub/docs/push, 같은 날 확인). 그래서 셋이 이어집니다. 본문이 JSON이 아니거나(`not json`) `message`가 문자열이면 앱은 HTTP 500으로 끝나 메시지가 다시 옵니다(셋째·넷째 줄). 반대로 `data`가 base64가 아니면(다섯째) 조용히 `{}`로 처리해 dry-run으로 200을 돌려줍니다. 그리고 Step 4의 연결 실패는 200이라 재전송 없이 사라지고, 웹훅 응답 시간 초과 같은 500은 재전송을 부릅니다.
 
-셋째, 본문 읽기입니다. 청크 전송 + `dry_run: false`(여섯째)는 dry-run으로 끝났습니다. `request.headers.get("content-length")`가 없으면 본문을 읽지 않고 `{}`로 처리하기 때문입니다(`scheduler_api.py:93-100`). 같은 본문을 `Content-Length`와 보내면(일곱째) 전송됩니다. `dry_run`이 문자열 `"false"`면 전송(여덟째), 숫자 `0`이면 dry-run(아홉째)입니다. `top_n=99`는 10으로 잘리지만 표본이 다섯 개뿐이라 이야기는 다섯입니다(열째). `top_n=abc`는 FastAPI가 422로 막습니다(열한째). `/docs`는 200입니다(열둘째).
+셋째, 본문 읽기입니다. 청크 전송 + `dry_run: false`(여섯째)는 dry-run으로 끝났습니다. `request.headers.get("content-length")`가 없으면 본문을 읽지 않고 `{}`로 처리하기 때문입니다(`scheduler_api.py:94-101`). 같은 본문을 `Content-Length`와 보내면(일곱째) 전송됩니다. `dry_run`이 문자열 `"false"`면 전송(여덟째), 숫자 `0`이면 dry-run(아홉째)입니다. `top_n=99`는 10으로 잘리지만 표본이 다섯 개뿐이라 이야기는 다섯입니다(열째). `top_n=abc`는 FastAPI가 422로 막습니다(열한째). `/docs`는 200입니다(열둘째).
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -1635,7 +1637,7 @@ uv run --no-project python -B -c "import sys, json; sys.path.insert(0, 'always_o
 
 ![배포 구성(앱 README의 구성, 배포하지 않음)](diagrams/extra-deploy.svg)
 
-앱 폴더에는 `Dockerfile`이 없습니다(`ls`로 직접 확인). 컨테이너 이미지 만드는 법은 앱 README에도 없습니다. `gcloud scheduler jobs create http`의 `--time-zone` 설명은 "For UTC use the string \"utc\". Default is \"utc\"."입니다(https://docs.cloud.google.com/sdk/gcloud/reference/scheduler/jobs/create/http, 2026-10-17 확인. 같은 쪽의 플래그 머리에는 `default="Etc/UTC"`가 적혀 있고 둘의 차이는 설명되지 않습니다). 그렇다면 앱 README의 `0 9 * * 1-5`는 시간대를 따로 주지 않는 한 UTC 9시이고, 브리핑 제목의 날짜는 `America/Los_Angeles`로 고정되어 있어(`scout.py:299-301`) 날짜가 하루 어긋날 수 있습니다.
+앱 폴더에는 `Dockerfile`이 없습니다(`ls`로 직접 확인). 컨테이너 이미지 만드는 법은 앱 README에도 없습니다. `gcloud scheduler jobs create http`의 `--time-zone` 설명은 "For UTC use the string \"utc\". Default is \"utc\"."입니다(https://docs.cloud.google.com/sdk/gcloud/reference/scheduler/jobs/create/http, 2026-10-17 확인. 같은 쪽의 플래그 머리에는 `default="Etc/UTC"`가 적혀 있고 둘의 차이는 설명되지 않습니다). 그렇다면 앱 README의 `0 9 * * 1-5`는 시간대를 따로 주지 않는 한 UTC 9시이고, 브리핑 제목의 날짜는 `America/Los_Angeles`로 고정되어 있어(`scout.py:307-309`) 날짜가 하루 어긋날 수 있습니다.
 
 앱이 상태를 남기는지 소스에서 찾아 봅니다.
 
@@ -1738,10 +1740,10 @@ Error: Eval module is not installed, please install via `pip install "google-adk
 | `pytest`가 `ModuleNotFoundError: No module named 'always_on_hn_briefing_agent'` | 맨 `pytest`는 현재 폴더를 경로에 넣지 않음 | 앱 폴더의 한 단계 위에서 `python -m pytest` |
 | 단위 테스트 둘(`defaults_to_dry_run`, `tolerates_empty_body`)이 `Could not fetch Hacker News`로 실패 | 셸에 `AGENTSCOUT_LIVE_HN=true`가 남아 있어 표본이 아닌 실제 가져오기로 감 | 변수를 비운다(`envfake.sh`). 켠 채로 돌리면 실제 사이트에 요청이 나간다 |
 | `check_env 실패: ...가 루프백이 아님` 또는 `NO_PROXY에 127.0.0.1이 없음` | 셸의 프록시·주소 변수 | `. ./envfake.sh`를 먼저 읽는다 |
-| 라이브 결과에 AI와 무관한 글이 들어온다 | `scout.py:286`의 `"agent" in story.summary.lower()`가 라이브 요약 틀 때문에 항상 참 | 필터를 낱말만 보도록 고친다(독자 몫. 이 문서는 원본을 고치지 않았다) |
+| 라이브 브리핑에 이야기가 요청한 수보다 적다 | 라이브에서는 제목에 낱말이 맞은 글만 후보가 됨(`scout.py:290-295`). 원본이 요약의 `"agent"` 검사를 표본 모드에만 남겨 AI와 무관한 글이 끼던 문제를 고쳤다 | 정상 동작이다. 더 넓게 받고 싶으면 `AGENT_KEYWORDS`를 늘린다 |
 | 전송이 실패했는데 스케줄러에는 성공(200)으로 보임 | 연결 거부·HTTP 오류는 `delivery.py`가 상태 문자열로 돌리고 API는 200 | 응답 본문의 `delivery.sent`를 확인하거나 앞단에서 실패를 감지한다 |
 | 웹훅이나 Gmail 전송에서 API가 500 | 웹훅 응답 읽기 시간 초과, JSON이 아닌 Gmail 응답은 잡히지 않음(`delivery.py:129`, `186-202`). Gmail 메일 전송 응답이 JSON이 아닌 경우(`delivery.py:111`)는 메일이 나간 뒤의 500일 수 있음. Pub/Sub 푸시라면 다시 보내 중복 전송이 될 수 있음 | 호출 쪽 재시도와 중복 제거를 함께 설계한다(Step 4의 `fail500.py`로 재현) |
-| 첫 페이지를 못 가져오면 500, 마크업이 바뀌면 빈 브리핑이 전송됨 | 가져오기 오류를 안 잡고(`scout.py:241-242`), 이야기 0개도 전송 대상 | 호출 쪽에서 재시도·빈 브리핑 확인을 둔다 |
+| 첫 페이지를 못 가져오면 500, 마크업이 바뀌면 빈 브리핑이 전송됨 | 가져오기 오류를 안 잡고(`scout.py:247-248`), 이야기 0개도 전송 대상 | 호출 쪽에서 재시도·빈 브리핑 확인을 둔다 |
 | 같은 Pub/Sub 메시지가 두 번 오면 두 번 전송 | 중복 제거가 없음 | 전송 전 메시지 ID를 기록하게 고친다(독자 몫) |
 | `adk eval`이 `Eval module is not installed` | `requirements.txt`에 `google-adk[eval]` 없음. YAML도 ADK 평가 세트 모양이 아님 | 평가를 쓰려면 추가 패키지와 JSON 평가 세트를 따로 마련 |
 | 모델을 바꾸고 싶다 | 모델 이름이 `agent.py:25`에 박혀 있음 | 그 한 줄을 고친다. 폐기 문서의 권장 대체는 `gemini-3.6-flash`(2026-10-17 확인) |
@@ -1749,10 +1751,10 @@ Error: Eval module is not installed, please install via `pip install "google-adk
 
 ## 더 해보기
 
-- 라이브 필터를 고쳐 보세요. `curate_stories`의 `or "agent" in story.summary.lower()`를 빼면 Step 3의 대역에서 로마 콘크리트 글과 사워도우 글이 사라지는지 Step 3의 라이브 호출로 확인하고, 단어 경계(`\bcoding\b`)로 낱말 판정을 바꾸면 `Decoding the PNG format by hand`가 빠지는지도 `explain.py`로 봅니다. 단위 테스트에 두 경우를 더하세요(`tests/unit/test_scout.py`).
+- 라이브 필터는 원본이 이미 고쳤습니다(요약의 `"agent"` 검사가 표본 모드에만 남았습니다). 단어 경계(`\bcoding\b`)로 낱말 판정을 바꾸면 `Decoding the PNG format by hand`가 빠지는지도 `explain.py`로 봅니다. 단위 테스트에 두 경우를 더하세요(`tests/unit/test_scout.py`).
 - `scheduler_api.py`에 공유 비밀 헤더 확인(예: 요청의 `Authorization`이 환경변수와 다르면 401)을 붙이고 `probe.py`로 열둘 가운데 어느 줄이 바뀌는지 보세요. Pub/Sub 푸시라면 Google 문서가 설명하는 JWT 검증(서명·audience·email)이 헤더 비교와 어떻게 다른지 읽어 보세요. 이 문서는 시험하지 못했습니다.
 - 전송 결과를 호출한 쪽이 알 수 있게 바꿔 보세요. `delivery.sent`가 거짓이면 API가 5xx를 돌려주게 하면 Pub/Sub의 재전송과 중복 전송이 어떻게 만나는지 Step 5의 `probe.py`로 직접 재현할 수 있습니다. 중복 제거(메시지 ID 기록)와 함께 생각해 보세요.
 
 ## 다음 날 예고
 
-[Day 149 · 📡 Release Radar Agent](../day149-release-radar-agent/README.md) — 볼륨 13을 닫는 날입니다. `always_on_agents/release_radar_agent`는 오늘과 같은 짝입니다. ADK 에이전트(`agent.py` 53줄, `gemini-3-flash-preview`가 30행), FastAPI 스케줄러 훅(`scheduler_api.py` 122줄), 전송(`delivery.py` 310줄)이 있고, 수집이 Hacker News 대신 GitHub 릴리스(`radar.py` 396줄)이며 순위 코드가 따로(`ranker.py` 124줄) 있습니다. `requirements.txt`가 오늘과 달리 `google-adk==1.9.0`·`fastapi==0.115.12`·`uvicorn==0.34.2`로 고정되어 있습니다(`wc -l`과 `cat`으로 직접 확인).
+[Day 149 · 📡 Release Radar Agent](../day149-release-radar-agent/README.md) — 볼륨 13을 닫는 날입니다. `always_on_agents/release_radar_agent`는 오늘과 같은 짝입니다. ADK 에이전트(`agent.py` 53줄, `gemini-3-flash-preview`가 30행), FastAPI 스케줄러 훅(`scheduler_api.py` 122줄), 전송(`delivery.py` 310줄)이 있고, 수집이 Hacker News 대신 GitHub 릴리스(`radar.py` 407줄)이며 순위 코드가 따로(`ranker.py` 138줄) 있습니다. `requirements.txt`가 오늘과 달리 `google-adk==1.9.0`·`fastapi==0.115.12`·`uvicorn==0.34.2`로 고정되어 있습니다(`wc -l`과 `cat`으로 직접 확인).
