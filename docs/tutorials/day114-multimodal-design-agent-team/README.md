@@ -6,7 +6,7 @@
 
 디자인 화면 이미지를 올리고 분석 유형을 고른 뒤 버튼을 누르면, 에이전트 셋이 같은 이미지를 각자의 관점으로 읽고 결과 세 절을 한 화면에 써 주는 Streamlit 앱입니다. `design_agent_team.py` 한 파일(편집기 기준 264줄)에 agno의 `Agent` 셋이 있습니다. 시각 디자인, UX, 시장 조사 에이전트입니다. 앞 날들의 `Team`과 모양이 다릅니다. Day 079·Day 081·Day 110과 이 볼륨 첫날 Day 112는 agno `Team`을 만들었지만, 이 앱에는 `Team`이 없습니다. 버튼 핸들러가 세 에이전트를 정해진 순서로 한 번씩 직접 부르고(Step 5), 에이전트끼리는 서로의 답을 보지 못합니다. 그래서 "팀"은 모델 하나를 공유하는 에이전트 셋을 가리킵니다. 필요한 키는 Gemini 하나입니다.
 
-⚠ 앱이 쓰는 모델 ID `gemini-2.0-flash-exp`는 Google의 모델 목록과 폐기 일정 어디에도 없습니다. 같은 계열인 `gemini-2.0-flash`는 폐기 일정에 2026년 6월 1일 종료로 올라 있고 대체 모델은 `gemini-3.6-flash`입니다(둘 다 https://ai.google.dev/gemini-api/docs/deprecations, 2026-10-09 확인). 이 문서에는 실제 모델 서버 호출이 없어 `-exp`가 지금 오류를 내는지는 확인하지 못했습니다(Step 3). 그 밖에 짚을 점이 넷 있습니다. `requirements.txt`에는 `google-genai`와 `ddgs`가 없어 설치만으로는 import가 막히고, 대신 앱이 쓰지 않는 `google-generativeai`와 `duckduckgo-search`가 들어 있습니다(Step 1). 앱은 에이전트를 화면을 다시 그릴 때마다 새로 만듭니다(Step 3). 업로드 이미지를 `temp_파일이름`으로 저장하고 지우지 않아서, 디자인과 경쟁사 이미지의 파일 이름이 같으면 뒤의 것이 앞의 것을 덮어 모델에는 같은 그림이 두 번 갑니다(Step 4). 모델 오류는 예외가 아니라 결과 칸에 JSON 그대로 나옵니다(Step 6). 이 문서는 Gemini·DuckDuckGo·agno 통계 서버 어디에도 요청을 보내지 않고, 모델 서버를 내 PC의 가짜 서버로 대신해 돌렸습니다. 그래서 아래 분석 텍스트는 전부 가짜 서버의 고정 문장이고, 진짜 Gemini가 이 프롬프트에 어떻게 답하는지는 확인하지 못했습니다. 아래는 완성된 아키텍처입니다. 임시 파일 읽기와 통계 전송은 선이 많아져 Step 4와 Step 6에서 따로 그렸습니다.
+⚠ 앱이 쓰는 모델 ID `gemini-2.0-flash-exp`는 Google의 모델 목록과 폐기 일정 어디에도 없습니다. 같은 계열인 `gemini-2.0-flash`는 폐기 일정에 2026년 6월 1일 종료로 올라 있고 대체 모델은 `gemini-3.6-flash`입니다(둘 다 https://ai.google.dev/gemini-api/docs/deprecations, 2026-10-09 확인). 이 문서에는 실제 모델 서버 호출이 없어 `-exp`가 지금 오류를 내는지는 확인하지 못했습니다(Step 3). 그 밖에 짚을 점이 넷 있습니다. `requirements.txt`에는 원래 `google-genai`와 `ddgs`가 없어 설치만으로는 import가 막혔고, 대신 앱이 쓰지 않는 `google-generativeai`와 `duckduckgo-search`가 들어 있었는데, 원본이 PR #1381에서 이 둘을 `google-genai>=1.0.0`과 `ddgs`로 바꿨습니다(Step 1). 앱은 에이전트를 화면을 다시 그릴 때마다 새로 만듭니다(Step 3). 업로드 이미지를 `temp_파일이름`으로 저장하고 지우지 않아서, 디자인과 경쟁사 이미지의 파일 이름이 같으면 뒤의 것이 앞의 것을 덮어 모델에는 같은 그림이 두 번 갑니다(Step 4). 모델 오류는 예외가 아니라 결과 칸에 JSON 그대로 나옵니다(Step 6). 이 문서는 Gemini·DuckDuckGo·agno 통계 서버 어디에도 요청을 보내지 않고, 모델 서버를 내 PC의 가짜 서버로 대신해 돌렸습니다. 그래서 아래 분석 텍스트는 전부 가짜 서버의 고정 문장이고, 진짜 Gemini가 이 프롬프트에 어떻게 답하는지는 확인하지 못했습니다. 아래는 완성된 아키텍처입니다. 임시 파일 읽기와 통계 전송은 선이 많아져 Step 4와 Step 6에서 따로 그렸습니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -39,9 +39,9 @@
 
 ## 단계별 진행
 
-### Step 1. 환경 만들기 — 빠진 패키지 둘, 쓰이지 않는 패키지 둘
+### Step 1. 환경 만들기 — 빠졌던 패키지 둘, 쓰이지 않던 패키지 둘
 
-**목적.** 앱 폴더에 독립 가상환경을 만들고, 설치 직후 import가 막히는 곳과 그 해결을 확인합니다.
+**목적.** 앱 폴더에 독립 가상환경을 만들고, 옛 요구 파일에서 설치 직후 import가 막히던 곳과 원본이 고친 방법을 확인합니다.
 
 **할 일.** 저장소 루트에서 시작합니다.
 
@@ -56,14 +56,14 @@ uv pip install -r requirements.txt
 `advanced_ai_agents/multi_agent_apps/agent_teams/multimodal_design_agent_team/requirements.txt:1-5`
 
 ```text
-google-generativeai==0.8.3
+google-genai>=1.0.0
 streamlit==1.41.1
 agno>=2.2.10
 Pillow==11.0.0
-duckduckgo-search==6.3.7
+ddgs
 ```
 
-파일 끝에 빈 줄이 하나 더 있어 편집기에서는 6줄입니다. 이 문서를 만들 때(2026-10-09) Python 3.13.3에서 패키지 86개가 깔렸고 agno 3.1.2, streamlit 1.41.1이 들어왔습니다(직접 확인). `agno>=2.2.10`에는 상한이 없어 오늘의 최신으로 풀립니다. 그런데 앱의 두 import가 막힙니다. `agno.models.google`은 `google-genai`를, `agno.tools.duckduckgo`는 `ddgs`를 요구하는데 둘 다 목록에 없습니다. 대신 `google-generativeai==0.8.3`과 `duckduckgo-search==6.3.7`이 설치되지만 앱의 import 여섯 줄이 끝난 뒤에도 둘 다 불러지지 않습니다(아래 확인). 같은 원인을 Day 008·Day 009 Step 1이 Gemini 쪽에서, Day 103 Step 1이 `ddgs` 쪽에서 다뤘습니다. `Pillow==11.0.0`도 앱이 import하지 않지만 Streamlit 1.41.1이 `pillow<12`를 요구해 어차피 설치됩니다(소스로 확인, 설치된 streamlit 메타데이터). 아래 명령으로 두 패키지를 더 설치합니다. 리포의 `requirements.txt`는 고치지 않습니다.
+파일 끝에 빈 줄이 하나 더 있어 편집기에서는 6줄입니다. 위는 원본이 PR #1381에서 `google-generativeai==0.8.3`을 `google-genai>=1.0.0`으로, `duckduckgo-search==6.3.7`을 `ddgs`로 바꾼 뒤의 파일입니다. 이 문서를 만들 때(2026-10-09)는 옛 요구 파일로 Python 3.13.3에서 패키지 86개가 깔렸고 agno 3.1.2, streamlit 1.41.1이 들어왔습니다(직접 확인). `agno>=2.2.10`에는 상한이 없어 오늘의 최신으로 풀립니다. 옛 파일에서는 앱의 두 import가 막혔습니다. `agno.models.google`은 `google-genai`를, `agno.tools.duckduckgo`는 `ddgs`를 요구하는데 둘 다 목록에 없었습니다. 대신 `google-generativeai==0.8.3`과 `duckduckgo-search==6.3.7`이 설치되지만 앱의 import 여섯 줄이 끝난 뒤에도 둘 다 불러지지 않았습니다(아래 확인). 지금 파일은 이 둘을 직접 담았으므로 아래 `uv pip install google-genai ddgs`는 옛 요구 파일에서만 필요합니다(지금 파일로 다시 설치해 보지는 못했습니다). 같은 원인을 Day 008·Day 009 Step 1이 Gemini 쪽에서, Day 103 Step 1이 `ddgs` 쪽에서 다뤘습니다. `Pillow==11.0.0`도 앱이 import하지 않지만 Streamlit 1.41.1이 `pillow<12`를 요구해 어차피 설치됩니다(소스로 확인, 설치된 streamlit 메타데이터). 아래 명령으로 두 패키지를 더 설치합니다. 리포의 `requirements.txt`는 고치지 않습니다.
 
 ```bash
 uv pip install google-genai ddgs
@@ -71,7 +71,7 @@ uv pip install google-genai ddgs
 
 ![Step 1까지의 구성](diagrams/step1.svg)
 
-**확인.** 설치 직후와 두 패키지를 더한 뒤를 차례로 봅니다.
+**확인.** (옛 요구 파일로) 설치 직후와 두 패키지를 더한 뒤를 차례로 봅니다. 지금 요구 파일로는 첫 `ImportError` 두 줄이 나지 않을 것이지만 돌려 보지는 못했습니다.
 
 ```bash
 uv run --no-project python -c "from agno.models.google import Gemini"
@@ -773,8 +773,8 @@ UX 에이전트도 같은 길입니다. 프롬프트만 다릅니다.
 
 ## 실행 체크리스트
 
-- [ ] `uv venv`와 `uv pip install -r requirements.txt` 뒤 `agno.models.google`과 `agno.tools.duckduckgo` import가 `ImportError`로 막히는 것을 확인했다
-- [ ] `uv pip install google-genai ddgs` 뒤 `imports OK`를 확인했다
+- [ ] (옛 요구 파일) `uv venv`와 `uv pip install -r requirements.txt` 뒤 `agno.models.google`과 `agno.tools.duckduckgo` import가 `ImportError`로 막히는 것을 확인했다. 지금 요구 파일은 `google-genai`와 `ddgs`를 담고 있다
+- [ ] `uv pip install google-genai ddgs`(지금 요구 파일이면 이미 설치됨) 뒤 `imports OK`를 확인했다
 - [ ] `check_gate.py`로 키가 없을 때와 있을 때의 화면 차이를 확인했다
 - [ ] `check_agents.py`로 세 에이전트가 모델 객체 하나를 공유하고 시장 조사만 도구가 있음을 확인했다
 - [ ] `check_reruns.py`로 화면을 다시 그릴 때마다 에이전트가 셋씩 새로 만들어지는 것을 확인했다
@@ -787,8 +787,8 @@ UX 에이전트도 같은 길입니다. 프롬프트만 다릅니다.
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `` ImportError: `google-genai` not installed. Please install it using `pip install google-genai` `` (직접 확인) | `requirements.txt`가 옛 SDK `google-generativeai==0.8.3`만 설치하는데 agno 3.1.2의 `Gemini`는 `google-genai`를 요구한다(Day 008·Day 009와 같은 원인) | `uv pip install google-genai` |
-| `` ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` (직접 확인) | agno 3.1.2의 `DuckDuckGoTools`는 `ddgs`를 가져오는데 requirements의 `duckduckgo-search`는 다른 모듈이다(Day 103과 같은 원인) | `uv pip install ddgs` |
+| (PR #1381 이전 요구 파일에서) `` ImportError: `google-genai` not installed. Please install it using `pip install google-genai` `` (직접 확인) | 옛 `requirements.txt`가 옛 SDK `google-generativeai==0.8.3`만 설치하는데 agno 3.1.2의 `Gemini`는 `google-genai`를 요구한다(Day 008·Day 009와 같은 원인). 지금 요구 파일은 `google-genai>=1.0.0`이다 | 최신 요구 파일을 쓴다. 옛 파일이면 `uv pip install google-genai` |
+| (PR #1381 이전 요구 파일에서) `` ImportError: `ddgs` not installed. Please install using `pip install ddgs` `` (직접 확인) | agno 3.1.2의 `DuckDuckGoTools`는 `ddgs`를 가져오는데 옛 requirements의 `duckduckgo-search`는 다른 모듈이다(Day 103과 같은 원인). 지금 요구 파일은 `ddgs`다 | 최신 요구 파일을 쓴다. 옛 파일이면 `uv pip install ddgs` |
 | ⚠ 키가 맞는데도 결과 칸에 모델 오류가 나옴(이 문서는 실제 호출을 하지 않아 확인하지 못했다) | 앱의 모델 ID `gemini-2.0-flash-exp`(19행)가 Google의 모델 목록과 폐기 일정에 없고, 같은 계열 `gemini-2.0-flash`는 2026년 6월 1일 종료다. 이 가능성은 목록으로만 확인했다 | 19행의 `id`를 폐기 표가 정한 대체 `gemini-3.6-flash`(새 프로젝트 권장은 3.8 Flash)로 바꾼다. 2.5 계열은 Google이 기존에 써 본 사용자로 접근을 제한했다(https://ai.google.dev/gemini-api/docs/deprecations, Last updated 2026-10-09 UTC, 같은 날 확인)(원본은 고치지 않는다. 바꾼 모델이 이 프롬프트에서 어떻게 답하는지는 확인하지 못했다) |
 | 결과 칸에 `{"error": {"code": 400, ... "API key not valid" ...}}`가 그대로 나옴 (직접 확인) | agno의 `run()`이 모델 오류를 예외로 던지지 않고 오류 상태로 돌려주어 앱의 `except`가 걸리지 않는다 | 키와 모델 ID를 확인한다. 로그에는 `Error from Gemini API: 400 INVALID_ARGUMENT`가 남는다 |
 | 경쟁사 이미지가 분석에 반영된 것 같지 않고 디자인 이미지가 경쟁사 그림으로 바뀐 듯함 (직접 확인) | 두 이미지의 파일 이름이 같으면 `temp_파일이름` 하나를 덮어써서 모델이 같은 그림을 두 번 받는다 | 올리기 전에 파일 이름을 서로 다르게 바꾼다 |
