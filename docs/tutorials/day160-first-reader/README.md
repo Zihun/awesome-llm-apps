@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-초안(블로그 글이나 README 같은 글) 하나를 "처음 읽는 사람"처럼 읽어 보고 그 결과를 알려 주는 코딩 에이전트용 스킬을 설치하고, 그 스크립트가 무엇을 맡고 무엇을 에이전트에게 남기는지 손으로 만든 초안과 손으로 쓴 독자 기록으로 하나씩 확인합니다. 원본은 `SKILL.md`(306줄), 사람이 읽는 `README.md`(104줄), `references/`의 문서 넷(`personas.md` 59줄, `report.md` 87줄, `room.md` 112줄, `interview.md` 67줄), 스크립트 일곱(`feed.py` 511줄, `room.py` 411줄, `room_template.html` 286줄, `signals.py` 115줄, `skim.py` 87줄, `ask.py` 72줄, `recall.py` 52줄)이고, 시험은 `agent_skills/evals/first-reader/`에 따로 있습니다. 볼륨 15의 Day 152~153은 모델 가중치의 일부를 학습했고, 볼륨 16은 앱이 아니라 에이전트에게 주는 지시 묶음입니다. 스킬이 무엇이고 어떻게 설치되며 시험 단계가 무엇인지는 [Day 154](../day154-advisor-orchestrator-worker/README.md)가 자세히 다루니(Step 2에서 머리말을 명세에 대조하고 Step 5에서 스크래치 프로젝트에 설치합니다), 오늘은 [agentskills.io 명세](https://agentskills.io/specification)에서 이 스킬에 닿는 것만 짧게 씁니다.
+초안(블로그 글이나 README 같은 글) 하나를 "처음 읽는 사람"처럼 읽어 보고 그 결과를 알려 주는 코딩 에이전트용 스킬을 설치하고, 그 스크립트가 무엇을 맡고 무엇을 에이전트에게 남기는지 손으로 만든 초안과 손으로 쓴 독자 기록으로 하나씩 확인합니다. 원본은 `SKILL.md`(313줄), 사람이 읽는 `README.md`(104줄), `references/`의 문서 넷(`personas.md` 59줄, `report.md` 87줄, `room.md` 112줄, `interview.md` 67줄), 스크립트 일곱(`feed.py` 511줄, `room.py` 411줄, `room_template.html` 286줄, `signals.py` 150줄, `skim.py` 132줄, `ask.py` 72줄, `recall.py` 52줄)이고, 시험은 `agent_skills/evals/first-reader/`에 따로 있습니다. 볼륨 15의 Day 152~153은 모델 가중치의 일부를 학습했고, 볼륨 16은 앱이 아니라 에이전트에게 주는 지시 묶음입니다. 스킬이 무엇이고 어떻게 설치되며 시험 단계가 무엇인지는 [Day 154](../day154-advisor-orchestrator-worker/README.md)가 자세히 다루니(Step 2에서 머리말을 명세에 대조하고 Step 5에서 스크래치 프로젝트에 설치합니다), 오늘은 [agentskills.io 명세](https://agentskills.io/specification)에서 이 스킬에 닿는 것만 짧게 씁니다.
 
 이 스킬의 얼개는 이렇습니다. `SKILL.md`에 따르면 에이전트는 먼저 초안을 훑어보는 "스캐너" 한 명(`skim.py`가 보여 주는 화면만 보고 열지 말지 정함)을 두고, 이어 성향이 다른 독자 둘(우호적인 독자와 회의적인 독자)을 하위 에이전트로 만들어 초안을 한 번에 한 토막씩만 받아 읽게 합니다. 토막은 `feed.py`가 127.0.0.1에 여는 작은 HTTP 서버에서 나옵니다. 독자는 토막을 받을 때마다 느낀 점을 한 줄 적어야 다음 토막을 받고, 더 읽기 싫으면 그 자리에서 그만둡니다. 끝나면 로그만 새 에이전트에게 보여 주며 무엇이 기억에 남았는지 묻고(`recall.py`), 초안에 얼마나 값비싼 신호(숫자, 고유명사, 인정)가 있는지 세고(`signals.py`), 결과를 한 장의 페이지(`room.py`)로 묶으며, 나중에 독자에게 되물을 수 있게 합니다(`ask.py`). 독자 흉내와 판단은 에이전트의 몫이고, 스크립트는 토막 내기와 시간 제한, 기록 보관, 인쇄, 계산을 돕습니다. 이 문서는 그 경계를 소스와 실행으로 긋습니다.
 
@@ -13,9 +13,9 @@
 이 문서는 **코딩 에이전트를 한 번도 띄우지 않았고**(Claude Code도 다른 것도), 독자 흉내를 위한 하위 에이전트도 모델도 부르지 않았습니다. 독자의 "생각"은 제가 손으로 쓴 기록입니다. 진짜 `~/.claude/skills` 같은 에이전트 설정 폴더에는 아무것도 넣지 않았고, `npx skills add`도 실행하지 않았고, 모델을 부르는 3단계 시험도 돌리지 않았으며, 브라우저로 페이지를 열지도 않았습니다. 서버는 `127.0.0.1`에만 열었고 확인은 `curl --noproxy '*'`와 파이썬 클라이언트로 했습니다. `SKILL.md`와 `references/`는 다른 에이전트에게 주는 지시문이므로 설명할 대상으로 읽기만 했고, 그 안의 지시를 따르지 않았습니다. 직접 돌리거나 소스로 확인한 것이 열둘입니다.
 
 1. 스킬을 프로젝트의 `.claude/skills/first-reader`로 복사하면 파일 열셋(108,838바이트)이 따라오고 시험 폴더는 따라오지 않습니다(Step 1).
-2. 머리말은 명세 필드 가운데 `name`·`description`·`compatibility`만 갖고(`description` 806자, `compatibility` 239자), `license`와 `metadata`는 없습니다. 둘 다 명세에서 선택 필드이고 구조·레지스트리 시험은 통과하지만, 스킬 `README.md`는 맨 끝에 Apache-2.0이라고 쓰고 `registry.json`의 `license`는 빈 문자열입니다(Step 2).
+2. 머리말은 명세 필드 가운데 `name`·`description`·`license`·`metadata`·`compatibility`를 갖고(`description` 806자, `compatibility` 239자), `license`는 Apache-2.0, `metadata`는 작성자·버전·출처입니다. 원본이 이 두 필드를 나중에 채워 넣었고, `registry.json`의 항목도 같은 값을 갖습니다(Step 2).
 3. `compatibility`의 두 주장, "표준 라이브러리만"과 "외부 네트워크 없음"은 소스로 맞았습니다. 스크립트의 import는 표준 라이브러리뿐이고, 외부 주소는 없고, 읽는 환경변수는 `READER_FEED` 하나입니다(Step 2).
-4. 1단계 구조 시험, 1b단계 보안 시험, 레지스트리 시험, 2단계 트리거 시험이 통과했고, 2b단계 시험은 단언 47개가 모두 `ok`였습니다. 가드에 잡힌 바깥 접속 시도는 0건입니다(Step 3).
+4. 1단계 구조 시험, 1b단계 보안 시험, 레지스트리 시험, 2단계 트리거 시험이 통과했고, 2b단계 시험은 단언 47개가 모두 `ok`였습니다(원본이 이후 단언 여덟을 더해 지금은 55개일 것입니다). 가드에 잡힌 바깥 접속 시도는 0건입니다(Step 3).
 5. 트리거 시험은 모델을 쓰지 않는 낱말 겹침 점수(겹친 낱말 수 ÷ 프롬프트 낱말 수의 제곱근)입니다. 양성 8개 가운데 가장 약한 것이 1.51이고 음성 7개 가운데 가장 센 것이 0.89입니다(Step 3).
 6. 초안 454낱말은 토막 넷(102·139·98·115낱말)으로 나뉘고, 스캐너 화면은 제목 넷과 본문 문단의 첫머리, 숫자만 보여 줍니다. `signals.py`는 이 초안에서 "인정" 문장을 0개로 셌는데, 글에는 실제로 인정이 둘 있습니다(Step 4).
 7. 피드 서버는 127.0.0.1의 임의 포트에서만 듣고, 토큰은 24자입니다. 틀린 토큰, 토큰 없음, 관리자 주소를 독자 길로, 독자 주소를 관리자 길로 쓰기, 잘못된 방식은 모두 같은 404입니다(Step 5).
@@ -46,20 +46,20 @@
 
 | 컴포넌트 | 역할 | 코드 위치 |
 |---|---|---|
-| 머리말 | `name`·`description`·`compatibility`. 에이전트가 시작할 때 읽는 것 | `agent_skills/first-reader/SKILL.md:1-5` |
+| 머리말 | `name`·`description`·`license`·`metadata`·`compatibility`. 에이전트가 시작할 때 읽는 것 | `agent_skills/first-reader/SKILL.md:1-10` |
 | 사용자 계약 | "review this", "ask S …", "again", "quick read", 붙여넣기. 중간 보고는 한 줄, 결과는 쉬운 말 | `agent_skills/first-reader/SKILL.md:28-77` |
-| 단계 0~7 | 범위 정하기, 독자 정하기, 스캐너, 시간 읽기, 회상, 신뢰 장부, 자기 읽기와 보고서, 페이지 | `agent_skills/first-reader/SKILL.md:95-248` |
+| 단계 0~7 | 범위 정하기, 독자 정하기, 스캐너, 시간 읽기, 회상, 신뢰 장부, 자기 읽기와 보고서, 페이지 | `agent_skills/first-reader/SKILL.md:100-255` |
 | 에이전트가 맡은 일과 보호 규칙 | 서브에이전트가 없을 때, 페이지를 둘 곳, 해서는 안 되는 일 | `agent_skills/first-reader/SKILL.md:257-313` |
 | 토막 내기·피드 서버·클라이언트 | 85낱말 토막, 토큰 주소, 제한 시간, 기록, 끝나면 `state.json` | `agent_skills/first-reader/scripts/feed.py:63-511` |
-| 스캐너 화면 | 제목, 첫 문장 둘, 문단 머리 아홉 낱말, 숫자·굵은 글·링크 글자 | `agent_skills/first-reader/scripts/skim.py:40-83` |
-| 신뢰 신호 | 숫자, 고유명사류, 인정, 얼버무림, "옮겨 써도 되는 문장" 세기 | `agent_skills/first-reader/scripts/signals.py:22-110` |
+| 스캐너 화면 | 제목, 첫 문장 둘, 문단 머리 아홉 낱말, 숫자·굵은 글·링크 글자 | `agent_skills/first-reader/scripts/skim.py:71-128` |
+| 신뢰 신호 | 숫자, 고유명사류, 인정, 얼버무림, "옮겨 써도 되는 문장" 세기 | `agent_skills/first-reader/scripts/signals.py:23-147` |
 | 회상 시험 | 로그만으로 답하는 여섯 문항 | `agent_skills/first-reader/scripts/recall.py:21-48` |
 | 상담 | 독자의 성향과 로그, 질문을 한 묶음으로 | `agent_skills/first-reader/scripts/ask.py:26-68` |
 | 페이지 조립 | 세션과 주석 파일에서 HTML 한 장 | `agent_skills/first-reader/scripts/room.py:255-407` |
 | 페이지 틀 | CSS·`<script>`와 자리표시 | `agent_skills/first-reader/scripts/room_template.html:1-286` |
 | 참고 문서 넷 | 독자 정하기, 보고서 순서, 페이지 주석 형식, 저자 면담 | `agent_skills/first-reader/references/*.md` |
-| 레지스트리 항목 | 이름·설명·라이선스·`install`·`evals_dir` | `agent_skills/registry.json:44-51` |
-| 시험 | 구조·보안·레지스트리·트리거 도구, 스크립트 시험 47단언, 행동 시험 열 개 | `agent_skills/evals/tools/`, `agent_skills/evals/first-reader/test_first_reader.py:1-228`, `evals.json:1-115` |
+| 레지스트리 항목 | 이름·설명·라이선스·`install`·`evals_dir` | `agent_skills/registry.json:44-54` |
+| 시험 | 구조·보안·레지스트리·트리거 도구, 스크립트 시험 55단언(소스로 센 수), 행동 시험 열 개 | `agent_skills/evals/tools/`, `agent_skills/evals/first-reader/test_first_reader.py:1-276`, `evals.json:1-115` |
 | 독자 흉내(하위 에이전트), 모델 | 진짜 독자 | 코드 없음 (이 문서는 띄우지 않음. 손으로 쓴 기록으로 대신) |
 | 이 문서의 랩 | 소켓 가드, 초안, 도우미 스크립트 | 코드 없음 (Step 1~8에서 직접 만듦) |
 
@@ -364,16 +364,21 @@ py "$(W fm.py)" "$(W .claude/skills/first-reader)"
 --- frontmatter ---
 name: first-reader
 description: Beta readers for any draft, run by simulating how a real reader experiences it, moment by moment. A skim gate, a no-lookahead timed read  …
+license: Apache-2.0
+metadata:
+  author: "Shubham Saboo"
+  version: "1.0.0"
+  source: "https://github.com/Shubhamsaboo/awesome-llm-apps"
 compatibility: Python 3 stdlib only, offline, no dependencies. feed.py runs a loopback http server on 127.0.0.1 during a read so reader subagents rece …
 --- checks ---
 name first-reader | same as folder: True | allowed characters: True | length 12 (limit 64)
 description 806 characters (limit 1024)
 compatibility 239 characters (limit 500)
-top-level keys: ['name', 'description', 'compatibility']
-SKILL.md lines: 306 | body lines: 300 | body words: 2619
+top-level keys: ['name', 'description', 'license', 'metadata', 'compatibility']
+SKILL.md lines: 313 | body lines: 302 | body words: 2641
 ```
 
-(출력의 `description`·`compatibility` 줄은 길어서 앞부분만 적었습니다.) 명세(agentskills.io, 2026-10-19에 읽음)는 필수 필드를 `name`(최대 64자, 소문자·숫자·하이픈, 폴더 이름과 같음)과 `description`(1~1024자)으로 두고, 선택 필드로 `license`(이름이나 동봉 파일 이름), `compatibility`(최대 500자, 필요한 제품·시스템 패키지·네트워크 접근), `metadata`(문자열 맵), `allowed-tools`(실험적)를 둡니다. 이 스킬의 머리말은 필수 둘에 `compatibility`를 더한 것이고 한계 안입니다. `license`와 `metadata`가 없는 것은 명세를 어기지 않습니다. 다만 이 저장소의 다른 스킬들은 `license: Apache-2.0`과 `metadata`(작성자·버전·출처)를 가졌고(`registry.json`의 다른 항목), 이 스킬의 `registry.json` 항목은 `license`가 빈 문자열이고 `metadata`가 `{}`입니다. 스킬 폴더에는 `LICENSE` 파일도 없고, 스킬 `README.md` 맨 끝의 "Apache-2.0"이 라이선스의 유일한 표시입니다. 명세의 progressive disclosure는 이름과 설명이 시작할 때만 읽히고(약 100토큰), 본문은 스킬이 쓰일 때 읽히며, 참고·스크립트는 필요할 때 읽힌다는 것입니다. 이 스킬의 `SKILL.md`는 머리말을 포함해 306줄이고, 머리말을 뺀 본문은 300줄·2,619낱말(`fm.py`가 세어 줍니다)로 명세 권고 500줄 아래입니다.
+(출력의 `description`·`compatibility` 줄은 길어서 앞부분만 적었습니다.) 명세(agentskills.io, 2026-10-19에 읽음)는 필수 필드를 `name`(최대 64자, 소문자·숫자·하이픈, 폴더 이름과 같음)과 `description`(1~1024자)으로 두고, 선택 필드로 `license`(이름이나 동봉 파일 이름), `compatibility`(최대 500자, 필요한 제품·시스템 패키지·네트워크 접근), `metadata`(문자열 맵), `allowed-tools`(실험적)를 둡니다. 이 스킬의 머리말은 필수 둘에 `license`·`metadata`·`compatibility`를 더한 것이고 한계 안입니다. 이 문서를 처음 쓸 때는 `license`와 `metadata`가 없었고 `registry.json` 항목도 `license`가 빈 문자열, `metadata`가 `{}`였는데, 원본이 이후 다른 스킬들처럼 `license: Apache-2.0`과 `metadata`(작성자·버전·출처)를 머리말과 `registry.json`에 채워 넣었습니다. 스킬 폴더에는 `LICENSE` 파일이 없고 머리말의 `license`와 스킬 `README.md` 맨 끝의 "Apache-2.0"이 라이선스 표시입니다. 명세의 progressive disclosure는 이름과 설명이 시작할 때만 읽히고(약 100토큰), 본문은 스킬이 쓰일 때 읽히며, 참고·스크립트는 필요할 때 읽힌다는 것입니다. 이 스킬의 `SKILL.md`는 머리말을 포함해 313줄이고, 머리말을 뺀 본문은 302줄·2,641낱말(`fm.py`가 세어 줍니다)로 명세 권고 500줄 아래입니다.
 
 이제 `compatibility` 문장을 소스와 맞댑니다. 문장은 둘을 주장합니다. 하나는 "Python 3 stdlib only, offline, no dependencies", 다른 하나는 "feed.py runs a loopback http server on 127.0.0.1 … nothing leaves the machine and there is no external network access"입니다.
 
@@ -404,11 +409,11 @@ grep -n "audience.json\|manifest.json" $S/*.py || echo "audience.json·manifest.
 audience.json·manifest.json을 읽는 코드: 없음
 ```
 
-import는 모두 표준 라이브러리이고, 스크립트에 `127.0.0.1이 아닌` 주소는 없으며, 환경변수는 `feed.py:367`의 `READER_FEED` 하나입니다. 그러니 상위 폴더의 `.env`나 셸의 API 키는 이 스크립트들이 읽을 길이 없습니다(그래도 이 문서는 따라 하기에서 셸에 가짜 키와 프록시 변수를 걸고, 상위 폴더에 가짜 키가 든 `.env`를 두고 끝까지 돌려 바깥 0을 확인했습니다). `audience.json`과 `manifest.json`은 `SKILL.md`(133~141행)와 `references/room.md`가 에이전트에게 쓰라고 하는 파일인데, 이것을 읽거나 쓰는 코드는 없습니다. 에이전트가 직접 쓰는 약속 파일입니다. 한편 "nothing leaves the machine"은 스크립트가 아니라 **페이지**에 대해서는 맞지 않을 수 있는데, 이것은 Step 8에서 봅니다.
+import는 모두 표준 라이브러리이고, 스크립트에 `127.0.0.1이 아닌` 주소는 없으며, 환경변수는 `feed.py:367`의 `READER_FEED` 하나입니다. 그러니 상위 폴더의 `.env`나 셸의 API 키는 이 스크립트들이 읽을 길이 없습니다(그래도 이 문서는 따라 하기에서 셸에 가짜 키와 프록시 변수를 걸고, 상위 폴더에 가짜 키가 든 `.env`를 두고 끝까지 돌려 바깥 0을 확인했습니다). `audience.json`과 `manifest.json`은 `SKILL.md`(138~146행)와 `references/room.md`가 에이전트에게 쓰라고 하는 파일인데, 이것을 읽거나 쓰는 코드는 없습니다. 에이전트가 직접 쓰는 약속 파일입니다. 한편 "nothing leaves the machine"은 스크립트가 아니라 **페이지**에 대해서는 맞지 않을 수 있는데, 이것은 Step 8에서 봅니다.
 
 ![Step 2까지의 구성](diagrams/step2.svg)
 
-**확인.** `name`이 폴더와 같고, `description` 806자와 `compatibility` 239자가 한계 안이고, 최상위 키가 `name`·`description`·`compatibility` 셋입니다. 외부 주소 검색은 "없음"입니다.
+**확인.** `name`이 폴더와 같고, `description` 806자와 `compatibility` 239자가 한계 안이고, 최상위 키가 `name`·`description`·`license`·`metadata`·`compatibility` 다섯입니다. 외부 주소 검색은 "없음"입니다.
 
 ### Step 3. 1~2b단계 시험과 3단계 시험이 보는 것
 
@@ -458,7 +463,7 @@ Checking registry at <REPO> (mode=check)
 가드 기록 줄 수: 0
 ```
 
-구조 시험은 이름이 폴더와 같은지, 설명 길이, 본문 줄 수(500줄을 넘으면 `--strict`에서 오류), 본문이 가리키는 상대 경로가 실제로 있는지를 봅니다. 보안 시험의 정보 3건은 모두 `feed.py`의 `http.server`와 `urllib` import이고, "declared via 'compatibility'"라고 적힌 것은 머리말이 네트워크 사용을 밝히고 있기 때문입니다. 이 시험은 문자열 패턴만 찾으며(끝의 안내가 "자연어로 된 공격은 패턴 검사기를 피한다"고 적습니다) 그 줄들이 무엇에 쓰이는지는 말해 주지 않습니다. 그것은 Step 5~6의 실행이 보여 줍니다. 트리거 시험은 저장소의 스킬 일곱 전부를 돌립니다. 점수를 보려고 같은 함수를 부르는 `trig.py`를 만듭니다.
+(이 출력은 `registry.json`에 `notary` 스킬이 들어오기 전에 측정한 것이라 지금은 스킬 수와 줄 목록이 다를 수 있습니다. 다시 돌려 보지 못했습니다.) 구조 시험은 이름이 폴더와 같은지, 설명 길이, 본문 줄 수(500줄을 넘으면 `--strict`에서 오류), 본문이 가리키는 상대 경로가 실제로 있는지를 봅니다. 보안 시험의 정보 3건은 모두 `feed.py`의 `http.server`와 `urllib` import이고, "declared via 'compatibility'"라고 적힌 것은 머리말이 네트워크 사용을 밝히고 있기 때문입니다. 이 시험은 문자열 패턴만 찾으며(끝의 안내가 "자연어로 된 공격은 패턴 검사기를 피한다"고 적습니다) 그 줄들이 무엇에 쓰이는지는 말해 주지 않습니다. 그것은 Step 5~6의 실행이 보여 줍니다. 트리거 시험은 저장소의 스킬 일곱 전부를 돌립니다. 점수를 보려고 같은 함수를 부르는 `trig.py`를 만듭니다.
 
 ```bash
 . "${LAB:?새 터미널이면 B01의 export 두 줄을 먼저}/lab-env.sh" || unset LAB
@@ -532,7 +537,7 @@ all first-reader script tests passed
 트리거 사례 양성 8 개, 음성 7 개
 ```
 
-단언 47개가 모두 `ok`입니다. 여섯 묶음입니다(`test_first_reader.py:42, 53, 68, 89, 136, 145`). 스캐너 화면이 전문을 흘리지 않는지, 신호 계산이 두 표준 초안(`hollow-clean.md`와 `human-tells.md`)을 갈라내는지, 파일 방식의 피드가 토막을 하나씩만 내는지, 서버 방식의 피드가 디스크에 아무것도 안 쓰고 시간 제한과 토큰을 지키는지, 긴 문단이 토막으로 쪼개지는지, 페이지가 조립되는지입니다. 마지막 묶음 안에 상담 번들(`ask.py`), 스캐너 판정, 지난 실행 띠(`previous`) 단언도 들어 있습니다. 네 시험 도구와 그 입력 자료는 아래 그림과 같습니다.
+단언 47개가 모두 `ok`입니다. 이 수는 처음 돌렸을 때의 것이고, 원본이 이후 `--lang` 스캐너 화면(셋), 숫자 토큰, 그만둔 자리를 뒤의 반응이 덮어쓰지 않는지(넷)를 보는 단언 여덟을 더해, 소스로 세면 지금은 55개입니다(다시 돌리지는 못했습니다). 여섯 묶음입니다(`test_first_reader.py:42, 65, 88, 125, 184, 193`). 스캐너 화면이 전문을 흘리지 않는지, 신호 계산이 두 표준 초안(`hollow-clean.md`와 `human-tells.md`)을 갈라내는지, 파일 방식의 피드가 토막을 하나씩만 내는지, 서버 방식의 피드가 디스크에 아무것도 안 쓰고 시간 제한과 토큰을 지키는지, 긴 문단이 토막으로 쪼개지는지, 페이지가 조립되는지입니다. 마지막 묶음 안에 상담 번들(`ask.py`), 스캐너 판정, 지난 실행 띠(`previous`) 단언도 들어 있습니다. 네 시험 도구와 그 입력 자료는 아래 그림과 같습니다.
 
 ![시험 도구와 입력 자료](diagrams/extra-tests.svg)
 
@@ -544,7 +549,7 @@ all first-reader script tests passed
 
 ### Step 4. 초안 하나를 손으로 쓰고, 스캐너 화면과 토막과 신호를 본다
 
-**목적.** 독자가 보게 될 것을 만들기 전에, 스크립트가 초안 한 편으로 무엇을 내는지 봅니다. 아래 초안은 제가 쓴 가상의 도구 글입니다(실제 제품이 아닙니다). 첫 문단은 구체적이고 가운데 두 문단은 일부러 광고 문구로 채웠고, 뒤에는 한계를 인정하는 대목이 있습니다. 실제 사용에서는 에이전트가 이 단계의 출력을 먼저 읽지 않습니다(`SKILL.md:80-86`은 독자 실험이 끝나기 전에 초안을 열지 말라고 합니다). 지금은 스크립트를 이해하려는 작성자의 자리이므로 읽습니다.
+**목적.** 독자가 보게 될 것을 만들기 전에, 스크립트가 초안 한 편으로 무엇을 내는지 봅니다. 아래 초안은 제가 쓴 가상의 도구 글입니다(실제 제품이 아닙니다). 첫 문단은 구체적이고 가운데 두 문단은 일부러 광고 문구로 채웠고, 뒤에는 한계를 인정하는 대목이 있습니다. 실제 사용에서는 에이전트가 이 단계의 출력을 먼저 읽지 않습니다(`SKILL.md:85-91`은 독자 실험이 끝나기 전에 초안을 열지 말라고 합니다). 지금은 스크립트를 이해하려는 작성자의 자리이므로 읽습니다.
 
 **할 일.**
 
@@ -644,7 +649,7 @@ for s in d['portable_sentences']['sample'][:2]:
 
 ```text
 낱말 429 문장 27
-숫자 11 ['41', '63%', '0.4', '38', '41', '63%', '41', '12.', '0.4', '0.5,']
+숫자 12 ['41', '63%', '0.4', '38', '41', '63%', '9%,', '41', '12.', '0.4']
 고유명사류 9 ['March', 'CI', 'Tidepool', 'Friday', 'Apache', 'GitHub']
 1인칭 문장 5 | 인정 문장 0
 얼버무림 문장 0 | 확신 문장 0
@@ -653,7 +658,7 @@ for s in d['portable_sentences']['sample'][:2]:
   - Caches are fast when they hit and baffling when they miss, and most tools treat a miss as a non-event.
 ```
 
-세 가지를 짚습니다. 첫째, "숫자"는 패턴 `\b[\w$][\w.,:%$-]*\d[\w.,:%$-]*`(`signals.py:62`)에 맞는 낱말마다 셉니다. 첫 글자 뒤에 숫자가 하나 더 있어야 맞으므로 한 자리로 시작하는 `9%`는 세지 않고(스캐너 화면의 숫자 열둘에는 있습니다) `Apache-2.0`은 셉니다. 영어 11개는 그렇게 나온 수입니다. `12.`와 `0.5,`처럼 문장부호가 붙은 채로 샘플에 남습니다. 둘째, 인정 문장이 0입니다. 글에는 "it burned a teammate on a Friday"와 "I do not yet know whether it will cost more than it saves"가 있지만 패턴(`signals.py:26`)은 `I don't know`, `I'm not sure`, `didn't work`, `failed` 같은 정해진 표현만 찾기 때문입니다. `SKILL.md:212-220`이 "이 세기는 바닥이다. 인정 검출기는 특히 덜 센다. 0을 믿지 말고 자기 읽기에서 확인하라"고 한 것이 이 경우입니다. 셋째, "옮겨 써도 되는 문장"(숫자·1인칭·대문자 고유명사가 없는 문장)이 12개인데 샘플에 "The runners were fine."이 있습니다. 구체적인 문단 안의 짧은 문장도 그렇게 셉니다. 얼버무림과 확신 문장이 0인 것도 같은 까닭입니다. 영어 낱말 목록만 보기 때문입니다. 한국어 글에 돌리면 숫자와 문장은 세지만 나머지 패턴은 맞지 않을 것입니다.
+세 가지를 짚습니다. 첫째, "숫자"는 패턴 `(?<![\w$])[\w$]*\d[\w.,:%$-]*`(`signals.py:86`)에 맞는 낱말마다 셉니다. 숫자가 낱말 첫머리(앞에 글자·숫자가 없는 자리)에서 시작해야 하므로 `9%`처럼 한 자리 숫자도 세고(원본이 한 자리·통화·`v2.3` 같은 토큰이 잘리거나 빠지던 것을 고쳐 `9%,`가 이제 잡힙니다), `Apache-2.0`은 하이픈 뒤의 `2.0`만 셉니다. 영어 12개는 그렇게 나온 수입니다. `9%,`와 `12.`처럼 문장부호가 붙은 채로 샘플에 남습니다. 둘째, 인정 문장이 0입니다. 글에는 "it burned a teammate on a Friday"와 "I do not yet know whether it will cost more than it saves"가 있지만 패턴(`signals.py:27`)은 `I don't know`, `I'm not sure`, `didn't work`, `failed` 같은 정해진 표현만 찾기 때문입니다. `SKILL.md:219-227`이 "이 세기는 바닥이다. 인정 검출기는 특히 덜 센다. 0을 믿지 말고 자기 읽기에서 확인하라"고 한 것이 이 경우입니다. 셋째, "옮겨 써도 되는 문장"(숫자·1인칭·대문자 고유명사가 없는 문장)이 12개인데 샘플에 "The runners were fine."이 있습니다. 구체적인 문단 안의 짧은 문장도 그렇게 셉니다. 얼버무림과 확신 문장이 0인 것도 같은 까닭입니다. 영어 낱말 목록만 보기 때문입니다. 한국어 글에 돌리면 숫자와 문장은 세지만 나머지 패턴은 맞지 않을 것입니다(원본은 이후 `--lang ja`·`--lang zh`로 일본어·중국어 초안의 문장 나누기와 글자 수 세기를 더했지만, 한국어용은 없습니다).
 
 ```bash
 . "${LAB:?새 터미널이면 B01의 export 두 줄을 먼저}/lab-env.sh" || unset LAB
@@ -662,10 +667,10 @@ py "$FR/signals.py" "$(W drafts/ko.md)" --json | head -14 | tr -d '\r\n '; echo
 ```
 
 ```text
-{"words":15,"sentences":3,"sentence_len":{"mean":5,"sd":0.8,"burstiness":0.16,"max":6,"min":4},"costly":{"numbers":{"count":2,"per100w":13.33,
+{"words":15,"sentences":3,"sentence_len":{"mean":5,"sd":0.8,"burstiness":0.16,"max":6,"min":4},"costly":{"numbers":{"count":3,"per100w":20.0,
 ```
 
-한국어 네 문장(두 낱말짜리 하나는 세지 않습니다)에서 낱말 15개, 문장 3개, 숫자 2개를 셌습니다. 글에는 `3월`·`41분`·`63퍼센트`로 숫자가 셋이지만 한 자리로 시작하는 `3월`은 같은 패턴에 걸리지 않아 둘입니다. 영어 패턴이 한국어를 보지 못하므로, 한국어 초안이면 이 부분은 에이전트가 직접 읽어 채워야 합니다. 마지막으로 이 PC가 한국어 Windows일 때의 함정입니다. 기본 입출력 인코딩(cp949)이 줄표(—) 같은 글자를 표현하지 못하는데, 이것은 `skim.py` 하나의 문제가 아닙니다. 아래 블록은 같은 조건(두 변수 없이, 출력을 파이프로 받음)에서 스킬의 스크립트와 시험 도구를 돌립니다.
+한국어 네 문장(두 낱말짜리 하나는 세지 않습니다)에서 낱말 15개, 문장 3개, 숫자 3개를 셌습니다. 글에 `3월`·`41분`·`63퍼센트`로 숫자가 셋이고 세 낱말 모두 패턴에 걸립니다(처음 쓸 때는 한 자리로 시작하는 `3월`이 빠져 둘이었습니다). 영어 패턴이 한국어를 보지 못하므로, 한국어 초안이면 이 부분은 에이전트가 직접 읽어 채워야 합니다. 마지막으로 이 PC가 한국어 Windows일 때의 함정입니다. 기본 입출력 인코딩(cp949)이 줄표(—) 같은 글자를 표현하지 못하는데, 이것은 `skim.py` 하나의 문제가 아닙니다. 아래 블록은 같은 조건(두 변수 없이, 출력을 파이프로 받음)에서 스킬의 스크립트와 시험 도구를 돌립니다.
 
 ```bash
 . "${LAB:?새 터미널이면 B01의 export 두 줄을 먼저}/lab-env.sh" || unset LAB
@@ -715,7 +720,7 @@ skill_lint.py: 종료 0 |   PASS — 0 error(s), 0 warning(s)
 
 **목적.** 독자들이 한 토막씩 받는 서버를 띄우고, 서버가 어디에 열리는지, 주소의 토큰이 무엇을 막는지 봅니다. 이 서버는 이 문서가 확인한 대로 루프백에만 열립니다.
 
-**할 일.** 서버를 이 터미널의 백그라운드로 띄웁니다. 같은 터미널에서 Step 6까지 쓰고 Step 6 끝에서 닫습니다. 서버 출력에는 모든 토큰이 들어 있으니 `run1`이 아닌 랩 바닥의 `feed.out`에 둡니다(다만 `--ready-file`이 쓰는 `run1/feed.json`에도 관리자 토큰까지 모든 주소가 있습니다. `SKILL.md:163`도 그렇게 시킵니다). 서버가 뜨기를 기다리는 고리에는 시한(20초)이 있고, `run1`이 이미 있으면 `mkdir`가 실패해 서버를 띄우지 않습니다(지우고 다시 하세요). `--dwell 0.02`는 시연을 빠르게 하려고 제한 시간을 낱말당 0.02초로 낮춘 것입니다(기본값은 0.08, Step 6에서 봅니다).
+**할 일.** 서버를 이 터미널의 백그라운드로 띄웁니다. 같은 터미널에서 Step 6까지 쓰고 Step 6 끝에서 닫습니다. 서버 출력에는 모든 토큰이 들어 있으니 `run1`이 아닌 랩 바닥의 `feed.out`에 둡니다(다만 `--ready-file`이 쓰는 `run1/feed.json`에도 관리자 토큰까지 모든 주소가 있습니다. `SKILL.md:169`도 그렇게 시킵니다). 서버가 뜨기를 기다리는 고리에는 시한(20초)이 있고, `run1`이 이미 있으면 `mkdir`가 실패해 서버를 띄우지 않습니다(지우고 다시 하세요). `--dwell 0.02`는 시연을 빠르게 하려고 제한 시간을 낱말당 0.02초로 낮춘 것입니다(기본값은 0.08, Step 6에서 봅니다).
 
 ```bash
 . "${LAB:?새 터미널이면 B01의 export 두 줄을 먼저}/lab-env.sh" || unset LAB
@@ -797,7 +802,7 @@ py "$FR/feed.py" progress --admin "$ADMIN" | tr -d '\r\n '; echo
 
 맨 위 줄은 독자의 `start`가 돌려주는 JSON입니다(`header`·`text`·`footer`, 그리고 처음 받을 때만 `briefing`). 나머지는 모두 같은 `{"error": "not found"}`와 404입니다. 틀린 토큰, 토큰 없음, 관리자 주소로 독자 길(`/start`), 독자 주소로 관리자 길(`/progress`), 독자 주소에 `GET /next`(이 길은 POST만 받음)가 모두 구별되지 않습니다(`feed.py:250-283`). 이어 `example.com`을 `lcurl`에 주면 거절하고, 마지막 줄은 관리자 길 `progress`입니다. 이 줄에서 스캐너 `start`를 방금 부른 `skeptic`만 `started: true`입니다.
 
-여기서 토큰이 하는 일이 분명해집니다. 서버는 루프백에만 열려 있으니 **같은 PC에서 돌아가는 프로세스는 누구나 포트에 연결할 수 있고**, 토큰은 그 연결이 어느 독자의 토막을 받는지를 가르는 열쇠일 뿐입니다. 한 독자가 다른 독자의 토막을 앞서 받거나 관리자 길(`progress`, `close`)을 쓰지 못하게 합니다. 서버에는 로그를 돌려주는 길이 없고(`feed.py:250-283`), 로그는 실행 폴더의 파일(`log.jsonl`)입니다. 토큰이 추측될 일은 없지만(18바이트 무작위), 토큰을 아는 프로세스는 그 독자가 됩니다. 그리고 이 보호는 독자 에이전트의 프롬프트에 초안 경로나 실행 폴더가 없다는 가정 위에 서 있습니다(`SKILL.md:166-171`). 서버 프로세스의 명령줄에는 `feed.py serve <초안 경로> --run <실행 폴더>`가 그대로 있고(위 서버 실행 줄), 실행 폴더의 `feed.json`에는 관리자 토큰까지 모든 주소가 있으므로, 같은 PC에서 프로세스 목록을 보거나 실행 폴더를 읽을 수 있는 독자 에이전트는 초안 경로와 관리자 길까지 알아낼 수 있습니다. 이 문서는 프로세스 목록을 읽어 보지 않았으니 소스에서 따진 한계입니다. 막는 것은 독자가 우연히나 성의 없이 앞 토막을 훔쳐보는 길이지 작정한 독자가 아닙니다.
+여기서 토큰이 하는 일이 분명해집니다. 서버는 루프백에만 열려 있으니 **같은 PC에서 돌아가는 프로세스는 누구나 포트에 연결할 수 있고**, 토큰은 그 연결이 어느 독자의 토막을 받는지를 가르는 열쇠일 뿐입니다. 한 독자가 다른 독자의 토막을 앞서 받거나 관리자 길(`progress`, `close`)을 쓰지 못하게 합니다. 서버에는 로그를 돌려주는 길이 없고(`feed.py:250-283`), 로그는 실행 폴더의 파일(`log.jsonl`)입니다. 토큰이 추측될 일은 없지만(18바이트 무작위), 토큰을 아는 프로세스는 그 독자가 됩니다. 그리고 이 보호는 독자 에이전트의 프롬프트에 초안 경로나 실행 폴더가 없다는 가정 위에 서 있습니다(`SKILL.md:172-177`). 서버 프로세스의 명령줄에는 `feed.py serve <초안 경로> --run <실행 폴더>`가 그대로 있고(위 서버 실행 줄), 실행 폴더의 `feed.json`에는 관리자 토큰까지 모든 주소가 있으므로, 같은 PC에서 프로세스 목록을 보거나 실행 폴더를 읽을 수 있는 독자 에이전트는 초안 경로와 관리자 길까지 알아낼 수 있습니다. 이 문서는 프로세스 목록을 읽어 보지 않았으니 소스에서 따진 한계입니다. 막는 것은 독자가 우연히나 성의 없이 앞 토막을 훔쳐보는 길이지 작정한 독자가 아닙니다.
 
 ![Step 5까지의 구성](diagrams/step5.svg)
 
@@ -1057,7 +1062,7 @@ HTTP_PROXY + 가드 기본값                프록시가 받은 요청 0건, �
 가드 기록 줄 수: 0
 ```
 
-`HTTP_PROXY`만 있는 경우, 기록 서버가 요청 1건을 받았고 거기에는 토큰이 든 주소(`http://127.0.0.1:포트/<토큰>/start`)와 응답의 토막 본문(`"text"` 첫머리)이 모두 담겼습니다. 아래 두 줄은 Windows의 시스템 프록시를 `getproxies_registry`를 바꿔치기해 흉내 낸 것(이 PC의 실제 레지스트리는 건드리지 않았습니다)이고 변수가 없으면 1건, `NO_PROXY=127.0.0.1`이 있으면 0건이었습니다. 이것이 실제 프록시였다면 토큰이 든 주소와 토막 본문이 프록시에 보였을 것이고, 같은 `urlopen`으로 나가는 `next`·`quit`의 `POST` 본문(독자의 로그 줄)도 같은 길을 탈 것입니다(이 문서는 `start`만 시험했고 나머지는 소스에서 읽은 것입니다). 이 문서의 가드는 프록시 변수를 지우고 `NO_PROXY`를 걸어 두 경우를 모두 0건으로 막습니다. 시스템 프록시를 막는 것은 `NO_PROXY` 쪽입니다(변수를 지우기만 하면 레지스트리가 살아납니다). `no_proxy=localhost`만으로는 `127.0.0.1`이 빠지지 않는다는 것도 확인했습니다(`NO_PROXY`는 주소를 그대로 적어야 합니다). 이 실험은 작성자의 관찰이고 이 가드 때문에 이 문서를 따라 하는 사람의 셸에서는 일어나지 않습니다. 작성자는 같은 실험을 회사식 이름의 프록시(`proxy.example.com`)로도 한 번 했는데, 가드가 그 이름 조회를 `getaddrinfo 'proxy.example.com'`으로 막고 `feed unreachable … blocked by guard`로 끝났습니다. 즉 가드가 없었다면 그 이름으로 조회가 나갔을 것입니다. `SKILL.md`(166~173행)가 독자 에이전트에게 주라는 것은 `export READER_FEED=<주소>`와 명령 셋이고 `NO_PROXY`는 없습니다. 프록시가 걸린 환경에서 이 스킬을 쓸 때는 독자의 셸에 `NO_PROXY=127.0.0.1`이 있는지 확인하는 것이 안전합니다. `curl`로 직접 확인할 때 `--noproxy '*'`를 붙이는 것도 같은 까닭입니다.
+`HTTP_PROXY`만 있는 경우, 기록 서버가 요청 1건을 받았고 거기에는 토큰이 든 주소(`http://127.0.0.1:포트/<토큰>/start`)와 응답의 토막 본문(`"text"` 첫머리)이 모두 담겼습니다. 아래 두 줄은 Windows의 시스템 프록시를 `getproxies_registry`를 바꿔치기해 흉내 낸 것(이 PC의 실제 레지스트리는 건드리지 않았습니다)이고 변수가 없으면 1건, `NO_PROXY=127.0.0.1`이 있으면 0건이었습니다. 이것이 실제 프록시였다면 토큰이 든 주소와 토막 본문이 프록시에 보였을 것이고, 같은 `urlopen`으로 나가는 `next`·`quit`의 `POST` 본문(독자의 로그 줄)도 같은 길을 탈 것입니다(이 문서는 `start`만 시험했고 나머지는 소스에서 읽은 것입니다). 이 문서의 가드는 프록시 변수를 지우고 `NO_PROXY`를 걸어 두 경우를 모두 0건으로 막습니다. 시스템 프록시를 막는 것은 `NO_PROXY` 쪽입니다(변수를 지우기만 하면 레지스트리가 살아납니다). `no_proxy=localhost`만으로는 `127.0.0.1`이 빠지지 않는다는 것도 확인했습니다(`NO_PROXY`는 주소를 그대로 적어야 합니다). 이 실험은 작성자의 관찰이고 이 가드 때문에 이 문서를 따라 하는 사람의 셸에서는 일어나지 않습니다. 작성자는 같은 실험을 회사식 이름의 프록시(`proxy.example.com`)로도 한 번 했는데, 가드가 그 이름 조회를 `getaddrinfo 'proxy.example.com'`으로 막고 `feed unreachable … blocked by guard`로 끝났습니다. 즉 가드가 없었다면 그 이름으로 조회가 나갔을 것입니다. `SKILL.md`(172~179행)가 독자 에이전트에게 주라는 것은 `export READER_FEED=<주소>`와 명령 셋이고 `NO_PROXY`는 없습니다. 프록시가 걸린 환경에서 이 스킬을 쓸 때는 독자의 셸에 `NO_PROXY=127.0.0.1`이 있는지 확인하는 것이 안전합니다. `curl`로 직접 확인할 때 `--noproxy '*'`를 붙이는 것도 같은 까닭입니다.
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
@@ -1207,10 +1212,10 @@ Hello &lt;img src=x onerror=alert(1)&gt; and click and <strong>bold</strong> end
 | 끝나기 전에는 초안이 디스크에 없다 | 코드 | `feed.py:127-128, 225-232`, Step 6 |
 | 회상은 로그만으로 | 코드가 번들을 그렇게 만든다. 답하는 것은 새 에이전트 | `recall.py:21-48`, Step 7 |
 | 상담은 로그만으로, 다시 쓰기 제안 금지 | 글(번들 속 지시). 에이전트가 따를지는 모델 몫 | `ask.py:26-50` |
-| 오케스트레이터는 초안을 열지 않는다 | 글뿐. 이를 강제하는 코드는 없다 | `SKILL.md:80-86` |
-| 수정 목록·점수·다시 쓰기를 내지 않는다 | 글뿐(페이지는 수정 단추를 갖지 않는다) | `SKILL.md:293-296`, 시험 `page: no suggested fixes` |
+| 오케스트레이터는 초안을 열지 않는다 | 글뿐. 이를 강제하는 코드는 없다 | `SKILL.md:85-91` |
+| 수정 목록·점수·다시 쓰기를 내지 않는다 | 글뿐(페이지는 수정 단추를 갖지 않는다) | `SKILL.md:300-303`, 시험 `page: no suggested fixes` |
 | 독자를 정하고 `audience.json`을 쓴다 | 글뿐. 읽는 코드 없다 | Step 2의 `grep` |
-| 독자의 느낌, 그만둘 자리, 회상 답, 암시된 저자 | 에이전트(하위 에이전트와 모델) | `SKILL.md:120-248` |
+| 독자의 느낌, 그만둘 자리, 회상 답, 암시된 저자 | 에이전트(하위 에이전트와 모델) | `SKILL.md:125-255` |
 
 정리하면 스크립트는 독자 에이전트가 "속이기 어렵게" 하는 장치(토막, 시간, 기록, 토큰)와 계산·인쇄를 맡고, 독자를 만들고 느끼고 판단하는 일은 전부 에이전트에게 남습니다. 에이전트가 이 규칙을 따르는지는 `evals.json`의 3단계가 보는 것이고 이 문서는 돌리지 않았습니다. 끝으로 정리 상태를 확인합니다.
 
@@ -1248,7 +1253,7 @@ rc=0
 
 ![신뢰 장부](diagrams/extra-signals.svg)
 
-신뢰 장부는 독자 실험이 모두 끝난 뒤에 `signals.py`를 불러 숫자를 받습니다. 그 출력이 초안 문장을 인용하므로 일찍 읽으면 에이전트가 오염되기 때문입니다(`SKILL.md:210-212`).
+신뢰 장부는 독자 실험이 모두 끝난 뒤에 `signals.py`를 불러 숫자를 받습니다. 그 출력이 초안 문장을 인용하므로 일찍 읽으면 에이전트가 오염되기 때문입니다(`SKILL.md:217-219`).
 
 ![페이지](diagrams/extra-room.svg)
 
@@ -1267,8 +1272,8 @@ rc=0
 - [ ] 랩의 `lab-env.sh`가 홈·임시 폴더를 랩으로 돌리고 가드 `probe.py`가 `guard loaded`를 냈다
 - [ ] 스킬을 `.claude/skills/first-reader`로 복사해 파일 13개(108,838바이트)를 확인했다. 진짜 홈에는 아무것도 넣지 않았다
 - [ ] 첫 블록이 `LAB`을 `reader-lab`으로 정해 설정 폴더 밖임을 검사했고, 블록마다 `lab-env.sh`를 다시 불러 같은 검사를 했다
-- [ ] 머리말이 `name`·`description`·`compatibility`뿐이고 `license`·`metadata`가 없음을 확인했다
-- [ ] 구조·보안·트리거·레지스트리 시험과 2b 시험(47단언)이 통과했고 가드 기록이 0줄이다
+- [ ] 머리말이 `name`·`description`·`license`·`metadata`·`compatibility`이고 `license`가 Apache-2.0임을 확인했다
+- [ ] 구조·보안·트리거·레지스트리 시험과 2b 시험(처음 47단언, 지금 원본은 55단언)이 통과했고 가드 기록이 0줄이다
 - [ ] 서버가 `127.0.0.1:포트`에서만 `LISTENING`이었고, 틀린 길이 모두 404였다
 - [ ] 짧은 기록과 빠른 요청이 거절되었고, 독자가 다 끝나기 전에는 초안 낱말이 디스크에 없었다
 - [ ] 프록시 실험에서 `HTTP_PROXY`만 있을 때만 기록 서버가 요청을 받았고, 서버를 `close`로 닫아 포트가 비었다
@@ -1296,7 +1301,7 @@ rc=0
 
 - 자기 글 하나로 Step 4~7을 되풀이하고, 독자 성향을 `references/personas.md`의 인내 예산표에 맞춰 바꿔 봅니다. 독자 기록은 직접 써 보고(손 흉내), 같은 초안을 빠르게 읽는 독자와 느리게 읽는 독자로 나눠 `recall.py` 번들이 어떻게 달라지는지 봅니다.
 - 페이지의 속성 이스케이프를 고쳐 봅니다. `room.py`와 `room_template.html`을 함께(설치본의 `scripts/` 폴더째로) 랩의 다른 폴더로 복사해 `esc()`의 `quote=False`를 지우고(원본은 건드리지 않습니다. `room.py`는 자기 옆의 템플릿을 읽습니다) `attr_test.py`를 돌려 태그 수가 0이 되는지 확인합니다. 글꼴 두 줄을 지우고 시스템 글꼴로 바꾸면 페이지가 오프라인에서도 같은지 `grep`으로 확인합니다.
-- `references/room.md`의 `previous` 형식으로 다시 읽기 페이지를 만들어 봅니다(시험이 `run1`을 자기 자신으로 주는 방법을 씁니다). 한국어 초안을 위한 `signals.py` 복사본을 만들어 얼버무림·확신·인정 패턴을 한국어 어미로 바꿔 보고, 영어 판과 점수가 같은 글에서 어떻게 달라지는지 봅니다.
+- `references/room.md`의 `previous` 형식으로 다시 읽기 페이지를 만들어 봅니다(시험이 `run1`을 자기 자신으로 주는 방법을 씁니다). 한국어 초안을 위한 `signals.py` 복사본을 만들어(원본의 `--lang ja`·`zh` 분기를 본보기로 삼을 수 있습니다) 얼버무림·확신·인정 패턴을 한국어 어미로 바꿔 보고, 영어 판과 점수가 같은 글에서 어떻게 달라지는지 봅니다.
 
 ## 다음 날 예고
 
