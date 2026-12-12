@@ -4,7 +4,7 @@
 
 ## 오늘 만들 것
 
-Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 **아홉 번째** 앱이자, agno를 쓰는 **네 번째** 날입니다(078·079·081에 이어 — 이 사이 080·082~085는 agno가 아닌 다른 프레임워크를 씁니다, `from agno`/`import agno` 전체 검색으로 확인). Day 078은 agno `Agent` 하나를 AgentOS로 서빙했고, Day 079는 agno `Team`으로 두 `Agent`를 묶어 위임했습니다. Day 081은 `Team` 편집자(Editor)가 `Agent` 둘(Searcher·Writer)을 멤버로 쓰는 구조였습니다(`advanced_ai_agents/single_agent_apps/ai_journalist_agent/journalist_agent.py:22-70`, 소스로 확인). 오늘의 245줄짜리(마지막 줄에 개행이 없어 `wc -l`은 244로 셉니다) `health_agent.py`는 `Team`을 쓰지 않고 서로 전혀 모르는 독립된 `Agent` 세 개(Dietary Expert·Fitness Expert·이름 없는 Q&A 에이전트)를 Streamlit 버튼 클릭마다 새로 만들어 씁니다. 나이·체중·키·활동량·식단 선호·목표를 입력하면 Dietary Expert와 Fitness Expert가 각각 Gemini를 호출해 식단·운동 텍스트를 만드는데, 화면에 함께 뜨는 "이 계획이 좋은 이유"·"중요 고려사항"(식단)과 "목표"·"팁"(운동) 박스는 그 응답과 무관한 **고정 문자열**입니다(`health_agent.py:179,181-186`·`191,193-198`, 소스로 확인) — 사용자가 Keto를 고르든 Vegetarian을 고르든 "이 계획이 좋은 이유"는 항상 "고단백·건강한 지방·적당한 탄수화물"로 뜹니다. 실제로 입력에 따라 달라지는 것은 `meal_plan`·`routine` 두 필드(LLM 응답 그대로)뿐입니다. `requirements.txt` 3줄(`advanced_ai_agents/single_agent_apps/ai_health_fitness_agent/requirements.txt:1-3`, 마지막 줄 개행 없음)은 구글의 옛 SDK `google-generativeai==0.8.3`을 선언하지만, agno의 `Gemini` 래퍼가 실제로 임포트하는 것은 새 통합 SDK `google.genai`라서(Day 079가 같은 원인을 이미 확인) 설치 그대로는 임포트부터 막힙니다(직접 재현, Step 1). 앱 자체 README도 "two phidata agents"라고 소개하는데(`advanced_ai_agents/single_agent_apps/ai_health_fitness_agent/README.md:11`), 실제 코드는 `from agno.agent import Agent`만 쓰고 phidata는 어디에도 없습니다(README와 소스 대조로 확인 — phidata는 agno의 예전 이름입니다). 이 앱이 만드는 식단·운동 계획은 자격을 갖춘 영양사·트레이너의 검토를 거치지 않은 LLM 생성 텍스트이며, 화면·README 어디에도 의료 자문이 아니라는 고지문은 없습니다(소스 전체 검색으로 확인) — 이 문서가 소개하는 내용도 의학적 조언이 아니라 이 코드가 실제로 만드는 산출물을 그대로 설명한 것입니다. 아래는 완성된 아키텍처입니다.
+Day 078에서 시작한 "🚀 Advanced AI Agents" 볼륨의 **아홉 번째** 앱이자, agno를 쓰는 **네 번째** 날입니다(078·079·081에 이어 — 이 사이 080·082~085는 agno가 아닌 다른 프레임워크를 씁니다, `from agno`/`import agno` 전체 검색으로 확인). Day 078은 agno `Agent` 하나를 AgentOS로 서빙했고, Day 079는 agno `Team`으로 두 `Agent`를 묶어 위임했습니다. Day 081은 `Team` 편집자(Editor)가 `Agent` 둘(Searcher·Writer)을 멤버로 쓰는 구조였습니다(`advanced_ai_agents/single_agent_apps/ai_journalist_agent/journalist_agent.py:22-70`, 소스로 확인). 오늘의 245줄짜리(마지막 줄에 개행이 없어 `wc -l`은 244로 셉니다) `health_agent.py`는 `Team`을 쓰지 않고 서로 전혀 모르는 독립된 `Agent` 세 개(Dietary Expert·Fitness Expert·이름 없는 Q&A 에이전트)를 Streamlit 버튼 클릭마다 새로 만들어 씁니다. 나이·체중·키·활동량·식단 선호·목표를 입력하면 Dietary Expert와 Fitness Expert가 각각 Gemini를 호출해 식단·운동 텍스트를 만드는데, 화면에 함께 뜨는 "이 계획이 좋은 이유"·"중요 고려사항"(식단)과 "목표"·"팁"(운동) 박스는 그 응답과 무관한 **고정 문자열**입니다(`health_agent.py:179,181-186`·`191,193-198`, 소스로 확인) — 사용자가 Keto를 고르든 Vegetarian을 고르든 "이 계획이 좋은 이유"는 항상 "고단백·건강한 지방·적당한 탄수화물"로 뜹니다. 실제로 입력에 따라 달라지는 것은 `meal_plan`·`routine` 두 필드(LLM 응답 그대로)뿐입니다. `requirements.txt` 3줄(`advanced_ai_agents/single_agent_apps/ai_health_fitness_agent/requirements.txt:1-3`, 마지막 줄 개행 없음)은 원래 구글의 옛 SDK `google-generativeai==0.8.3`을 선언해, agno의 `Gemini` 래퍼가 실제로 임포트하는 새 통합 SDK `google.genai`가 없어 설치 그대로는 임포트부터 막혔습니다(Day 079가 같은 원인을 이미 확인, 직접 재현은 Step 1). 원본이 커밋 `d302add4`에서 이 줄을 `google-genai>=1.0.0`으로 바꿔 지금은 이 문제가 없습니다. 앱 자체 README도 한때 "two phidata agents"라고 소개했는데, 같은 커밋이 `advanced_ai_agents/single_agent_apps/ai_health_fitness_agent/README.md:11`을 "two Agno agents"로 고쳤고 실제 코드는 처음부터 `from agno.agent import Agent`만 씁니다(README와 소스 대조로 확인 — phidata는 agno의 예전 이름입니다). 이 앱이 만드는 식단·운동 계획은 자격을 갖춘 영양사·트레이너의 검토를 거치지 않은 LLM 생성 텍스트이며, 화면·README 어디에도 의료 자문이 아니라는 고지문은 없습니다(소스 전체 검색으로 확인) — 이 문서가 소개하는 내용도 의학적 조언이 아니라 이 코드가 실제로 만드는 산출물을 그대로 설명한 것입니다. 아래는 완성된 아키텍처입니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -49,12 +49,12 @@ uv pip install -r requirements.txt
 `advanced_ai_agents/single_agent_apps/ai_health_fitness_agent/requirements.txt:1-3`
 
 ```text
-google-generativeai==0.8.3
+google-genai>=1.0.0
 streamlit==1.40.2
 agno>=2.2.10
 ```
 
-(3줄, 마지막 줄에 개행이 없어 `wc -l`은 2로 셉니다.) 이 문서를 작성하며 설치했을 때는 **agno 3.0.11**, **streamlit 1.40.2**(고정), **google-generativeai 0.8.3**(고정)이 받아졌습니다(직접 확인). `py_compile`은 통과합니다.
+(3줄, 마지막 줄에 개행이 없어 `wc -l`은 2로 셉니다.) 이 문서를 작성하며 설치했을 때는 **agno 3.0.11**, **streamlit 1.40.2**(고정), **google-generativeai 0.8.3**(고정)이 받아졌습니다(직접 확인) — 첫 줄이 아직 `google-generativeai==0.8.3`이던 때의 설치입니다. `py_compile`은 통과합니다.
 
 ```bash
 uv run --no-project python -m py_compile health_agent.py && echo compiled
@@ -64,7 +64,7 @@ uv run --no-project python -m py_compile health_agent.py && echo compiled
 compiled
 ```
 
-그런데 파일을 그대로 실행하면 막힙니다.
+옛 `requirements.txt`(`google-generativeai==0.8.3`)로 설치했을 때는 파일을 그대로 실행하면 막혔습니다. 현재의 `google-genai>=1.0.0`으로 설치하면 아래 오류는 나지 않을 것으로 보이지만 새 줄로는 다시 설치해 보지 못했습니다.
 
 ```bash
 uv run --no-project python health_agent.py
@@ -86,7 +86,7 @@ During handling of the above exception, another exception occurred:
 ImportError: `google-genai` not installed. Please install it using `pip install google-genai`
 ```
 
-`requirements.txt`가 선언한 `google-generativeai==0.8.3`은 구글의 옛 SDK로, 설치하면 `google.generativeai` 모듈을 제공합니다(직접 확인: `python -c "import google.generativeai"`는 성공). 하지만 agno 3.0.11의 `agno.models.google.Gemini`가 내부에서 요구하는 것은 이름이 비슷한 별개의 새 통합 SDK `google.genai`입니다(`agno/utils/gemini.py`로 확인) — `google-generativeai`를 설치해도 `google.genai` 모듈은 생기지 않습니다. 같은 원인(agno의 `extra == "google"`이 `google-genai`를 요구)을 Day 079가 이미 확인했는데, 그날은 `requirements.txt`에 구글 SDK 줄 자체가 없었던 반면 오늘은 **틀린(이미 폐기되어 지원이 끝난) 패키지**가 명시적으로 박혀 있다는 점이 다릅니다 — PyPI의 `google-generativeai` 페이지 자체가 "[Deprecated] … All support for this repository ended permanently on November 30, 2025."라고 적어 두었습니다(https://pypi.org/project/google-generativeai/, 2026-09-28 확인).
+옛 `requirements.txt`가 선언한 `google-generativeai==0.8.3`은 구글의 옛 SDK로, 설치하면 `google.generativeai` 모듈을 제공합니다(직접 확인: `python -c "import google.generativeai"`는 성공). 하지만 agno 3.0.11의 `agno.models.google.Gemini`가 내부에서 요구하는 것은 이름이 비슷한 별개의 새 통합 SDK `google.genai`입니다(`agno/utils/gemini.py`로 확인) — `google-generativeai`를 설치해도 `google.genai` 모듈은 생기지 않습니다. 같은 원인(agno의 `extra == "google"`이 `google-genai`를 요구)을 Day 079가 이미 확인했는데, 그날은 `requirements.txt`에 구글 SDK 줄 자체가 없었던 반면 오늘은 **틀린(이미 폐기되어 지원이 끝난) 패키지**가 명시적으로 박혀 있다는 점이 다릅니다 — PyPI의 `google-generativeai` 페이지 자체가 "[Deprecated] … All support for this repository ended permanently on November 30, 2025."라고 적어 두었습니다(https://pypi.org/project/google-generativeai/, 2026-09-28 확인).
 
 ```bash
 uv pip install google-genai
@@ -428,7 +428,7 @@ content 속성 항상 존재: True | 값: None
 qa 에이전트 이름: None
 ```
 
-`google-genai`까지 설치한 뒤에는 다음 명령으로 앱을 실제로 띄웁니다.
+`google-genai`가 설치된 환경(지금 `requirements.txt`는 이를 직접 설치합니다)에서는 다음 명령으로 앱을 실제로 띄웁니다.
 
 ```bash
 uv run --no-project streamlit run health_agent.py
@@ -444,8 +444,8 @@ uv run --no-project streamlit run health_agent.py
 
 ## 실행 체크리스트
 
-- [ ] 격리된 가상환경에 `requirements.txt`를 설치한 뒤, `google-generativeai`만으로는 `agno.models.google.Gemini` 임포트가 `ImportError`로 막힌다는 것을 직접 확인했다
-- [ ] `uv pip install google-genai` 추가 설치로 임포트가 통과하는 것을 확인했다
+- [ ] 격리된 가상환경에 `requirements.txt`를 설치했다(옛 `google-generativeai`만으로는 `agno.models.google.Gemini` 임포트가 `ImportError`로 막혔습니다)
+- [ ] `from agno.models.google import Gemini`가 `import ok`로 통과하는 것을 확인했다(옛 줄로 설치했다면 `uv pip install google-genai` 추가)
 - [ ] `.success-box`·`.warning-box` CSS 클래스가 정의만 되고 실제로는 어디에도 쓰이지 않는다는 것을 확인했다
 - [ ] `Gemini.get_client()`가 키가 없어도 예외 없이 `genai.Client(...)`를 호출을 시도하고, 실제 검증은 `google.genai` 자신이 한다는 것을 직접 확인했다
 - [ ] Dietary Expert·Fitness Expert가 같은 `Gemini` 객체를 공유하면서도 서로의 존재를 모르는 독립된 `Agent`라는 것을 확인했다
@@ -458,8 +458,8 @@ uv run --no-project streamlit run health_agent.py
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `python health_agent.py` 또는 `streamlit run`이 `ModuleNotFoundError: No module named 'google.genai'` → `ImportError: google-genai not installed`로 끝남(직접 확인) | `requirements.txt`가 구글의 옛 SDK `google-generativeai==0.8.3`을 선언하지만, agno의 `Gemini`가 요구하는 것은 별개의 새 SDK `google.genai`(agno `extra == "google"`, 소스로 확인) | 리포 코드는 고치지 않음 — 재현하려면 `uv pip install google-genai` 추가 설치 |
-| 앱 자체 README가 "two phidata agents"라고 소개함 | 실제 코드는 `agno.agent.Agent`를 사용(phidata는 agno의 예전 이름, README 갱신 안 됨, README와 소스 대조로 확인) | 이 문서는 실제 코드 기준 agno로 설명 |
+| `python health_agent.py` 또는 `streamlit run`이 `ModuleNotFoundError: No module named 'google.genai'` → `ImportError: google-genai not installed`로 끝남(직접 확인) | 옛 `requirements.txt`가 구글의 옛 SDK `google-generativeai==0.8.3`을 선언했지만, agno의 `Gemini`가 요구하는 것은 별개의 새 SDK `google.genai`(agno `extra == "google"`, 소스로 확인) | 원본이 `d302add4`에서 `google-genai>=1.0.0`으로 고침 — 옛 환경이라면 `uv pip install google-genai` 추가 설치 |
+| 앱 자체 README가 "two phidata agents"라고 소개했음(지금은 "two Agno agents") | 실제 코드는 `agno.agent.Agent`를 사용(phidata는 agno의 예전 이름, 원본이 `d302add4`에서 README를 갱신, README와 소스 대조로 확인) | 이 문서는 실제 코드 기준 agno로 설명 |
 | 사용자가 어떤 식단 선호(Keto·Vegetarian 등)를 고르든 "이 계획이 좋은 이유"·"중요 고려사항"·"목표"·"팁" 박스 문구가 항상 동일함 | 이 네 필드가 `dietary_plan_response.content`/`fitness_plan_response.content`가 아니라 코드에 고정된 문자열(`health_agent.py:179,181-186,191,193-198`, 소스로 확인) | 코드는 고치지 않음 — 실제로 개인화되는 것은 `meal_plan`·`routine` 텍스트뿐임을 유의 |
 | Q&A에서 답변 생성이 실패해도 "Sorry, I couldn't generate a response at this time." 문구가 뜨는 것을 본 적이 없음 | `RunOutput`이 항상 `content` 필드(기본값 `None`)를 가지므로 `hasattr(run_response, 'content')`가 항상 참이라 231~232행 분기가 도달 불가능(직접 확인) | 코드는 고치지 않음 — 실패는 대신 `except Exception`(235행)이 잡아 `st.error`(236행)로 표시됨 |
 | 유효한 키를 넣고 계획을 생성해도 계획 생성·Q&A가 모두 모델 오류로 끝날 가능성이 높음 | `advanced_ai_agents/single_agent_apps/ai_health_fitness_agent/health_agent.py:108`이 박은 `gemini-2.5-flash-preview-05-20`이 Google 공식 폐기 표 기준 2025-11-18에 이미 종료되어 엔드포인트가 꺼짐(https://ai.google.dev/gemini-api/docs/deprecations, 2026-09-28 확인 — 키가 없어 실제 오류 문구는 재현하지 못함) | 코드는 고치지 않음 — 재현하려면 108행의 `id`를 권장 대체 `gemini-3.6-flash`(또는 그 시점의 최신 안정 모델)로 바꿔서 실행 |
