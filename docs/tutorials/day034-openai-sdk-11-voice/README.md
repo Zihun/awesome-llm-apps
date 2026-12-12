@@ -23,8 +23,8 @@ Day 024가 세운 이 볼륨의 공통축 — 패키지 `openai-agents`, 임포�
 |---|---|---|
 | 사용자 (마이크·스피커) | 말로 묻고 답을 들음 | 코드 없음 |
 | `realtime/agent.py` | `RealtimeAgent`·`RealtimeRunner`·`RealtimeSession`으로 지속 연결 하나를 열고 이벤트를 처리 (오디오를 직접 보내는 코드는 없음, Step 2) | `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/realtime/agent.py:1-105` |
-| `static/agent.py` + `util.py` | 5초를 녹음해 `VoicePipeline`에 한 번 통과시키고 응답을 재생 | `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/static/agent.py:1-218`, `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/static/util.py:1-170` |
-| `streamed/agent.py` + `util.py` | 같은 `VoicePipeline`에 연속 오디오 청크를 밀어 넣어 여러 턴을 처리 | `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/streamed/agent.py:1-330`, `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/streamed/util.py:1-229` |
+| `static/agent.py` + `util.py` | 5초를 녹음해 `VoicePipeline`에 한 번 통과시키고 응답을 재생 | `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/static/agent.py:1-218`, `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/static/util.py:1-176` |
+| `streamed/agent.py` + `util.py` | 같은 `VoicePipeline`에 연속 오디오 청크를 밀어 넣어 여러 턴을 처리 | `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/streamed/agent.py:1-330`, `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/streamed/util.py:1-235` |
 | `VoicePipeline` (openai-agents[voice]) | STT → 에이전트(`Runner`) → TTS 세 단계를 오케스트레이션 | 코드 없음 (openai-agents 0.22.3 — 소스로 확인) |
 | `RealtimeSession` (openai-agents) | 단일 WebSocket으로 오디오 바이트를 주고받는 지속 세션 | 코드 없음 (openai-agents 0.22.3 — 소스로 확인) |
 | OpenAI API | STT·Chat·TTS·Realtime 네 가지 역할의 실제 추론 | 코드 없음 (외부 서비스) |
@@ -380,14 +380,19 @@ EXCEPTION TEXT: Missing credentials. Please pass an `api_key`, `workload_identit
 
 **할 일.** `record_audio`는 실패를 자기 안에서 처리하도록 짜여 있습니다.
 
-`ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/static/util.py:89-100`
+`ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/static/util.py:90-106`
 
 ```python
     except KeyboardInterrupt:
         print("\n⏹️ Recording stopped by user.")
         sd.stop()
         if 'recording' in locals():
-            return recording[:int(time.time() * sample_rate)].astype(dtype)
+            elapsed = time.monotonic() - recording_started
+            captured_frames = max(0, int(elapsed * sample_rate))
+            partial = recording[:captured_frames]
+            if channels == 1:
+                partial = partial.flatten()
+            return partial.astype(dtype)
         else:
             # Return empty array if no recording was captured
             return np.zeros(sample_rate, dtype=dtype)
@@ -397,7 +402,7 @@ EXCEPTION TEXT: Missing credentials. Please pass an `api_key`, `workload_identit
         return np.zeros(sample_rate, dtype=dtype)
 ```
 
-`streamed/util.py`도 이 `record_audio` 함수를 (지금은 쓰지 않지만) 글자 그대로 같게 갖고 있습니다(직접 확인). 반면 연속 녹음을 담당하는 `StreamedAudioRecorder`는 장치 열기를 감싸는 보호 장치가 없습니다.
+`Ctrl+C` 분기는 원래 `recording[:int(time.time() * sample_rate)]`로 잘라 에포크 시각을 샘플 수로 쓰는 버그가 있었는데, 원본이 09585456에서 `time.monotonic()`으로 잰 경과 시간 기준으로 고치고 모노 채널이면 `flatten()`까지 하도록 바꿨습니다(소스로 확인, 같은 커밋이 `test_recording_interrupt.py`도 더했습니다). `streamed/util.py`도 이 `record_audio` 함수를 (지금은 쓰지 않지만) 같은 수정까지 포함해 글자 그대로 같게 갖고 있습니다(소스로 확인). 반면 연속 녹음을 담당하는 `StreamedAudioRecorder`는 장치 열기를 감싸는 보호 장치가 없습니다.
 
 `ai_agent_framework_crash_course/openai_sdk_crash_course/11_voice/streamed/util.py:61-71`
 
