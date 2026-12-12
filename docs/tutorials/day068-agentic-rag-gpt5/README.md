@@ -1,10 +1,10 @@
 # Day 068 · 🧠 Agentic RAG with GPT-5
 
-> 볼륨 5 📀 RAG · 난이도 ★★☆ · 예상 소요 65분 · API 비용 대략 확인 불가(`gpt-6.2-sol` 채팅과 `text-embedding-3-small` 임베딩 모두 토큰 단위 종량제이지만, 이 문서는 키가 없어 실제 호출 지점까지 가지 못합니다 — Step 6) · 원본 앱: `rag_tutorials/agentic_rag_gpt5`
+> 볼륨 5 📀 RAG · 난이도 ★★☆ · 예상 소요 105분(65분에서 늘린 것은 Step 6에서 보호 장치와 가짜 서버를 저장해 두 번 돌려 보는 손 시간과 `bs4` 점검이 더해졌기 때문입니다) · API 비용 0원(`gpt-6.2-sol` 채팅과 `text-embedding-3-small` 임베딩은 토큰 단위 종량제이지만, 이 문서의 확인은 모두 이 PC의 가짜 서버로 돌아 진짜 호출을 하지 않습니다 — Step 6) · 원본 앱: `rag_tutorials/agentic_rag_gpt5`
 
 ## 오늘 만들 것
 
-오늘 앱은 240줄짜리 Streamlit 하나로 끝나는 가장 짧은 축의 agentic RAG입니다. 골격은 이 볼륨이 되풀이해 온 것과 같습니다 — agno의 `Knowledge`가 `LanceDb`(벡터 저장소)와 `OpenAIEmbedder`(임베딩)를 묶고, `Agent`가 그 지식 베이스와 채팅 모델(`OpenAIResponses`, 기본 id `gpt-6.2-sol`)을 묶어 `search_knowledge_base`라는 도구로 검색 여부를 스스로 판단합니다 — 이 판단 메커니즘 자체는 Day 047이 이미 소스로 확인했으므로 여기서는 되풀이하지 않습니다. 오늘 새로 보는 것은 세 가지입니다. 첫째, 모델 자체 — 이 문서를 처음 쓸 때 앱은 `OpenAIChat(id="gpt-5")`였지만 gpt-5 계열이 2026년 12월 11일에 종료되어, 원본이 PR #1497에서 환경변수 `OPENAI_MODEL`(기본 `gpt-6.2-sol`)과 Responses API 클라이언트 `OpenAIResponses`로 옮겼습니다. 앱은 `id`와 `api_key` 외에는 아무것도 지정하지 않습니다(Step 4). 둘째, `requirements.txt` 5줄에 `openai`가 이미 들어 있어서 — Day 047·050이 매번 씨름했던 "agno가 요구하는데 선언에는 없는" 패턴이 오늘은 없습니다(Step 1). 셋째, 그리고 가장 중요한 것은, 이 문서가 처음 찾은 결함이 이제 고쳐졌다는 사실입니다 — 예전 코드는 사이드바에 API 키를 입력하는 순간 `knowledge.add_content(url=url)`에서 항상 `AttributeError`로 멈춰 질문 입력창에 단 한 번도 이르지 못했습니다. `add_content`가 `insert`로 이름이 바뀐 Day 047·050과 같은 agno 버전 드리프트였고, 당시에는 Streamlit의 공식 테스트 도구 `AppTest`로 실제 앱 파일을 그대로 실행해 정확히 그 줄에서 멈추는 것을 직접 확인했습니다(Step 5·6). 같은 PR #1497이 두 호출부를 `add_url_to_knowledge()` 하나로 묶고 `knowledge.insert(url=url)`로 고치면서 `agno>=3.1.2`를 요구하게 했습니다. 앱 자체 README도 코드와 어긋나는 곳이 아직 몇 군데 있습니다 — 실제로 없는 `UrlKnowledge` 클래스를 언급하고, 기본 지식 소스를 Agno 공식 문서라 하지만 실제 기본 URL은 MCP·A2A를 비교하는 블로그 글이며, 추천 질문 문구도 코드의 버튼 3개와 다릅니다(문제 해결 — 모델을 "GPT-5-nano"라 부르던 오류는 같은 PR에서 사라졌습니다). 키가 없어 이 문서는 질문 화면 이후를 직접 실행해 보지 못했고, 아래는 코드가 의도한 완성 아키텍처입니다.
+오늘 앱은 240줄짜리 Streamlit 하나로 끝나는 가장 짧은 축의 agentic RAG입니다. 골격은 이 볼륨이 되풀이해 온 것과 같습니다 — agno의 `Knowledge`가 `LanceDb`(벡터 저장소)와 `OpenAIEmbedder`(임베딩)를 묶고, `Agent`가 그 지식 베이스와 채팅 모델(`OpenAIResponses`, 기본 id `gpt-6.2-sol`)을 묶어 `search_knowledge_base`라는 도구로 검색 여부를 스스로 판단합니다 — 이 판단 메커니즘 자체는 Day 047이 이미 소스로 확인했으므로 여기서는 되풀이하지 않습니다. 오늘 새로 보는 것은 세 가지입니다. 첫째, 모델 자체 — 이 문서를 처음 쓸 때 앱은 `OpenAIChat(id="gpt-5")`였지만 gpt-5 계열이 2026년 12월 11일에 종료되어, 원본이 PR #1497에서 환경변수 `OPENAI_MODEL`(기본 `gpt-6.2-sol`)과 Responses API 클라이언트 `OpenAIResponses`로 옮겼습니다. 앱은 `id`와 `api_key` 외에는 아무것도 지정하지 않습니다(Step 4). 둘째, `requirements.txt` 5줄에 `openai`가 이미 들어 있어서 — Day 047·050이 매번 씨름했던 "agno가 요구하는데 선언에는 없는" 패턴이 오늘은 없습니다(Step 1). 셋째, 그리고 가장 중요한 것은, 이 문서가 처음 찾은 결함이 이제 고쳐졌다는 사실입니다 — 예전 코드는 사이드바에 API 키를 입력하는 순간 `knowledge.add_content(url=url)`에서 항상 `AttributeError`로 멈춰 질문 입력창에 단 한 번도 이르지 못했습니다. `add_content`가 `insert`로 이름이 바뀐 Day 047·050과 같은 agno 버전 드리프트였고, 당시에는 Streamlit의 공식 테스트 도구 `AppTest`로 실제 앱 파일을 그대로 실행해 정확히 그 줄에서 멈추는 것을 직접 확인했습니다(Step 5·6). 같은 PR #1497이 두 호출부를 `add_url_to_knowledge()` 하나로 묶고 `knowledge.insert(url=url)`로 고치면서 `agno>=3.1.2`를 요구하게 했습니다. 앱 자체 README도 코드와 어긋나는 곳이 아직 몇 군데 있습니다 — 실제로 없는 `UrlKnowledge` 클래스를 언급하고, 기본 지식 소스를 Agno 공식 문서라 하지만 실제 기본 URL은 MCP·A2A를 비교하는 블로그 글이며, 추천 질문 문구도 코드의 버튼 3개와 다릅니다(문제 해결 — 모델을 "GPT-5-nano"라 부르던 오류는 같은 PR에서 사라졌습니다). 이 문서는 진짜 키 없이도 질문 화면 이후까지 갑니다. `OPENAI_BASE_URL`로 모델·임베딩 주소를 이 PC의 가짜 서버로 돌리고, 지식 소스 URL도 그 서버의 고정 페이지로 바꿔(Step 6) 키를 넣는 순간부터 답이 나오는 데까지 직접 실행했습니다. 이 과정에서 새 결함도 하나 찾았습니다. `requirements.txt`에 `beautifulsoup4`가 없어서, 설치한 그대로는 `insert(url=...)`가 웹 페이지를 읽지 못하고 경고 한 줄만 남긴 채 "적재됨"으로 표시합니다. 지식 베이스가 빈 채로 앱이 오류 없이 돕니다(Step 6). 가짜 서버의 답은 모두 "이 글은 고정 자리 표시입니다"라고 밝힌 글이라, 진짜 `gpt-6.2-sol`이 무엇을 답하는지는 확인하지 못했습니다.
 
 ![완성 아키텍처](diagrams/overview.svg)
 
@@ -12,9 +12,10 @@
 
 | 서비스/도구 | 용도 | 발급·설치 |
 |---|---|---|
-| OpenAI API 키 | `gpt-6.2-sol` 채팅과 `text-embedding-3-small` 임베딩 호출 인증(이 문서는 키가 없어 실제 호출까지 가지 않습니다 — Step 6) | https://platform.openai.com/ 에서 발급 |
+| OpenAI API 키 | `gpt-6.2-sol` 채팅과 `text-embedding-3-small` 임베딩 호출 인증. 이 문서의 확인에는 필요 없습니다(Step 6은 가짜 키와 가짜 서버를 씁니다) | https://platform.openai.com/ 에서 발급 |
 | uv | 가상환경 생성과 패키지 설치 | [공통 사전 준비](../README.md#공통-사전-준비-한-번만) 절 참고 |
-| 인터넷 연결 | PyPI 설치만 필요합니다. 코드가 URL을 내려받거나 OpenAI에 접속하는 지점에는 이 문서가 도달하지 못합니다(Step 5·6) | 별도 설치 없음 |
+| 인터넷 연결 | PyPI 설치에만 씁니다. 코드가 URL을 내려받거나 OpenAI에 접속하는 지점은 Step 6의 가드가 막고 가짜 서버가 대신합니다 | 별도 설치 없음 |
+| 빈 포트 하나 | Step 6의 가짜 서버(47901). 이미 쓰는 포트면 `FAKE_PORT`만 바꿉니다 | 별도 설치 없음 |
 
 ## 아키텍처 한눈에 보기
 
@@ -57,7 +58,7 @@ lancedb
 python-dotenv
 ```
 
-(5줄입니다.) 이 문서를 작성하며 설치했을 때는 **streamlit 1.64.0**, **agno 3.0.11**, **openai 3.19.2**, **lancedb 0.39.0**, **python-dotenv 1.2.3**를 포함해 총 74개 패키지가 받아졌습니다(직접 확인 — `uv pip install` 출력은 `Resolved 74 packages`/`Installed 74 packages`. `uv pip list`가 76줄로 보이는 것은 머리글 2줄(`Package Version`, `---`)까지 센 것입니다. 2026-09-26 기준 — 버전 고정이 느슨해 날짜에 따라 달라질 수 있습니다). 그때의 하한은 `agno>=2.2.10`이었고 3.0.11로 풀리는 것은 Day 038·047·050이 같은 하한에서 이미 겪은 드리프트였는데(Day 037의 앱은 `agno`에 하한 자체가 없습니다), 원본이 PR #1497에서 하한을 `agno>=3.1.2`로 올렸습니다 — gpt-6 계열이 Responses API로만 도구를 호출해 `OpenAIResponses`가 필요하기 때문입니다(앱 코드의 주석). 위 패키지 수와 버전은 하한을 올리기 전 설치 결과이며 다시 설치해 보지는 않았습니다. 그 날들과 달리 이 앱의 `requirements.txt`에는 `openai`가 이미 3번째 줄로 들어 있습니다 — agno의 `agno.models.openai` 경로가 요구하는 패키지를 앱이 스스로 선언해 둔 것이라, 별도 설치 없이 곧장 아래 확인이 통과합니다.
+(5줄입니다.) 2026-12-12에 이 요구 파일로 설치하니 **streamlit 1.68.0**, **agno 3.3.3**, **openai 3.67.0**, **lancedb 0.42.1**, **python-dotenv 1.2.4**를 포함해 총 71개 패키지가 받아졌습니다(직접 확인 — `uv pip install` 출력은 `Resolved 71 packages`/`Installed 71 packages`. 버전 고정이 느슨해 날짜에 따라 달라질 수 있습니다). 이 문서를 처음 쓸 때(2026-09-26)의 하한은 `agno>=2.2.10`이었고 3.0.11로 풀리는 것은 Day 038·047·050이 같은 하한에서 이미 겪은 드리프트였는데(Day 037의 앱은 `agno`에 하한 자체가 없습니다), 원본이 PR #1497에서 하한을 `agno>=3.1.2`로 올렸습니다 — gpt-6 계열이 Responses API로만 도구를 호출해 `OpenAIResponses`가 필요하기 때문입니다(앱 코드의 주석). 그 날들과 달리 이 앱의 `requirements.txt`에는 `openai`가 이미 3번째 줄로 들어 있습니다 — agno의 `agno.models.openai` 경로가 요구하는 패키지를 앱이 스스로 선언해 둔 것이라, 별도 설치 없이 곧장 아래 확인이 통과합니다. 다만 앱이 쓰는 웹 페이지 읽기(Step 6)에 필요한 `beautifulsoup4`는 이 다섯 줄에도, 설치된 71개에도 들어 있지 않습니다. import는 통과하고 Step 6에서야 드러납니다.
 
 **그림.**
 
@@ -79,7 +80,7 @@ print('ALL IMPORTS OK')
 "
 ```
 
-이 문서를 쓸 당시(`OpenAIChat`을 가져오던 코드)에 직접 확인한 출력입니다. 모델 클래스가 `OpenAIResponses`로 바뀐 뒤에는 이 명령을 다시 실행해 보지 않았습니다:
+직접 확인한 출력입니다(`OpenAIResponses`를 가져오는 지금 코드, agno 3.3.3):
 
 ```
 ALL IMPORTS OK
@@ -179,7 +180,7 @@ exception count: 0
         return kb
 ```
 
-`OpenAIEmbedder(api_key=openai_key)`는 `id`를 넘기지 않는데, agno 3.0.11 소스(`agno/knowledge/embedder/openai.py`)를 보면 `id: str = "text-embedding-3-small"`이 기본값이고 `__post_init__`이 `dimensions`를 `id`에 따라 1536(또는 `text-embedding-3-large`면 3072)으로 채웁니다 — 이 앱은 어느 쪽도 코드에 적지 않았으므로 소스를 보지 않으면 차원을 알 수 없습니다. `LanceDb(uri="tmp/lancedb", ...)`는 Day 050이 이미 확인한 대로 별도 서버가 아니라 로컬 파일 기반 저장소입니다(같은 사실이므로 되풀이하지 않습니다) — 다만 그 클래스 생성자 자체가 `lancedb.connect(uri=...)`로 즉시 연결하고 테이블이 없으면 그 자리에서 만든다는 것(agno 3.0.11의 `agno/vectordb/lancedb/lance_db.py`, `_init_table`)은 이번에 소스로 새로 확인했습니다. `search_type=SearchType.vector`는 Day 050과 같은 순수 벡터 검색입니다.
+`OpenAIEmbedder(api_key=openai_key)`는 `id`를 넘기지 않는데, agno 3.3.3 소스(`agno/knowledge/embedder/openai.py`)를 보면 `id: str = "text-embedding-3-small"`이 기본값이고 `__post_init__`이 `dimensions`를 `id`에 따라 1536(또는 `text-embedding-3-large`면 3072)으로 채웁니다 — 이 앱은 어느 쪽도 코드에 적지 않았으므로 소스를 보지 않으면 차원을 알 수 없습니다. `LanceDb(uri="tmp/lancedb", ...)`는 Day 050이 이미 확인한 대로 별도 서버가 아니라 로컬 파일 기반 저장소입니다(같은 사실이므로 되풀이하지 않습니다) — 다만 그 클래스 생성자 자체가 `lancedb.connect(uri=...)`로 즉시 연결하고 테이블이 없으면 그 자리에서 만든다는 것(agno 3.3.3의 `agno/vectordb/lancedb/lance_db.py`, `_init_table`)은 이번에 소스로 새로 확인했습니다. `search_type=SearchType.vector`는 Day 050과 같은 순수 벡터 검색입니다.
 
 **그림.**
 
@@ -248,31 +249,37 @@ def create_agent(knowledge: Knowledge, api_key: str, model_id: Optional[str] = N
     )
 ```
 
-이 문서를 처음 쓸 때 이 자리는 `load_agent()` 안의 `OpenAIChat(id="gpt-5", api_key=openai_key)`였고, `load_agent()`(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:123-127`)는 이제 `create_agent(_kb, openai_key)` 한 줄만 부릅니다. 모델 id는 환경변수 `OPENAI_MODEL`이 정하고, 없거나 공백뿐이면 `gpt-6.2-sol`로 돌아갑니다(`.strip() or DEFAULT_OPENAI_MODEL`). 주석대로 gpt-6 계열은 도구를 Responses API로만 부를 수 있어서 이 앱은 Chat Completions 클라이언트(`OpenAIChat`) 대신 `OpenAIResponses`를 씁니다 — 검색이 도구 호출이라 이 선택이 필수입니다. 에이전트 정의가 Streamlit 바깥의 함수로 빠진 덕에 앱 자체 테스트(`rag_tutorials/agentic_rag_gpt5/test_openai_model.py:133-140`)가 화면 없이 `create_agent`를 불러 `OpenAIResponses` 여부·키·`temperature`가 `None`인지를 확인하고, 가짜 `/v1/responses` 엔드포인트로 요청 본문의 `model`이 `gpt-6.2-sol`이고 `temperature`가 없으며 도구 목록에 `search_knowledge_base`가 있는지 검사합니다(`rag_tutorials/agentic_rag_gpt5/test_openai_model.py:186-196`). 앱은 `id`와 `api_key` 외에는 아무것도 넘기지 않으며 `instructions`·`search_knowledge=True`·`markdown=True`는 예전과 같습니다. 예전 `OpenAIChat`에서는 agno 3.0.11 소스(`agno/models/openai/chat.py`)로 `reasoning_effort`·`verbosity`·`max_completion_tokens`가 모두 기본값 `None`이고 클래스 기본 `id`가 이미 `"gpt-5.4-mini"`인 것을 확인했습니다. `OpenAIResponses`의 같은 필드 기본값은 이번에 소스로 다시 확인하지 못했습니다. `search_knowledge=True`가 검색 결과를 프롬프트에 강제로 끼워넣는 것이 아니라 모델이 스스로 판단해 호출하는 도구를 등록할 뿐이라는 것은 Day 047이 이미 소스로 확인한 메커니즘이라 여기서는 되풀이하지 않습니다.
+이 문서를 처음 쓸 때 이 자리는 `load_agent()` 안의 `OpenAIChat(id="gpt-5", api_key=openai_key)`였고, `load_agent()`(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:123-127`)는 이제 `create_agent(_kb, openai_key)` 한 줄만 부릅니다. 모델 id는 환경변수 `OPENAI_MODEL`이 정하고, 없거나 공백뿐이면 `gpt-6.2-sol`로 돌아갑니다(`.strip() or DEFAULT_OPENAI_MODEL`). 주석대로 gpt-6 계열은 도구를 Responses API로만 부를 수 있어서 이 앱은 Chat Completions 클라이언트(`OpenAIChat`) 대신 `OpenAIResponses`를 씁니다 — 검색이 도구 호출이라 이 선택이 필수입니다. 에이전트 정의가 Streamlit 바깥의 함수로 빠진 덕에 앱 자체 테스트(`rag_tutorials/agentic_rag_gpt5/test_openai_model.py:133-140`)가 화면 없이 `create_agent`를 불러 `OpenAIResponses` 여부·키·`temperature`가 `None`인지를 확인하고, 가짜 `/v1/responses` 엔드포인트로 요청 본문의 `model`이 `gpt-6.2-sol`이고 `temperature`가 없으며 도구 목록에 `search_knowledge_base`가 있는지 검사합니다(`rag_tutorials/agentic_rag_gpt5/test_openai_model.py:186-196`). 앱은 `id`와 `api_key` 외에는 아무것도 넘기지 않으며 `instructions`·`search_knowledge=True`·`markdown=True`는 예전과 같습니다. 예전 `OpenAIChat`에서는 agno 3.0.11 소스(`agno/models/openai/chat.py`)로 `reasoning_effort`·`verbosity`·`max_completion_tokens`가 모두 기본값 `None`이고 클래스 기본 `id`가 이미 `"gpt-5.4-mini"`인 것을 확인했습니다. 지금 쓰는 `OpenAIResponses`(agno 3.3.3의 `agno/models/openai/responses.py`의 48~61행)도 클래스 기본 `id`가 `"gpt-5.4-mini"`이고 `verbosity`·`reasoning_effort`는 `None`이며, `temperature`도 지정하지 않아 `None`입니다(아래 확인). `search_knowledge=True`가 검색 결과를 프롬프트에 강제로 끼워넣는 것이 아니라 모델이 스스로 판단해 호출하는 도구를 등록할 뿐이라는 것은 Day 047이 이미 소스로 확인한 메커니즘이라 여기서는 되풀이하지 않습니다.
 
 **그림.**
 
 ![Step 4까지의 구성](diagrams/step4.svg)
 
-**확인.** 생성자 단계는 네트워크를 타지 않으므로 더미 키로 확인합니다. 아래는 이 문서를 쓸 당시(`OpenAIChat`) 직접 확인한 명령과 출력입니다.
+**확인.** 생성자 단계는 네트워크를 타지 않으므로 더미 키로 확인합니다.
 
 ```bash
 uv run --no-project python -c "
-from agno.models.openai import OpenAIChat
-model = OpenAIChat(id='gpt-5', api_key='sk-test-dummy')
+from agno.models.openai import OpenAIResponses
+model = OpenAIResponses(id='gpt-6.2-sol', api_key='sk-test-dummy')
 print('id:', model.id)
 print('reasoning_effort:', model.reasoning_effort)
 print('verbosity:', model.verbosity)
+print('temperature:', model.temperature)
+print('store:', model.store)
 "
 ```
 
+직접 확인한 출력입니다(agno 3.3.3).
+
 ```
-id: gpt-5
+id: gpt-6.2-sol
 reasoning_effort: None
 verbosity: None
+temperature: None
+store: None
 ```
 
-지금 코드에서는 `OpenAIChat` 대신 `OpenAIResponses(id='gpt-6.2-sol', api_key='sk-test-dummy')`로 같은 방식의 확인을 하면 되고, `id`가 `gpt-6.2-sol`로 찍히는 것은 위 코드와 앱 테스트(`rag_tutorials/agentic_rag_gpt5/test_openai_model.py:123-124`)가 보장합니다. 다만 이 명령은 이번에 실행해 보지 않았습니다.
+예전에는 같은 자리에서 `OpenAIChat(id='gpt-5', ...)`의 `id`·`reasoning_effort`·`verbosity`를 찍었고 `gpt-5`와 `None` 둘이 나왔습니다. 지금은 앱이 모델 설정을 `id`와 `api_key` 둘만 정한다는 것이 `temperature`·`store`까지 `None`인 것으로 한 번 더 드러납니다. 이 값이 실제 요청 본문에서 어떻게 보이는지는 Step 6의 가짜 서버가 받은 요청으로 봅니다.
 
 ### Step 5. 지식 소스 적재 — add_content가 또 사라졌고, insert로 고쳐졌다
 
@@ -312,14 +319,14 @@ print('has insert:', hasattr(kb, 'insert'))
 "
 ```
 
-agno 3.0.11에서 직접 확인한 출력입니다(`agno>=3.1.2`로 올린 지금은 앱 테스트가 `Knowledge`에 `insert`가 실제로 있는지 `monkeypatch.setattr`로 보장하며, 이 명령 자체는 다시 실행하지 않았습니다):
+agno 3.3.3에서 직접 확인한 출력입니다(앱 테스트도 `Knowledge`에 `insert`가 실제로 있는지 `monkeypatch.setattr`로 보장합니다):
 
 ```
 has add_content: False
 has insert: True
 ```
 
-### Step 6. 실행 — 키를 넣는 순간 예전에는 `add_content`에서 멈췄다
+### Step 6. 실행 — 가짜 서버로 키를 넣고 질문까지 가 보니, 이번에는 `bs4`에서 샌다
 
 **목적.** 키가 없을 때와 있을 때 이 앱이 실제로 어디까지 화면을 그리는지, `streamlit run`을 직접 띄우지 않고 Streamlit 공식 테스트 도구 `AppTest`로 파일 그대로 재현해 확인합니다.
 
@@ -356,44 +363,388 @@ has insert: True
             st.error("Please enter a question")
 ```
 
-이 블록은 180행부터 시작합니다. 이 문서를 쓸 당시에는 그보다 앞선 `add_content` 줄이 키가 있는 모든 실행을 먼저 멈춰 세워 한 번도 실행되지 못했지만, 지금은 Step 5의 `insert` 수정으로 이 지점까지 갈 수 있습니다. 다만 이 문서에는 실제 키가 없어 `agent.run(query, stream=True)` 자체는 실행해 보지 못했고, 성공했다면 Day 047이 확인한 것과 같은 agno 익명 사용 통계 전송이 뒤따랐을 것입니다(Day 047 Step 5).
+이 블록은 180행부터 시작합니다. 원본이 Step 5의 `insert`로 고치기 전에는 그보다 앞선 `add_content` 줄이 키가 있는 모든 실행을 먼저 멈춰 세워 이 블록에 한 번도 이르지 못했습니다. 지금은 이 지점까지 갑니다. 아래 확인은 `agent.run(query, stream=True)`까지 가짜 서버로 실제로 돌립니다. 진짜 키로는 돌리지 않았으므로 진짜 `gpt-6.2-sol`이 무엇을 답하는지는 확인하지 못했습니다. 진짜 실행이라면 Day 047이 확인한 것과 같은 agno 익명 사용 통계 전송이 뒤따랐을 것이고(Day 047 Step 5), 아래 확인은 `AGNO_TELEMETRY=false`를 걸어 이 전송을 하지 않습니다.
 
 **그림.**
 
 ![Step 6까지의 구성](diagrams/step6.svg)
 
-**확인.** 키 없이 한 번, 가짜 키로 한 번, 같은 파일을 `AppTest`로 그대로 실행합니다(브라우저 없이, 네트워크 없이). 아래 명령과 출력은 `add_content`를 부르던 고치기 전 코드에서 얻은 것입니다. 지금 코드는 가짜 키로도 `knowledge.insert(url=...)`가 임베딩을 위해 OpenAI에 접속하려 들 것이므로 이 명령을 그대로 쓰지 않았고, 현재 결과는 확인하지 못했습니다.
+**확인.** 키를 넣은 뒤의 실행은 바깥으로 나갈 길이 둘입니다. 하나는 임베딩·채팅 호출이고, 다른 하나는 `knowledge.insert(url=...)`가 기본 지식 소스(진짜 블로그)를 내려받는 것입니다. 그래서 먼저 가드를 세우고, 모델 주소(`OPENAI_BASE_URL`)와 지식 소스 URL을 이 PC의 가짜 서버로 돌립니다. 이 단계의 명령은 bash 전용입니다(PowerShell 판은 싣지 않았습니다). 진짜 키는 쓰지 않고 `sk-lab-not-a-real-key`라는 가짜 값을 씁니다.
+
+먼저 실습 폴더입니다. 저장소를 클론한 폴더에서 시작하고, `LAB`은 저장소 밖의 새 폴더로 자기 절대 경로로 바꿉니다. 블록은 `LAB`이 비었거나 자리 표시 값 그대로이거나 절대 경로가 아니거나 `.claude`·`.agents` 같은 에이전트 설정 폴더(또는 `CLAUDE_CONFIG_DIR`) 아래이면 폴더를 하나도 만들지 않고 멈추고, `LAB`을 지워 뒤의 `"${LAB:?}/…"` 줄이 모두 그 자리에서 멈추게 합니다(대소문자는 가리지 않습니다). 환경 파일은 HOME·USERPROFILE·TEMP를 이 폴더로 돌리고, 프록시 변수를 지우고 `NO_PROXY`를 루프백으로 두고, agno와 Streamlit의 사용 통계를 끕니다.
 
 ```bash
-uv run --no-project python -c "
+cd awesome-llm-apps
+export REPO="$PWD"
+export LAB=/path/to/d068-lab          # 저장소 밖의 새 폴더(자기 절대 경로로 바꾼다)
+_ok=1; _n() { { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; } | tr 'A-Z\\' 'a-z/'; }
+case "$LAB" in ""|/path/to/*) echo "LAB을 자기 경로로 바꾸세요"; _ok=0 ;; esac
+case "$LAB" in /*|[A-Za-z]:[/\\]*) ;; *) echo "LAB은 절대 경로여야 합니다: $LAB"; _ok=0 ;; esac
+case "$(_n "$LAB")/" in
+  */.claude/*|*/.agents/*|*/.codex/*|*/.cursor/*|*/.copilot/*|*/.openclaw/*|*/.hermes/*|*/.gemini/*)
+    echo "LAB이 에이전트 설정 폴더 아래입니다: $LAB"; _ok=0 ;;
+esac
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+  _c=$(_n "$CLAUDE_CONFIG_DIR")
+  case "$(_n "$LAB")/" in "${_c%/}"/*) echo "LAB이 CLAUDE_CONFIG_DIR 아래입니다"; _ok=0 ;; esac
+fi
+[ "$_ok" = 1 ] || unset LAB          # 거부된 LAB은 지워서, 뒤의 모든 "${LAB:?}" 줄이 그 자리에서 멈추게 한다
+[ "$_ok" = 1 ] && mkdir -p "$LAB/home" "$LAB/tmp" "$LAB/rec" && cat > "$LAB/env.sh" <<'EOF'
+# Day 068 작업 셸의 환경. 이 단계의 모든 명령은 이 파일을 불러온 셸에서 돌린다.
+: "${REPO:?REPO를 먼저 정하세요}" "${LAB:?LAB을 먼저 정하세요}"
+_n() { { cygpath -m "$1" 2>/dev/null || printf '%s' "$1"; } | tr 'A-Z\\' 'a-z/'; }
+_lab=$(cd "$LAB" 2>/dev/null && pwd -P) || { echo "LAB 폴더가 없습니다: $LAB"; return 1; }
+_low="$(_n "$_lab")/"
+case "$_low" in
+  */.claude/*|*/.agents/*|*/.codex/*|*/.cursor/*|*/.copilot/*|*/.openclaw/*|*/.hermes/*|*/.gemini/*)
+    echo "LAB이 에이전트 설정 폴더 아래입니다: $_lab"; return 1 ;;
+esac
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ] && _cfg=$(cd "$CLAUDE_CONFIG_DIR" 2>/dev/null && pwd -P); then
+  _cfg="$(_n "$_cfg")/"
+  case "$_low" in "$_cfg"*) echo "LAB이 CLAUDE_CONFIG_DIR 아래입니다"; return 1 ;; esac
+fi
+export HOME="$LAB/home" USERPROFILE="$LAB/home" CLAUDE_CONFIG_DIR="$LAB/home/.claude"
+export TEMP="$LAB/tmp" TMP="$LAB/tmp" TMPDIR="$LAB/tmp"
+unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+export NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1
+export AGNO_TELEMETRY=false STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+export PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+export LABW=$(cygpath -m "$_lab" 2>/dev/null || printf '%s' "$_lab")   # 파이썬에 넘기는 Windows 꼴 경로
+if [ -x "$LAB/venv/Scripts/python.exe" ]; then export VPY="$LAB/venv/Scripts/python.exe"; else export VPY="$LAB/venv/bin/python"; fi
+export APPDIR="$LABW/app" FAKE_PORT=47901
+# 앱은 모델·임베딩 주소를 따로 정하지 않으므로 OpenAI SDK가 읽는 OPENAI_BASE_URL로 가짜 서버를 가리킨다. 키는 가짜 값이다.
+export OPENAI_BASE_URL="http://127.0.0.1:$FAKE_PORT/v1" OPENAI_API_KEY=sk-lab-not-a-real-key
+EOF
+[ "$_ok" = 1 ] && source "$LAB/env.sh" && cd "$LAB"
+```
+
+앱 폴더를 사본으로 가져오고 요구 파일 그대로 설치합니다. 원본 폴더에는 아무것도 쓰지 않고 저장소 루트의 `.venv`도 쓰지 않습니다.
+
+```bash
+[ -e "${LAB:?}/app" ] || cp -r "${REPO:?}/rag_tutorials/agentic_rag_gpt5" "${LAB:?}/app"
+uv venv --python 3.12 "${LAB:?}/venv" && source "${LAB:?}/env.sh"
+uv pip install --python "${VPY:?}" -r "${LAB:?}/app/requirements.txt"
+```
+
+파일 셋을 씁니다. `lab_guard.py`는 앱 프로세스 안에서 루프백 밖 연결과 이름 조회, 그리고 포트 11434(Ollama의 기본 포트)로의 연결을 막고, `check()`가 가드가 정말 설치됐는지, `OPENAI_BASE_URL`이 루프백인지, `NO_PROXY`가 루프백을 포함하는지를 확인한 뒤 예약 주소 `192.0.2.1`로 `socket.create_connection`을 실제로 시도하고 `example.com`을 이름 조회 가드에 넣어 둘 다 가드의 거부(`GuardError`)로 끝나는지 봅니다. `fake_openai.py`는 `127.0.0.1`의 `FAKE_PORT`에서만 듣고 세 가지를 합니다. `GET /page`는 "이 글은 고정 자리 표시"라고 밝힌 짧은 HTML을 주고(지식 소스 대역), `POST /v1/embeddings`는 낱말을 해시해 만든 1536차원 벡터를 돌려주고(뜻은 알지 못합니다), `POST /v1/responses`는 첫 요청에는 `search_knowledge_base` 호출을, 도구 결과가 실려 오면 그 결과의 앞머리를 인용한 한 줄을 SSE 스트림으로 돌려줍니다. 이벤트 꼴은 agno 3.3.3의 `OpenAIResponses._parse_provider_response_delta`가 읽는 것(`response.created`, `response.output_item.added`, `response.function_call_arguments.delta`, `response.output_item.done`, `response.output_text.delta`, `response.completed`)과 앱 자체 테스트(`rag_tutorials/agentic_rag_gpt5/test_openai_model.py:30-81`)가 쓰는 꼴에 맞췄습니다. 받은 요청의 요점은 `rec/requests.jsonl`에 한 줄씩 남깁니다. `step6.py`는 가드를 먼저 세운 뒤 `AppTest`로 앱 파일을 그대로 돌리되, 박힌 기본 URL 대신 가짜 페이지 주소를 `st.session_state.knowledge_urls`에 미리 넣습니다.
+
+```bash
+cat > "${LAB:?}/lab_guard.py" <<'EOF'
+# 이 문서 전용 가드. 루프백 밖 연결과 이름 조회를 막는다. 파이썬 프로세스 안에서 가장 먼저 install()을 부른다.
+import asyncio
+import os
+import socket
+
+
+class GuardError(OSError):
+    pass
+
+
+_orig = {}
+
+
+def _loop(host):
+    h = (host.decode() if isinstance(host, bytes) else str(host)).lower().strip("[]")
+    return h == "localhost" or h == "::1" or h.startswith("127.")
+
+
+def _addr_ok(addr):
+    return isinstance(addr, tuple) and _loop(addr[0]) and addr[1] != 11434
+
+
+def guarded_connect(self, addr):
+    if not _addr_ok(addr):
+        raise GuardError(f"guard: connect refused: {addr}")
+    return _orig["connect"](self, addr)
+
+
+def guarded_lookup(host, *args, **kw):
+    if host is not None and not _loop(host):
+        raise GuardError(f"guard: lookup refused: {host}")
+    return _orig["lookup"](host, *args, **kw)
+
+
+async def guarded_create_connection(self, protocol_factory, host=None, port=None, **kw):
+    if host is not None and not _addr_ok((host, port)):
+        raise GuardError(f"guard: connect refused: {(host, port)}")
+    return await _orig["create"](self, protocol_factory, host, port, **kw)
+
+
+def install():
+    if socket.socket.connect is guarded_connect:
+        return
+    _orig["connect"] = socket.socket.connect
+    _orig["lookup"] = socket.getaddrinfo
+    _orig["create"] = asyncio.BaseEventLoop.create_connection
+    socket.socket.connect = guarded_connect
+    socket.getaddrinfo = guarded_lookup
+    asyncio.BaseEventLoop.create_connection = guarded_create_connection
+
+
+def check():
+    ok = (socket.socket.connect is guarded_connect and socket.getaddrinfo is guarded_lookup
+          and asyncio.BaseEventLoop.create_connection is guarded_create_connection)
+    if not ok:
+        raise SystemExit("guard가 설치되지 않았습니다")
+    base = os.environ.get("OPENAI_BASE_URL", "")
+    if not base.startswith("http://127.0.0.1:"):
+        raise SystemExit(f"OPENAI_BASE_URL이 루프백이 아닙니다: {base!r}")
+    if "127.0.0.1" not in os.environ.get("NO_PROXY", ""):
+        raise SystemExit("NO_PROXY에 127.0.0.1이 없습니다")
+    for fn in (lambda: socket.create_connection(("192.0.2.1", 80), timeout=1),   # 문서용 예약 주소. 설치된 경로로 실제로 시도한다
+               lambda: guarded_lookup("example.com")):
+        try:
+            fn()
+        except GuardError:
+            continue
+        raise SystemExit("guard가 바깥 주소를 막지 않았습니다")
+    print("guard ok: 192.0.2.1과 example.com이 막혔다")
+EOF
+cat > "${LAB:?}/fake_openai.py" <<'EOF'
+# 가짜 OpenAI + 가짜 웹 페이지 서버. 127.0.0.1의 지정 포트에서만 듣는다. 진짜 OpenAI도, 진짜 블로그도 아니다.
+#   GET  /page            -> 고정 자리 표시 글 (지식 소스 대역)
+#   POST /v1/embeddings   -> 낱말을 해시해 만든 1536차원 벡터 (뜻을 알지 못한다)
+#   POST /v1/responses    -> 첫 요청에는 search_knowledge_base 호출, 도구 결과가 오면 글 한 줄 (stream이면 SSE)
+import base64
+import hashlib
+import json
+import math
+import os
+import re
+import struct
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = int(os.environ["FAKE_PORT"])
+REC = os.path.join(os.environ["LABW"], "rec", "requests.jsonl")
+PAGE = """<html><head><title>MCP vs A2A (fixed placeholder)</title></head><body>
+<h1>MCP vs A2A</h1>
+<p>This page is a fixed placeholder served by the lab's fake server, not the real blog post.</p>
+<p>MCP connects an agent to tools and data. A2A lets agents talk to other agents.</p>
+<p>The two protocols are complementary: an agent can use MCP for tools and A2A for teamwork.</p>
+</body></html>"""
+
+
+def vec(text, dim=1536):
+    v = [0.0] * dim
+    for w in re.findall(r"[a-z0-9]+", str(text).lower()):
+        v[int(hashlib.md5(w.encode()).hexdigest(), 16) % dim] += 1.0
+    n = math.sqrt(sum(x * x for x in v)) or 1.0
+    return [x / n for x in v]
+
+
+def sse(events):
+    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events).encode()
+
+
+def resp_obj(n, model, status, output):
+    return {"id": f"resp_{n}", "object": "response", "created_at": 0, "status": status, "model": model, "output": output,
+            "parallel_tool_calls": True, "tool_choice": "auto", "tools": [],
+            "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2,
+                      "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}} if status == "completed" else None}
+
+
+def call_item(args, done):
+    item = {"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "search_knowledge_base", "arguments": "", "status": "in_progress"}
+    return dict(item, arguments=json.dumps(args), status="completed") if done else item
+
+
+def message_item(text):
+    return {"type": "message", "id": "msg_1", "status": "completed", "role": "assistant",
+            "content": [{"type": "output_text", "text": text, "annotations": []}]}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, ctype, data):
+        self.send_response(code)
+        self.send_header("content-type", ctype)
+        self.send_header("content-length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path == "/page":
+            return self.send(200, "text/html; charset=utf-8", PAGE.encode())
+        self.send(404, "text/plain", b"not found")
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
+        rec = {"path": self.path, "model": body.get("model")}
+        if self.path == "/v1/embeddings":
+            inputs = body["input"] if isinstance(body["input"], list) else [body["input"]]
+            dim = body.get("dimensions") or 1536
+            data = []
+            for i, t in enumerate(inputs):
+                e = vec(t, dim)
+                if body.get("encoding_format") == "base64":
+                    e = base64.b64encode(struct.pack(f"<{len(e)}f", *e)).decode()
+                data.append({"object": "embedding", "index": i, "embedding": e})
+            rec.update(inputs=len(inputs), encoding_format=body.get("encoding_format"))
+            out = {"object": "list", "data": data, "model": body.get("model"), "usage": {"prompt_tokens": 1, "total_tokens": 1}}
+            self.send(200, "application/json", json.dumps(out).encode())
+        elif self.path == "/v1/responses":
+            items = body.get("input") or []
+            items = [{"role": "user", "content": items}] if isinstance(items, str) else items
+            outputs = [i for i in items if i.get("type") == "function_call_output"]
+            tools = [t.get("name") for t in body.get("tools", [])]
+            user = next((i["content"] for i in reversed(items) if i.get("role") == "user"), "")
+            rec.update(stream=body.get("stream"), tools=tools, input_types=[i.get("type") or i.get("role") for i in items],
+                       has_temperature="temperature" in body, reasoning=body.get("reasoning"))
+            if outputs:
+                found = " ".join(str(outputs[-1].get("output", "")).split())
+                text = "[fake answer] search result began: " + found[:70]
+                chunks = [text[:20], text[20:]]
+                events = [{"type": "response.created", "sequence_number": 0, "response": resp_obj(1, body["model"], "in_progress", [])}]
+                for k, c in enumerate(chunks, 1):
+                    events.append({"type": "response.output_text.delta", "sequence_number": k, "item_id": "msg_1", "output_index": 0,
+                                   "content_index": 0, "delta": c, "logprobs": []})
+                events.append({"type": "response.completed", "sequence_number": 9, "response": resp_obj(1, body["model"], "completed", [message_item(text)])})
+                final = resp_obj(1, body["model"], "completed", [message_item(text)])
+            else:
+                args = {"query": str(user)[:60]}
+                events = [
+                    {"type": "response.created", "sequence_number": 0, "response": resp_obj(1, body["model"], "in_progress", [])},
+                    {"type": "response.output_item.added", "sequence_number": 1, "output_index": 0, "item": call_item(args, False)},
+                    {"type": "response.function_call_arguments.delta", "sequence_number": 2, "output_index": 0, "item_id": "fc_1", "delta": json.dumps(args)},
+                    {"type": "response.output_item.done", "sequence_number": 3, "output_index": 0, "item": call_item(args, True)},
+                    {"type": "response.completed", "sequence_number": 4, "response": resp_obj(1, body["model"], "completed", [call_item(args, True)])},
+                ]
+                final = resp_obj(1, body["model"], "completed", [call_item(args, True)])
+            if body.get("stream"):
+                self.send(200, "text/event-stream", sse(events))
+            else:
+                self.send(200, "application/json", json.dumps(final).encode())
+        else:
+            rec["note"] = "unexpected path"
+            self.send(404, "application/json", json.dumps({"error": {"message": "unexpected endpoint", "type": "invalid_request_error"}}).encode())
+        with open(REC, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+print(f"가짜 서버: http://127.0.0.1:{PORT}", flush=True)
+ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+EOF
+cat > "${LAB:?}/step6.py" <<'EOF'
+# step6.py - 키 없이 한 번, 키를 넣고 한 번, 질문까지 한 번. 가드를 먼저 세우고 AppTest로 앱 파일을 그대로 돌린다.
+import os
+import sys
+
+sys.path.insert(0, os.environ["LABW"])
+import lab_guard
+
+lab_guard.install()
+lab_guard.check()
+
 from streamlit.testing.v1 import AppTest
-at = AppTest.from_file('agentic_rag_gpt5.py')
-at.run(timeout=30)
-print('no key -> exceptions:', len(at.exception))
-print('no key -> info shown:', at.info[0].value[:20])
-at.text_input[0].set_value('sk-fake-not-a-real-key')
-at.run(timeout=30)
-print('with key -> exceptions:', len(at.exception))
-print('with key -> message:', at.exception[0].value if at.exception else None)
-"
+
+os.environ.pop("OPENAI_API_KEY", None)          # 사이드바 키 칸의 기본값이 비도록
+page = f"http://127.0.0.1:{os.environ['FAKE_PORT']}/page"
+
+appdir = os.environ["APPDIR"]
+os.chdir(appdir)                                 # tmp/lancedb가 사본 폴더 안에 생기도록
+at = AppTest.from_file(os.path.join(appdir, "agentic_rag_gpt5.py"), default_timeout=60)
+at.session_state["knowledge_urls"] = [page]      # 박힌 기본 URL(진짜 블로그) 대신 가짜 페이지
+at.run()
+print("no key -> exceptions:", len(at.exception))
+print("no key -> info shown:", at.info[0].value[:20])
+at.text_input[0].set_value("sk-lab-not-a-real-key")
+at.run()
+print("with key -> exceptions:", len(at.exception), [e.value for e in at.exception])
+print("with key -> urls_loaded:", sorted(at.session_state["urls_loaded"]))
+print("with key -> sidebar:", [m.value for m in at.sidebar.markdown][-2:])
+get = next(b for b in at.button if "Get Answer" in b.label)
+get.click()
+at.run()
+print("answer -> exceptions:", len(at.exception))
+print("answer ->", next((m.value for m in at.markdown if "fake answer" in m.value), None))
+EOF
 ```
 
-당시 직접 확인한 출력("message" 줄은 Streamlit이 화면에 그대로 띄우는 예외 문구이고, 앞의 리치 트레이스백 패널에는 정확히 당시의 108행 `knowledge.add_content(url=url)`가 지목되어 있었습니다 — "info shown" 줄에 이모지가 없는 것은 생략이 아니라 실제 값입니다. Streamlit 1.64.0은 `st.info(...)`의 맨 앞 이모지를 본문(`value`)에서 떼어 `icon` 속성으로 따로 보관합니다):
+서버를 한 터미널에서 띄웁니다. 끝나면 Ctrl+C로 끕니다.
+
+```bash
+source "${LAB:?}/env.sh" && "$VPY" "$LABW/fake_openai.py"
+```
+
+원래 터미널에서 앱을 돌립니다. agno의 로그는 표준 출력으로 나와 `print` 줄 사이에 끼고, Streamlit의 경고와 LanceDB의 로그는 표준 오류라 `err.txt`로 모읍니다. 마지막 줄은 서버가 받은 요청의 요점입니다.
+
+```bash
+source "${LAB:?}/env.sh" && cd "${LAB:?}"
+rm -rf "${LAB:?}/app/tmp" "${LAB:?}/rec/requests.jsonl"
+"$VPY" "${LAB:?}/step6.py" 2>"${LAB:?}/err.txt"; echo "exit=$?"
+cat "${LAB:?}/rec/requests.jsonl"
+```
+
+직접 확인한 출력입니다(agno 3.3.3, streamlit 1.68.0. 답 줄은 서버가 도구 결과의 앞 70자만 인용한 것입니다).
 
 ```
+guard ok: 192.0.2.1과 example.com이 막혔다
 no key -> exceptions: 0
 no key -> info shown: **Welcome! To use th
-with key -> exceptions: 1
-with key -> message: 'Knowledge' object has no attribute 'add_content'
+INFO    Creating table: agentic_rag_docs
+INFO    Adding content from URL http://127.0.0.1:47901/page
+WARNING Cannot create website reader: The `bs4` package is not installed. Please install it via `pip install beautifulsoup4`.
+with key -> exceptions: 0 []
+with key -> urls_loaded: ['http://127.0.0.1:47901/page']
+with key -> sidebar: ['1. http://127.0.0.1:47901/page']
+INFO    Found 0 documents
+answer -> exceptions: 0
+answer -> [fake answer] search result began: No documents found
+exit=0
+{"path": "/v1/responses", "model": "gpt-6.2-sol", "stream": true, "tools": ["search_knowledge_base"], "input_types": ["developer", "user"], "has_temperature": false, "reasoning": {}}
+{"path": "/v1/embeddings", "model": "text-embedding-3-small", "inputs": 1, "encoding_format": "float"}
+{"path": "/v1/responses", "model": "gpt-6.2-sol", "stream": true, "tools": ["search_knowledge_base"], "input_types": ["function_call_output"], "has_temperature": false, "reasoning": {}}
 ```
 
-(실제 브라우저로 확인하고 싶다면 `uv run --no-project streamlit run agentic_rag_gpt5.py --server.address localhost --server.headless true`로 띄웁니다 — `--server.headless true`를 쓰면서 `--server.address`를 생략하면 Streamlit이 외부 IP를 알아내려고 `checkip.amazonaws.com`에 요청을 보냅니다(소스로 확인, Streamlit 1.64.0). 당시에는 화면도 결국 같은 줄에서 멈췄습니다.)
+예전과 달라진 점이 셋입니다. 첫째, 키를 넣어도 예외가 없습니다(`with key -> exceptions: 0`). `add_content`의 `AttributeError`는 사라졌고 URL은 `urls_loaded`에 들어갔으며 사이드바에 "Current Knowledge Sources"가 그려집니다. 둘째, 그런데 지식 베이스는 비었습니다. agno가 웹 페이지 읽기 객체를 만들다 `bs4` 패키지가 없다는 경고 한 줄을 남기고(`agno/knowledge/reader/website_reader.py`의 24~26행, 소스로 확인) `Found 0 documents`로 끝냅니다. 그래도 `insert`는 예외를 올리지 않으므로 앱의 `add_url_to_knowledge()`는 `loaded.add(url)`까지 가서 "적재됨"으로 표시합니다. 그 결과 검색 도구의 결과는 `No documents found`이고, 서버가 만든 답은 그 문구를 인용합니다. 임베딩 요청도 질문 하나뿐입니다. 적재할 청크가 없어서 페이지 쪽 임베딩이 없습니다. 셋째, 요청 꼴이 바뀌었습니다. 채팅은 `/v1/chat/completions`가 아니라 `/v1/responses`로 가고(`stream: true`), 도구 이름은 `search_knowledge_base`이며, 첫 요청의 입력은 `developer`·`user` 두 항목이고 둘째 요청은 도구 결과(`function_call_output`)를 싣습니다. `temperature`는 본문에 없습니다(`has_temperature: false`). 앱 자체 테스트가 가짜 전송으로 검사하는 것과 같은 꼴을 이 PC의 서버로도 확인한 것입니다.
+
+원인을 고쳐 봅니다. `agno[website]` extra(agno 3.3.3의 메타데이터에서 `beautifulsoup4`를 요구하는 것을 확인)나 `beautifulsoup4`를 직접 설치하면 됩니다. 요구 파일을 고치지 않은 채 같은 환경에 한 줄만 더해 같은 실행을 다시 합니다.
+
+```bash
+source "${LAB:?}/env.sh" && cd "${LAB:?}"
+uv pip install --python "${VPY:?}" beautifulsoup4
+rm -rf "${LAB:?}/app/tmp" "${LAB:?}/rec/requests.jsonl"
+"$VPY" "${LAB:?}/step6.py" 2>"${LAB:?}/err.txt"; echo "exit=$?"
+cat "${LAB:?}/rec/requests.jsonl"
+```
+
+직접 확인한 출력입니다(설치 출력은 줄였습니다. 답 줄이 도구 결과의 앞머리를 인용하는 것은 같고, 인용 내용이 `No documents found`에서 페이지 청크로 바뀝니다).
+
+```
+ + beautifulsoup4==4.15.0
+ + soupsieve==4.1.4
+guard ok: 192.0.2.1과 example.com이 막혔다
+no key -> exceptions: 0
+no key -> info shown: **Welcome! To use th
+INFO    Creating table: agentic_rag_docs
+INFO    Adding content from URL http://127.0.0.1:47901/page
+with key -> exceptions: 0 []
+with key -> urls_loaded: ['http://127.0.0.1:47901/page']
+with key -> sidebar: ['1. http://127.0.0.1:47901/page']
+INFO    Found 1 documents
+answer -> exceptions: 0
+answer -> [fake answer] search result began: [ { "meta_data": { "url": "http://127.0.0.1:47901/page", "chunk": 1, "
+exit=0
+{"path": "/v1/embeddings", "model": "text-embedding-3-small", "inputs": 1, "encoding_format": "float"}
+{"path": "/v1/responses", "model": "gpt-6.2-sol", "stream": true, "tools": ["search_knowledge_base"], "input_types": ["developer", "user"], "has_temperature": false, "reasoning": {}}
+{"path": "/v1/embeddings", "model": "text-embedding-3-small", "inputs": 1, "encoding_format": "float"}
+{"path": "/v1/responses", "model": "gpt-6.2-sol", "stream": true, "tools": ["search_knowledge_base"], "input_types": ["function_call_output"], "has_temperature": false, "reasoning": {}}
+```
+
+이번에는 `Found 1 documents`이고 임베딩 요청이 둘입니다(적재한 청크 하나, 질문 하나). 검색 도구의 결과가 페이지 청크의 메타데이터(`meta_data`, `url`, `chunk`)로 시작해서 서버가 그것을 인용합니다. 이것이 이 앱이 의도한 흐름의 앞뒤 끝입니다. 키 입력, URL 적재(임베딩), 질문, 모델의 도구 호출, 벡터 검색, 도구 결과를 실은 둘째 요청, 스트리밍 답입니다. 바깥에 닿은 것은 없습니다. 가드가 있었고 서버가 받은 요청이 위 넷뿐입니다.
+
+확인이 끝나면 서버 터미널에서 Ctrl+C로 끕니다. 실습 폴더는 지워도 되고 두어도 됩니다.
+
+(브라우저로 띄우는 `streamlit run` 확인은 싣지 않았습니다. 가드는 `step6.py`가 파이썬 프로세스 안에서만 세우므로 `streamlit run`에는 걸리지 않고, 키를 넣는 순간 박힌 기본 URL(진짜 블로그)을 내려받는 요청이 그대로 나가기 때문입니다. `--server.headless true`를 쓰면서 `--server.address`를 생략하면 Streamlit이 외부 IP를 알아내려고 `checkip.amazonaws.com`에 요청을 보낸다는 것도 이전에 소스로 확인했습니다(Streamlit 1.64.0). 이 문서는 브라우저로는 확인하지 않았습니다.)
+
 
 ## 요청 한 건이 흐르는 과정
 
 ![요청 시퀀스](diagrams/sequence.svg)
 
-이 시퀀스는 코드가 의도한 전체 흐름입니다. 사용자가 질문을 입력하고 "Get Answer"를 누르면 `agent.run(query, stream=True)`가 호출됩니다. Agent는 먼저 도구 스키마를 포함해 `gpt-6.2-sol`에 Responses API로 1차 요청을 보내고, 모델이 검색이 필요하다고 판단하면 도구 호출로 응답합니다. 이 지점에서 Agent는 질문 텍스트를 임베딩 모델에 보내 1536차원 벡터를 받고, 그 벡터로 LanceDB의 `agentic_rag_docs` 테이블을 검색해 관련 청크 텍스트를 돌려받습니다. 이 텍스트가 2차 요청에 담겨 `gpt-6.2-sol`로 다시 전달되면 모델이 답변을 스트리밍으로 생성하고, Streamlit은 도착하는 `chunk.content` 조각마다 같은 자리에 이어붙여 표시합니다. 이 전체 흐름은 이 문서에서 실제 키로 끝까지 실행되지 못했습니다 — 각 구간(임베더·에이전트 생성, `add_content` 실패 지점)을 개별적으로 확인한 것을 agno 소스와 이어붙인 그림이며, 도구 호출 두 번의 왕복 자체는 앱 자체 테스트(`rag_tutorials/agentic_rag_gpt5/test_openai_model.py:170-200`)가 가짜 `/v1/responses` 서버로 재현합니다.
+이 시퀀스는 코드가 의도한 전체 흐름입니다. 사용자가 질문을 입력하고 "Get Answer"를 누르면 `agent.run(query, stream=True)`가 호출됩니다. Agent는 먼저 도구 스키마를 포함해 `gpt-6.2-sol`에 Responses API로 1차 요청을 보내고, 모델이 검색이 필요하다고 판단하면 도구 호출로 응답합니다. 이 지점에서 Agent는 질문 텍스트를 임베딩 모델에 보내 1536차원 벡터를 받고, 그 벡터로 LanceDB의 `agentic_rag_docs` 테이블을 검색해 관련 청크 텍스트를 돌려받습니다. 이 텍스트가 2차 요청에 담겨 `gpt-6.2-sol`로 다시 전달되면 모델이 답변을 스트리밍으로 생성하고, Streamlit은 도착하는 `chunk.content` 조각마다 같은 자리에 이어붙여 표시합니다. 이 전체 흐름은 진짜 키로는 실행하지 못했지만, 같은 흐름을 Step 6에서 이 PC의 가짜 서버로 끝까지 돌렸습니다. 서버가 받은 요청은 (적재 시 임베딩 한 번), 질문 임베딩 한 번, `/v1/responses` 두 번(첫 요청은 `developer`·`user` 입력, 둘째는 도구 결과 `function_call_output`)이었습니다. 도구 호출 두 번의 왕복은 앱 자체 테스트(`rag_tutorials/agentic_rag_gpt5/test_openai_model.py:170-200`)도 가짜 `/v1/responses` 전송으로 재현합니다. 가짜 서버의 임베딩은 낱말을 해시한 값이라 "관련 청크를 찾는다"는 의미 검색 품질은 이 확인이 보증하지 않습니다.
 
 ## 실행 체크리스트
 
@@ -403,6 +754,8 @@ with key -> message: 'Knowledge' object has no attribute 'add_content'
 - [ ] `LanceDb(uri="tmp/lancedb")`가 별도 서버가 아니라 로컬 파일 기반 저장소라는 것을 Day 050에 이어 확인했다
 - [ ] 모델 id가 `OPENAI_MODEL`(없거나 공백이면 `gpt-6.2-sol`)에서 오고 `OpenAIResponses`로 만들어지며, 앱은 `id`와 `api_key` 외에는 지정하지 않는다는 것을 소스로 확인했다
 - [ ] `knowledge.add_content(url=...)`가 agno 3.x에서 `AttributeError`로 실패하고 `insert`로 이름이 바뀌었으며, 원본이 `add_url_to_knowledge()`로 고쳤다는 것을 확인했다
+- [ ] 실습 폴더 점검이 자리 표시 값을 거부하고 가드가 `192.0.2.1`·`example.com`을 막는 것을 확인한 뒤, 가짜 서버로 키 입력부터 질문 답까지 갔고 서버가 받은 요청이 `/v1/embeddings`와 `/v1/responses`뿐이라는 것을 확인했다
+- [ ] `beautifulsoup4`가 없으면 `insert(url=...)`가 `Found 0 documents`로 끝나고 앱은 URL을 "적재됨"으로 표시하며 검색 결과가 `No documents found`라는 것, 설치하면 `Found 1 documents`가 된다는 것을 확인했다
 - [ ] (고치기 전 코드에서) `AppTest`로 실제 앱 파일을 실행해, 키를 넣는 순간 항상 `add_content` 줄에서 멈춰 질문 UI에 이르지 못한다는 것을 직접 확인했다
 - [ ] 앱 자체 README의 남은 오류 3가지(`UrlKnowledge`, 기본 지식 URL, 추천 질문 문구)를 실제 코드와 대조해 확인했다("GPT-5-nano" 오류는 원본이 고쳤다)
 
@@ -412,6 +765,7 @@ with key -> message: 'Knowledge' object has no attribute 'add_content'
 |---|---|---|
 | API 키를 넣는 순간 `AttributeError: 'Knowledge' object has no attribute 'add_content'`로 화면이 멈춤(질문 입력창이 보이지 않음) | agno 3.x에서 `Knowledge.add_content`가 `insert`로 이름이 바뀜(Day 047·050과 같은 원인, `url=` 인자는 그대로). 원본이 PR #1497에서 `add_url_to_knowledge()`가 `knowledge.insert(url=url)`을 부르도록 고쳤으므로 최신 코드에서는 나지 않음 | 최신 코드와 `agno>=3.1.2`를 쓰는지 확인한다. 이 문서를 쓸 당시의 코드를 쓰고 있다면 `add_content(...)` 두 곳을 `insert(...)`로 바꿔 호출 |
 | 사이드바에서 새 URL을 추가해도 반영되지 않음 | 추가 처리(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:144-153`)도 같은 `add_url_to_knowledge()`를 부름. 예전에는 `add_content` 호출이라 같은 이유로 실패했고, 초기 로드 루프가 먼저 막아 그 줄에 도달조차 하지 않았음 | 최신 코드로 올린다. URL 적재가 실패하면 그 URL은 `urls_loaded`에 들어가지 않아 다음 재실행에서 다시 시도된다 |
+| 키를 넣어도 답이 지식 없이 나오고(검색 도구 결과가 `No documents found`) 로그에 `Cannot create website reader: The bs4 package is not installed`가 한 줄 | 웹 페이지를 읽는 agno의 `WebsiteReader`가 `beautifulsoup4`를 요구하는데 `requirements.txt`에 없음. `insert`는 예외를 올리지 않아 앱은 URL을 적재된 것으로 표시함(Step 6, 직접 확인) | `uv pip install beautifulsoup4`(또는 `agno[website]`). 이미 적재됨으로 표시된 URL은 같은 세션에서는 다시 시도되지 않으므로 앱을 다시 띄운다. 이 문서는 `tmp`를 지우고 다시 돌렸고, 지우지 않았을 때의 동작은 확인하지 못했다 |
 | 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:73`)가 `UrlKnowledge`라는 클래스를 언급 | 실제 코드(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:6`)는 `Knowledge`를 쓰고, `UrlKnowledge`는 이 파일 어디에도 없음(앱 자체 README 오류) | 코드 기준으로 `Knowledge`가 맞다 |
 | (이 문서를 쓸 당시) 앱 자체 README가 모델을 "GPT-5-nano"라 불렀음 | 당시 코드는 `id="gpt-5"`였음. 원본이 PR #1497에서 README를 `OpenAIResponses`·`gpt-6.2-sol`로 고쳐(`rag_tutorials/agentic_rag_gpt5/README.md:76`) 지금은 코드(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:29-32`)와 맞음 | 코드 기준으로 `OPENAI_MODEL`, 없으면 `gpt-6.2-sol`이 맞다 |
 | 앱 자체 README(`rag_tutorials/agentic_rag_gpt5/README.md:103`)가 기본 지식을 "Agno documentation"이라 함 | 실제 기본 URL(`rag_tutorials/agentic_rag_gpt5/agentic_rag_gpt5.py:103`)은 MCP·A2A를 비교하는 theunwindai 블로그 글이지 Agno 문서가 아님(앱 자체 README 오류) | 코드(103행)가 맞다 |
