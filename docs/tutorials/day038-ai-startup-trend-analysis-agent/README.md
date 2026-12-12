@@ -50,12 +50,12 @@ uv pip install -r requirements.txt
 ```text
 agno>=2.2.10
 streamlit==1.40.2
-duckduckgo_search==6.3.7
+ddgs
 newspaper4k==0.9.3.1
 lxml_html_clean==0.4.1
 ```
 
-다섯 줄 중 넷(`streamlit`, `duckduckgo_search`, `newspaper4k`, `lxml_html_clean`)은 정확한 버전 고정이고, 이 문서를 작성하며 설치했을 때 넷 다 고정한 그대로 받아졌고 어떤 충돌도 없었습니다(직접 확인). 유일하게 고정하지 않은 `agno>=2.2.10`만 오늘 **agno 3.0.10**을 끌어왔습니다(부수적으로 `agnoctl 0.2.1`도 함께 설치됩니다, 직접 확인). 문제는 여기서 시작됩니다 — agno 3.x는 `DuckDuckGoTools`와 `Gemini`를 각각 별도 익스트라 패키지 뒤로 옮겼는데(`agno[ddg]`는 `ddgs`, `agno[google]`은 `google-genai`를 요구합니다 — agno 3.0.10 패키지 메타데이터로 확인), `requirements.txt`는 이 사실을 반영하기 이전 버전 기준이라 둘 다 목록에 없습니다. 그 결과 임포트 단계에서부터 막힙니다.
+다섯 줄 중 셋(`streamlit`, `newspaper4k`, `lxml_html_clean`)은 정확한 버전 고정이고, 이 문서를 작성하며 설치했을 때 고정한 그대로 받아졌고 어떤 충돌도 없었습니다(직접 확인). 고정하지 않은 `agno>=2.2.10`은 오늘 **agno 3.0.10**을 끌어왔습니다(부수적으로 `agnoctl 0.2.1`도 함께 설치됩니다, 직접 확인). 이 문서를 쓸 때 세 번째 줄은 `duckduckgo_search==6.3.7`이었는데, 원본이 d302add4에서 `ddgs`로 바꿨습니다. 문제는 여기서 시작됩니다 — agno 3.x는 `DuckDuckGoTools`와 `Gemini`를 각각 별도 익스트라 패키지 뒤로 옮겼는데(`agno[ddg]`는 `ddgs`, `agno[google]`은 `google-genai`를 요구합니다 — agno 3.0.10 패키지 메타데이터로 확인), 이 문서를 쓸 때의 `requirements.txt`는 이 사실을 반영하기 이전 기준이라 둘 다 목록에 없었고, 지금은 `ddgs`만 들어 있고 `google-genai`는 여전히 없습니다. 아래 임포트 오류 출력은 `ddgs`가 없던 당시의 직접 확인 결과입니다(지금의 `requirements.txt`로 다시 설치해 돌려 보지는 않았습니다).
 
 ```bash
 uv run --no-project python -c "from agno.tools.duckduckgo import DuckDuckGoTools"
@@ -69,10 +69,10 @@ ModuleNotFoundError: No module named 'ddgs'
 ImportError: `ddgs` not installed. Please install using `pip install ddgs`
 ```
 
-`duckduckgo_search==6.3.7`은 설치는 정상적으로 되지만(직접 확인: 그 패키지 자신의 `duckduckgo_search.py` 모듈이 실제로 존재함), agno 3.0.10의 `agno.tools.duckduckgo`는 이제 이 패키지를 전혀 import하지 않습니다 — 순전히 죽은 무게입니다. 필요한 두 패키지를 추가로 설치해야 다섯 개 임포트가 모두 성공합니다.
+당시의 `duckduckgo_search==6.3.7`은 설치는 정상적으로 되지만(직접 확인: 그 패키지 자신의 `duckduckgo_search.py` 모듈이 실제로 존재함), agno 3.0.10의 `agno.tools.duckduckgo`는 이 패키지를 전혀 import하지 않아 순전히 죽은 무게였습니다. 지금은 `ddgs`가 `requirements.txt`에 있으므로 추가로 설치할 것은 `google-genai` 하나입니다. 이것까지 있어야 다섯 개 임포트가 모두 성공합니다.
 
 ```bash
-uv pip install ddgs google-genai
+uv pip install google-genai
 ```
 
 (`agno` 자체를 다시 설치하지 않고 익스트라만 채우려면 `uv pip install "agno[ddg,google]"`도 같은 효과입니다.)
@@ -168,7 +168,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8501
 `starter_ai_agents/ai_startup_trend_analysis_agent/startup_trends_agent.py:24-33`
 
 ```python
-                # Define News Collector Agent - Duckduckgo_search tool enables an Agent to search the web for information.
+                # Define News Collector Agent - DuckDuckGoTools enables an Agent to search the web for information.
                 search_tool = DuckDuckGoTools()
                 news_collector = Agent(
                     name="News Collector",
@@ -400,7 +400,7 @@ final analysis (앞 120자): {
 ## 실행 체크리스트
 
 - [ ] `uv venv && uv pip install -r requirements.txt`로 기본 의존성을 설치했다
-- [ ] `uv pip install ddgs google-genai`로 requirements.txt에 빠진 익스트라 두 개를 추가 설치했다
+- [ ] `uv pip install google-genai`로 requirements.txt에 빠진 익스트라를 추가 설치했다(`ddgs`는 requirements.txt에 이미 있다)
 - [ ] 다섯 개 임포트가 모두 성공하는 것을 확인했다 (`ALL IMPORTS OK`)
 - [ ] https://aistudio.google.com/apikey 에서 Google API 키를 발급받아 두었다
 - [ ] `uv run --no-project streamlit run startup_trends_agent.py`로 서버를 띄우고 `http://localhost:8501`에서 화면을 확인했다
@@ -412,7 +412,7 @@ final analysis (앞 120자): {
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `from agno.tools.duckduckgo import DuckDuckGoTools`에서 `ModuleNotFoundError: No module named 'ddgs'` | agno 3.0.10의 `agno.tools.duckduckgo`가 내부적으로 `agno.tools.websearch.WebSearchTools`를 상속하는데, 이 모듈이 실제로 import하는 검색 라이브러리는 `ddgs`이지 `requirements.txt`가 고정한 `duckduckgo_search`가 아니다(agno 3.0.10 소스로 확인). `duckduckgo_search==6.3.7`은 설치는 되지만 이제 어디서도 import되지 않는다(직접 확인) | `uv pip install ddgs` (또는 `uv pip install "agno[ddg]"`) 실행 후 재시도 |
+| `from agno.tools.duckduckgo import DuckDuckGoTools`에서 `ModuleNotFoundError: No module named 'ddgs'` | agno 3.0.10의 `agno.tools.duckduckgo`가 내부적으로 `agno.tools.websearch.WebSearchTools`를 상속하는데, 이 모듈이 실제로 import하는 검색 라이브러리는 `ddgs`이지 예전 `requirements.txt`가 고정한 `duckduckgo_search`가 아니다(agno 3.0.10 소스로 확인). `duckduckgo_search==6.3.7`은 설치는 되지만 어디서도 import되지 않았다(직접 확인). 원본이 d302add4에서 `requirements.txt`를 `ddgs`로 바꿔 지금은 `-r requirements.txt`만으로 설치된다 | 지금의 `requirements.txt`를 쓰면 해소됨. 예전 판이면 `uv pip install ddgs` (또는 `uv pip install "agno[ddg]"`) 실행 후 재시도 |
 | 위를 고쳐도 `from agno.models.google import Gemini`에서 `ModuleNotFoundError: No module named 'google.genai'` | agno의 Gemini 래퍼가 `google-genai` 패키지를 요구하는데, 이는 agno의 핵심 의존성이 아니라 `agno[google]` 익스트라로만 설치된다(agno 3.0.10 패키지 메타데이터로 확인) — `requirements.txt`는 이 패키지를 전혀 적지 않았다 | `uv pip install google-genai` (또는 `uv pip install "agno[google]"`) |
 | 유효하지 않거나 빈 Google API 키로 실행해도 빨간 에러 대신 "Trend Analysis and Potential Startup Opportunities" 아래 `{"error": {"code": 400, ...`처럼 보이는 JSON 텍스트가 뜸 | agno 3.0.10의 `Agent.run()`은 모델 호출이 실패해도 예외를 던지지 않고 `status=RunStatus.error`인 `RunOutput`을 정상 반환한다(직접 확인, Step 6). 이 앱은 `.content`만 꺼내 쓰고 `.status`는 어디서도 확인하지 않으므로(`starter_ai_agents/ai_startup_trend_analysis_agent/startup_trends_agent.py:57-58`), 예외가 발생하지 않아 맨 아래의 `except Exception`도 전혀 관여하지 못한다 | 화면에 `"error"`, `400`, `INVALID_ARGUMENT` 같은 JSON 조각이 보이면 분석 결과가 아니라 키 문제로 의심하고 키를 다시 확인할 것 |
 | `Newspaper4kTools(..., include_summary=True)`를 켜도 요약이 더 짧아지거나 달라지지 않음 | `get_article_data()`가 부르는 `newspaper.article(url)`은 download와 parse만 하고 `.nlp()`는 호출하지 않는데, 요약은 `.nlp()`가 채우는 `article.summary`에서만 나온다(newspaper4k 0.9.3.1 소스로 확인). `article.summary`가 항상 빈 문자열로 남아 이 플래그는 이 앱의 실행 경로에서 실질적으로 아무 효과가 없다 | 리포 코드를 고치지 않는 것이 이 시리즈의 방침이므로 그대로 두되, 실제 "요약"은 Summary Writer의 Gemini 호출이 잘리지 않은 기사 전체를 보고 만들어낸다는 점만 알아두면 됨 |
